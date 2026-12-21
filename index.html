@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Interactive 3D Gothic Weeping Peony &amp; Red Spider Lily (Higanbana) ASCII micro-typography animation with Blood Moon, drifting mist, blood drips, and Web Audio visualizer." />
+  <meta name="theme-color" content="#07050D" />
+  <title>Crimson Peony × Higanbana 3D — Blood Moon</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <header class="hud hud-top-left">
+    <div id="hudStatus" class="hud-status">FPS 60.0  |  t =  0.00s  |  Blood Moonrise</div>
+    <div id="hudTitle" class="hud-title">WEEPING PEONY × HIGANBANA 3D &bull; 36 Drooping Petals &bull; 24 Stamens &bull; Blood Moon</div>
+  </header>
+
+  <nav class="hud hud-top-right" aria-label="Controls">
+    <div class="btn-row">
+      <button id="btnMute" type="button" class="hud-btn" title="Mute / Unmute (M)">[M] Mute</button>
+      <button id="btnLoad" type="button" class="hud-btn" title="Load Audio (O)">[O] Load BGM</button>
+      <button id="btnPause" type="button" class="hud-btn" title="Pause / Resume (Space)">[Space]</button>
+      <button id="btnReset" type="button" class="hud-btn" title="Replay Intro (R)">[R]</button>
+      <button id="btnSave" type="button" class="hud-btn" title="Save PNG (S)">[S]</button>
+    </div>
+    <div id="trackLabel" class="track-label">&#9834; No Audio</div>
+    <input id="audioInput" type="file" accept="audio/*" hidden />
+  </nav>
+
+  <footer class="hud hud-bottom-left">
+    <span class="controls-hint">Drag/Touch: Rotate &nbsp;|&nbsp; Scroll/Pinch: Zoom &nbsp;|&nbsp; SPACE: Pause &nbsp;|&nbsp; R: Replay &nbsp;|&nbsp; S: PNG &nbsp;|&nbsp; M: Mute &nbsp;|&nbsp; O: Music</span>
+  </footer>
+
+  <div id="toast" class="hud toast" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

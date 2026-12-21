@@ -133,6 +133,8 @@
   const FLOWER_META = [
     {
       id: "peony_higanbana", name: "Crimson Peony × Higanbana", short: "Peony × Lily",
+      latin: "Paeonia suffruticosa × Lycoris radiata",
+      meaning: "Cinta mendalam yang berani, kenangan abadi, dan keindahan dalam bayang malam.",
       desc: "36 kelopak keriting + 24 sari", defaultWord: "CRIMSON",
       petalStops: [[0.0, [34, 0, 5]], [0.45, [133, 0, 20]], [0.78, [200, 8, 36]], [1.0, [255, 30, 60]]],
       altStops: [[0.0, [48, 0, 8]], [0.55, [165, 10, 32]], [1.0, [255, 76, 104]]],
@@ -142,6 +144,8 @@
     },
     {
       id: "velvet_rose", name: "Velvet Heritage Rose", short: "Velvet Rose",
+      latin: "Rosa damascena × gallica",
+      meaning: "Janji suci, gairah yang elegan, dan kesetiaan yang tak lekang oleh waktu.",
       desc: "32 kelopak spiral golden-angle", defaultWord: "ROSE",
       petalStops: [[0.0, [28, 2, 8]], [0.40, [118, 6, 26]], [0.76, [196, 20, 48]], [1.0, [255, 102, 128]]],
       altStops: [[0.0, [42, 4, 12]], [0.55, [142, 12, 34]], [1.0, [255, 132, 152]]],
@@ -151,6 +155,8 @@
     },
     {
       id: "spider_lily", name: "Weeping Red Spider Lily", short: "Spider Lily",
+      latin: "Lycoris radiata",
+      meaning: "Kerinduan yang puitis, perpisahan penuh hormat, dan ikatan jiwa yang tak putus.",
       desc: "6 kelopak lengkung + 30 sari", defaultWord: "HIGANBANA",
       petalStops: [[0.0, [42, 0, 6]], [0.42, [158, 8, 22]], [0.78, [224, 18, 40]], [1.0, [255, 72, 92]]],
       altStops: [[0.0, [56, 2, 10]], [0.6, [190, 12, 32]], [1.0, [255, 92, 110]]],
@@ -160,6 +166,8 @@
     },
     {
       id: "royal_iris", name: "Royal Violet & Iris", short: "Royal Iris",
+      latin: "Iris germanica",
+      meaning: "Kebijaksanaan, pengaguman tulus, serta harapan baik yang bercahaya di masa depan.",
       desc: "Kelopak ungu royal & emas", defaultWord: "IRIS",
       petalStops: [[0.0, [22, 8, 44]], [0.45, [92, 38, 168]], [0.80, [148, 86, 232]], [1.0, [216, 180, 255]]],
       altStops: [[0.0, [16, 6, 36]], [0.50, [68, 28, 142]], [0.84, [218, 168, 52]], [1.0, [255, 224, 128]]],
@@ -169,6 +177,8 @@
     },
     {
       id: "sakura", name: "Sakura Blossoms", short: "Sakura",
+      latin: "Prunus serrulata",
+      meaning: "Keindahan momen yang fana, awal baru yang lembut, dan kehangatan kenangan.",
       desc: "Ranting 5 gugusan sakura", defaultWord: "SAKURA",
       petalStops: [[0.0, [104, 26, 48]], [0.42, [212, 108, 142]], [0.78, [246, 178, 200]], [1.0, [255, 232, 240]]],
       altStops: [[0.0, [88, 18, 36]], [0.55, [198, 66, 104]], [1.0, [255, 198, 216]]],
@@ -178,6 +188,8 @@
     },
     {
       id: "sacred_lotus", name: "Midnight Sacred Lotus", short: "Sacred Lotus",
+      latin: "Nelumbo nucifera",
+      meaning: "Keteguhan hati, kesucian jiwa, dan kedamaian yang tumbuh di tengah kegelapan.",
       desc: "32 kelopak simetris & daun", defaultWord: "LOTUS",
       petalStops: [[0.0, [48, 10, 32]], [0.42, [148, 42, 92]], [0.78, [228, 124, 168]], [1.0, [255, 212, 230]]],
       altStops: [[0.0, [42, 48, 26]], [0.55, [122, 138, 62]], [1.0, [246, 204, 104]]],
@@ -187,6 +199,8 @@
     },
     {
       id: "stargazer_lily", name: "Stargazer Lily", short: "Stargazer",
+      latin: "Lilium orientalis 'Stargazer'",
+      meaning: "Ambisi mulia, kekaguman mendalam, dan keyakinan untuk bermimpi tinggi.",
       desc: "Kelopak bintang besar berbintik", defaultWord: "STAR",
       petalStops: [[0.0, [52, 6, 24]], [0.38, [178, 26, 78]], [0.74, [238, 118, 160]], [1.0, [255, 236, 244]]],
       altStops: [[0.0, [78, 8, 28]], [0.55, [198, 28, 64]], [1.0, [255, 168, 194]]],
@@ -196,6 +210,8 @@
     },
     {
       id: "moonlight_orchid", name: "Moonlight Orchid", short: "Orchid",
+      latin: "Phalaenopsis amabilis",
+      meaning: "Keanggunan langka, ketulusan cinta, dan pesona tenang di bawah sinar bulan.",
       desc: "3 kuntum anggrek & labellum", defaultWord: "ORCHID",
       petalStops: [[0.0, [48, 42, 62]], [0.40, [168, 158, 192]], [0.78, [226, 218, 240]], [1.0, [255, 250, 255]]],
       altStops: [[0.0, [54, 4, 24]], [0.52, [168, 24, 68]], [0.85, [236, 162, 74]], [1.0, [255, 218, 142]]],
@@ -205,6 +221,8 @@
     },
     {
       id: "blue_dandelion", name: "Blue Dandelion / Wish Puff", short: "Wish Puff",
+      latin: "Taraxacum caeruleum",
+      meaning: "Harapan yang diterbangkan angin, doa diam-diam, dan impian yang selalu hidup.",
       desc: "Bola biji bercahaya interaktif", defaultWord: "WISH",
       petalStops: [[0.0, [18, 42, 86]], [0.45, [58, 138, 218]], [0.80, [142, 214, 255]], [1.0, [232, 248, 255]]],
       altStops: [[0.0, [28, 62, 118]], [0.55, [86, 168, 240]], [1.0, [220, 246, 255]]],
@@ -214,6 +232,8 @@
     },
     {
       id: "hydrangea", name: "Hydrangea Cluster", short: "Hortensia",
+      latin: "Hydrangea macrophylla",
+      meaning: "Rasa syukur atas kebersamaan, empati tulus, dan perasaan yang berlimpah.",
       desc: "Kubah 22 kuntum 3D rimbun", defaultWord: "BLOOM",
       petalStops: [[0.0, [32, 24, 68]], [0.42, [96, 86, 192]], [0.78, [168, 152, 242]], [1.0, [238, 224, 255]]],
       altStops: [[0.0, [56, 22, 62]], [0.55, [168, 78, 162]], [1.0, [248, 198, 238]]],
@@ -223,6 +243,8 @@
     },
     {
       id: "calla_lily", name: "Calla Lily Noir", short: "Calla Lily",
+      latin: "Zantedeschia aethiopica",
+      meaning: "Kesederhanaan modern, wibawa elegan, dan pengabdian yang tenang namun kuat.",
       desc: "Corong spiral modern & anggun", defaultWord: "CALLA",
       petalStops: [[0.0, [24, 6, 16]], [0.46, [118, 18, 46]], [0.80, [212, 64, 96]], [1.0, [255, 206, 218]]],
       altStops: [[0.0, [42, 10, 22]], [0.55, [148, 28, 62]], [1.0, [246, 142, 168]]],
@@ -232,6 +254,8 @@
     },
     {
       id: "camellia", name: "Camellia Japonica", short: "Camellia",
+      latin: "Camellia japonica",
+      meaning: "Rasa rindu yang dalam, kesempurnaan simetris, dan cinta yang tak mudah pudar.",
       desc: "7 lapis 42 kelopak simetris", defaultWord: "CAMELLIA",
       petalStops: [[0.0, [42, 4, 14]], [0.45, [158, 16, 48]], [0.78, [232, 68, 102]], [1.0, [255, 198, 212]]],
       altStops: [[0.0, [58, 8, 22]], [0.55, [186, 28, 64]], [1.0, [255, 218, 226]]],
@@ -363,13 +387,13 @@
     },
   ];
 
-  // 5 One-Click Curated Presets
+  // 5 Hall of Fame "Terlaris" Showcase Presets (1-click with paired music)
   const CURATED_PRESETS = [
-    { id: "vampire", label: "Vampire's Vow", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "CRIMSON", audio: "unethical" },
-    { id: "kyoto", label: "Kyoto Midnight", flower: "sakura", arrangement: "bouquet", addon: "scroll", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
-    { id: "proposal", label: "Royal Proposal Box", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "blood_maroon", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
-    { id: "golden", label: "Golden Solitude", flower: "camellia", arrangement: "vase", addon: "scroll", theme: "golden_hour", color: "champagne_pearl", effect: "dew", camMode: "spin", word: "GOLD", audio: "dark_cello" },
-    { id: "anniv", label: "Midnight Anniversary", flower: "blue_dandelion", arrangement: "gift_box", addon: "necklace", theme: "midnight_starlight", color: "twilight_blue", effect: "petals", camMode: "orbit", word: "WISH", audio: "music_box" },
+    { id: "gerhana", label: "Edisi Malam Gerhana", badge: "Terlaris", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "unethical" },
+    { id: "mawar_hitam", label: "Kotak Cincin Mawar Hitam", badge: "Terlaris", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "obsidian_black", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
+    { id: "sakura_kenangan", label: "Sakura Kenangan", badge: "Terlaris", flower: "sakura", arrangement: "bouquet", addon: "scroll", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
+    { id: "sumpah_vampir", label: "Sumpah Vampir", badge: "Terlaris", flower: "spider_lily", arrangement: "vase", addon: "ring", theme: "blood_moon", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "BLOOD", audio: "dark_cello" },
+    { id: "anggrek_senja", label: "Anggrek Senja", badge: "Terlaris", flower: "moonlight_orchid", arrangement: "vase", addon: "necklace", theme: "violet_dusk", color: "midnight_violet", effect: "dew", camMode: "orbit", word: "ORCHID", audio: "music_box" },
   ];
 
   function getFlowerMeta(id) { return FLOWER_META.find((f) => f.id === id) || FLOWER_META[0]; }

@@ -11,6 +11,7 @@
     "message": "Di bawah bulan merah ini, setiap kelopak yang mekar menyimpan namamu — abadi, tenang, dan tak tergantikan.",
     "word": "CRIMSON",
     "audio": "unethical",
+    "craftedAt": "2026-12-21",
     "permanent": true
   },
   "sakura-night": {
@@ -25,6 +26,7 @@
     "message": "Even when the petals fall with the night breeze, their warmth stays with you forever.",
     "word": "SAKURA",
     "audio": "music_box",
+    "craftedAt": "2026-12-21",
     "permanent": true
   },
   "proposal": {
@@ -39,6 +41,8 @@
     "message": "Sebuah kotak beludru berisi mawar dan janji kecil — maukah kau menulis babak berikutnya bersamaku?",
     "word": "FOREVER",
     "audio": "rain_piano",
+    "craftedAt": "2026-12-21",
+    "signature": "g|22,22.28,12.34,22.40,14.47,20.55,16.64,19.74,17;30,19.44,18.58,17",
     "permanent": true
   }
 }

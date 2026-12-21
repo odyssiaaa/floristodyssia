@@ -206,9 +206,10 @@ body.admin-mode .brand-telemetry { display: block; }
 }
 .dedication-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 8px;
 }
 .gift-badge {
   font-family: var(--font-mono);
@@ -487,6 +488,9 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 
 .preset-chip {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid rgba(190, 45, 75, 0.24);
@@ -498,6 +502,17 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   cursor: pointer;
   transition: all 0.22s var(--ease);
   white-space: nowrap;
+}
+.bestseller-tag {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c92043, #ff4d6d);
+  color: #fff6f8;
 }
 .preset-chip:hover {
   color: var(--ivory);
@@ -1024,6 +1039,154 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   width: 0%; height: 100%; border-radius: 999px;
   background: linear-gradient(90deg, #98142e, #ff4d6d, #ffd4b4);
   transition: width 0.28s var(--ease);
+}
+
+/* Handwritten Digital Signature Pad & Dedication Vector Reveal */
+.sig-pad-wrap {
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 118, 142, 0.34);
+  background: radial-gradient(circle at 50% 45%, rgba(46, 8, 18, 0.45), rgba(8, 2, 5, 0.88));
+  overflow: hidden;
+  touch-action: none;
+}
+#sigCanvas {
+  display: block;
+  width: 100%;
+  height: 106px;
+  cursor: crosshair;
+  touch-action: none;
+}
+.sig-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 6px;
+}
+.sig-inks { display: flex; gap: 6px; }
+.ink-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(190, 45, 75, 0.26);
+  background: rgba(14, 3, 7, 0.65);
+  color: var(--mauve);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s var(--ease);
+}
+.ink-btn.active { border-color: var(--rose); color: var(--ivory); background: rgba(98, 14, 34, 0.62); }
+.ink-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.ink-gold { background: #f3c98b; box-shadow: 0 0 8px rgba(243, 201, 139, 0.5); }
+.ink-crimson { background: #ff4d6d; box-shadow: 0 0 8px rgba(255, 77, 109, 0.55); }
+.btn-sig-clear { padding: 6px 11px; font-size: 10.5px; }
+
+.dedication-sig {
+  display: block;
+  margin: 8px auto 2px;
+  width: min(210px, 78%);
+  height: auto;
+  pointer-events: none;
+}
+
+/* Digital Botanical Authenticity Certificate */
+.cert-toggle-btn { margin-left: 0; }
+.cert-toggle-btn.active { border-color: var(--rose); color: var(--ivory); background: rgba(122, 16, 38, 0.58); }
+.cert-card {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.34);
+  background: linear-gradient(155deg, rgba(46, 10, 20, 0.72), rgba(14, 3, 7, 0.90));
+  text-align: left;
+}
+.cert-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f3c98b;
+  margin-bottom: 7px;
+}
+.cert-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin-bottom: 7px;
+}
+.cert-k {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.cert-v { display: block; font-size: 11px; color: var(--ivory); font-weight: 500; line-height: 1.25; }
+.cert-mono { font-family: var(--font-mono); font-size: 10px; color: #f6d5a4; }
+.cert-meaning {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: rgba(248, 236, 238, 0.86);
+  border-top: 1px solid rgba(243, 201, 139, 0.18);
+  padding-top: 6px;
+}
+.cert-foot {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--mauve);
+}
+
+/* Video Recorder Duration Pills & Caption Toggle */
+.video-opts-block {
+  margin-bottom: 16px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(190, 45, 75, 0.24);
+  background: rgba(14, 3, 7, 0.62);
+  text-align: left;
+}
+.video-opts-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mauve);
+  margin-bottom: 7px;
+}
+.dur-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.dur-pills .choice-pill { padding: 8px 6px; font-size: 10.5px; text-align: center; }
+.toggle-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ivory);
+  cursor: pointer;
+}
+.toggle-check input[type="checkbox"] { accent-color: var(--rose); width: 15px; height: 15px; cursor: pointer; }
+
+/* 4-Tier Package Accents (Hemat & VIP Custom) */
+.pkg-hemat { border-color: rgba(255, 196, 148, 0.28); }
+.pkg-badge-hemat { background: rgba(186, 128, 52, 0.90); color: #fff8ec; }
+.pkg-vip-tier {
+  border-color: rgba(243, 201, 139, 0.46);
+  background: linear-gradient(135deg, rgba(84, 18, 32, 0.72), rgba(28, 12, 18, 0.90));
+}
+.pkg-badge-vip { background: linear-gradient(135deg, #b88438, #f3c98b); color: #24070e; }
+
+@media (max-width: 600px) {
+  .cert-grid { grid-template-columns: 1fr; gap: 4px; }
+  .dur-pills { gap: 5px; }
+  .ink-btn, .btn-sig-clear { min-height: 36px; }
 }
 
 /* Secret Admin Quick-Publish Panel (?admin=odyssia) */

@@ -1,29 +1,34 @@
 # Florist Odyssia — Maison de Sang HD 3D Botanical Atelier
 
-Interactive **True Retina HD 3D Botanical Studio & Digital Gift Atelier** featuring high-density volumetric micro-typography 3D rendering, a **true 3D World-Space Sky Dome** with **3D Sky Constellation Name** & solid silhouette occlusion, a **single unified Z-buffer** merging flowers with zero-clipping vessels and translucent crystal glass, **Smart Mobile Export Pipeline**, **Open Graph WhatsApp preview (`og-preview.png`)**, **Polaroid Memory Frames & Voice Note URLs**, **Secret PIN/Riddle Locks & Time-Capsule Countdowns**, **Long-Press Wish Shockwaves**, and a **secret Admin Preset Generator (`?admin=odyssia`)**.
+Grand Production Release of our **True Retina HD 3D Botanical Studio & Digital Gift Atelier**, featuring high-density volumetric micro-typography 3D rendering, a **true 3D World-Space Sky Dome** with **3D Sky Constellation Name** & silhouette occlusion, **unified Z-buffer crystal glass**, **Hall of Fame ("Terlaris") showcase presets**, **Handwritten Digital Signature Pad**, **Digital Botanical Authenticity Certificate**, **Beat-Reactive pulse & Shake meteor shower**, **10s/15s/30s video recorder with baked dedication card & signature**, **Native Share API**, **Open Graph WhatsApp preview (`og-preview.png`)**, and a **secret Admin Preset Generator (`?admin=odyssia`)**.
 
 Live Static Site: [floweee1.vercel.app](https://floweee1.vercel.app/) (`index.html` at root, zero build step) • Standalone desktop Python edition: [crimson_rose_3d.py](crimson_rose_3d.py).
 
 ---
 
-## Key Features
+## Grand Production Features
 
-- **Smart Mobile Export Pipeline (`PNG HD` & `Video Recorder`):**
-  - Aspect-aware 3D auto-framing (`computeExportCamera`) centers flowers, bouquets, crystal vases, and gift boxes cleanly across `9:16` (`1080×1920`), `1:1` (`1080×1080`), `4:5` (`1080×1350`), and `16:9` (`1920×1080`).
-  - **Cinematic Velvet Maroon Render Progress Overlay** during PNG renders and 10s video capture (zero canvas flicker).
-  - **Mobile Performance Guard:** Locks mobile recording to smooth **30 FPS** (`60 FPS` on desktop) at `6 Mbps`, prioritizes `.mp4` (`video/mp4`) with `.webm` fallback, and saves cleanly as `Florist-Odyssia-Gift.mp4`.
-- **3D Sky Constellation Name:**
-  - Any **Recipient Name** (`state.recipient`) is rendered as a glowing rose-gold 3D star constellation on the celestial sphere opposite the Blood Moon — orbits 360°, gets naturally occluded by the 3D flower, and appears in HD PNG & Reels exports.
-- **Luxury Open Graph Preview (`og-preview.png`):**
-  - Dedicated `1200×630` Velvet Maroon Luxury card configured via `og:title`, `og:description`, `og:image`, and `twitter:card` meta tags for rich previews in WhatsApp, Instagram DM, and TikTok.
-- **Secret Admin Preset Generator (`?admin=odyssia`):**
-  - Hidden panel (invisible to regular visitors) enabling the admin to enter a custom slug (e.g. `nadia-abadi`) and copy a ready-to-paste `"<slug>": { ..., "permanent": true }` block for `presets.json`.
-- **True Retina HD & Mobile Polish (`< 480px`):**
-  - Full `devicePixelRatio` up to `2.5x`, Smart LOD stride protection, `5×7` crisp grid, `2×` Retina sparks/glints, one-thumb swipeable bottom drawer handle, non-overlapping `< 480px` header/toolbar, and centered wax seal.
-- **Botanical Library, Surprises & Packages:**
-  - 12 unique 3D flowers (`flowers.js`), 4 vessels (`single`, `bouquet`, two-layer translucent `Crystal Vase`, 5-face hinged `Luxury Gift Box 3D` + 5 add-ons), 10 themes, 11 color palettes, 5 curated presets.
-  - Polaroid Memory Frame, CORS-safe Voice Note URL (`audio.js`), Secret PIN/Riddle Lock, Time-Capsule countdown, Long-Press `1.5s` / Triple-Tap Wish Shockwave, 9:16 Story Share, and offline maroon QR code (`qr.js`).
-  - **100% Free** studio & 7-day `#g=...` links + transparent permanent packages (`Rp2.000` Basic, `Rp5.000` Melodi & Kenangan, `Rp10.000` Full Custom Eksklusif) via WhatsApp **`081211713200`**.
+- **Hall of Fame ("Terlaris") & Social Proof:**
+  - 5 one-click bestseller showcase editions (*Edisi Malam Gerhana*, *Kotak Cincin Mawar Hitam*, *Sakura Kenangan*, *Sumpah Vampir*, *Anggrek Senja*) paired with matching music tracks and subtle activity proof (`✦ 1.400+ bunga 3D telah diracik & dikirim`).
+- **Handwritten Digital Signature Pad:**
+  - Draw a personal signature or heart directly in Tab 3 using **Gold** (`#f3c98b`) or **Crimson** (`#ff4d6d`) ink. Serialized as compact vector paths (`sg`), animated stroke-by-stroke when the recipient breaks the wax seal, and baked into 9:16 Story & video exports.
+- **Digital Botanical Authenticity Certificate (`📜 Detail Rangkaian`):**
+  - Displays species name, Latin binomial, deterministic serial (`#FO-YYYY-XXX`), philosophical flower meaning, crafted date, and link validity inside the recipient's card.
+- **3D Sky Constellation Name & Beat-Reactive Pulse:**
+  - Recipient names form a glowing rose-gold 3D constellation on the celestial sphere next to the Blood Moon. Audio bass energy subtly pulses the camera zoom, Blood Moon glow, and petal rim lights.
+- **Surprises, Long-Press Wish & Shake Meteor Shower:**
+  - Polaroid Memory Frame, CORS-safe Voice Note URL (`audio.js`), Secret PIN/Riddle Lock, and Time-Capsule countdown organized in clean default-closed accordions.
+  - Long-Press `1.5s`, Triple-Tap on the flower, or shaking the phone (`DeviceMotion`) unleashes a bloom shockwave, floating wishes, and a 4-meteor shower.
+- **10s / 15s / 30s HD Video Recorder & Native Share:**
+  - Choose `9:16`, `1:1`, `4:5`, or `16:9` and `10s`, `15s`, or `30s` duration. Optional overlay bakes the Velvet Maroon dedication card (recipient name, wrapped message, animated signature) and `Florist Odyssia` watermark cleanly without overlapping the flower.
+  - Mobile Performance Guard locks capture to smooth **30 FPS** (`60 FPS` desktop) at `6 Mbps` (`.mp4` / `.webm`), plus `navigator.share()` Native Share (`📤 Bagikan Hadiah Sekarang`) and offline maroon QR code (`qr.js`).
+- **100% Free Studio & 4-Tier Permanent Packages (`Rp2.000 – Rp50.000`):**
+  - All 12 flowers (`flowers.js`), 4 vessels, 5 add-ons, 10 themes, 11 color palettes, and 7-day `#g=...` links remain **100% free**.
+  - Optional packages via WhatsApp **`081211713200`**:
+    1. **Rp2.000 — Custom Bunga (`Hemat`)**
+    2. **Rp5.000 — Link Permanen Basic**
+    3. **Rp15.000 — Permanen Melodi & Kenangan (`Populer`)**
+    4. **Rp25.000 – Rp50.000 — Full Custom Eksklusif (`VIP Custom`)**
 
 ---
 

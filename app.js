@@ -8,8 +8,9 @@
  * - Secret PIN / Riddle Lock & Time-Capsule Unlock Schedule gating the Wax Seal
  * - Long-Press Wish (1.5s charging ring) & Triple-Tap Bloom Shockwave + floating wishes
  * - Instant 9:16 1080x1920 Story Moment Share (Web Share API / PNG fallback)
- * - 4 HD Export Presets + Desktop drag-scroll carousels + Reset (0)
- * - 100% Free 7-day links (#g=...) + 3-Tier Permanent Package Catalog (Rp2k/5k/10k)
+ * - 4 HD Export Presets + 10s/15s/30s Video Recorder with baked caption & signature
+ * - Handwritten Signature Pad, Botanical Certificate, Beat-Reactive pulse & Shake meteors
+ * - 100% Free 7-day links (#g=...) + 4-Tier Package Catalog (Rp2k–Rp50k)
  */
 (() => {
   "use strict";
@@ -45,20 +46,25 @@
   ];
 
   const PERMANENT_PACKAGES = {
-    basic: {
-      name: "Paket Rp2.000 — Permanen Basic",
+    custom_bunga: {
+      name: "Rp2.000 — Custom Bunga (Hemat)",
       price: "Rp2.000",
-      desc: "Tautan aktif selamanya (?to=nama) tanpa kedaluwarsa 7 hari + seluruh template studio",
+      desc: "Request penyesuaian warna, kombinasi kelopak, atau racikan bunga khusus sesuai keinginan (tautan aktif 7 hari / basic)",
     },
-    melodi: {
-      name: "Paket Rp5.000 — Permanen Melodi & Kenangan",
+    perm_basic: {
+      name: "Rp5.000 — Link Permanen Basic",
       price: "Rp5.000",
-      desc: "Tautan aktif selamanya + hosting file lagu MP3 pilihan sendiri + foto kenangan/pesan panjang",
+      desc: "Tautan aktif selamanya (?to=nama) tanpa batas waktu 7 hari + seluruh template bunga, wadah & tema studio",
     },
-    custom: {
-      name: "Paket Rp10.000 — Full Custom Eksklusif",
-      price: "Rp10.000",
-      desc: "Request custom bentuk bunga/tema/warna khusus + hosting lagu MP3 + PIN rahasia + tautan permanen selamanya",
+    perm_melodi: {
+      name: "Rp15.000 — Permanen Melodi & Kenangan (Populer)",
+      price: "Rp15.000",
+      desc: "Tautan aktif selamanya (?to=nama) + hosting file lagu MP3 pilihan sendiri + bingkai foto kenangan, tanda tangan digital & pesan panjang",
+    },
+    vip_custom: {
+      name: "Rp25.000 – Rp50.000 — Full Custom Eksklusif (VIP Custom)",
+      price: "Rp25.000 – Rp50.000",
+      desc: "Request bentuk bunga 3D baru / tema langit & efek khusus dari nol + hosting lagu MP3 + PIN rahasia & Time-Capsule + tautan permanen selamanya",
     },
   };
 
@@ -89,7 +95,147 @@
     pinQuestion: "",
     pinAnswer: "",
     unlockAt: null,
+    signature: "",
+    craftedAt: "",
   };
+
+  function todayIsoDate() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function generateSerialNumber(flowerId, recipient, word, craftedAt) {
+    const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(craftedAt || "") ? craftedAt : todayIsoDate();
+    const year = dateStr.slice(0, 4);
+    const seedStr = `${flowerId}|${(recipient || "").trim().toLowerCase()}|${(word || "").trim().toUpperCase()}|${dateStr}`;
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) {
+      h ^= seedStr.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const num = String((h % 900) + 100);
+    return `#FO-${year}-${num}`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Compact Handwritten Digital Signature Vector Codec ("g|x,y.x,y;x,y.x,y")
+  // -------------------------------------------------------------------------
+  const SIG_MAX_POINTS = 42;
+  const SIG_MAX_BYTES = 220;
+
+  function serializeSignature(strokes, ink) {
+    if (!Array.isArray(strokes) || strokes.length === 0) return "";
+    const valid = strokes.filter((s) => Array.isArray(s) && s.length >= 2);
+    if (valid.length === 0) return "";
+    const prefix = ink === "crimson" ? "c" : "g";
+    let totalPts = 0;
+    for (let i = 0; i < valid.length; i++) totalPts += valid[i].length;
+    let step = totalPts > SIG_MAX_POINTS ? Math.ceil(totalPts / SIG_MAX_POINTS) : 1;
+    let encoded = "";
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const parts = [];
+      for (let i = 0; i < valid.length; i++) {
+        const s = valid[i];
+        const coords = [];
+        for (let j = 0; j < s.length; j++) {
+          if (j !== 0 && j !== s.length - 1 && j % step !== 0) continue;
+          const x = clamp(Math.round(s[j][0]), 0, 99);
+          const y = clamp(Math.round(s[j][1]), 0, 35);
+          if (coords.length > 0 && coords[coords.length - 1] === `${x},${y}`) continue;
+          coords.push(`${x},${y}`);
+        }
+        if (coords.length >= 2) parts.push(coords.join("."));
+      }
+      if (parts.length === 0) return "";
+      encoded = `${prefix}|${parts.join(";")}`;
+      if (encoded.length <= SIG_MAX_BYTES) break;
+      step += 1;
+    }
+    return encoded;
+  }
+
+  function parseSignature(str) {
+    if (!str || typeof str !== "string") return null;
+    const trimmed = str.trim();
+    const pipe = trimmed.indexOf("|");
+    if (pipe !== 1) return null;
+    const prefix = trimmed[0];
+    if (prefix !== "g" && prefix !== "c") return null;
+    const body = trimmed.slice(2);
+    if (!body) return null;
+    const strokes = [];
+    let totalPoints = 0;
+    const rawStrokes = body.split(";");
+    for (let i = 0; i < rawStrokes.length; i++) {
+      const seg = rawStrokes[i];
+      if (!seg) continue;
+      const pts = [];
+      const rawPts = seg.split(".");
+      for (let j = 0; j < rawPts.length; j++) {
+        const pair = rawPts[j].split(",");
+        if (pair.length !== 2) continue;
+        const x = Number(pair[0]), y = Number(pair[1]);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+        pts.push([clamp(x, 0, 99), clamp(y, 0, 35)]);
+      }
+      if (pts.length >= 2) {
+        strokes.push(pts);
+        totalPoints += pts.length;
+      }
+    }
+    if (strokes.length === 0) return null;
+    return {
+      ink: prefix === "c" ? "crimson" : "gold",
+      color: prefix === "c" ? "#ff4d6d" : "#f3c98b",
+      strokes,
+      totalPoints,
+    };
+  }
+
+  function drawSignatureVector(tCtx, parsed, x, y, w, h, progress = 1.0) {
+    if (!parsed || !parsed.strokes || parsed.strokes.length === 0) return;
+    const p = clamp(progress, 0, 1);
+    if (p <= 0.001) return;
+    const sx = w / 99;
+    const sy = h / 35;
+    const maxSegs = parsed.strokes.reduce((acc, s) => acc + Math.max(0, s.length - 1), 0);
+    if (maxSegs <= 0) return;
+    let remaining = maxSegs * p;
+
+    tCtx.save();
+    tCtx.strokeStyle = parsed.color;
+    tCtx.lineWidth = Math.max(1.6, h * 0.048);
+    tCtx.lineCap = "round";
+    tCtx.lineJoin = "round";
+    tCtx.shadowColor = parsed.ink === "crimson" ? "rgba(255,77,109,0.55)" : "rgba(243,201,139,0.48)";
+    tCtx.shadowBlur = Math.max(4, h * 0.14);
+
+    for (let i = 0; i < parsed.strokes.length && remaining > 0; i++) {
+      const s = parsed.strokes[i];
+      tCtx.beginPath();
+      tCtx.moveTo(x + s[0][0] * sx, y + s[0][1] * sy);
+      for (let j = 1; j < s.length && remaining > 0; j++) {
+        const px = x + s[j - 1][0] * sx, py = y + s[j - 1][1] * sy;
+        const cxPt = x + s[j][0] * sx, cyPt = y + s[j][1] * sy;
+        if (remaining >= 1) {
+          const mx = (px + cxPt) * 0.5, my = (py + cyPt) * 0.5;
+          if (j === s.length - 1) tCtx.quadraticCurveTo(px, py, cxPt, cyPt);
+          else tCtx.quadraticCurveTo(px, py, mx, my);
+          remaining -= 1;
+        } else {
+          const tx = px + (cxPt - px) * remaining;
+          const ty = py + (cyPt - py) * remaining;
+          tCtx.lineTo(tx, ty);
+          remaining = 0;
+        }
+      }
+      tCtx.stroke();
+    }
+    tCtx.restore();
+  }
 
   const state = {
     ...DEFAULT_STATE,
@@ -188,15 +334,29 @@
 
   const dedicationCard = document.getElementById("dedicationCard");
   const btnCollapseMsg = document.getElementById("btnCollapseMsg");
+  const btnCertToggle = document.getElementById("btnCertToggle");
   const giftBadge = document.getElementById("giftBadge");
   const polaroidFrame = document.getElementById("polaroidFrame");
   const polaroidImg = document.getElementById("polaroidImg");
   const polaroidCaption = document.getElementById("polaroidCaption");
   const dedicationName = document.getElementById("dedicationName");
   const dedicationMsg = document.getElementById("dedicationMsg");
+  const dedicationSigCanvas = document.getElementById("dedicationSigCanvas");
+  const certCard = document.getElementById("certCard");
+  const certSpecies = document.getElementById("certSpecies");
+  const certLatin = document.getElementById("certLatin");
+  const certSerial = document.getElementById("certSerial");
+  const certMeaning = document.getElementById("certMeaning");
+  const certDate = document.getElementById("certDate");
+  const certValidity = document.getElementById("certValidity");
   const btnMakeOwnCard = document.getElementById("btnMakeOwnCard");
   const btnShareMoment = document.getElementById("btnShareMoment");
   const btnMakeOwnCorner = document.getElementById("btnMakeOwnCorner");
+
+  const sigCanvas = document.getElementById("sigCanvas");
+  const btnSigGold = document.getElementById("btnSigGold");
+  const btnSigCrimson = document.getElementById("btnSigCrimson");
+  const btnClearSig = document.getElementById("btnClearSig");
 
   const inputRecipient = document.getElementById("inputRecipient");
   const inputMessage = document.getElementById("inputMessage");
@@ -212,16 +372,19 @@
   const audioInput = document.getElementById("audioInput");
   const shareUrlInput = document.getElementById("shareUrlInput");
   const btnCopyLink = document.getElementById("btnCopyLink");
+  const btnNativeShare = document.getElementById("btnNativeShare");
   const btnShareWA = document.getElementById("btnShareWA");
   const btnPreviewGift = document.getElementById("btnPreviewGift");
   const btnDownloadQR = document.getElementById("btnDownloadQR");
 
+  const pkgCustomBungaWA = document.getElementById("pkgCustomBungaWA");
   const pkgBasicWA = document.getElementById("pkgBasicWA");
   const pkgMelodiWA = document.getElementById("pkgMelodiWA");
-  const pkgCustomWA = document.getElementById("pkgCustomWA");
+  const pkgVipWA = document.getElementById("pkgVipWA");
+  const expPkgCustomBungaWA = document.getElementById("expPkgCustomBungaWA");
   const expPkgBasicWA = document.getElementById("expPkgBasicWA");
   const expPkgMelodiWA = document.getElementById("expPkgMelodiWA");
-  const expPkgCustomWA = document.getElementById("expPkgCustomWA");
+  const expPkgVipWA = document.getElementById("expPkgVipWA");
 
   const giftCurtain = document.getElementById("giftCurtain");
   const giftRecipientSpan = document.getElementById("giftRecipientSpan");
@@ -244,6 +407,8 @@
   const exportModalTitle = document.getElementById("exportModalTitle");
   const exportModalSub = document.getElementById("exportModalSub");
   const exportPresetGrid = document.getElementById("exportPresetGrid");
+  const videoOptionsBlock = document.getElementById("videoOptionsBlock");
+  const chkVideoCaption = document.getElementById("chkVideoCaption");
   const btnExportCancel = document.getElementById("btnExportCancel");
   const btnExportConfirm = document.getElementById("btnExportConfirm");
 
@@ -617,6 +782,14 @@
     if (currentTheme.lightning) lightFlash = Math.max(lightFlash, 0.55);
   }
 
+  function spawnMeteorShower(count = 4) {
+    for (let i = 0; i < count; i++) {
+      const sx = viewW * (0.08 + Math.random() * 0.62);
+      const sy = viewH * (0.04 + Math.random() * 0.32);
+      spawnShootingStar(sx, sy);
+    }
+  }
+
   function spawnFlowerMagic() {
     bloomPulse = 1.0;
     const isWish = state.flower === "blue_dandelion";
@@ -938,6 +1111,7 @@
       camDistOverride = null,
       bakeWatermark, centerWatermark, watermarkScale, showRecipientCaption,
       showFullStoryCard = false, showLiveFX = false,
+      showVideoOverlay = false, videoOverlayAlpha = 0, videoSigProgress = 1,
     } = opts;
 
     const effCamDist = camDistOverride !== null ? camDistOverride : camDist;
@@ -1203,6 +1377,7 @@
     tCtx.font = fontSpec; tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
     const wordStr = (state.word || "CRIMSON").trim().toUpperCase() || "CRIMSON";
     const wordLen = wordStr.length, halfW = cellW * 0.5, halfH = cellH * 0.5;
+    const beatRim = audio.beatPulse * 0.28;
     let lastCol = "";
     const sparks = [];
 
@@ -1215,16 +1390,17 @@
       const moonSide = 0.44 + 0.56 * clamp(ndotl * 0.5 + 0.5, 0, 1);
       const moonRim = fresnel * moonSide;
       const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
+      const isStamen = mat === MAT_FILAMENT || mat === MAT_TIP;
       const isGlassBack = mat === MAT_GLASS;
       const backLit = Math.max(0, -ndotl) * 0.42;
       const diff = isP ? Math.max(Math.max(0, ndotl), backLit) : Math.max(ndotl, 0.16);
       const depthCue = clamp((zb.cellInvZ[idx] * effCamDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
 
       const lum = isP
-        ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + 0.78 * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
+        ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + (0.78 + beatRim) * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
         : isGlassBack
           ? clamp((0.12 + 0.34 * fresnel + 0.38 * rim) * depthCue, 0, 0.72)
-          : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + 0.30 * rim) * ao * depthCue, 0, 1);
+          : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + (0.30 + (isStamen ? beatRim : 0)) * rim) * ao * depthCue, 0, 1);
 
       const sIdx = clamp(Math.round(lum * palMax[mat]), 0, palMax[mat]);
       const col = palettes[mat][sIdx];
@@ -1328,12 +1504,16 @@
       }
     }
 
-    if (showFullStoryCard && (state.recipient.trim() || state.message.trim())) {
-      const cardW = Math.round(w * 0.80), cardH = state.message.trim() ? 250 : 140;
-      const cardX = Math.round((w - cardW) * 0.5), cardY = h - cardH - 180;
+    if (showFullStoryCard && (state.recipient.trim() || state.message.trim() || state.signature)) {
+      const parsedSig = parseSignature(state.signature);
+      const hasMsg = Boolean(state.message.trim());
+      const hasSig = Boolean(parsedSig);
+      const cardW = Math.round(w * 0.80);
+      const cardH = (hasMsg ? 236 : 132) + (hasSig ? 76 : 0);
+      const cardX = Math.round((w - cardW) * 0.5), cardY = h - cardH - 170;
       tCtx.save();
-      tCtx.fillStyle = "rgba(22, 5, 11, 0.78)";
-      tCtx.strokeStyle = "rgba(255, 77, 109, 0.40)";
+      tCtx.fillStyle = "rgba(22, 5, 11, 0.80)";
+      tCtx.strokeStyle = "rgba(255, 77, 109, 0.42)";
       tCtx.lineWidth = 2;
       tCtx.beginPath();
       if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, 28);
@@ -1345,11 +1525,67 @@
       tCtx.fillText("FLORIST ODYSSIA · SPECIAL GIFT", w * 0.5, cardY + 46);
       tCtx.fillStyle = "#f8ecee";
       tCtx.font = 'italic 500 52px "Cormorant Garamond", Georgia, serif';
-      tCtx.fillText(state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "Untuk Kamu", w * 0.5, cardY + 106);
-      if (state.message.trim()) {
+      tCtx.fillText(state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "Untuk Kamu", w * 0.5, cardY + 104);
+      let cursorY = cardY + 150;
+      if (hasMsg) {
         tCtx.fillStyle = "rgba(248, 236, 238, 0.88)";
         tCtx.font = 'italic 400 28px "Cormorant Garamond", Georgia, serif';
-        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cardY + 156, cardW - 72, 38, 3);
+        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cursorY, cardW - 72, 38, 3);
+        cursorY += 108;
+      }
+      if (hasSig) {
+        const sigW = Math.min(260, cardW * 0.46), sigH = 62;
+        drawSignatureVector(tCtx, parsedSig, (w - sigW) * 0.5, cardY + cardH - sigH - 18, sigW, sigH, 1.0);
+      }
+      tCtx.restore();
+    } else if (showVideoOverlay && videoOverlayAlpha > 0.01 && (state.recipient.trim() || state.message.trim() || state.signature)) {
+      const parsedSig = parseSignature(state.signature);
+      const hasMsg = Boolean(state.message.trim());
+      const hasSig = Boolean(parsedSig);
+      const u = clamp(Math.min(w, h) / 1080, 0.55, 1.25);
+      const wmReserve = Math.round(92 * clamp(h / 800, 1.0, 2.0) * 0.72);
+      const cardW = Math.round(Math.min(w * 0.86, 860 * u));
+      const padV = Math.round(24 * u);
+      const titleH = Math.round(54 * u);
+      const msgH = hasMsg ? Math.round(98 * u) : 0;
+      const sigH = hasSig ? Math.round(56 * u) : 0;
+      const cardH = padV * 2 + titleH + msgH + sigH;
+      const cardX = Math.round((w - cardW) * 0.5);
+      const cardY = h - wmReserve - cardH - Math.round(26 * u);
+
+      tCtx.save();
+      tCtx.globalAlpha = clamp(videoOverlayAlpha, 0, 1);
+      tCtx.fillStyle = "rgba(20, 4, 10, 0.74)";
+      tCtx.strokeStyle = "rgba(255, 92, 124, 0.42)";
+      tCtx.lineWidth = Math.max(1.2, 1.8 * u);
+      tCtx.beginPath();
+      if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, Math.round(24 * u));
+      else tCtx.rect(cardX, cardY, cardW, cardH);
+      tCtx.fill(); tCtx.stroke();
+
+      tCtx.textAlign = "center";
+      tCtx.textBaseline = "middle";
+      tCtx.fillStyle = "#f8ecee";
+      tCtx.font = `italic 500 ${Math.round(44 * u)}px "Cormorant Garamond", Georgia, serif`;
+      tCtx.fillText(
+        state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "Untuk Kamu",
+        w * 0.5,
+        cardY + padV + titleH * 0.44
+      );
+      if (hasMsg) {
+        tCtx.fillStyle = "rgba(248, 236, 238, 0.90)";
+        tCtx.font = `italic 400 ${Math.round(24 * u)}px "Cormorant Garamond", Georgia, serif`;
+        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cardY + padV + titleH + Math.round(14 * u), cardW - Math.round(56 * u), Math.round(31 * u), 3);
+      }
+      if (hasSig) {
+        const sigW = Math.min(cardW * 0.52, Math.round(240 * u));
+        drawSignatureVector(
+          tCtx, parsedSig,
+          (w - sigW) * 0.5,
+          cardY + cardH - padV * 0.65 - sigH,
+          sigW, Math.round(48 * u),
+          videoSigProgress
+        );
       }
       tCtx.restore();
     } else if (showRecipientCaption && state.recipient.trim()) {
@@ -1442,7 +1678,7 @@
     state.camMode = pr.camMode; state.word = pr.word; state.audio = pr.audio;
     inputWord.value = pr.word; inputWord.dataset.dirty = "";
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-    audio.selectTrack(pr.audio, audio.started);
+    audio.selectTrack(pr.audio, true);
     syncActiveUI(); updateShareOutputs();
     showToast(`Preset "${pr.label}" diterapkan`);
   }
@@ -1456,7 +1692,9 @@
     presetStrip.innerHTML = "";
     CURATED_PRESETS.forEach((pr) => {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "preset-chip"; b.textContent = pr.label;
+      b.type = "button"; b.className = "preset-chip";
+      const badgeHtml = pr.badge ? `<span class="bestseller-tag">${pr.badge}</span>` : "";
+      b.innerHTML = `<span>${pr.label}</span>${badgeHtml}`;
       b.addEventListener("click", () => applyPreset(pr));
       presetStrip.appendChild(b);
     });
@@ -1574,9 +1812,59 @@
     updateDedicationCard();
   }
 
+  let sigRevealRaf = null;
+  function renderDedicationSignature(progress = 1.0) {
+    if (!dedicationSigCanvas) return;
+    const parsed = parseSignature(state.signature);
+    if (!parsed) {
+      dedicationSigCanvas.classList.add("hidden");
+      return;
+    }
+    dedicationSigCanvas.classList.remove("hidden");
+    const dctx = dedicationSigCanvas.getContext("2d");
+    const dw = dedicationSigCanvas.width, dh = dedicationSigCanvas.height;
+    dctx.clearRect(0, 0, dw, dh);
+    drawSignatureVector(dctx, parsed, 6, 4, dw - 12, dh - 8, progress);
+  }
+
+  function animateDedicationSignature() {
+    if (sigRevealRaf) { cancelAnimationFrame(sigRevealRaf); sigRevealRaf = null; }
+    const parsed = parseSignature(state.signature);
+    if (!parsed || !dedicationSigCanvas) return;
+    dedicationSigCanvas.classList.remove("hidden");
+    const t0 = performance.now();
+    const durMs = 1400;
+    const step = (now) => {
+      const p = clamp((now - t0) / durMs, 0, 1);
+      renderDedicationSignature(smoothstep(0, 1, p));
+      if (p < 1) sigRevealRaf = requestAnimationFrame(step);
+      else sigRevealRaf = null;
+    };
+    sigRevealRaf = requestAnimationFrame(step);
+  }
+
+  function updateCertificateCard() {
+    if (!certCard) return;
+    const fm = getFlowerMeta(state.flower);
+    const crafted = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
+    if (certSpecies) certSpecies.textContent = fm.name;
+    if (certLatin) certLatin.textContent = fm.latin || "Botanica 3D";
+    if (certSerial) certSerial.textContent = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
+    if (certMeaning) certMeaning.textContent = fm.meaning || "Keindahan abadi dalam setiap kelopak.";
+    if (certDate) certDate.textContent = crafted;
+    if (certValidity) {
+      certValidity.textContent = state.permanent
+        ? "Permanen (Aktif Selamanya)"
+        : state.expiresAt
+          ? formatRemaining(state.expiresAt - Date.now())
+          : "Tautan Sementara (7 Hari)";
+    }
+  }
+
   function updateDedicationCard() {
     const hasRec = state.recipient.trim().length > 0;
     const hasMsg = state.message.trim().length > 0;
+    const hasSig = Boolean(parseSignature(state.signature));
     const safePhoto = sanitizeHttpUrl(state.photoUrl);
 
     if (safePhoto) {
@@ -1587,13 +1875,15 @@
       polaroidFrame.classList.add("hidden");
     }
 
-    if (!hasRec && !hasMsg && !safePhoto && !state.giftMode) {
+    if (!hasRec && !hasMsg && !hasSig && !safePhoto && !state.giftMode) {
       dedicationCard.classList.add("hidden");
       return;
     }
     dedicationCard.classList.remove("hidden");
     dedicationName.textContent = hasRec ? state.recipient : "";
     dedicationMsg.textContent = hasMsg ? state.message : "";
+    if (!sigRevealRaf) renderDedicationSignature(1.0);
+    updateCertificateCard();
     if (state.giftMode) { giftBadge.classList.remove("hidden"); updateCountdownBadge(); }
     else giftBadge.classList.add("hidden");
   }
@@ -1643,6 +1933,8 @@
       if (state.pinQuestion.trim()) payload.pq = state.pinQuestion.trim();
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
+    if (state.signature) payload.sg = state.signature;
+    payload.dt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
 
     const base = window.location.origin === "null"
       ? window.location.href.split("#")[0].split("?")[0]
@@ -1651,7 +1943,7 @@
   }
 
   function buildPackageWhatsAppUrl(pkgId) {
-    const pkg = PERMANENT_PACKAGES[pkgId] || PERMANENT_PACKAGES.basic;
+    const pkg = PERMANENT_PACKAGES[pkgId] || PERMANENT_PACKAGES.perm_basic;
     const fm = getFlowerMeta(state.flower), ar = getArrangementMeta(state.arrangement);
     const ad = getAddonMeta(state.addon), tm = getThemeMeta(state.theme), cm = getColorMeta(state.color);
     const lines = [
@@ -1666,6 +1958,7 @@
     ];
     if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
     if (sanitizeHttpUrl(state.photoUrl)) lines.push("• Foto Polaroid: Ada");
+    if (state.signature) lines.push("• Tanda Tangan Digital: Ada");
     lines.push("Mohon dibantu prosesnya ya!");
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
   }
@@ -1687,12 +1980,14 @@
     const url = buildShareUrl();
     shareUrlInput.value = url;
 
-    const uBasic = buildPackageWhatsAppUrl("basic");
-    const uMelodi = buildPackageWhatsAppUrl("melodi");
-    const uCustom = buildPackageWhatsAppUrl("custom");
+    const uCustomBunga = buildPackageWhatsAppUrl("custom_bunga");
+    const uBasic = buildPackageWhatsAppUrl("perm_basic");
+    const uMelodi = buildPackageWhatsAppUrl("perm_melodi");
+    const uVip = buildPackageWhatsAppUrl("vip_custom");
+    [pkgCustomBungaWA, expPkgCustomBungaWA].forEach((el) => { if (el) el.href = uCustomBunga; });
     [pkgBasicWA, expPkgBasicWA].forEach((el) => { if (el) el.href = uBasic; });
     [pkgMelodiWA, expPkgMelodiWA].forEach((el) => { if (el) el.href = uMelodi; });
-    [pkgCustomWA, expPkgCustomWA].forEach((el) => { if (el) el.href = uCustom; });
+    [pkgVipWA, expPkgVipWA].forEach((el) => { if (el) el.href = uVip; });
 
     if (window.MiniQR && qrCanvas) {
       try {
@@ -1741,6 +2036,8 @@
       obj.pinAnswer = state.pinAnswer.trim();
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) obj.unlockAt = state.unlockAt;
+    if (state.signature) obj.signature = state.signature;
+    obj.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
     obj.permanent = true;
     return obj;
   }
@@ -1836,6 +2133,120 @@
     const c = dedicationCard.classList.toggle("collapsed");
     btnCollapseMsg.textContent = c ? "Baca Pesan" : "Lipat Kartu";
   });
+  if (btnCertToggle && certCard) {
+    btnCertToggle.addEventListener("click", () => {
+      updateCertificateCard();
+      const hidden = certCard.classList.toggle("hidden");
+      btnCertToggle.classList.toggle("active", !hidden);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Handwritten Digital Signature Pad (Mouse & Touch)
+  // -------------------------------------------------------------------------
+  let sigInk = "gold";
+  let sigStrokes = [];
+  let sigDrawing = false;
+  let sigCurStroke = null;
+
+  function redrawSigPad() {
+    if (!sigCanvas) return;
+    const sctx = sigCanvas.getContext("2d");
+    sctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+    const parsed = parseSignature(serializeSignature(sigStrokes, sigInk));
+    if (parsed) {
+      drawSignatureVector(sctx, parsed, 8, 6, sigCanvas.width - 16, sigCanvas.height - 12, 1.0);
+    }
+  }
+
+  function loadSigPadFromState() {
+    const parsed = parseSignature(state.signature);
+    if (!parsed) {
+      sigStrokes = [];
+      redrawSigPad();
+      return;
+    }
+    sigInk = parsed.ink;
+    sigStrokes = parsed.strokes.map((st) => st.map((p) => [p[0], p[1]]));
+    if (btnSigGold) btnSigGold.classList.toggle("active", sigInk === "gold");
+    if (btnSigCrimson) btnSigCrimson.classList.toggle("active", sigInk === "crimson");
+    redrawSigPad();
+  }
+
+  function commitSigPad() {
+    state.signature = serializeSignature(sigStrokes, sigInk);
+    redrawSigPad();
+    updateDedicationCard();
+    updateShareOutputs();
+  }
+
+  function getSigCoord(e) {
+    const r = sigCanvas.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return [
+      clamp(((clientX - r.left) / Math.max(1, r.width)) * 99, 0, 99),
+      clamp(((clientY - r.top) / Math.max(1, r.height)) * 35, 0, 35),
+    ];
+  }
+
+  if (sigCanvas) {
+    const startDraw = (e) => {
+      if (e.cancelable) e.preventDefault();
+      sigDrawing = true;
+      sigCurStroke = [getSigCoord(e)];
+      sigStrokes.push(sigCurStroke);
+    };
+    const moveDraw = (e) => {
+      if (!sigDrawing || !sigCurStroke) return;
+      if (e.cancelable) e.preventDefault();
+      const pt = getSigCoord(e);
+      const prev = sigCurStroke[sigCurStroke.length - 1];
+      if (!prev || Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) >= 1.2) {
+        sigCurStroke.push(pt);
+        redrawSigPad();
+      }
+    };
+    const endDraw = () => {
+      if (!sigDrawing) return;
+      sigDrawing = false;
+      sigCurStroke = null;
+      commitSigPad();
+    };
+    sigCanvas.addEventListener("mousedown", startDraw);
+    window.addEventListener("mousemove", moveDraw);
+    window.addEventListener("mouseup", endDraw);
+    sigCanvas.addEventListener("touchstart", startDraw, { passive: false });
+    sigCanvas.addEventListener("touchmove", moveDraw, { passive: false });
+    sigCanvas.addEventListener("touchend", endDraw);
+    sigCanvas.addEventListener("touchcancel", endDraw);
+  }
+  if (btnSigGold) {
+    btnSigGold.addEventListener("click", () => {
+      sigInk = "gold";
+      btnSigGold.classList.add("active");
+      if (btnSigCrimson) btnSigCrimson.classList.remove("active");
+      commitSigPad();
+    });
+  }
+  if (btnSigCrimson) {
+    btnSigCrimson.addEventListener("click", () => {
+      sigInk = "crimson";
+      btnSigCrimson.classList.add("active");
+      if (btnSigGold) btnSigGold.classList.remove("active");
+      commitSigPad();
+    });
+  }
+  if (btnClearSig) {
+    btnClearSig.addEventListener("click", () => {
+      sigStrokes = [];
+      state.signature = "";
+      redrawSigPad();
+      updateDedicationCard();
+      updateShareOutputs();
+      showToast("Tanda tangan dihapus");
+    });
+  }
 
   inputRecipient.addEventListener("input", () => { state.recipient = inputRecipient.value; updateDedicationCard(); updateShareOutputs(); });
   inputMessage.addEventListener("input", () => { state.message = inputMessage.value; updateDedicationCard(); updateShareOutputs(); });
@@ -1878,6 +2289,24 @@
     try { await navigator.clipboard.writeText(url); showToast("Tautan 7 hari disalin"); }
     catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin"); }
   });
+  if (btnNativeShare) {
+    btnNativeShare.addEventListener("click", async () => {
+      const url = buildShareUrl(); shareUrlInput.value = url;
+      const title = "Florist Odyssia — Maison de Sang";
+      const text = `Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨ (aktif 7 hari)`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          showToast("Hadiah berhasil dibagikan!");
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      try { await navigator.clipboard.writeText(url); showToast("Tautan disalin ke clipboard!"); }
+      catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin!"); }
+    });
+  }
   btnShareWA.addEventListener("click", () => {
     const url = buildShareUrl();
     const text = `Florist Odyssia — Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨\nBuka di sini (aktif 7 hari): ${url}`;
@@ -2002,6 +2431,9 @@
 
   btnWaxSeal.addEventListener("click", () => {
     if (btnWaxSeal.disabled || btnWaxSeal.classList.contains("breaking")) return;
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      try { DeviceMotionEvent.requestPermission().catch(() => {}); } catch (_) {}
+    }
     btnWaxSeal.classList.add("breaking");
     const safeVoice = sanitizeHttpUrl(state.voiceUrl);
     if (safeVoice) audio.loadUrl(safeVoice, "Voice Note Kenangan");
@@ -2010,6 +2442,7 @@
       giftCurtain.classList.add("hidden");
       clearCapsuleTimer();
       resetScene();
+      if (parseSignature(state.signature)) animateDedicationSignature();
     }, 560);
   });
   btnCreateNew.addEventListener("click", enterStudioFromGift);
@@ -2104,6 +2537,7 @@
   // Reset dari Awal (0) Modal
   function resetStudioFromZero() {
     clearCapsuleTimer();
+    if (sigRevealRaf) { cancelAnimationFrame(sigRevealRaf); sigRevealRaf = null; }
     Object.assign(state, DEFAULT_STATE);
     pinUnlocked = false;
     inputRecipient.value = "";
@@ -2115,6 +2549,10 @@
     inputPinQuestion.value = "";
     inputPinAnswer.value = "";
     inputUnlockAt.value = "";
+    sigStrokes = [];
+    redrawSigPad();
+    if (certCard) certCard.classList.add("hidden");
+    if (btnCertToggle) btnCertToggle.classList.remove("active");
     audio.clearVoiceUrl();
     if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);
     else { audio.stopAll(); audio.currentId = DEFAULT_STATE.audio; }
@@ -2167,10 +2605,29 @@
   btnShowUI.addEventListener("click", toggleUI);
 
   // -------------------------------------------------------------------------
-  // HD Export Modal (PNG HD & 10s HD Video Recorder with 4 Resolution Presets)
+  // HD Export Modal (PNG HD & 10s/15s/30s HD Video Recorder with Baked Caption)
   // -------------------------------------------------------------------------
   let exportMode = "png";
   let selectedExportPreset = EXPORT_PRESETS[0];
+  let selectedRecDuration = 10;
+  let videoShowCaption = true;
+
+  document.querySelectorAll("[data-rec-dur]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = Number(btn.dataset.recDur);
+      if (val === 10 || val === 15 || val === 30) {
+        selectedRecDuration = val;
+        document.querySelectorAll("[data-rec-dur]").forEach((el) => el.classList.toggle("active", Number(el.dataset.recDur) === val));
+        if (exportMode === "video") {
+          exportModalTitle.textContent = `Rekam Video HD (${selectedRecDuration} Detik)`;
+          btnExportConfirm.textContent = `Mulai Rekam ${selectedRecDuration}s`;
+        }
+      }
+    });
+  });
+  if (chkVideoCaption) {
+    chkVideoCaption.addEventListener("change", () => { videoShowCaption = Boolean(chkVideoCaption.checked); });
+  }
 
   function renderExportPresetCards() {
     exportPresetGrid.innerHTML = "";
@@ -2198,11 +2655,12 @@
     if (mode === "video" && mediaRecorder && mediaRecorder.state === "recording") { stopRecording(); return; }
     exportMode = mode;
     renderExportPresetCards();
-    exportModalTitle.textContent = mode === "png" ? "Unduh Gambar PNG HD" : "Rekam Video HD (10 Detik)";
+    if (videoOptionsBlock) videoOptionsBlock.classList.toggle("hidden", mode !== "video");
+    exportModalTitle.textContent = mode === "png" ? "Unduh Gambar PNG HD" : `Rekam Video HD (${selectedRecDuration} Detik)`;
     exportModalSub.textContent = mode === "png"
       ? "Dirender ulang pada kanvas offscreen resolusi tinggi lengkap dengan watermark Florist Odyssia."
-      : "UI otomatis disembunyikan selama rekaman dengan audio aktif & watermark Florist Odyssia.";
-    btnExportConfirm.textContent = mode === "png" ? "Unduh PNG HD" : "Mulai Rekam 10s";
+      : "UI otomatis disembunyikan selama rekaman dengan audio aktif, pesan/tanda tangan (opsional) & watermark Florist Odyssia.";
+    btnExportConfirm.textContent = mode === "png" ? "Unduh PNG HD" : `Mulai Rekam ${selectedRecDuration}s`;
     exportModal.classList.remove("hidden");
   }
 
@@ -2242,7 +2700,7 @@
   }
 
   let mediaRecorder = null;
-  let recCanvas = null, recCtx = null, recZbuf = null, recPreset = null, recChunks = [], recTimer = null, recRemain = 0, recFps = 60, recLastFrameMs = 0, prevHidden = false;
+  let recCanvas = null, recCtx = null, recZbuf = null, recPreset = null, recChunks = [], recTimer = null, recRemain = 0, recTotalDur = 10, recStartMs = 0, recFps = 60, recLastFrameMs = 0, prevHidden = false;
 
   function stopRecording() {
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
@@ -2250,7 +2708,7 @@
     recBanner.classList.add("hidden");
     hideRenderOverlay();
     btnRecord.classList.remove("recording");
-    recordLabel.textContent = "Rekam 10s";
+    recordLabel.textContent = "Rekam";
     if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
   }
 
@@ -2310,16 +2768,18 @@
     };
 
     mediaRecorder.start();
-    recRemain = 10;
+    recTotalDur = selectedRecDuration;
+    recRemain = recTotalDur;
+    recStartMs = performance.now();
     const modeNote = `${preset.ratio} · ${rw}×${rh} · ${recFps} FPS`;
-    showRenderOverlay("Merekam Video HD", `Sisa ${recRemain}d · ${modeNote}`, 4, true);
+    showRenderOverlay(`Merekam Video HD (${recTotalDur}s)`, `Sisa ${recRemain}d · ${modeNote}`, 4, true);
     recCountdown.textContent = `REC ${preset.ratio} · ${recRemain}s`;
     recBanner.classList.remove("hidden");
     btnRecord.classList.add("recording");
     recordLabel.textContent = "REC...";
     recTimer = setInterval(() => {
       recRemain--;
-      const pct = Math.min(100, ((10 - recRemain) / 10) * 100);
+      const pct = Math.min(100, ((recTotalDur - recRemain) / Math.max(1, recTotalDur)) * 100);
       updateRenderOverlay(pct, `Sisa ${Math.max(0, recRemain)}d · ${modeNote}`);
       recCountdown.textContent = `REC ${preset.ratio} · ${Math.max(0, recRemain)}s`;
       if (recRemain <= 0) stopRecording();
@@ -2439,6 +2899,24 @@
     dragging = false; holdTriggered = false; pinchDist = null;
   });
 
+  // DeviceMotion Shake Effect -> Wish Shockwave + 4-Meteor Shower
+  let lastShakeAt = 0;
+  let lastAccX = null, lastAccY = null, lastAccZ = null;
+  window.addEventListener("devicemotion", (e) => {
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc || acc.x === null || acc.y === null || acc.z === null) return;
+    if (lastAccX !== null) {
+      const delta = Math.abs(acc.x - lastAccX) + Math.abs(acc.y - lastAccY) + Math.abs(acc.z - lastAccZ);
+      const nowMs = performance.now();
+      if (delta > 18 && nowMs - lastShakeAt > 2500) {
+        lastShakeAt = nowMs;
+        triggerWishShockwave(curCx, curCy);
+        spawnMeteorShower(4);
+      }
+    }
+    lastAccX = acc.x; lastAccY = acc.y; lastAccZ = acc.z;
+  }, { passive: true });
+
   // -------------------------------------------------------------------------
   // Boot Routes: ?to=<slug> (Permanent) or #g=<payload> (7-Day Temporary)
   // -------------------------------------------------------------------------
@@ -2460,7 +2938,12 @@
     state.pinAnswer = cfg.pinAnswer || cfg.pa || "";
     const ulVal = Number(cfg.unlockAt || cfg.ul);
     state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
+    state.signature = typeof (cfg.signature || cfg.sg) === "string" ? (cfg.signature || cfg.sg) : "";
+    const rawDt = cfg.craftedAt || cfg.dt || "";
+    state.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(rawDt) ? rawDt : todayIsoDate();
     pinUnlocked = false;
+    if (certCard) certCard.classList.add("hidden");
+    if (btnCertToggle) btnCertToggle.classList.remove("active");
 
     inputRecipient.value = state.recipient;
     inputMessage.value = state.message;
@@ -2472,6 +2955,7 @@
     inputUnlockAt.value = state.unlockAt
       ? new Date(state.unlockAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
       : "";
+    loadSigPadFromState();
 
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     audio.selectTrack(state.audio, false);
@@ -2589,20 +3073,29 @@
       if (now - recLastFrameMs >= minInterval - 2) {
         recLastFrameMs = now;
         const rw = recPreset.w, rh = recPreset.h;
+        const recElapsed = Math.max(0, (now - recStartMs) / 1000);
+        const hasCaptionData = Boolean(state.recipient.trim() || state.message.trim() || state.signature);
+        const useVideoOverlay = videoShowCaption && hasCaptionData;
         renderSceneToTarget(recCtx, rw, rh, recZbuf, {
           t, fState, cellW: 7, cellH: 9,
           fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-          cx: rw * 0.5, cy: rh * 0.50, fov: recPreset.fov, camDistOverride: recPreset.camDist,
+          cx: rw * 0.5, cy: useVideoOverlay ? rh * 0.43 : rh * 0.50,
+          fov: recPreset.fov,
+          camDistOverride: Math.max(MIN_CAM_DIST - 0.15, recPreset.camDist - audio.beatPulse * 0.14),
           curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
           bakeWatermark: true, centerWatermark: true,
           watermarkScale: clamp(rh / 800, 1.0, 2.0),
-          showRecipientCaption: true,
+          showRecipientCaption: !useVideoOverlay,
+          showVideoOverlay: useVideoOverlay,
+          videoOverlayAlpha: smoothstep(0.5, 1.7, recElapsed),
+          videoSigProgress: smoothstep(1.2, 2.8, recElapsed),
         });
       }
     } else {
       renderSceneToTarget(ctx, viewW, viewH, liveZbuf, {
         t, fState, cellW: liveCellW, cellH: liveCellH, fontSpec: liveFontSpec,
         cx: curCx, cy: curCy, fov: curFov,
+        camDistOverride: Math.max(MIN_CAM_DIST - 0.15, camDist - audio.beatPulse * 0.14),
         curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: smartLodStride,
         bakeWatermark: uiHidden || state.giftMode,
         centerWatermark: false, watermarkScale: 1.0,

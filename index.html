@@ -75,6 +75,7 @@
   <aside id="dedicationCard" class="dedication-card hidden" aria-live="polite">
     <div class="dedication-top">
       <div id="giftBadge" class="gift-badge hidden"></div>
+      <button id="btnCertToggle" type="button" class="msg-toggle-btn cert-toggle-btn gift-only" title="Lihat Sertifikat Keaslian Bunga">📜 Detail Rangkaian</button>
       <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Pesan">Lipat Kartu</button>
     </div>
     <div id="dedicationBody" class="dedication-body">
@@ -84,6 +85,18 @@
       </figure>
       <div id="dedicationName" class="dedication-name"></div>
       <p id="dedicationMsg" class="dedication-msg"></p>
+      <canvas id="dedicationSigCanvas" class="dedication-sig hidden" width="260" height="72" aria-label="Tanda tangan pengirim"></canvas>
+      <div id="certCard" class="cert-card hidden" aria-live="polite">
+        <div class="cert-eyebrow">Digital Botanical Certificate</div>
+        <div class="cert-grid">
+          <div><span class="cert-k">Spesies 3D</span><strong id="certSpecies" class="cert-v"></strong></div>
+          <div><span class="cert-k">No. Seri</span><strong id="certSerial" class="cert-v cert-mono"></strong></div>
+          <div><span class="cert-k">Nama Latin</span><em id="certLatin" class="cert-v"></em></div>
+          <div><span class="cert-k">Dirangkai</span><strong id="certDate" class="cert-v cert-mono"></strong></div>
+        </div>
+        <p id="certMeaning" class="cert-meaning"></p>
+        <div class="cert-foot">Masa berlaku: <span id="certValidity"></span></div>
+      </div>
       <div class="gift-action-row gift-only">
         <button id="btnMakeOwnCard" type="button" class="btn-make-own">✨ Balas dengan Bunga Baru</button>
         <button id="btnShareMoment" type="button" class="btn-moment">📸 Simpan / Bagikan Momen</button>
@@ -114,7 +127,7 @@
     <div class="drawer-head">
       <div>
         <div class="drawer-kicker">Studio Kustomisasi</div>
-        <div class="drawer-subtitle">100% gratis &middot; 12 bunga &amp; 10 tema</div>
+        <div class="drawer-subtitle">✦ 1.400+ bunga 3D telah diracik &amp; dikirim</div>
       </div>
       <div class="drawer-head-actions">
         <button id="btnResetZero" type="button" class="reset-zero-btn" title="Reset semua pengaturan ke awal (0)">Reset (0)</button>
@@ -155,7 +168,7 @@
           </div>
         </details>
 
-        <details class="studio-acc" open>
+        <details class="studio-acc">
           <summary class="acc-head">Wadah &amp; Add-On</summary>
           <div class="acc-body">
             <div class="h-scroll-wrap">
@@ -226,6 +239,23 @@
         </details>
 
         <details class="studio-acc">
+          <summary class="acc-head">Tanda Tangan Digital</summary>
+          <div class="acc-body">
+            <div class="sig-pad-wrap">
+              <canvas id="sigCanvas" width="320" height="114" aria-label="Kanvas tanda tangan digital"></canvas>
+            </div>
+            <div class="sig-toolbar">
+              <div class="sig-inks">
+                <button id="btnSigGold" type="button" class="ink-btn active"><span class="ink-dot ink-gold"></span>Emas</button>
+                <button id="btnSigCrimson" type="button" class="ink-btn"><span class="ink-dot ink-crimson"></span>Crimson</button>
+              </div>
+              <button id="btnClearSig" type="button" class="btn-outline btn-compact btn-sig-clear">Hapus</button>
+            </div>
+            <span class="field-hint">Tanda tangan atau simbol hati muncul dengan animasi goresan tinta di kartu penerima &amp; video.</span>
+          </div>
+        </details>
+
+        <details class="studio-acc">
           <summary class="acc-head">Foto Polaroid &amp; Voice Note</summary>
           <div class="acc-body">
             <div class="field">
@@ -243,7 +273,26 @@
           </div>
         </details>
 
-        <details class="studio-acc" open>
+        <details class="studio-acc">
+          <summary class="acc-head">Kejutan Rahasia (PIN &amp; Time-Capsule)</summary>
+          <div class="acc-body">
+            <div class="field compact-field">
+              <label for="inputPinQuestion">Pertanyaan Teka-Teki / Label PIN</label>
+              <input id="inputPinQuestion" type="text" maxlength="80" placeholder="Misal: Tanggal jadian kita?" />
+            </div>
+            <div class="field compact-field">
+              <label for="inputPinAnswer">Jawaban / PIN Rahasia</label>
+              <input id="inputPinAnswer" type="text" maxlength="32" placeholder="Misal: 1402" />
+            </div>
+            <div class="field compact-field no-mb">
+              <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
+              <input id="inputUnlockAt" type="datetime-local" />
+              <span class="field-hint">Jika diisi, segel lilin terkunci dengan hitung mundur hingga jam tersebut.</span>
+            </div>
+          </div>
+        </details>
+
+        <details class="studio-acc">
           <summary class="acc-head">Musik Latar &amp; Visualizer</summary>
           <div class="acc-body">
             <div id="trackList" class="track-list"></div>
@@ -266,7 +315,8 @@
 
         <div class="share-box">
           <input id="shareUrlInput" type="text" readonly aria-label="Generated gift URL" />
-          <button id="btnCopyLink" type="button" class="btn-primary">Salin Tautan Hadiah (7 Hari)</button>
+          <button id="btnNativeShare" type="button" class="btn-primary">📤 Bagikan Hadiah Sekarang</button>
+          <button id="btnCopyLink" type="button" class="btn-outline">Salin Tautan Hadiah (7 Hari)</button>
           <div class="share-actions">
             <button id="btnShareWA" type="button" class="btn-outline">Bagikan WhatsApp</button>
             <button id="btnPreviewGift" type="button" class="btn-outline">Pratinjau Hadiah</button>
@@ -275,25 +325,6 @@
         </div>
 
         <details class="studio-acc acc-spaced">
-          <summary class="acc-head">Kejutan Rahasia (PIN &amp; Time-Capsule)</summary>
-          <div class="acc-body">
-            <div class="field compact-field">
-              <label for="inputPinQuestion">Pertanyaan Teka-Teki / Label PIN</label>
-              <input id="inputPinQuestion" type="text" maxlength="80" placeholder="Misal: Tanggal jadian kita?" />
-            </div>
-            <div class="field compact-field">
-              <label for="inputPinAnswer">Jawaban / PIN Rahasia</label>
-              <input id="inputPinAnswer" type="text" maxlength="32" placeholder="Misal: 1402" />
-            </div>
-            <div class="field compact-field no-mb">
-              <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
-              <input id="inputUnlockAt" type="datetime-local" />
-              <span class="field-hint">Jika diisi, segel lilin terkunci dengan hitung mundur hingga jam tersebut.</span>
-            </div>
-          </div>
-        </details>
-
-        <details class="studio-acc" open>
           <summary class="acc-head">QR Code Hadiah</summary>
           <div class="acc-body">
             <div class="qr-card no-mt">
@@ -307,34 +338,41 @@
           </div>
         </details>
 
-        <!-- Transparent 3-Row Aligned Permanent Package Catalog -->
+        <!-- Transparent 4-Tier Permanent & Custom Package Catalog (Rp2.000 - Rp50.000) -->
         <div class="vip-card">
           <div class="vip-eyebrow">Link Permanen &amp; Custom &middot; Florist Odyssia</div>
-          <h3 class="vip-title">Paket Permanen (Rp2.000 &ndash; Rp10.000)</h3>
+          <h3 class="vip-title">Mulai Rp2.000 &ndash; Rp50.000</h3>
           <p class="vip-copy">
-            Fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Pilih paket di bawah untuk chat WhatsApp <strong>081211713200</strong>.
+            Fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Paket bisa dibicarakan sesuai request via WhatsApp <strong>081211713200</strong>.
           </p>
           <div class="pkg-catalog">
-            <a id="pkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+            <a id="pkgCustomBungaWA" class="pkg-card pkg-hemat" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
               <div class="pkg-info">
-                <div class="pkg-name">Permanen Basic</div>
-                <div class="pkg-desc">Link selamanya (?to=nama) + semua template.</div>
+                <div class="pkg-name">Custom Bunga <em class="pkg-badge pkg-badge-hemat">Hemat</em></div>
+                <div class="pkg-desc">Penyesuaian warna, kombinasi kelopak, atau racikan khusus (link 7 hari / basic).</div>
               </div>
               <div class="pkg-side"><span class="pkg-price">Rp2.000</span><span class="pkg-cta">Pesan WA</span></div>
             </a>
-            <a id="pkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+            <a id="pkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
               <div class="pkg-info">
-                <div class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div>
-                <div class="pkg-desc">Link selamanya + hosting MP3 + foto kenangan.</div>
+                <div class="pkg-name">Link Permanen Basic</div>
+                <div class="pkg-desc">Aktif selamanya (?to=nama) + seluruh template bunga, wadah &amp; tema studio.</div>
               </div>
               <div class="pkg-side"><span class="pkg-price">Rp5.000</span><span class="pkg-cta">Pesan WA</span></div>
             </a>
-            <a id="pkgCustomWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+            <a id="pkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
               <div class="pkg-info">
-                <div class="pkg-name">Full Custom Eksklusif</div>
-                <div class="pkg-desc">Custom bunga/tema + MP3 + PIN + selamanya.</div>
+                <div class="pkg-name">Permanen Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div>
+                <div class="pkg-desc">Link selamanya + hosting MP3 pilihan sendiri + foto kenangan, tanda tangan &amp; pesan panjang.</div>
               </div>
-              <div class="pkg-side"><span class="pkg-price">Rp10.000</span><span class="pkg-cta">Pesan WA</span></div>
+              <div class="pkg-side"><span class="pkg-price">Rp15.000</span><span class="pkg-cta">Pesan WA</span></div>
+            </a>
+            <a id="pkgVipWA" class="pkg-card pkg-vip-tier" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+              <div class="pkg-info">
+                <div class="pkg-name">Full Custom Eksklusif <em class="pkg-badge pkg-badge-vip">VIP Custom</em></div>
+                <div class="pkg-desc">Bunga 3D / tema baru dari nol + MP3 + PIN &amp; Time-Capsule + link selamanya.</div>
+              </div>
+              <div class="pkg-side"><span class="pkg-price">Rp25k&ndash;50k</span><span class="pkg-cta">Diskusi WA</span></div>
             </a>
           </div>
         </div>
@@ -391,17 +429,21 @@
       <h2 id="expiredTitle" class="curtain-title">Masa aktif 7 hari bunga hadiah ini telah berakhir</h2>
       <p class="curtain-sub">Buat bunga balasan <strong>gratis 100%</strong>, atau pilih paket link permanen via WhatsApp <strong>081211713200</strong>.</p>
       <div class="pkg-catalog exp-catalog">
-        <a id="expPkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          <div class="pkg-info"><div class="pkg-name">Permanen Basic</div><div class="pkg-desc">Link selamanya (?to=nama)</div></div>
+        <a id="expPkgCustomBungaWA" class="pkg-card pkg-hemat" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-info"><div class="pkg-name">Custom Bunga <em class="pkg-badge pkg-badge-hemat">Hemat</em></div><div class="pkg-desc">Racikan warna &amp; kelopak khusus</div></div>
           <div class="pkg-side"><span class="pkg-price">Rp2.000</span><span class="pkg-cta">Pesan WA</span></div>
         </a>
-        <a id="expPkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          <div class="pkg-info"><div class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div><div class="pkg-desc">Link selamanya + MP3 + foto</div></div>
+        <a id="expPkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-info"><div class="pkg-name">Link Permanen Basic</div><div class="pkg-desc">Aktif selamanya (?to=nama)</div></div>
           <div class="pkg-side"><span class="pkg-price">Rp5.000</span><span class="pkg-cta">Pesan WA</span></div>
         </a>
-        <a id="expPkgCustomWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          <div class="pkg-info"><div class="pkg-name">Full Custom Eksklusif</div><div class="pkg-desc">Custom penuh + PIN + selamanya</div></div>
-          <div class="pkg-side"><span class="pkg-price">Rp10.000</span><span class="pkg-cta">Pesan WA</span></div>
+        <a id="expPkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-info"><div class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div><div class="pkg-desc">Selamanya + MP3 + foto &amp; tanda tangan</div></div>
+          <div class="pkg-side"><span class="pkg-price">Rp15.000</span><span class="pkg-cta">Pesan WA</span></div>
+        </a>
+        <a id="expPkgVipWA" class="pkg-card pkg-vip-tier" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-info"><div class="pkg-name">Full Custom Eksklusif <em class="pkg-badge pkg-badge-vip">VIP Custom</em></div><div class="pkg-desc">Bunga 3D baru + MP3 + PIN + selamanya</div></div>
+          <div class="pkg-side"><span class="pkg-price">Rp25k&ndash;50k</span><span class="pkg-cta">Diskusi WA</span></div>
         </a>
       </div>
       <div class="curtain-actions mt-sm">
@@ -417,6 +459,18 @@
       <h2 id="exportModalTitle" class="curtain-title modal-title">Unduh Gambar PNG HD</h2>
       <p id="exportModalSub" class="curtain-sub modal-sub">Pilih template rasio &amp; resolusi sebelum mengunduh.</p>
       <div id="exportPresetGrid" class="export-preset-grid"></div>
+      <div id="videoOptionsBlock" class="video-opts-block hidden">
+        <div class="video-opts-label">Durasi Video HD</div>
+        <div class="dur-pills" role="group" aria-label="Pilih durasi video">
+          <button type="button" class="choice-pill active" data-rec-dur="10">10 Detik</button>
+          <button type="button" class="choice-pill" data-rec-dur="15">15 Detik</button>
+          <button type="button" class="choice-pill" data-rec-dur="30">30 Detik</button>
+        </div>
+        <label class="toggle-check">
+          <input id="chkVideoCaption" type="checkbox" checked />
+          <span>Tampilkan Pesan &amp; Tanda Tangan di Video</span>
+        </label>
+      </div>
       <div class="modal-actions">
         <button id="btnExportCancel" type="button" class="btn-outline">Batal</button>
         <button id="btnExportConfirm" type="button" class="btn-primary">Unduh PNG HD</button>

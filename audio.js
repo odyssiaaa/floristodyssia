@@ -58,17 +58,39 @@
       this.mediaSrc = null;
       this.objectUrl = null;
 
-      // CORS-safe standalone audio element for external Voice Note / MP3 URLs
+      // CORS-safe standalone audio element for Voice Note / short audio overlay (with BGM ducking)
       this.voiceEl = new Audio();
-      this.voiceEl.loop = true;
+      this.voiceEl.loop = false;
       this.voiceEl.preload = "none";
       this.customUrl = "";
       this.vizTime = 0;
+
+      this.bgmBaseGain = 0.72;
+      this.bgmDuckGain = 0.16;
+      this.voiceDucking = false;
+      this._voiceOnEnd = null;
+      this.voiceEl.addEventListener("ended", () => this._finishVoiceNote());
+      this.voiceEl.addEventListener("error", () => this._finishVoiceNote());
 
       this.synthStopper = null;
       this.numBars = 28;
       this.bars = new Float32Array(this.numBars);
       this.beatPulse = 0;
+    }
+
+    _applyBgmGain(tc = 0.08) {
+      if (this.gain && this.ctx) {
+        const target = this.muted ? 0 : (this.voiceDucking ? this.bgmDuckGain : this.bgmBaseGain);
+        this.gain.gain.setTargetAtTime(target, this.ctx.currentTime, tc);
+      }
+    }
+
+    _finishVoiceNote() {
+      this.voiceDucking = false;
+      this._applyBgmGain(0.18);
+      const cb = this._voiceOnEnd;
+      this._voiceOnEnd = null;
+      if (cb) cb();
     }
 
     ensureContext() {
@@ -80,7 +102,7 @@
       if (!AC) return;
       this.ctx = new AC();
       this.gain = this.ctx.createGain();
-      this.gain.gain.value = this.muted ? 0 : 0.72;
+      this.gain.gain.value = this.muted ? 0 : (this.voiceDucking ? this.bgmDuckGain : this.bgmBaseGain);
       this.analyser = this.ctx.createAnalyser();
       this.analyser.fftSize = 128;
       this.analyser.smoothingTimeConstant = 0.78;
@@ -143,25 +165,54 @@
       }
     }
 
-    loadUrl(url, label = "Voice Note URL") {
-      if (!url || typeof url !== "string") return false;
-      const clean = url.trim();
-      if (!/^https?:\/\//i.test(clean)) return false;
+    playVoiceNote(src, opts = {}) {
+      if (!src || typeof src !== "string") return false;
+      const clean = src.trim();
+      if (!/^(https?:\/\/|data:audio\/)/i.test(clean)) return false;
       this.ensureContext();
+      if (!this.voiceEl.paused) this.voiceEl.pause();
       this.customUrl = clean;
-      this.customName = label;
-      this.currentId = "url";
+      this.voiceEl.loop = false;
       this.voiceEl.src = clean;
-      this.voiceEl.currentTime = 0;
+      try { this.voiceEl.currentTime = 0; } catch (_) {}
       this.voiceEl.muted = this.muted;
-      this.voiceEl.volume = this.muted ? 0 : 0.82;
-      this.startCurrent();
+      this.voiceEl.volume = this.muted ? 0 : 1.0;
+      this.voiceDucking = true;
+      this._applyBgmGain(0.10);
+      this._voiceOnEnd = typeof opts.onEnd === "function" ? opts.onEnd : null;
+      const playPromise = this.voiceEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err) => {
+          this._finishVoiceNote();
+          if (typeof opts.onError === "function") opts.onError(err);
+        });
+      }
       return true;
     }
 
-    clearVoiceUrl() {
-      this.customUrl = "";
+    stopVoiceNote() {
       if (!this.voiceEl.paused) this.voiceEl.pause();
+      try { this.voiceEl.currentTime = 0; } catch (_) {}
+      this._finishVoiceNote();
+    }
+
+    isVoicePlaying() {
+      return Boolean(this.voiceEl && !this.voiceEl.paused && !this.voiceEl.ended && this.voiceEl.src);
+    }
+
+    setVoiceRecordingDuck(active) {
+      this.voiceDucking = Boolean(active);
+      this._applyBgmGain(0.08);
+    }
+
+    loadUrl(url, label = "Voice Note URL") {
+      this.customName = label;
+      return this.playVoiceNote(url);
+    }
+
+    clearVoiceUrl() {
+      this.stopVoiceNote();
+      this.customUrl = "";
       this.voiceEl.removeAttribute("src");
       if (this.currentId === "url") {
         this.currentId = "unethical";
@@ -194,26 +245,29 @@
 
     toggleMute() {
       this.muted = !this.muted;
-      if (this.gain && this.ctx) {
-        this.gain.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.04);
-      }
+      this._applyBgmGain(0.04);
       this.voiceEl.muted = this.muted;
-      this.voiceEl.volume = this.muted ? 0 : 0.82;
+      this.voiceEl.volume = this.muted ? 0 : 1.0;
       return this.muted;
     }
 
     setPaused(isPaused) {
       this.paused = isPaused;
-      if (!this.started) return;
+      if (!this.started) {
+        if (isPaused && !this.voiceEl.paused) this.voiceEl.pause();
+        return;
+      }
       if (isPaused) {
         this.stopAll();
       } else {
+        this.voiceDucking = false;
+        this._applyBgmGain(0.12);
         this.startCurrent();
       }
     }
 
     update(dt) {
-      if (this.currentId === "url" && this.started && !this.paused && !this.muted && !this.voiceEl.paused) {
+      if (this.isVoicePlaying() && !this.muted && (!this.started || this.paused || this.currentId === "url")) {
         this.vizTime += dt;
         const pulse = 0.28 + 0.24 * Math.sin(this.vizTime * 3.1) * Math.cos(this.vizTime * 1.4);
         this.beatPulse += (Math.max(0.08, pulse) - this.beatPulse) * Math.min(1, dt * 8);

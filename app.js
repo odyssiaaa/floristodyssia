@@ -244,11 +244,42 @@
     expiresAt: null,
   };
 
+  const MAX_PHOTO_DATAURL_LEN = 32000;
+  const MAX_VOICE_DATAURL_LEN = 32000;
+  const MAX_VOICE_SECONDS = 6;
+
   function sanitizeHttpUrl(u) {
     if (!u || typeof u !== "string") return "";
     const trimmed = u.trim();
     if (!/^https?:\/\//i.test(trimmed)) return "";
     return trimmed;
+  }
+
+  function sanitizePhotoSource(s) {
+    if (!s || typeof s !== "string") return "";
+    const trimmed = s.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.length <= MAX_PHOTO_DATAURL_LEN && /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+      return trimmed;
+    }
+    return "";
+  }
+
+  function sanitizeVoiceSource(s) {
+    if (!s || typeof s !== "string") return "";
+    const trimmed = s.trim();
+    if (/^https?:\/\//i.test(trimmed)) return trimmed;
+    if (trimmed.length <= MAX_VOICE_DATAURL_LEN && /^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+      return trimmed;
+    }
+    return "";
+  }
+
+  function formatDataUrlKb(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== "string") return "0 KB";
+    const comma = dataUrl.indexOf(",");
+    const b64Len = comma >= 0 ? dataUrl.length - comma - 1 : dataUrl.length;
+    return `${Math.max(0.1, (b64Len * 0.75) / 1024).toFixed(1)} KB`;
   }
 
   function encodeGiftPayload(obj) {
@@ -361,9 +392,22 @@
   const inputRecipient = document.getElementById("inputRecipient");
   const inputMessage = document.getElementById("inputMessage");
   const inputWord = document.getElementById("inputWord");
-  const inputPhotoUrl = document.getElementById("inputPhotoUrl");
-  const inputVoiceUrl = document.getElementById("inputVoiceUrl");
-  const btnTestVoice = document.getElementById("btnTestVoice");
+  const photoFileInput = document.getElementById("photoFileInput");
+  const btnPickPhoto = document.getElementById("btnPickPhoto");
+  const photoPreviewWrap = document.getElementById("photoPreviewWrap");
+  const photoPreviewThumb = document.getElementById("photoPreviewThumb");
+  const photoPreviewInfo = document.getElementById("photoPreviewInfo");
+  const btnRemovePhoto = document.getElementById("btnRemovePhoto");
+  const voiceFileInput = document.getElementById("voiceFileInput");
+  const btnPickVoiceFile = document.getElementById("btnPickVoiceFile");
+  const btnRecordVoice = document.getElementById("btnRecordVoice");
+  const voiceRecStatus = document.getElementById("voiceRecStatus");
+  const voiceRecTimer = document.getElementById("voiceRecTimer");
+  const voicePreviewWrap = document.getElementById("voicePreviewWrap");
+  const voicePreviewInfo = document.getElementById("voicePreviewInfo");
+  const btnPlayVoice = document.getElementById("btnPlayVoice");
+  const btnRemoveVoice = document.getElementById("btnRemoveVoice");
+  const btnReplayVoiceGift = document.getElementById("btnReplayVoiceGift");
   const inputPinQuestion = document.getElementById("inputPinQuestion");
   const inputPinAnswer = document.getElementById("inputPinAnswer");
   const inputUnlockAt = document.getElementById("inputUnlockAt");
@@ -1865,7 +1909,7 @@
     const hasRec = state.recipient.trim().length > 0;
     const hasMsg = state.message.trim().length > 0;
     const hasSig = Boolean(parseSignature(state.signature));
-    const safePhoto = sanitizeHttpUrl(state.photoUrl);
+    const safePhoto = sanitizePhotoSource(state.photoUrl);
 
     if (safePhoto) {
       if (polaroidImg.getAttribute("src") !== safePhoto) polaroidImg.src = safePhoto;
@@ -1873,6 +1917,9 @@
       polaroidFrame.classList.remove("hidden");
     } else {
       polaroidFrame.classList.add("hidden");
+    }
+    if (btnReplayVoiceGift) {
+      btnReplayVoiceGift.classList.toggle("hidden", !sanitizeVoiceSource(state.voiceUrl));
     }
 
     if (!hasRec && !hasMsg && !hasSig && !safePhoto && !state.giftMode) {
@@ -1924,8 +1971,8 @@
       a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
       x: Date.now() + FREE_LINK_MS,
     };
-    const safePh = sanitizeHttpUrl(state.photoUrl);
-    const safeVn = sanitizeHttpUrl(state.voiceUrl);
+    const safePh = sanitizePhotoSource(state.photoUrl);
+    const safeVn = sanitizeVoiceSource(state.voiceUrl);
     if (safePh) payload.ph = safePh;
     if (safeVn) payload.vn = safeVn;
     if (state.pinAnswer.trim()) {
@@ -1957,7 +2004,8 @@
       `• Lagu: ${audio.getTrackLabel()}`,
     ];
     if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
-    if (sanitizeHttpUrl(state.photoUrl)) lines.push("• Foto Polaroid: Ada");
+    if (sanitizePhotoSource(state.photoUrl)) lines.push("• Foto Polaroid: Ada");
+    if (sanitizeVoiceSource(state.voiceUrl)) lines.push("• Voice Note: Ada");
     if (state.signature) lines.push("• Tanda Tangan Digital: Ada");
     lines.push("Mohon dibantu prosesnya ya!");
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
@@ -1993,7 +2041,7 @@
       try {
         window.MiniQR.renderToCanvas(qrCanvas, url, { size: 220, fg: "#4A0A1A", bg: "#FBF3F4", accent: "#8A122C" });
       } catch (_) {
-        drawQrFallback("Tautan terlalu panjang untuk QR — gunakan Salin Tautan");
+        drawQrFallback("Tautan dengan media — gunakan Salin Tautan / Bagikan");
       }
     }
     if (isAdminMode) updateAdminPanel();
@@ -2027,8 +2075,8 @@
       word: (state.word || "CRIMSON").trim().toUpperCase(),
       audio: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
     };
-    const safePh = sanitizeHttpUrl(state.photoUrl);
-    const safeVn = sanitizeHttpUrl(state.voiceUrl);
+    const safePh = sanitizePhotoSource(state.photoUrl);
+    const safeVn = sanitizeVoiceSource(state.voiceUrl);
     if (safePh) obj.photoUrl = safePh;
     if (safeVn) obj.voiceUrl = safeVn;
     if (state.pinAnswer.trim()) {
@@ -2255,16 +2303,325 @@
     state.word = inputWord.value.trim().toUpperCase() || "CRIMSON";
     updateShareOutputs();
   });
-  inputPhotoUrl.addEventListener("input", () => { state.photoUrl = inputPhotoUrl.value.trim(); updateDedicationCard(); updateShareOutputs(); });
-  inputVoiceUrl.addEventListener("input", () => { state.voiceUrl = inputVoiceUrl.value.trim(); updateShareOutputs(); });
-  btnTestVoice.addEventListener("click", () => {
-    const clean = sanitizeHttpUrl(inputVoiceUrl.value);
-    if (!clean) { showToast("Masukkan URL http/https audio yang valid"); return; }
-    state.voiceUrl = clean;
-    audio.loadUrl(clean, "Voice Note URL");
-    syncActiveUI(); updateShareOutputs();
-    showToast("Memutar Voice Note / Audio URL");
-  });
+  // -------------------------------------------------------------------------
+  // Direct Gallery Photo Compression (Polaroid Data-URL ~4-8 KB)
+  // & In-Browser Voice Note Recorder (MediaRecorder API, max 6s, 12 kbps)
+  // -------------------------------------------------------------------------
+  let voiceRecorder = null;
+  let voiceStream = null;
+  let voiceChunks = [];
+  let voiceRecInterval = null;
+  let voiceRecTimeout = null;
+  let voiceDurationSec = 0;
+
+  function syncMediaPreviews() {
+    const safePh = sanitizePhotoSource(state.photoUrl);
+    if (photoPreviewWrap && photoPreviewThumb && photoPreviewInfo) {
+      if (safePh) {
+        if (photoPreviewThumb.getAttribute("src") !== safePh) photoPreviewThumb.src = safePh;
+        photoPreviewInfo.textContent = safePh.startsWith("data:")
+          ? `Siap dikirim · ${formatDataUrlKb(safePh)}`
+          : "Foto URL aktif";
+        photoPreviewWrap.classList.remove("hidden");
+      } else {
+        photoPreviewWrap.classList.add("hidden");
+        photoPreviewThumb.removeAttribute("src");
+      }
+    }
+
+    const safeVn = sanitizeVoiceSource(state.voiceUrl);
+    if (voicePreviewWrap && voicePreviewInfo) {
+      if (safeVn) {
+        const durTag = voiceDurationSec > 0 ? ` (${voiceDurationSec}d)` : "";
+        voicePreviewInfo.textContent = safeVn.startsWith("data:")
+          ? `Voice Note${durTag} · ${formatDataUrlKb(safeVn)}`
+          : "Audio URL aktif";
+        voicePreviewWrap.classList.remove("hidden");
+      } else {
+        voicePreviewWrap.classList.add("hidden");
+      }
+    }
+    if (btnReplayVoiceGift) {
+      btnReplayVoiceGift.classList.toggle("hidden", !safeVn);
+    }
+  }
+
+  async function loadImageSource(file) {
+    if (typeof createImageBitmap === "function") {
+      try {
+        const bmp = await createImageBitmap(file);
+        return { img: bmp, w: bmp.width, h: bmp.height, close: () => { if (bmp.close) bmp.close(); } };
+      } catch (_) {}
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(file);
+    });
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = reject;
+      el.src = dataUrl;
+    });
+    return { img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, close: () => {} };
+  }
+
+  async function compressPhotoToDataUrl(file) {
+    const src = await loadImageSource(file);
+    try {
+      const side = Math.min(src.w, src.h);
+      const sx = Math.floor((src.w - side) * 0.5);
+      const sy = Math.floor((src.h - side) * 0.5);
+      const off = document.createElement("canvas");
+      const octx = off.getContext("2d");
+
+      const probeSize = Math.min(220, side);
+      off.width = probeSize; off.height = probeSize;
+      octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = "high";
+      octx.drawImage(src.img, sx, sy, side, side, 0, 0, probeSize, probeSize);
+      const webpOk = off.toDataURL("image/webp", 0.55).startsWith("data:image/webp");
+      const mime = webpOk ? "image/webp" : "image/jpeg";
+
+      const attempts = [
+        [220, 0.55],
+        [220, 0.44],
+        [180, 0.42],
+        [160, 0.36],
+      ];
+      let best = "";
+      for (let i = 0; i < attempts.length; i++) {
+        const [maxDim, q] = attempts[i];
+        const dim = Math.min(maxDim, side);
+        off.width = dim; off.height = dim;
+        octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = "high";
+        octx.drawImage(src.img, sx, sy, side, side, 0, 0, dim, dim);
+        best = off.toDataURL(mime, q);
+        if (best.length <= 11500) break;
+      }
+      return best;
+    } finally {
+      src.close();
+    }
+  }
+
+  if (btnPickPhoto && photoFileInput) {
+    btnPickPhoto.addEventListener("click", () => photoFileInput.click());
+    photoFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      photoFileInput.value = "";
+      if (!file) return;
+      try {
+        showToast("Mengompresi foto Polaroid...", 1.6);
+        const dataUrl = await compressPhotoToDataUrl(file);
+        const clean = sanitizePhotoSource(dataUrl);
+        if (!clean) { showToast("Foto gagal diproses — coba gambar lain"); return; }
+        state.photoUrl = clean;
+        syncMediaPreviews();
+        updateDedicationCard();
+        updateShareOutputs();
+        showToast(`Foto Polaroid siap (${formatDataUrlKb(clean)})`);
+      } catch (_) {
+        showToast("Gagal membaca file foto — coba pilih JPG/PNG/WebP lain");
+      }
+    });
+  }
+  if (btnRemovePhoto) {
+    btnRemovePhoto.addEventListener("click", () => {
+      state.photoUrl = "";
+      if (photoFileInput) photoFileInput.value = "";
+      syncMediaPreviews();
+      updateDedicationCard();
+      updateShareOutputs();
+      showToast("Foto kenangan dihapus");
+    });
+  }
+
+  function readBlobAsDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ""));
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(blob);
+    });
+  }
+
+  function clearVoiceRecTimers() {
+    if (voiceRecInterval) { clearInterval(voiceRecInterval); voiceRecInterval = null; }
+    if (voiceRecTimeout) { clearTimeout(voiceRecTimeout); voiceRecTimeout = null; }
+  }
+
+  function stopVoiceRecording() {
+    clearVoiceRecTimers();
+    if (voiceRecorder && voiceRecorder.state === "recording") {
+      try { voiceRecorder.stop(); } catch (_) {}
+    }
+    if (btnRecordVoice) {
+      btnRecordVoice.textContent = "🎙️ Rekam Voice Note (Maks. 6 Detik)";
+      btnRecordVoice.classList.remove("is-recording");
+    }
+    if (voiceRecStatus) voiceRecStatus.classList.add("hidden");
+    audio.setVoiceRecordingDuck(false);
+  }
+
+  async function startVoiceRecording() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      showToast("Browser ini belum mendukung rekaman mikrofon. Coba Chrome/Safari terbaru atau unggah audio singkat.", 3.4);
+      return;
+    }
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+      });
+    } catch (_) {
+      showToast("Izin mikrofon ditolak atau tidak ditemukan. Izinkan akses mikrofon di browser untuk merekam Voice Note.", 3.6);
+      return;
+    }
+
+    audio.stopVoiceNote();
+    if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
+    audio.setVoiceRecordingDuck(true);
+
+    const mimeCandidates = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
+    const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
+    let recorder;
+    try {
+      recorder = chosenMime
+        ? new MediaRecorder(stream, { mimeType: chosenMime, audioBitsPerSecond: 12000 })
+        : new MediaRecorder(stream, { audioBitsPerSecond: 12000 });
+    } catch (_) {
+      recorder = new MediaRecorder(stream);
+    }
+
+    voiceStream = stream;
+    voiceRecorder = recorder;
+    voiceChunks = [];
+    const startMs = performance.now();
+
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) voiceChunks.push(ev.data);
+    };
+    recorder.onstop = async () => {
+      clearVoiceRecTimers();
+      const elapsedSec = clamp(Math.round((performance.now() - startMs) / 1000), 1, MAX_VOICE_SECONDS);
+      if (voiceStream) {
+        voiceStream.getTracks().forEach((tr) => tr.stop());
+        voiceStream = null;
+      }
+      const mimeType = recorder.mimeType || chosenMime || "audio/webm";
+      voiceRecorder = null;
+      audio.setVoiceRecordingDuck(false);
+      if (voiceChunks.length === 0) return;
+
+      try {
+        const blob = new Blob(voiceChunks, { type: mimeType });
+        const dataUrl = await readBlobAsDataUrl(blob);
+        const clean = sanitizeVoiceSource(dataUrl);
+        if (!clean) {
+          showToast("Rekaman terlalu besar untuk tautan — coba rekam lebih singkat (3–5 detik)", 3.2);
+          return;
+        }
+        state.voiceUrl = clean;
+        voiceDurationSec = elapsedSec;
+        syncMediaPreviews();
+        updateShareOutputs();
+        showToast(`Voice Note tersimpan (${formatDataUrlKb(clean)})`);
+      } catch (_) {
+        showToast("Gagal memproses rekaman suara");
+      }
+    };
+
+    recorder.start();
+    if (btnRecordVoice) {
+      btnRecordVoice.textContent = "⏹ Selesai Merekam";
+      btnRecordVoice.classList.add("is-recording");
+    }
+    if (voiceRecTimer) voiceRecTimer.textContent = `Merekam... 00s / 0${MAX_VOICE_SECONDS}s`;
+    if (voiceRecStatus) voiceRecStatus.classList.remove("hidden");
+
+    voiceRecInterval = setInterval(() => {
+      const sec = Math.min(MAX_VOICE_SECONDS, Math.floor((performance.now() - startMs) / 1000));
+      if (voiceRecTimer) voiceRecTimer.textContent = `Merekam... 0${sec}s / 0${MAX_VOICE_SECONDS}s`;
+    }, 250);
+    voiceRecTimeout = setTimeout(stopVoiceRecording, MAX_VOICE_SECONDS * 1000);
+  }
+
+  if (btnRecordVoice) {
+    btnRecordVoice.addEventListener("click", () => {
+      if (voiceRecorder && voiceRecorder.state === "recording") stopVoiceRecording();
+      else startVoiceRecording();
+    });
+  }
+  if (btnPickVoiceFile && voiceFileInput) {
+    btnPickVoiceFile.addEventListener("click", () => voiceFileInput.click());
+    voiceFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      voiceFileInput.value = "";
+      if (!file) return;
+      if (file.size > 20 * 1024) {
+        showToast("File audio terlalu besar untuk tautan (> 20 KB). Gunakan tombol Rekam Voice Note (maks 6 detik)!", 3.6);
+        return;
+      }
+      try {
+        const dataUrl = await readBlobAsDataUrl(file);
+        const clean = sanitizeVoiceSource(dataUrl);
+        if (!clean) { showToast("Format audio tidak didukung"); return; }
+        state.voiceUrl = clean;
+        voiceDurationSec = 0;
+        syncMediaPreviews();
+        updateShareOutputs();
+        showToast(`Audio siap (${formatDataUrlKb(clean)})`);
+      } catch (_) {
+        showToast("Gagal membaca file audio");
+      }
+    });
+  }
+  if (btnPlayVoice) {
+    btnPlayVoice.addEventListener("click", () => {
+      const safe = sanitizeVoiceSource(state.voiceUrl);
+      if (!safe) return;
+      if (audio.isVoicePlaying()) {
+        audio.stopVoiceNote();
+        btnPlayVoice.textContent = "▶ Putar Pratinjau";
+        return;
+      }
+      btnPlayVoice.textContent = "⏹ Hentikan";
+      audio.playVoiceNote(safe, {
+        onEnd: () => { if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau"; },
+        onError: () => {
+          if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
+          showToast("Gagal memutar Voice Note di browser ini");
+        },
+      });
+    });
+  }
+  if (btnRemoveVoice) {
+    btnRemoveVoice.addEventListener("click", () => {
+      audio.stopVoiceNote();
+      state.voiceUrl = "";
+      voiceDurationSec = 0;
+      if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
+      syncMediaPreviews();
+      updateShareOutputs();
+      showToast("Voice Note dihapus");
+    });
+  }
+  if (btnReplayVoiceGift) {
+    btnReplayVoiceGift.addEventListener("click", () => {
+      const safe = sanitizeVoiceSource(state.voiceUrl);
+      if (!safe) return;
+      btnReplayVoiceGift.textContent = "🔊 Memutar Voice Note...";
+      audio.playVoiceNote(safe, {
+        onEnd: () => { if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note"; },
+        onError: () => {
+          if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note";
+          showToast("Gagal memutar Voice Note");
+        },
+      });
+    });
+  }
   inputPinQuestion.addEventListener("input", () => { state.pinQuestion = inputPinQuestion.value; updateShareOutputs(); });
   inputPinAnswer.addEventListener("input", () => { state.pinAnswer = inputPinAnswer.value; updateShareOutputs(); });
   inputUnlockAt.addEventListener("change", () => {
@@ -2435,9 +2792,15 @@
       try { DeviceMotionEvent.requestPermission().catch(() => {}); } catch (_) {}
     }
     btnWaxSeal.classList.add("breaking");
-    const safeVoice = sanitizeHttpUrl(state.voiceUrl);
-    if (safeVoice) audio.loadUrl(safeVoice, "Voice Note Kenangan");
-    else audio.selectTrack(state.audio, true);
+    audio.selectTrack(state.audio, true);
+    const safeVoice = sanitizeVoiceSource(state.voiceUrl);
+    if (safeVoice) {
+      if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Memutar Voice Note...";
+      audio.playVoiceNote(safeVoice, {
+        onEnd: () => { if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note"; },
+        onError: () => { if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note"; },
+      });
+    }
     setTimeout(() => {
       giftCurtain.classList.add("hidden");
       clearCapsuleTimer();
@@ -2544,8 +2907,11 @@
     inputMessage.value = "";
     inputWord.value = DEFAULT_STATE.word;
     inputWord.dataset.dirty = "";
-    inputPhotoUrl.value = "";
-    inputVoiceUrl.value = "";
+    if (voiceRecorder && voiceRecorder.state === "recording") stopVoiceRecording();
+    if (photoFileInput) photoFileInput.value = "";
+    if (voiceFileInput) voiceFileInput.value = "";
+    voiceDurationSec = 0;
+    if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
     inputPinQuestion.value = "";
     inputPinAnswer.value = "";
     inputUnlockAt.value = "";
@@ -2554,6 +2920,7 @@
     if (certCard) certCard.classList.add("hidden");
     if (btnCertToggle) btnCertToggle.classList.remove("active");
     audio.clearVoiceUrl();
+    syncMediaPreviews();
     if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);
     else { audio.stopAll(); audio.currentId = DEFAULT_STATE.audio; }
     scrollTracks.forEach((tr) => { tr.scrollLeft = 0; });
@@ -2575,9 +2942,7 @@
   }
   function toggleMute() {
     if (!audio.started) {
-      const safeVoice = sanitizeHttpUrl(state.voiceUrl);
-      if (safeVoice) audio.loadUrl(safeVoice, "Voice Note Kenangan");
-      else audio.selectTrack(state.audio, true);
+      audio.selectTrack(state.audio, true);
     } else audio.toggleMute();
     syncActiveUI(); showToast(audio.muted ? "Audio dimatikan" : "Audio aktif");
   }
@@ -2932,8 +3297,8 @@
     state.message = cfg.message ?? cfg.m ?? "";
     state.word = (cfg.word || cfg.w || "CRIMSON").toUpperCase();
     state.audio = cfg.audio || cfg.a || "unethical";
-    state.photoUrl = sanitizeHttpUrl(cfg.photoUrl || cfg.ph || "");
-    state.voiceUrl = sanitizeHttpUrl(cfg.voiceUrl || cfg.vn || "");
+    state.photoUrl = sanitizePhotoSource(cfg.photoUrl || cfg.ph || "");
+    state.voiceUrl = sanitizeVoiceSource(cfg.voiceUrl || cfg.vn || "");
     state.pinQuestion = cfg.pinQuestion || cfg.pq || "";
     state.pinAnswer = cfg.pinAnswer || cfg.pa || "";
     const ulVal = Number(cfg.unlockAt || cfg.ul);
@@ -2948,14 +3313,13 @@
     inputRecipient.value = state.recipient;
     inputMessage.value = state.message;
     inputWord.value = state.word;
-    inputPhotoUrl.value = state.photoUrl;
-    inputVoiceUrl.value = state.voiceUrl;
     inputPinQuestion.value = state.pinQuestion;
     inputPinAnswer.value = state.pinAnswer;
     inputUnlockAt.value = state.unlockAt
       ? new Date(state.unlockAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
       : "";
     loadSigPadFromState();
+    syncMediaPreviews();
 
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     audio.selectTrack(state.audio, false);
@@ -2970,6 +3334,7 @@
     renderStudioControls();
     inputWord.value = state.word;
     syncActiveUI();
+    syncMediaPreviews();
     updateShareOutputs();
 
     const params = new URLSearchParams(window.location.search);

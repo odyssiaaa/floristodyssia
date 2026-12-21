@@ -86,6 +86,7 @@
       <div id="dedicationName" class="dedication-name"></div>
       <p id="dedicationMsg" class="dedication-msg"></p>
       <canvas id="dedicationSigCanvas" class="dedication-sig hidden" width="260" height="72" aria-label="Tanda tangan pengirim"></canvas>
+      <button id="btnReplayVoiceGift" type="button" class="btn-replay-voice gift-only hidden">🔊 Putar Ulang Voice Note</button>
       <div id="certCard" class="cert-card hidden" aria-live="polite">
         <div class="cert-eyebrow">Digital Botanical Certificate</div>
         <div class="cert-grid">
@@ -256,19 +257,42 @@
         </details>
 
         <details class="studio-acc">
-          <summary class="acc-head">Foto Polaroid &amp; Voice Note</summary>
+          <summary class="acc-head">Kenangan &amp; Voice Note (Opsional)</summary>
           <div class="acc-body">
             <div class="field">
-              <label for="inputPhotoUrl">Link Foto Kenangan (Polaroid URL)</label>
-              <input id="inputPhotoUrl" type="url" placeholder="https://... (JPG / PNG / WebP)" />
+              <label>Foto Kenangan (Bingkai Polaroid)</label>
+              <input id="photoFileInput" type="file" accept="image/*" hidden />
+              <button id="btnPickPhoto" type="button" class="btn-outline btn-media-upload">📷 Pilih Foto Kenangan (Dari Galeri)</button>
+              <div id="photoPreviewWrap" class="media-preview-card hidden">
+                <img id="photoPreviewThumb" class="media-thumb" alt="Pratinjau foto kenangan" />
+                <div class="media-preview-meta">
+                  <div class="media-preview-title">Foto Polaroid Siap</div>
+                  <div id="photoPreviewInfo" class="media-preview-sub">0 KB</div>
+                </div>
+                <button id="btnRemovePhoto" type="button" class="btn-media-remove" title="Hapus foto kenangan">✕ Hapus Foto</button>
+              </div>
+              <span class="field-hint">Otomatis dikompresi ringan (&sim;4&ndash;8 KB) agar ikut terbawa di tautan hadiah tanpa hosting.</span>
             </div>
             <div class="field no-mb">
-              <label for="inputVoiceUrl">Link Voice Note / Audio URL</label>
-              <div class="upload-row no-mb">
-                <input id="inputVoiceUrl" type="url" placeholder="https://... (.mp3 / .ogg / .wav)" />
-                <button id="btnTestVoice" type="button" class="btn-outline btn-compact">Putar</button>
+              <label>Voice Note Pengirim (Maks. 6 Detik)</label>
+              <input id="voiceFileInput" type="file" accept="audio/*" hidden />
+              <div class="voice-btn-row">
+                <button id="btnRecordVoice" type="button" class="btn-outline btn-voice-rec">🎙️ Rekam Voice Note (Maks. 6 Detik)</button>
+                <button id="btnPickVoiceFile" type="button" class="btn-outline btn-compact btn-voice-file" title="Unggah audio singkat (&le; 18 KB)">📁 Audio</button>
               </div>
-              <span class="field-hint">Otomatis diputar saat penerima memecahkan segel lilin maroon.</span>
+              <div id="voiceRecStatus" class="voice-rec-status hidden" aria-live="polite">
+                <span class="rec-dot"></span>
+                <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                <span id="voiceRecTimer" class="voice-rec-timer">Merekam... 00s / 06s</span>
+              </div>
+              <div id="voicePreviewWrap" class="voice-preview-card hidden">
+                <div id="voicePreviewInfo" class="voice-preview-info">Voice Note siap</div>
+                <div class="voice-preview-actions">
+                  <button id="btnPlayVoice" type="button" class="btn-outline btn-compact">▶ Putar Pratinjau</button>
+                  <button id="btnRemoveVoice" type="button" class="btn-media-remove">✕ Hapus Suara</button>
+                </div>
+              </div>
+              <span class="field-hint">Otomatis diputar saat segel lilin dibuka (volume BGM dikecilkan sementara agar suara jelas).</span>
             </div>
           </div>
         </details>

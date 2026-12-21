@@ -3,8 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Florist Odyssia — Maison de Sang HD 3D Botanical Studio &amp; Digital Gift Atelier." />
+  <meta name="description" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif. 12 bunga 3D, 10 tema sinematik, kotak kado 3D, rasi bintang nama, 100% gratis." />
   <meta name="theme-color" content="#080305" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://floweee1.vercel.app/" />
+  <meta property="og:title" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif" />
+  <meta property="og:description" content="Kirim hadiah bunga 3D interaktif lengkap dengan musik, rasi bintang nama penerima, Polaroid kenangan, dan kotak kado mewah — 100% gratis." />
+  <meta property="og:image" content="https://floweee1.vercel.app/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif" />
+  <meta name="twitter:description" content="Kirim hadiah bunga 3D interaktif lengkap dengan musik, rasi bintang nama penerima, dan kotak kado mewah." />
+  <meta name="twitter:image" content="https://floweee1.vercel.app/og-preview.png" />
   <title>Florist Odyssia — Maison de Sang HD 3D Botanical Atelier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -377,6 +388,43 @@
       </div>
     </div>
   </div>
+
+  <!-- Cinematic Velvet Maroon Render Progress Overlay -->
+  <div id="renderOverlay" class="curtain render-overlay hidden" role="status" aria-live="polite">
+    <div class="curtain-card modal-compact render-card">
+      <div class="curtain-eyebrow">Smart Export Pipeline &middot; Florist Odyssia</div>
+      <div class="render-pulse-ring" aria-hidden="true"></div>
+      <h2 id="renderOverlayTitle" class="curtain-title modal-title">Memproses HD...</h2>
+      <p id="renderOverlaySub" class="curtain-sub modal-sub">Auto-framing 3D &amp; watermark Florist Odyssia</p>
+      <div class="render-progress-track">
+        <div id="renderProgressBar" class="render-progress-bar"></div>
+      </div>
+      <button id="btnRenderCancel" type="button" class="btn-outline hidden">Hentikan &amp; Simpan</button>
+    </div>
+  </div>
+
+  <!-- Secret Admin Quick-Publish Panel (Only visible on ?admin=odyssia) -->
+  <aside id="adminPanel" class="admin-panel hidden" aria-label="Admin Quick-Publish Panel">
+    <div class="admin-head">
+      <div>
+        <div class="admin-eyebrow">Admin Only &middot; ?admin=odyssia</div>
+        <div class="admin-title">Quick-Publish (<code>presets.json</code>)</div>
+      </div>
+      <button id="btnToggleAdmin" type="button" class="msg-toggle-btn" title="Lipat / Buka Panel Admin">Lipat</button>
+    </div>
+    <div class="admin-body">
+      <div class="field compact-field">
+        <label for="adminSlugInput">Nama Slug URL (<code>?to=slug</code>)</label>
+        <input id="adminSlugInput" type="text" maxlength="42" placeholder="Misal: nadia-abadi" />
+        <div id="adminUrlPreview" class="admin-url-preview">https://floweee1.vercel.app/?to=pesanan-baru</div>
+      </div>
+      <textarea id="adminJsonOutput" class="admin-json-box" rows="6" readonly aria-label="Kode JSON permanen"></textarea>
+      <div class="admin-actions">
+        <button id="btnCopyAdminJson" type="button" class="btn-primary">Salin Kode JSON Permanen</button>
+        <button id="btnCopyAdminUrl" type="button" class="btn-outline">Salin URL ?to=</button>
+      </div>
+    </div>
+  </aside>
 
   <div id="toast" class="toast" aria-live="polite"></div>
 

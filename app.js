@@ -249,6 +249,23 @@
   const btnResetCancel = document.getElementById("btnResetCancel");
   const btnResetConfirm = document.getElementById("btnResetConfirm");
 
+  // Cinematic Render Progress Overlay
+  const renderOverlay = document.getElementById("renderOverlay");
+  const renderOverlayTitle = document.getElementById("renderOverlayTitle");
+  const renderOverlaySub = document.getElementById("renderOverlaySub");
+  const renderProgressBar = document.getElementById("renderProgressBar");
+  const btnRenderCancel = document.getElementById("btnRenderCancel");
+
+  // Secret Admin Preset Generator (?admin=odyssia)
+  const adminPanel = document.getElementById("adminPanel");
+  const btnToggleAdmin = document.getElementById("btnToggleAdmin");
+  const adminSlugInput = document.getElementById("adminSlugInput");
+  const adminUrlPreview = document.getElementById("adminUrlPreview");
+  const adminJsonOutput = document.getElementById("adminJsonOutput");
+  const btnCopyAdminJson = document.getElementById("btnCopyAdminJson");
+  const btnCopyAdminUrl = document.getElementById("btnCopyAdminUrl");
+  const isAdminMode = new URLSearchParams(window.location.search).get("admin") === "odyssia";
+
   const toastEl = document.getElementById("toast");
 
   let toastTimer = 0;
@@ -264,6 +281,90 @@
 
   const audio = new window.AudioStudio.AudioStudio();
   const isMobile = () => window.innerWidth <= 820;
+  const isMobileUA = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth <= 820;
+
+  // -------------------------------------------------------------------------
+  // 3D Sky Constellation Name (Vector Stroke Font on Celestial Sphere)
+  // -------------------------------------------------------------------------
+  const CONSTELLATION_FONT = {
+    A: { p: [[0,6],[2,0],[4,6],[1,4],[3,4]], e: [[0,1],[1,2],[3,4]] },
+    B: { p: [[0,0],[0,6],[3,0],[3.5,1.5],[3,3],[3.8,4.5],[3,6]], e: [[0,1],[0,2],[2,3],[3,4],[4,5],[5,6],[6,1],[0,4]] },
+    C: { p: [[4,1],[2.5,0],[1,0.5],[0,3],[1,5.5],[2.5,6],[4,5]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+    D: { p: [[0,0],[0,6],[2.5,0.5],[4,3],[2.5,5.5]], e: [[0,1],[0,2],[2,3],[3,4],[4,1]] },
+    E: { p: [[4,0],[0,0],[0,3],[3,3],[0,6],[4,6]], e: [[0,1],[1,2],[2,3],[2,4],[4,5]] },
+    F: { p: [[4,0],[0,0],[0,3],[3,3],[0,6]], e: [[0,1],[1,2],[2,3],[2,4]] },
+    G: { p: [[4,1],[2,0],[0,2],[0,4.5],[2,6],[4,4.5],[4,3],[2.2,3]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
+    H: { p: [[0,0],[0,6],[0,3],[4,3],[4,0],[4,6]], e: [[0,1],[2,3],[4,5]] },
+    I: { p: [[0.5,0],[3.5,0],[2,0],[2,6],[0.5,6],[3.5,6]], e: [[0,1],[2,3],[4,5]] },
+    J: { p: [[3.5,0],[3.5,4.5],[2.5,6],[1,6],[0,4.5]], e: [[0,1],[1,2],[2,3],[3,4]] },
+    K: { p: [[0,0],[0,6],[0,3],[4,0],[4,6]], e: [[0,1],[2,3],[2,4]] },
+    L: { p: [[0,0],[0,6],[4,6]], e: [[0,1],[1,2]] },
+    M: { p: [[0,6],[0,0],[2,3.2],[4,0],[4,6]], e: [[0,1],[1,2],[2,3],[3,4]] },
+    N: { p: [[0,6],[0,0],[4,6],[4,0]], e: [[0,1],[1,2],[2,3]] },
+    O: { p: [[2,0],[4,2],[4,4],[2,6],[0,4],[0,2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]] },
+    P: { p: [[0,6],[0,0],[3.2,0],[4,1.5],[3.2,3],[0,3]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
+    Q: { p: [[2,0],[4,2],[4,4],[2,6],[0,4],[0,2],[2.6,4.2],[4.2,6.2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[6,7]] },
+    R: { p: [[0,6],[0,0],[3.2,0],[4,1.5],[3.2,3],[0,3],[4,6]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6]] },
+    S: { p: [[4,1],[2.5,0],[0.5,0.6],[0.2,2.2],[3.8,3.8],[3.5,5.4],[1.5,6],[0,5]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
+    T: { p: [[0,0],[4,0],[2,0],[2,6]], e: [[0,1],[2,3]] },
+    U: { p: [[0,0],[0,4.5],[1.2,6],[2.8,6],[4,4.5],[4,0]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
+    V: { p: [[0,0],[2,6],[4,0]], e: [[0,1],[1,2]] },
+    W: { p: [[0,0],[0.8,6],[2,3.4],[3.2,6],[4,0]], e: [[0,1],[1,2],[2,3],[3,4]] },
+    X: { p: [[0,0],[4,6],[4,0],[0,6]], e: [[0,1],[2,3]] },
+    Y: { p: [[0,0],[2,3],[4,0],[2,6]], e: [[0,1],[2,1],[1,3]] },
+    Z: { p: [[0,0],[4,0],[0,6],[4,6]], e: [[0,1],[1,2],[2,3]] },
+    "0": { p: [[2,0],[4,1.8],[4,4.2],[2,6],[0,4.2],[0,1.8]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4]] },
+    "1": { p: [[1,1.2],[2.2,0],[2.2,6],[0.8,6],[3.5,6]], e: [[0,1],[1,2],[3,4]] },
+    "2": { p: [[0,1.4],[1.5,0],[3.5,0.6],[3.8,2.2],[0,6],[4,6]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
+    "3": { p: [[0,0.8],[2,0],[3.8,1.3],[2.4,3],[3.8,4.7],[2,6],[0,5.2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+    "4": { p: [[3.2,6],[3.2,0],[0,4],[4,4]], e: [[0,1],[1,2],[2,3]] },
+    "5": { p: [[4,0],[0.2,0],[0.2,2.6],[3.2,2.6],[4,4.2],[2.6,6],[0,5.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+    "6": { p: [[3.6,0.6],[2,0],[0,2.4],[0,4.6],[2,6],[3.8,4.6],[2.8,3],[0,3.2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
+    "7": { p: [[0,0],[4,0],[1.4,6]], e: [[0,1],[1,2]] },
+    "8": { p: [[2,0],[3.6,1.4],[2,3],[0.4,1.4],[3.8,4.6],[2,6],[0.2,4.6]], e: [[0,1],[1,2],[2,3],[3,0],[2,4],[4,5],[5,6],[6,2]] },
+    "9": { p: [[4,2.8],[1.2,3],[0.2,1.4],[2,0],[4,1.8],[4,4.4],[2,6],[0.4,5.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
+    "-": { p: [[0.8,3],[3.2,3]], e: [[0,1]] },
+    "&": { p: [[3.8,6],[0.6,2.2],[1.4,0],[3,1],[0.4,4.6],[2,6],[4,3.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
+  };
+
+  let constellationCache = { text: "", stars: [], edges: [] };
+  function buildConstellation3D(rawText) {
+    const clean = String(rawText || "").trim().toUpperCase().slice(0, 14);
+    if (clean === constellationCache.text) return constellationCache;
+    if (!clean) {
+      constellationCache = { text: "", stars: [], edges: [] };
+      return constellationCache;
+    }
+    const chars = clean.split("");
+    const stepX = 5.4;
+    const totalW = Math.max(4, chars.length * stepX - 1.4);
+    const scale = clamp(0.72 / Math.max(totalW, 18), 0.012, 0.022);
+    const az0 = -0.34, el0 = 0.27;
+    const stars = [], edges = [];
+    const rng = mulberry32(clean.length * 913 + clean.charCodeAt(0));
+
+    chars.forEach((ch, ci) => {
+      const def = CONSTELLATION_FONT[ch];
+      if (!def) return;
+      const baseIdx = stars.length;
+      const ox = ci * stepX - totalW * 0.5;
+      def.p.forEach(([px, py]) => {
+        const az = az0 + (ox + px) * scale;
+        const el = el0 + (3.0 - py) * scale * 1.15;
+        const ce = Math.cos(el);
+        stars.push({
+          dx: ce * Math.sin(az),
+          dy: Math.sin(el),
+          dz: ce * Math.cos(az),
+          phase: rng() * TAU,
+          mag: 0.72 + rng() * 0.28,
+        });
+      });
+      def.e.forEach(([a, b]) => edges.push([baseIdx + a, baseIdx + b]));
+    });
+    constellationCache = { text: clean, stars, edges };
+    return constellationCache;
+  }
 
   // -------------------------------------------------------------------------
   // Reusable Z-Buffer Factory (Live Viewport + Offscreen HD Exports)
@@ -714,7 +815,7 @@
     const rx = rm[0] * wx + rm[1] * sy + rm[2] * wz;
     const ry = rm[3] * wx + rm[4] * sy + rm[5] * wz;
     const rz = rm[6] * wx + rm[7] * sy + rm[8] * wz;
-    const zCam = camDist + rz;
+    const zCam = cam.camDist + rz;
     if (zCam <= 0.55) return;
     const invZ = 1.0 / zCam, sc = cam.fov * invZ;
     const fx = (cam.cx + rx * sc - cam.gridOx - cam.cellW * 0.5) / cam.cellW;
@@ -831,14 +932,16 @@
     const {
       t, fState, cellW, cellH, fontSpec, cx, cy, fov,
       curRotM, curSkyRotM, starCap, ambMax, stride = 1,
+      camDistOverride = null,
       bakeWatermark, centerWatermark, watermarkScale, showRecipientCaption,
       showFullStoryCard = false, showLiveFX = false,
     } = opts;
 
+    const effCamDist = camDistOverride !== null ? camDistOverride : camDist;
     const cols = zb.cols, rows = zb.rows;
     const gridOx = Math.floor((w - cols * cellW) / 2);
     const gridOy = Math.floor((h - rows * cellH) / 2);
-    const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH };
+    const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
 
     tCtx.imageSmoothingEnabled = true;
     tCtx.imageSmoothingQuality = "high";
@@ -1003,6 +1106,48 @@
       }
       tCtx.restore();
 
+      // ---- 3D Sky Constellation Name (orbits with 3D Sky Dome & occluded by flower!) ----
+      const recName = state.recipient.trim();
+      if (recName) {
+        const cst = buildConstellation3D(recName);
+        if (cst.stars.length > 0) {
+          const proj = new Array(cst.stars.length);
+          for (let i = 0; i < cst.stars.length; i++) {
+            const st = cst.stars[i];
+            const sz = curSkyRotM[6] * st.dx + curSkyRotM[7] * st.dy + curSkyRotM[8] * st.dz;
+            if (sz <= 0.12) { proj[i] = null; continue; }
+            const sx = cx + ((curSkyRotM[0] * st.dx + curSkyRotM[1] * st.dy + curSkyRotM[2] * st.dz) / sz) * fov - parallaxX * 11;
+            const sy = cy - ((curSkyRotM[3] * st.dx + curSkyRotM[4] * st.dy + curSkyRotM[5] * st.dz) / sz) * fov - parallaxY * 8;
+            proj[i] = [sx, sy, sz, st.phase, st.mag];
+          }
+          tCtx.save();
+          tCtx.strokeStyle = `rgba(255, 204, 174, ${(0.36 * moonEase).toFixed(2)})`;
+          tCtx.lineWidth = clamp(w / 1000, 0.9, 2.0);
+          tCtx.beginPath();
+          for (let i = 0; i < cst.edges.length; i++) {
+            const pa = proj[cst.edges[i][0]], pb = proj[cst.edges[i][1]];
+            if (!pa || !pb) continue;
+            tCtx.moveTo(pa[0], pa[1]);
+            tCtx.lineTo(pb[0], pb[1]);
+          }
+          tCtx.stroke();
+
+          const dotR = clamp(w / 620, 1.4, 2.9);
+          for (let i = 0; i < proj.length; i++) {
+            const pr = proj[i];
+            if (!pr) continue;
+            const [sx, sy, , ph, mag] = pr;
+            if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
+            const tw = moonEase * mag * (0.62 + 0.38 * Math.sin(t * 2.1 + ph));
+            tCtx.fillStyle = `rgba(255, 196, 176, ${(tw * 0.28).toFixed(2)})`;
+            tCtx.beginPath(); tCtx.arc(sx, sy, dotR * 2.6, 0, TAU); tCtx.fill();
+            tCtx.fillStyle = `rgba(255, 246, 232, ${clamp(tw, 0, 1).toFixed(2)})`;
+            tCtx.beginPath(); tCtx.arc(sx, sy, dotR, 0, TAU); tCtx.fill();
+          }
+          tCtx.restore();
+        }
+      }
+
       if (moonVisible && moonX > -380 && moonX < w + 380 && moonY > -380 && moonY < h + 380) {
         const visFade = clamp((mrz - 0.12) / 0.28, 0, 1);
         tCtx.save();
@@ -1070,7 +1215,7 @@
       const isGlassBack = mat === MAT_GLASS;
       const backLit = Math.max(0, -ndotl) * 0.42;
       const diff = isP ? Math.max(Math.max(0, ndotl), backLit) : Math.max(ndotl, 0.16);
-      const depthCue = clamp((zb.cellInvZ[idx] * camDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
+      const depthCue = clamp((zb.cellInvZ[idx] * effCamDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
 
       const lum = isP
         ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + 0.78 * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
@@ -1553,6 +1698,74 @@
         drawQrFallback("Tautan terlalu panjang untuk QR — gunakan Salin Tautan");
       }
     }
+    if (isAdminMode) updateAdminPanel();
+  }
+
+  // -------------------------------------------------------------------------
+  // Secret Admin Preset Generator (?admin=odyssia)
+  // -------------------------------------------------------------------------
+  function slugifyAdmin(s) {
+    const cleaned = String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, "")
+      .trim()
+      .replace(/\s+/g, "-")
+      .replace(/-+/g, "-")
+      .slice(0, 42);
+    return cleaned || "pesanan-baru";
+  }
+
+  function buildAdminPresetObj() {
+    const obj = {
+      flower: state.flower,
+      arrangement: state.arrangement,
+      addon: state.addon,
+      theme: state.theme,
+      color: state.color,
+      effect: state.effect,
+      camMode: state.camMode,
+      recipient: state.recipient.trim(),
+      message: state.message.trim(),
+      word: (state.word || "CRIMSON").trim().toUpperCase(),
+      audio: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
+    };
+    const safePh = sanitizeHttpUrl(state.photoUrl);
+    const safeVn = sanitizeHttpUrl(state.voiceUrl);
+    if (safePh) obj.photoUrl = safePh;
+    if (safeVn) obj.voiceUrl = safeVn;
+    if (state.pinAnswer.trim()) {
+      obj.pinQuestion = state.pinQuestion.trim();
+      obj.pinAnswer = state.pinAnswer.trim();
+    }
+    if (state.unlockAt && Number.isFinite(state.unlockAt)) obj.unlockAt = state.unlockAt;
+    obj.permanent = true;
+    return obj;
+  }
+
+  function updateAdminPanel() {
+    if (!adminPanel || !isAdminMode) return;
+    const slug = slugifyAdmin(adminSlugInput.value || state.recipient || "pesanan-baru");
+    const url = `https://floweee1.vercel.app/?to=${slug}`;
+    adminUrlPreview.textContent = url;
+    const snippet = `"${slug}": ${JSON.stringify(buildAdminPresetObj(), null, 2).replace(/\n/g, "\n  ")}`;
+    adminJsonOutput.value = snippet;
+  }
+
+  if (isAdminMode && adminPanel) {
+    adminPanel.classList.remove("hidden");
+    btnToggleAdmin.addEventListener("click", () => adminPanel.classList.toggle("collapsed"));
+    adminSlugInput.addEventListener("input", updateAdminPanel);
+    btnCopyAdminJson.addEventListener("click", async () => {
+      updateAdminPanel();
+      try { await navigator.clipboard.writeText(adminJsonOutput.value); showToast("Kode JSON permanen disalin!"); }
+      catch (_) { adminJsonOutput.select(); document.execCommand("copy"); showToast("Kode JSON disalin!"); }
+    });
+    btnCopyAdminUrl.addEventListener("click", async () => {
+      updateAdminPanel();
+      try { await navigator.clipboard.writeText(adminUrlPreview.textContent); showToast("URL ?to= permanent disalin!"); }
+      catch (_) { showToast(adminUrlPreview.textContent); }
+    });
+    setTimeout(updateAdminPanel, 50);
   }
 
   function switchTab(target) {
@@ -1569,6 +1782,18 @@
   document.querySelectorAll(".seg-tab").forEach((tab) => {
     tab.addEventListener("click", () => switchTab(tab.dataset.tab));
   });
+  // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Drawer Handle
+  let handleTouchY = null;
+  drawerHandle.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 1) handleTouchY = e.touches[0].clientY;
+  }, { passive: true });
+  drawerHandle.addEventListener("touchend", (e) => {
+    if (handleTouchY === null || e.changedTouches.length !== 1) return;
+    const dy = e.changedTouches[0].clientY - handleTouchY;
+    handleTouchY = null;
+    if (dy > 28) studioDrawer.classList.add("sheet-collapsed");
+    else if (dy < -28) studioDrawer.classList.remove("sheet-collapsed");
+  }, { passive: true });
   drawerHandle.addEventListener("click", () => studioDrawer.classList.toggle("sheet-collapsed"));
   btnCollapseMsg.addEventListener("click", () => {
     const c = dedicationCard.classList.toggle("collapsed");
@@ -1754,31 +1979,69 @@
   btnMakeOwnCard.addEventListener("click", enterStudioFromGift);
   btnMakeOwnCorner.addEventListener("click", enterStudioFromGift);
 
+  // -------------------------------------------------------------------------
+  // Smart Export Pipeline (Auto-Framing, Progress Overlay, Mobile 30fps Guard)
+  // -------------------------------------------------------------------------
+  function computeExportCamera(w, h) {
+    const exportCamDist = 7.4;
+    const rx = 2.25 / flower.camScale;
+    const ry = 2.65 / flower.camScale;
+    const fov = Math.min((w * 0.42) / (rx / exportCamDist), (h * 0.41) / (ry / exportCamDist));
+    return { camDist: exportCamDist, fov };
+  }
+
+  function showRenderOverlay(title, sub, pct, showCancel = false) {
+    if (!renderOverlay) return;
+    renderOverlayTitle.textContent = title;
+    renderOverlaySub.textContent = sub;
+    renderProgressBar.style.width = `${clamp(pct, 0, 100)}%`;
+    btnRenderCancel.classList.toggle("hidden", !showCancel);
+    renderOverlay.classList.remove("hidden");
+  }
+  function updateRenderOverlay(pct, sub) {
+    if (!renderOverlay) return;
+    renderProgressBar.style.width = `${clamp(pct, 0, 100)}%`;
+    if (sub !== undefined) renderOverlaySub.textContent = sub;
+  }
+  function hideRenderOverlay() {
+    if (!renderOverlay) return;
+    renderOverlay.classList.add("hidden");
+  }
+
+  function nextPaint() {
+    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+
   // Instant 9:16 1080x1920 Story Moment Share (Web Share API + PNG Fallback)
-  function shareMomentStory() {
+  async function shareMomentStory() {
     const w = 1080, h = 1920, cw = 6, ch = 8;
+    showRenderOverlay("Merender Momen Story 9:16", "Auto-framing HD & watermark Florist Odyssia...", 28, false);
+    await nextPaint();
+
     const expCanvas = document.createElement("canvas");
     expCanvas.width = w; expCanvas.height = h;
     const ectx = expCanvas.getContext("2d", { alpha: false });
     const expZbuf = createZBuffer(Math.floor(w / cw), Math.floor(h / ch));
     const fState = flower.update(Math.max(simTime, 3.6));
-    const scaleFit = Math.min(w / 1280, h / 800) * flower.camScale;
-    const fov = 860 * Math.max(0.68, scaleFit * 0.94);
+    const expCam = computeExportCamera(w, h);
 
     renderSceneToTarget(ectx, w, h, expZbuf, {
       t: Math.max(simTime, 3.6), fState,
       cellW: cw, cellH: ch,
       fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: w * 0.5, cy: h * 0.44, fov,
+      cx: w * 0.5, cy: h * 0.44, fov: expCam.fov, camDistOverride: expCam.camDist,
       curRotM: rotM, curSkyRotM: skyRotM,
       starCap: skyStars.length, ambMax: ambient.length,
       stride: 1,
       bakeWatermark: true, centerWatermark: true, watermarkScale: 2.0,
       showFullStoryCard: true,
     });
+    updateRenderOverlay(88, "Menyiapkan file gambar...");
 
-    const filename = `florist_odyssia_momen_9x16_${Date.now()}.png`;
+    const filename = `Florist-Odyssia-Momen-9x16.png`;
     expCanvas.toBlob(async (blob) => {
+      updateRenderOverlay(100, "Selesai!");
+      setTimeout(hideRenderOverlay, 260);
       if (!blob) return;
       try {
         const file = new File([blob], filename, { type: "image/png" });
@@ -1906,21 +2169,23 @@
     exportModal.classList.remove("hidden");
   }
 
-  function exportHdPng(preset) {
+  async function exportHdPng(preset) {
+    showRenderOverlay(`Merender PNG HD (${preset.ratio})`, `${preset.w}×${preset.h} · Auto-framing & Retina shader...`, 24, false);
+    await nextPaint();
+
     const expCanvas = document.createElement("canvas");
     expCanvas.width = preset.w; expCanvas.height = preset.h;
     const ectx = expCanvas.getContext("2d", { alpha: false });
     const cw = 6, ch = 8;
     const expZbuf = createZBuffer(Math.max(40, Math.floor(preset.w / cw)), Math.max(40, Math.floor(preset.h / ch)));
     const fState = flower.update(Math.max(simTime, 3.2));
-    const scaleFit = Math.min(preset.w / 1280, preset.h / 800) * flower.camScale;
-    const fov = 860 * Math.max(0.68, scaleFit * (preset.w < preset.h ? 0.94 : 1.02));
+    const expCam = computeExportCamera(preset.w, preset.h);
 
     renderSceneToTarget(ectx, preset.w, preset.h, expZbuf, {
       t: Math.max(simTime, 3.2), fState,
       cellW: cw, cellH: ch,
       fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: preset.w * 0.5, cy: preset.h * 0.52, fov,
+      cx: preset.w * 0.5, cy: preset.h * 0.50, fov: expCam.fov, camDistOverride: expCam.camDist,
       curRotM: rotM, curSkyRotM: skyRotM,
       starCap: skyStars.length, ambMax: ambient.length,
       stride: 1,
@@ -1928,21 +2193,25 @@
       watermarkScale: clamp(preset.h / 800, 1.0, 2.2),
       showRecipientCaption: true,
     });
+    updateRenderOverlay(95, "Mengunduh PNG HD...");
 
     const a = document.createElement("a");
     a.href = expCanvas.toDataURL("image/png");
-    a.download = `florist_odyssia_${state.flower}_${preset.id}_${preset.w}x${preset.h}.png`;
+    a.download = `Florist-Odyssia-Gift-${preset.ratio.replace(":", "x")}.png`;
     a.click();
+    updateRenderOverlay(100, "Berhasil diunduh!");
+    setTimeout(hideRenderOverlay, 300);
     showToast(`PNG HD ${preset.ratio} (${preset.w}×${preset.h}) disimpan`);
   }
 
   let mediaRecorder = null;
-  let recCanvas = null, recCtx = null, recZbuf = null, recPreset = null, recChunks = [], recTimer = null, recRemain = 0, prevHidden = false;
+  let recCanvas = null, recCtx = null, recZbuf = null, recPreset = null, recChunks = [], recTimer = null, recRemain = 0, recFps = 60, recLastFrameMs = 0, prevHidden = false;
 
   function stopRecording() {
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
     recBanner.classList.add("hidden");
+    hideRenderOverlay();
     btnRecord.classList.remove("recording");
     recordLabel.textContent = "Rekam 10s";
     if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
@@ -1953,24 +2222,34 @@
       showToast("Browser belum mendukung perekaman video");
       return;
     }
-    const scale = isMobile() && preset.w * preset.h > 1500000 ? 0.75 : 1.0;
+    const mobileDevice = isMobileUA();
+    recFps = mobileDevice ? 30 : 60;
+    const scale = mobileDevice && preset.w * preset.h > 1400000 ? 0.75 : 1.0;
     const rw = Math.round(preset.w * scale), rh = Math.round(preset.h * scale);
-    recPreset = { ...preset, w: rw, h: rh };
+    const expCam = computeExportCamera(rw, rh);
+    recPreset = { ...preset, w: rw, h: rh, fov: expCam.fov, camDist: expCam.camDist };
     recCanvas = document.createElement("canvas");
     recCanvas.width = rw; recCanvas.height = rh;
     recCtx = recCanvas.getContext("2d", { alpha: false });
     recZbuf = createZBuffer(Math.max(40, Math.floor(rw / 7)), Math.max(40, Math.floor(rh / 9)));
+    recLastFrameMs = 0;
 
     prevHidden = uiHidden;
     uiHidden = true; document.body.classList.add("ui-hidden");
     if (!audio.started) audio.selectTrack(state.audio, true);
     simTime = Math.max(simTime, 2.5);
 
-    const stream = recCanvas.captureStream(60);
+    const stream = recCanvas.captureStream(recFps);
     const aStream = audio.getAudioStream();
     if (aStream) aStream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
 
-    const mimeTypes = ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    const mimeTypes = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ];
     const chosen = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
     recChunks = [];
     try {
@@ -1978,7 +2257,7 @@
     } catch (_) {
       showToast("Gagal memulai perekaman");
       if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
-      recCanvas = null; recCtx = null; recZbuf = null;
+      recCanvas = null; recCtx = null; recZbuf = null; recPreset = null;
       return;
     }
     mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
@@ -1987,20 +2266,24 @@
       const blob = new Blob(recChunks, { type: chosen || "video/webm" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url; a.download = `florist_odyssia_${preset.id}_${rw}x${rh}_${Date.now()}.${ext}`; a.click();
+      a.href = url; a.download = `Florist-Odyssia-Gift.${ext}`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast(`Video ${preset.ratio} (.${ext}) berhasil diunduh!`);
+      showToast(`Video HD (${ext.toUpperCase()}) berhasil diunduh!`);
       recCanvas = null; recCtx = null; recZbuf = null; recPreset = null;
     };
 
     mediaRecorder.start();
     recRemain = 10;
+    const modeNote = `${preset.ratio} · ${rw}×${rh} · ${recFps} FPS`;
+    showRenderOverlay("Merekam Video HD", `Sisa ${recRemain}d · ${modeNote}`, 4, true);
     recCountdown.textContent = `REC ${preset.ratio} · ${recRemain}s`;
     recBanner.classList.remove("hidden");
     btnRecord.classList.add("recording");
     recordLabel.textContent = "REC...";
     recTimer = setInterval(() => {
       recRemain--;
+      const pct = Math.min(100, ((10 - recRemain) / 10) * 100);
+      updateRenderOverlay(pct, `Sisa ${Math.max(0, recRemain)}d · ${modeNote}`);
       recCountdown.textContent = `REC ${preset.ratio} · ${Math.max(0, recRemain)}s`;
       if (recRemain <= 0) stopRecording();
     }, 1000);
@@ -2009,6 +2292,7 @@
   btnSave.addEventListener("click", () => openExportModal("png"));
   btnRecord.addEventListener("click", () => openExportModal("video"));
   btnStopRec.addEventListener("click", stopRecording);
+  btnRenderCancel.addEventListener("click", stopRecording);
   btnExportCancel.addEventListener("click", () => exportModal.classList.add("hidden"));
   btnExportConfirm.addEventListener("click", () => {
     exportModal.classList.add("hidden");
@@ -2261,24 +2545,20 @@
     else buildRotMatrix(pitch, 0, roll, skyRotM);
 
     if (recCanvas && recCtx && recZbuf && recPreset && mediaRecorder && mediaRecorder.state === "recording") {
-      const rw = recPreset.w, rh = recPreset.h;
-      const rScale = Math.min(rw / 1280, rh / 800) * flower.camScale;
-      const rFov = 860 * Math.max(0.62, rScale * (rw < rh ? 0.94 : 1.02));
-      renderSceneToTarget(recCtx, rw, rh, recZbuf, {
-        t, fState, cellW: 7, cellH: 9,
-        fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-        cx: rw * 0.5, cy: rh * 0.52, fov: rFov,
-        curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
-        bakeWatermark: true, centerWatermark: true,
-        watermarkScale: clamp(rh / 800, 1.0, 2.0),
-        showRecipientCaption: true,
-      });
-
-      ctx.fillStyle = "#080305";
-      ctx.fillRect(0, 0, viewW, viewH);
-      const fit = Math.min(viewW / rw, viewH / rh);
-      const dw = rw * fit, dh = rh * fit;
-      ctx.drawImage(recCanvas, (viewW - dw) * 0.5, (viewH - dh) * 0.5, dw, dh);
+      const minInterval = 1000 / Math.max(24, recFps);
+      if (now - recLastFrameMs >= minInterval - 2) {
+        recLastFrameMs = now;
+        const rw = recPreset.w, rh = recPreset.h;
+        renderSceneToTarget(recCtx, rw, rh, recZbuf, {
+          t, fState, cellW: 7, cellH: 9,
+          fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
+          cx: rw * 0.5, cy: rh * 0.50, fov: recPreset.fov, camDistOverride: recPreset.camDist,
+          curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
+          bakeWatermark: true, centerWatermark: true,
+          watermarkScale: clamp(rh / 800, 1.0, 2.0),
+          showRecipientCaption: true,
+        });
+      }
     } else {
       renderSceneToTarget(ctx, viewW, viewH, liveZbuf, {
         t, fState, cellW: liveCellW, cellH: liveCellH, fontSpec: liveFontSpec,

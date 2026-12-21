@@ -1022,26 +1022,27 @@
   }
 
   // -------------------------------------------------------------------------
-  // True Retina HD Viewport (Full devicePixelRatio up to 2.5, Zero Downscale!)
+  // True Retina HD Viewport (Full devicePixelRatio up to 2, Zero Downscale!)
   // -------------------------------------------------------------------------
   let viewW = window.innerWidth, viewH = window.innerHeight;
-  let liveCellW = 5, liveCellH = 7;
-  let liveFontSpec = '8px "JetBrains Mono", Consolas, "Courier New", monospace';
+  let liveCellW = 4.75, liveCellH = 6.5;
+  let liveFontSpec = '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
   let smartLodStride = 1;
   const liveZbuf = createZBuffer(160, 100);
 
   function resize() {
     const mob = isMobile();
-    liveCellW = mob ? 6 : 5;
-    liveCellH = mob ? 8 : 7;
+    liveCellW = mob ? 3.25 : 4.75;
+    liveCellH = mob ? 4.5 : 6.5;
     liveFontSpec = mob
-      ? '8px "JetBrains Mono", Consolas, "Courier New", monospace'
-      : '8px "JetBrains Mono", Consolas, "Courier New", monospace';
-    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.85 : 2.5);
-    viewW = window.innerWidth;
-    viewH = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
-    canvas.width = Math.round(viewW * dpr);
-    canvas.height = Math.round(viewH * dpr);
+      ? '5.2px "JetBrains Mono", Consolas, "Courier New", monospace'
+      : '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+    viewW = Math.max(1, Math.round(rect.width || window.innerWidth));
+    viewH = Math.max(1, Math.round(rect.height || (window.visualViewport ? window.visualViewport.height : window.innerHeight)));
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cols = Math.max(40, Math.floor(viewW / liveCellW));
     const rows = Math.max(30, Math.floor(viewH / liveCellH));
@@ -1049,6 +1050,7 @@
   }
   resize();
   window.addEventListener("resize", resize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
 
   // Camera & Recording State
   let simTime = 0, autoYaw = 0, userYaw = 0, pitch = DEFAULT_PITCH, camDist = DEFAULT_CAM_DIST;
@@ -1111,7 +1113,7 @@
 
     writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, spark ? 1 : 0);
 
-    if (isSolidSurfaceMat(m) && sc > 78) {
+    if (isSolidSurfaceMat(m) && sc > 46) {
       const fracX = fx - gx, fracY = fy - gy;
       const sx = fracX >= 0 ? 1 : -1, sgy = fracY >= 0 ? 1 : -1;
       if (Math.abs(fracX) > 0.22) writeCell(zb, gx + sx, gy, invZ - 0.0005, m, r, a, rnx, rny, rnz, ovCh, 0);
@@ -1233,7 +1235,7 @@
     const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
 
     tCtx.imageSmoothingEnabled = true;
-    if (!isLiveMobile) tCtx.imageSmoothingQuality = "high";
+    tCtx.imageSmoothingQuality = "high";
 
     const mrx = curSkyRotM[0] * MOON_WX + curSkyRotM[1] * MOON_WY + curSkyRotM[2] * MOON_WZ;
     const mry = curSkyRotM[3] * MOON_WX + curSkyRotM[4] * MOON_WY + curSkyRotM[5] * MOON_WZ;
@@ -1507,7 +1509,7 @@
     tCtx.save();
     tCtx.fillStyle = currentTheme.bgMid;
     tCtx.globalAlpha = 0.88;
-    const occW = cellW + 1, occH = cellH + 1;
+    const occW = cellW + 0.55, occH = cellH + 0.55;
     for (let j = 0; j < zb.occCount; j++) {
       const idx = zb.occList[j];
       if (!isOpaqueOcclusionMat(zb.cellMat[idx])) continue;
@@ -1587,13 +1589,17 @@
       tCtx.restore();
     }
 
-    // 2x Retina Additive Sparks & Glints (capped cleanly on mobile for zero-lag drag)
+    // Controlled Retina Screen Bloom & Glint Pass (crisp halo without blurring petals)
     tCtx.save();
-    tCtx.globalCompositeOperation = "lighter";
-    const maxSparks = isLiveMobile ? Math.min(sparks.length, 45 * 3) : sparks.length;
+    tCtx.globalCompositeOperation = "screen";
+    tCtx.globalAlpha = 0.34;
+    const spSize = Math.max(10, Math.round(cellW * 3.4));
+    const glSize = Math.max(13, Math.round(cellW * 4.2));
+    const spHalf = spSize * 0.5, glHalf = glSize * 0.5;
+    const maxSparks = isLiveMobile ? Math.min(sparks.length, 64 * 3) : sparks.length;
     for (let s = 0; s < maxSparks; s += 3) {
-      if (sparks[s + 2] === 1) tCtx.drawImage(glintCanvas, sparks[s] - 11, sparks[s + 1] - 11, 22, 22);
-      else tCtx.drawImage(sparkCanvas, sparks[s] - 9, sparks[s + 1] - 9, 18, 18);
+      if (sparks[s + 2] === 1) tCtx.drawImage(glintCanvas, sparks[s] - glHalf, sparks[s + 1] - glHalf, glSize, glSize);
+      else tCtx.drawImage(sparkCanvas, sparks[s] - spHalf, sparks[s + 1] - spHalf, spSize, spSize);
     }
     tCtx.restore();
 
@@ -1771,7 +1777,7 @@
 
     let isDown = false, startX = 0, startScroll = 0, moved = false;
     track.addEventListener("mousedown", (e) => {
-      if (e.button !== 0) return;
+      if (isMobile() || e.button !== 0) return;
       isDown = true; moved = false;
       startX = e.clientX; startScroll = track.scrollLeft;
       track.classList.add("is-dragging");
@@ -1791,7 +1797,7 @@
       if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
     }, true);
     track.addEventListener("wheel", (e) => {
-      if (track.scrollWidth <= track.clientWidth + 4) return;
+      if (isMobile() || track.scrollWidth <= track.clientWidth + 4) return;
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         e.preventDefault();
         track.scrollLeft += e.deltaY * 1.1;
@@ -3542,8 +3548,8 @@
 
     const mob = isMobile();
     if (mob) {
-      if (fpsSmooth < 34) smartLodStride = 2;
-      else if (fpsSmooth > 46) smartLodStride = 1;
+      if (fpsSmooth < 22) smartLodStride = 2;
+      else if (fpsSmooth > 34) smartLodStride = 1;
     } else {
       smartLodStride = 1;
     }
@@ -3675,7 +3681,7 @@
     if (hudAccum >= 0.16) {
       hudAccum = 0;
       const cm = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
-      const dprTag = Math.min(window.devicePixelRatio || 1, 2.5).toFixed(1).replace(/\.0$/, "");
+      const dprTag = Math.min(window.devicePixelRatio || 1, 2).toFixed(1).replace(/\.0$/, "");
       const telStr = `${Math.round(fpsSmooth)} FPS · ${dprTag}x HD · ${cm}${paused ? " · PAUSED" : ""}`;
       hudTelemetry.textContent = telStr;
       if (brandHud) brandHud.title = `Florist Odyssia — ${telStr}`;

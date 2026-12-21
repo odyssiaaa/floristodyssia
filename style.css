@@ -394,6 +394,7 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .sheet-bar { display: none; }
 .drawer-handle { display: none; }
 .drawer-head {
+  flex-shrink: 0;
   padding: 16px 16px 12px;
   display: flex;
   align-items: center;
@@ -531,6 +532,7 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 
 /* Active-Underline Editorial Tabs */
 .segmented-tabs {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0;
@@ -569,8 +571,11 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 
 /* Drawer Body + Custom Thin Maroon Scrollbar (4px) */
 .drawer-body {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
   padding: 12px 16px 18px;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
@@ -1549,11 +1554,14 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 
   /* 3-State Velvet Maroon Bottom Sheet floating above Mobile Dock */
   .studio-drawer {
+    display: flex;
+    flex-direction: column;
     top: auto;
     left: 10px;
     right: 10px;
     width: auto;
     max-width: calc(100vw - 20px);
+    max-height: 78dvh;
     bottom: calc(78px + env(safe-area-inset-bottom));
     overflow: hidden;
     border-radius: 22px;
@@ -1647,11 +1655,11 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     transform: translateY(0);
     pointer-events: auto;
     height: calc(100dvh - 152px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    max-height: 76dvh;
+    max-height: 78dvh;
   }
 
   /* Drawer internals — hide redundant inner tabs on mobile since Bottom Dock handles tabs */
-  .drawer-head { padding: 2px 14px 6px; }
+  .drawer-head { flex-shrink: 0; padding: 2px 14px 6px; }
   .drawer-kicker { font-size: 15.5px; }
   .drawer-subtitle { font-size: 9.5px; }
   .active-flower-pill { display: none; }
@@ -1659,11 +1667,21 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .segmented-tabs { display: none !important; }
 
   .drawer-body {
-    padding: 8px 14px 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 14px calc(90px + env(safe-area-inset-bottom));
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
-    overflow-y: auto;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tab-panel,
+  .studio-acc,
+  .acc-body,
+  .h-scroll-wrap {
     touch-action: pan-y;
   }
 
@@ -1680,6 +1698,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     overflow-x: visible;
+    touch-action: pan-y !important;
     padding: 2px 0;
   }
   .flower-card {
@@ -1708,13 +1727,13 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     padding: 8px 6px;
   }
 
-  /* Horizontal Snap-Scroll for Quick Presets & Color Orbs */
+  /* Horizontal Snap-Scroll for Quick Presets & Color Orbs (allow both X & Y pan so vertical sheet scroll never locks!) */
   #presetStrip,
   #colorGrid {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    touch-action: pan-x;
+    touch-action: pan-x pan-y;
     -webkit-overflow-scrolling: touch;
     gap: 8px;
     max-width: 100%;

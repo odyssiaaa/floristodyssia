@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="Interactive 3D Botanical Studio &amp; Digital Flower Gift Platform — Deep Crimson &amp; Velvet Maroon Luxury." />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="Florist Odyssia — Maison de Sang Interactive 3D Botanical Studio &amp; Digital Gift Atelier." />
   <meta name="theme-color" content="#080305" />
-  <title>Maison de Sang — 3D Botanical Studio &amp; Digital Flower Gift</title>
+  <title>Florist Odyssia — Maison de Sang 3D Botanical Atelier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -16,26 +16,33 @@
 
   <!-- Minimal Editorial Brand & Live Telemetry -->
   <header class="brand-hud">
-    <div class="brand-eyebrow">3D Botanical Atelier</div>
-    <h1 class="brand-title">Maison de Sang</h1>
-    <div id="hudTelemetry" class="brand-telemetry">60 FPS &middot; 0.0s &middot; Blood Moonrise</div>
+    <div class="brand-eyebrow">Maison de Sang &middot; Botanical Atelier</div>
+    <h1 class="brand-title">Florist Odyssia</h1>
+    <div id="hudTelemetry" class="brand-telemetry">60 FPS &middot; 0.0s &middot; Orbit 360&deg;</div>
   </header>
 
   <!-- Top-Right Action Strip -->
   <div class="top-actions" role="toolbar" aria-label="Canvas controls">
+    <button id="btnCamMode" type="button" class="icon-pill" title="Ganti Mode Kamera 360°">
+      <span id="camModeLabel">Orbit 360&deg;</span>
+    </button>
+    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video 9:16 (10s)">
+      <span class="rec-dot"></span>
+      <span id="recordLabel">Rekam 10s</span>
+    </button>
     <button id="btnMute" type="button" class="icon-pill" title="Mute / Unmute (M)">
-      <span id="muteLabel">Audio On</span>
+      <span id="muteLabel">Audio</span>
       <kbd>M</kbd>
     </button>
-    <button id="btnPause" type="button" class="icon-pill" title="Pause / Resume (Space)">
+    <button id="btnPause" type="button" class="icon-pill hide-sm" title="Pause / Resume (Space)">
       <span id="pauseLabel">Pause</span>
       <kbd>SPC</kbd>
     </button>
-    <button id="btnReset" type="button" class="icon-pill" title="Replay Intro (R)">
+    <button id="btnReset" type="button" class="icon-pill hide-sm" title="Replay Intro (R)">
       <span>Replay</span>
       <kbd>R</kbd>
     </button>
-    <button id="btnSave" type="button" class="icon-pill" title="Save PNG (S)">
+    <button id="btnSave" type="button" class="icon-pill hide-sm" title="Save PNG (S)">
       <span>PNG</span>
       <kbd>S</kbd>
     </button>
@@ -45,32 +52,47 @@
     </button>
   </div>
 
-  <!-- Recipient Dedication Overlay (Shown softly over canvas) -->
+  <!-- Minimal Non-Recorded Recording Indicator -->
+  <div id="recBanner" class="rec-banner hidden" aria-live="polite">
+    <span class="rec-dot"></span>
+    <span id="recCountdown">REC 9:16 &middot; 10s</span>
+    <button id="btnStopRec" type="button" class="rec-stop-btn">Stop</button>
+  </div>
+
+  <!-- Collapsible Recipient Dedication Overlay -->
   <aside id="dedicationCard" class="dedication-card hidden" aria-live="polite">
-    <div id="giftBadge" class="gift-badge hidden"></div>
-    <div id="dedicationName" class="dedication-name"></div>
-    <p id="dedicationMsg" class="dedication-msg"></p>
+    <div class="dedication-top">
+      <div id="giftBadge" class="gift-badge hidden"></div>
+      <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Pesan">Lipat</button>
+    </div>
+    <div id="dedicationBody" class="dedication-body">
+      <div id="dedicationName" class="dedication-name"></div>
+      <p id="dedicationMsg" class="dedication-msg"></p>
+    </div>
   </aside>
 
   <!-- Subtle Hint Bar (Desktop Bottom Left) -->
   <div class="canvas-hint">
-    Drag / Sentuh: Putar 360&deg; &nbsp;&middot;&nbsp; Scroll / Pinch: Zoom &nbsp;&middot;&nbsp; H: Sembunyikan UI
+    Drag/Sentuh: Putar 360&deg; &middot; Ketuk Langit: Bintang Jatuh &middot; Ketuk Bunga: Kelopak &amp; Cahaya &middot; H: Hide UI
   </div>
 
-  <!-- Minimal Maroon Audio Visualizer (Bottom Center/Left in Gift Mode) -->
-  <canvas id="miniViz" class="mini-viz" width="188" height="36" aria-hidden="true"></canvas>
+  <!-- Minimal Maroon Audio Visualizer -->
+  <canvas id="miniViz" class="mini-viz" width="168" height="32" aria-hidden="true"></canvas>
 
-  <!-- Floating Side Drawer (Desktop) / Smooth Bottom Sheet (Mobile) -->
+  <!-- Floating Side Drawer (Desktop) / Collapsible Bottom Sheet (Mobile) -->
   <section id="studioDrawer" class="studio-drawer" aria-label="Botanical Studio Controls">
-    <div class="drawer-handle" id="drawerHandle" aria-hidden="true"><span></span></div>
+    <div class="drawer-handle" id="drawerHandle" aria-label="Tarik atau ketuk untuk melipat panel"><span></span></div>
 
     <div class="drawer-head">
       <div>
         <div class="drawer-kicker">Studio Kustomisasi</div>
-        <div class="drawer-subtitle">Racik hadiah bunga 3D personal Anda</div>
+        <div class="drawer-subtitle">100% gratis &middot; 12 bunga, 10 tema &amp; kotak kado 3D</div>
       </div>
       <span id="activeFlowerPill" class="active-flower-pill">Peony &times; Lily</span>
     </div>
+
+    <!-- One-Click Curated Presets Bar -->
+    <div id="presetStrip" class="preset-strip" aria-label="Inspirasi Cepat"></div>
 
     <!-- Segmented Tabs -->
     <nav class="segmented-tabs" role="tablist">
@@ -81,12 +103,20 @@
     </nav>
 
     <div class="drawer-body">
-      <!-- TAB 1: BUNGA -->
+      <!-- TAB 1: BUNGA, WADAH, & ADD-ON -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
-        <div class="section-label">Koleksi Bunga 3D</div>
+        <div class="section-label">Koleksi Bunga 3D (12 Jenis)</div>
         <div id="flowerGrid" class="flower-grid"></div>
 
-        <div class="section-label mt">Palet Warna Kelopak</div>
+        <div class="section-label mt">Wadah &amp; Rangkaian</div>
+        <div id="arrangementGrid" class="pill-grid"></div>
+
+        <div id="addonSection" class="hidden">
+          <div class="section-label mt">Isi Kotak Kado 3D (Add-On)</div>
+          <div id="addonGrid" class="pill-grid"></div>
+        </div>
+
+        <div class="section-label mt">Palet Warna Kelopak (11 Tint)</div>
         <div id="colorGrid" class="color-row"></div>
 
         <div class="section-label mt">Efek Tetesan &amp; Partikel</div>
@@ -95,7 +125,7 @@
 
       <!-- TAB 2: TEMA -->
       <div class="tab-panel" data-panel="theme" role="tabpanel">
-        <div class="section-label">Atmosfer Sinematik</div>
+        <div class="section-label">Atmosfer Sinematik (10 Tema)</div>
         <div id="themeList" class="theme-list"></div>
       </div>
 
@@ -112,7 +142,7 @@
         <div class="field">
           <label for="inputWord">Teks Mikro Pembentuk Kelopak 3D</label>
           <input id="inputWord" type="text" maxlength="16" placeholder="Misal: CRIMSON / NAMAMU" />
-          <span class="field-hint">Seluruh permukaan kelopak 3D akan tersusun dari teks ini.</span>
+          <span class="field-hint">Seluruh permukaan kelopak 3D tersusun dari teks ini.</span>
         </div>
 
         <div class="divider"></div>
@@ -121,57 +151,75 @@
         <div id="trackList" class="track-list"></div>
 
         <div class="upload-row">
-          <button id="btnUploadAudio" type="button" class="btn-outline">Upload Lagu Sendiri (.mp3/.wav)</button>
+          <button id="btnUploadAudio" type="button" class="btn-outline">Upload Lagu Sendiri</button>
           <button id="btnMuteDrawer" type="button" class="btn-outline btn-compact">Mute</button>
           <input id="audioInput" type="file" accept="audio/*" hidden />
         </div>
         <canvas id="drawerViz" class="drawer-viz" width="320" height="44"></canvas>
       </div>
 
-      <!-- TAB 4: KIRIM -->
+      <!-- TAB 4: KIRIM, QR, & CUSTOM WHATSAPP -->
       <div class="tab-panel" data-panel="share" role="tabpanel">
-        <div class="section-label">Masa Aktif Tautan Sementara</div>
-        <div id="expiryGrid" class="pill-grid pill-grid-expiry">
-          <button type="button" class="choice-pill" data-ms="300000">5 Menit</button>
-          <button type="button" class="choice-pill" data-ms="3600000">1 Jam</button>
-          <button type="button" class="choice-pill active" data-ms="86400000">24 Jam</button>
-          <button type="button" class="choice-pill" data-ms="259200000">3 Hari</button>
-          <button type="button" class="choice-pill" data-ms="604800000">7 Hari</button>
+        <div class="free-banner">
+          <span class="free-dot"></span>
+          <span><strong>100% Gratis</strong> &mdash; Semua fitur terbuka &amp; setiap tautan hadiah otomatis aktif <strong>7 Hari (1 Minggu)</strong>.</span>
         </div>
 
         <div class="share-box">
           <input id="shareUrlInput" type="text" readonly aria-label="Generated gift URL" />
-          <button id="btnCopyLink" type="button" class="btn-primary">Salin Tautan Hadiah</button>
+          <button id="btnCopyLink" type="button" class="btn-primary">Salin Tautan Hadiah (7 Hari)</button>
           <div class="share-actions">
-            <button id="btnShareWA" type="button" class="btn-outline">Bagikan ke WhatsApp</button>
+            <button id="btnShareWA" type="button" class="btn-outline">Bagikan WhatsApp</button>
             <button id="btnPreviewGift" type="button" class="btn-outline">Pratinjau Hadiah</button>
           </div>
         </div>
 
+        <!-- Maroon QR Code Card -->
+        <div class="qr-card">
+          <canvas id="qrCanvas" width="184" height="184" aria-label="QR Code tautan hadiah"></canvas>
+          <div class="qr-meta">
+            <div class="qr-title">QR Code Hadiah</div>
+            <div class="qr-sub">Pindai langsung dengan kamera HP untuk membuka bunga 3D &amp; musik.</div>
+            <button id="btnDownloadQR" type="button" class="btn-outline btn-qr">Unduh QR PNG</button>
+          </div>
+        </div>
+
+        <!-- Transparent Friendly Custom & Permanent WhatsApp Card -->
         <div class="vip-card">
-          <div class="vip-eyebrow">Edisi Permanen &middot; Eksklusif</div>
-          <h3 class="vip-title">Ingin tautan aktif selamanya?</h3>
-          <p class="vip-copy">Pesan link permanen dengan nama khusus (<code>?to=nama</code>) tanpa batas waktu dan lagu pilihan sendiri.</p>
+          <div class="vip-eyebrow">Custom &amp; Permanen &middot; Florist Odyssia</div>
+          <h3 class="vip-title">Mau link aktif selamanya atau request khusus?</h3>
+          <p class="vip-copy">
+            Semua fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Ingin <em>request</em> bentuk bunga baru, tema khusus, lagu ter-hosting, atau link permanen (<code>?to=nama</code>)? Hubungi WhatsApp <strong>081211713200</strong>.
+          </p>
+          <div class="vip-price">Biaya sangat terjangkau &amp; bisa dibicarakan (mulai dari di bawah Rp10.000)</div>
           <a id="btnVipWA" class="btn-vip" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-            Pesan Link Permanen via WhatsApp
+            Chat WhatsApp Custom / Permanen
           </a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Minimal Restore Button when UI is hidden -->
+  <!-- Restore UI Button -->
   <button id="btnShowUI" type="button" class="restore-ui-btn" aria-label="Show UI">
     Show UI <kbd>H</kbd>
   </button>
 
-  <!-- Gift Viewer Opening Curtain -->
+  <!-- Gift Viewer Opening Curtain with Maroon Wax Seal -->
   <div id="giftCurtain" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="giftCurtainTitle">
     <div class="curtain-card">
-      <div class="curtain-eyebrow">Sebuah Hadiah Digital</div>
-      <h2 id="giftCurtainTitle" class="curtain-title">Sebuah bunga 3D khusus telah dikirim untuk <span id="giftRecipientSpan">Kamu</span></h2>
-      <p class="curtain-sub">Ketuk tombol di bawah untuk membuka kelopak &amp; memutar musik.</p>
-      <button id="btnOpenGift" type="button" class="btn-primary btn-lg">Ketuk untuk Membuka</button>
+      <div class="curtain-eyebrow">Florist Odyssia &middot; Maison de Sang</div>
+      <h2 id="giftCurtainTitle" class="curtain-title">Sebuah hadiah 3D khusus telah dikirim untuk <span id="giftRecipientSpan">Kamu</span></h2>
+      <p class="curtain-sub">Pecahkan segel lilin maroon untuk membuka kelopak &amp; memutar musik.</p>
+
+      <div class="wax-seal-wrap">
+        <button id="btnWaxSeal" type="button" class="wax-seal" aria-label="Ketuk untuk memecahkan segel dan membuka hadiah">
+          <span class="seal-half seal-left"><span>F</span></span>
+          <span class="seal-half seal-right"><span>O</span></span>
+          <span class="seal-ring"></span>
+        </button>
+      </div>
+      <div class="wax-caption">Ketuk untuk Membuka</div>
       <div id="giftCurtainMeta" class="curtain-meta"></div>
     </div>
   </div>
@@ -180,21 +228,21 @@
   <div id="expiredCurtain" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="expiredTitle">
     <div class="curtain-card">
       <div class="curtain-eyebrow">Tautan Kedaluwarsa</div>
-      <h2 id="expiredTitle" class="curtain-title">Masa aktif bunga hadiah ini telah berakhir</h2>
-      <p class="curtain-sub">Tautan sementara dirancang untuk momen singkat. Anda dapat meracik ulang bunga baru atau memesan tautan permanen yang aktif selamanya.</p>
+      <h2 id="expiredTitle" class="curtain-title">Masa aktif 7 hari bunga hadiah ini telah berakhir</h2>
+      <p class="curtain-sub">Anda dapat membuat bunga baru <strong>secara gratis</strong>, atau memesan tautan permanen &amp; custom khusus (mulai dari di bawah Rp10.000) via WhatsApp <strong>081211713200</strong>.</p>
       <div class="curtain-actions">
-        <button id="btnCreateNew" type="button" class="btn-outline">Buat Bunga Baru</button>
+        <button id="btnCreateNew" type="button" class="btn-outline">Buat Bunga Baru (Gratis)</button>
         <a id="btnExpiredVipWA" class="btn-vip" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          Pesan Link Permanen via WhatsApp
+          Chat WhatsApp Custom / Permanen
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script src="flowers.js"></script>
+  <script src="qr.js"></script>
   <script src="audio.js"></script>
   <script src="app.js"></script>
 </body>

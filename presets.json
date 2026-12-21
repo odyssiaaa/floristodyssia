@@ -1,9 +1,12 @@
 {
   "demo": {
     "flower": "peony_higanbana",
+    "arrangement": "single",
+    "addon": "ring",
     "theme": "blood_moon",
     "color": "default",
     "effect": "blood",
+    "camMode": "orbit",
     "recipient": "Kamu yang Istimewa",
     "message": "Di bawah bulan merah ini, setiap kelopak yang mekar menyimpan namamu — abadi, tenang, dan tak tergantikan.",
     "word": "CRIMSON",
@@ -12,13 +15,30 @@
   },
   "sakura-night": {
     "flower": "sakura",
+    "arrangement": "bouquet",
+    "addon": "scroll",
     "theme": "sakura_night",
     "color": "blush_pink",
     "effect": "petals",
+    "camMode": "orbit",
     "recipient": "My Dearest",
     "message": "Even when the petals fall with the night breeze, their warmth stays with you forever.",
     "word": "SAKURA",
     "audio": "music_box",
+    "permanent": true
+  },
+  "proposal": {
+    "flower": "velvet_rose",
+    "arrangement": "gift_box",
+    "addon": "ring",
+    "theme": "velvet_noir",
+    "color": "blood_maroon",
+    "effect": "dew",
+    "camMode": "orbit",
+    "recipient": "Untukmu Selamanya",
+    "message": "Sebuah kotak beludru berisi mawar dan janji kecil — maukah kau menulis babak berikutnya bersamaku?",
+    "word": "FOREVER",
+    "audio": "rain_piano",
     "permanent": true
   }
 }

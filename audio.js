@@ -81,8 +81,20 @@
       this.gain.connect(this.analyser);
       this.analyser.connect(this.ctx.destination);
 
+      // Parallel MediaStream output for 9:16 Video Recorder audio capture
+      try {
+        this.streamDest = this.ctx.createMediaStreamDestination();
+        this.gain.connect(this.streamDest);
+      } catch (_) {
+        this.streamDest = null;
+      }
+
       this.mediaSrc = this.ctx.createMediaElementSource(this.audioEl);
       this.mediaSrc.connect(this.gain);
+    }
+
+    getAudioStream() {
+      return this.streamDest ? this.streamDest.stream : null;
     }
 
     stopAll() {

@@ -1,14 +1,15 @@
 /**
  * Florist Odyssia — Maison de Sang HD 3D Botanical Studio & Digital Gift Atelier
  * Features:
- * - HD Volumetric 3D rendering (5x7 desktop / 6x8 mobile micro-typography + bilinear micro-splat)
- * - True 3D World-Space Sky Dome (Moon & spherical stars projected via exact camera rotM)
- * - 4-pass solid 3D silhouette occlusion + 2-layer Z-tested translucent crystal vase glass
- * - Single Unified Z-Buffer merging flowers, stems, leaves, bouquet, vase, gift box & add-ons
- * - 4 HD Export Presets (9:16 1080x1920, 1:1 1080x1080, 4:5 1080x1350, 16:9 1920x1080)
- * - Desktop horizontal click-drag / wheel / arrow carousels on all 6 template strips
- * - Reset dari Awal (0) confirmation modal + Gift Viewer "Buat Bunga Sendiri" CTA
- * - 100% Free 7-day temporary gift links (#g=...) + permanent presets.json (?to=slug)
+ * - True Retina HD (dpr <= 2.5, zero mobile downscale) + Smart LOD stride
+ * - HD Volumetric 3D rendering (5x7 crisp grid + bilinear micro-splat)
+ * - True 3D World-Space Sky Dome + 4-pass occlusion + 2-layer Z-tested crystal glass
+ * - Polaroid Velvet Maroon Memory Frame & CORS-safe Voice Note URL playback
+ * - Secret PIN / Riddle Lock & Time-Capsule Unlock Schedule gating the Wax Seal
+ * - Long-Press Wish (1.5s charging ring) & Triple-Tap Bloom Shockwave + floating wishes
+ * - Instant 9:16 1080x1920 Story Moment Share (Web Share API / PNG fallback)
+ * - 4 HD Export Presets + Desktop drag-scroll carousels + Reset (0)
+ * - 100% Free 7-day links (#g=...) + 3-Tier Permanent Package Catalog (Rp2k/5k/10k)
  */
 (() => {
   "use strict";
@@ -29,7 +30,7 @@
   const AUTO_YAW_SPEED = 0.42;
   const CAM_TARGET_Y = -0.25;
 
-  // Moon 3D world-space unit vector (upper right behind flower at default camera)
+  // Moon 3D world-space unit vector
   const MOON_EL = 0.12;
   const MOON_AZ = 0.36;
   const MOON_WX = Math.cos(MOON_EL) * Math.sin(MOON_AZ);
@@ -43,6 +44,24 @@
     { id: "wallpaper", label: "Desktop / Wallpaper",    ratio: "16:9", w: 1920, h: 1080 },
   ];
 
+  const PERMANENT_PACKAGES = {
+    basic: {
+      name: "Paket Rp2.000 — Permanen Basic",
+      price: "Rp2.000",
+      desc: "Tautan aktif selamanya (?to=nama) tanpa kedaluwarsa 7 hari + seluruh template studio",
+    },
+    melodi: {
+      name: "Paket Rp5.000 — Permanen Melodi & Kenangan",
+      price: "Rp5.000",
+      desc: "Tautan aktif selamanya + hosting file lagu MP3 pilihan sendiri + foto kenangan/pesan panjang",
+    },
+    custom: {
+      name: "Paket Rp10.000 — Full Custom Eksklusif",
+      price: "Rp10.000",
+      desc: "Request custom bentuk bunga/tema/warna khusus + hosting lagu MP3 + PIN rahasia + tautan permanen selamanya",
+    },
+  };
+
   const {
     POOL_Y, MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
     FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
@@ -51,7 +70,7 @@
   } = window.BotanicalLibrary;
 
   // -------------------------------------------------------------------------
-  // State & UTF-8 Base64URL Gift Codec
+  // State, Safe URL Helper & Backwards-Compatible UTF-8 Base64URL Gift Codec
   // -------------------------------------------------------------------------
   const DEFAULT_STATE = {
     flower: "peony_higanbana",
@@ -60,11 +79,16 @@
     theme: "blood_moon",
     color: "default",
     effect: "blood",
-    camMode: "orbit", // "orbit" | "spin"
+    camMode: "orbit",
     recipient: "",
     message: "",
     word: "CRIMSON",
     audio: "unethical",
+    photoUrl: "",
+    voiceUrl: "",
+    pinQuestion: "",
+    pinAnswer: "",
+    unlockAt: null,
   };
 
   const state = {
@@ -73,6 +97,13 @@
     permanent: false,
     expiresAt: null,
   };
+
+  function sanitizeHttpUrl(u) {
+    if (!u || typeof u !== "string") return "";
+    const trimmed = u.trim();
+    if (!/^https?:\/\//i.test(trimmed)) return "";
+    return trimmed;
+  }
 
   function encodeGiftPayload(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
@@ -156,14 +187,25 @@
   const dedicationCard = document.getElementById("dedicationCard");
   const btnCollapseMsg = document.getElementById("btnCollapseMsg");
   const giftBadge = document.getElementById("giftBadge");
+  const polaroidFrame = document.getElementById("polaroidFrame");
+  const polaroidImg = document.getElementById("polaroidImg");
+  const polaroidCaption = document.getElementById("polaroidCaption");
   const dedicationName = document.getElementById("dedicationName");
   const dedicationMsg = document.getElementById("dedicationMsg");
   const btnMakeOwnCard = document.getElementById("btnMakeOwnCard");
+  const btnShareMoment = document.getElementById("btnShareMoment");
   const btnMakeOwnCorner = document.getElementById("btnMakeOwnCorner");
 
   const inputRecipient = document.getElementById("inputRecipient");
   const inputMessage = document.getElementById("inputMessage");
   const inputWord = document.getElementById("inputWord");
+  const inputPhotoUrl = document.getElementById("inputPhotoUrl");
+  const inputVoiceUrl = document.getElementById("inputVoiceUrl");
+  const btnTestVoice = document.getElementById("btnTestVoice");
+  const inputPinQuestion = document.getElementById("inputPinQuestion");
+  const inputPinAnswer = document.getElementById("inputPinAnswer");
+  const inputUnlockAt = document.getElementById("inputUnlockAt");
+
   const btnUploadAudio = document.getElementById("btnUploadAudio");
   const audioInput = document.getElementById("audioInput");
   const shareUrlInput = document.getElementById("shareUrlInput");
@@ -171,13 +213,28 @@
   const btnShareWA = document.getElementById("btnShareWA");
   const btnPreviewGift = document.getElementById("btnPreviewGift");
   const btnDownloadQR = document.getElementById("btnDownloadQR");
-  const btnVipWA = document.getElementById("btnVipWA");
-  const btnExpiredVipWA = document.getElementById("btnExpiredVipWA");
+
+  const pkgBasicWA = document.getElementById("pkgBasicWA");
+  const pkgMelodiWA = document.getElementById("pkgMelodiWA");
+  const pkgCustomWA = document.getElementById("pkgCustomWA");
+  const expPkgBasicWA = document.getElementById("expPkgBasicWA");
+  const expPkgMelodiWA = document.getElementById("expPkgMelodiWA");
+  const expPkgCustomWA = document.getElementById("expPkgCustomWA");
 
   const giftCurtain = document.getElementById("giftCurtain");
   const giftRecipientSpan = document.getElementById("giftRecipientSpan");
   const giftCurtainMeta = document.getElementById("giftCurtainMeta");
+  const timeCapsuleBox = document.getElementById("timeCapsuleBox");
+  const timeCapsuleClock = document.getElementById("timeCapsuleClock");
+  const timeCapsuleDate = document.getElementById("timeCapsuleDate");
+  const pinGate = document.getElementById("pinGate");
+  const pinQuestionText = document.getElementById("pinQuestionText");
+  const inputPinGuess = document.getElementById("inputPinGuess");
+  const btnUnlockPin = document.getElementById("btnUnlockPin");
+  const pinError = document.getElementById("pinError");
   const btnWaxSeal = document.getElementById("btnWaxSeal");
+  const waxCaption = document.getElementById("waxCaption");
+
   const expiredCurtain = document.getElementById("expiredCurtain");
   const btnCreateNew = document.getElementById("btnCreateNew");
 
@@ -201,18 +258,20 @@
     toastTimer = dur;
   }
 
+  polaroidImg.addEventListener("error", () => {
+    polaroidFrame.classList.add("hidden");
+  });
+
   const audio = new window.AudioStudio.AudioStudio();
   const isMobile = () => window.innerWidth <= 820;
 
   // -------------------------------------------------------------------------
-  // Reusable Z-Buffer Factory (Supports Live Viewport + Offscreen HD Export)
+  // Reusable Z-Buffer Factory (Live Viewport + Offscreen HD Exports)
   // -------------------------------------------------------------------------
   function createZBuffer(cols, rows) {
     const need = Math.max(1, cols * rows);
     return {
-      cols,
-      rows,
-      cap: need,
+      cols, rows, cap: need,
       cellInvZ: new Float32Array(need),
       cellStamp: new Int32Array(need),
       cellMat: new Uint8Array(need),
@@ -262,7 +321,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Offscreen Theme Assets & True 3D Unit-Vector Sky Dome Stars
+  // High-DPI 2x Offscreen Theme Assets & True 3D Sky Dome Stars
   // -------------------------------------------------------------------------
   function buildSparkCanvas(size, rgb, peakAlpha) {
     const c = document.createElement("canvas");
@@ -302,7 +361,7 @@
   }
 
   function buildOrbTexture(tm) {
-    const r = 64, half = Math.round(r * 4.5), size = half * 2;
+    const r = 84, half = Math.round(r * 4.5), size = half * 2;
     const c = document.createElement("canvas");
     c.width = size; c.height = size;
     const octx = c.getContext("2d");
@@ -313,9 +372,9 @@
       g.addColorStop(0.45, "rgba(255,30,86,0.14)");
       g.addColorStop(1.0, "rgba(0,0,0,0)");
       octx.fillStyle = g; octx.fillRect(0, 0, size, size);
-      octx.strokeStyle = "rgba(0,229,255,0.92)"; octx.lineWidth = 2.8;
+      octx.strokeStyle = "rgba(0,229,255,0.92)"; octx.lineWidth = 3.2;
       octx.beginPath(); octx.arc(half, half, r, 0, TAU); octx.stroke();
-      octx.strokeStyle = "rgba(255,30,86,0.78)"; octx.lineWidth = 1.6;
+      octx.strokeStyle = "rgba(255,30,86,0.78)"; octx.lineWidth = 2.0;
       octx.beginPath(); octx.arc(half, half, r * 1.2, 0, TAU); octx.stroke();
       return c;
     }
@@ -327,7 +386,7 @@
       octx.fillStyle = g; octx.fillRect(0, 0, size, size);
       octx.fillStyle = "#0a0206";
       octx.beginPath(); octx.arc(half, half, r * 0.96, 0, TAU); octx.fill();
-      octx.strokeStyle = "rgba(255,82,108,0.95)"; octx.lineWidth = 2.4;
+      octx.strokeStyle = "rgba(255,82,108,0.95)"; octx.lineWidth = 3.0;
       octx.beginPath(); octx.arc(half, half, r * 0.98, 0, TAU); octx.stroke();
       return c;
     }
@@ -368,19 +427,20 @@
   function rebuildThemeAssets() {
     currentTheme = getThemeMeta(state.theme);
     orbCanvas = buildOrbTexture(currentTheme);
-    pulseCanvas = buildSparkCanvas(320, currentTheme.haloColor, 0.45);
+    pulseCanvas = buildSparkCanvas(360, currentTheme.haloColor, 0.46);
     mistMoonCanvas = buildMistCanvas(420, 180, currentTheme.mistAlpha, currentTheme.mistRgb, 1.1, true);
     mistFloorCanvas = buildMistCanvas(1280, 128, currentTheme.mistAlpha, currentTheme.mistRgb, 2.7, false);
     const fm = getFlowerMeta(state.flower), cm = getColorMeta(state.color);
     const sparkRgb = cm && cm.stops ? cm.stops[3][1] : fm.tipStops[fm.tipStops.length - 1][1];
-    sparkCanvas = buildSparkCanvas(18, sparkRgb, 0.72);
-    glintCanvas = buildSparkCanvas(22, currentTheme.poolStops[2][1], 0.80);
+    // 2x Retina sparks & glints drawn down to 18x18 / 22x22 logical px
+    sparkCanvas = buildSparkCanvas(36, sparkRgb, 0.76);
+    glintCanvas = buildSparkCanvas(44, currentTheme.poolStops[2][1], 0.84);
     palettes = buildPalettes(state.flower, state.color, state.theme, state.arrangement, state.addon);
     palMax = palettes.map((p) => p.length - 1);
   }
   rebuildThemeAssets();
 
-  // True 3D World-Space Spherical Sky Dome Stars (unit vectors over full sky sphere)
+  // True 3D World-Space Spherical Sky Dome Stars
   const rngAtmos = mulberry32(2026);
   const skyStars = Array.from({ length: 240 }, () => {
     const theta = rngAtmos() * TAU;
@@ -397,7 +457,13 @@
   });
   const shootingStars = [];
   const magicPetals = [];
+  const shockwaves = [];
+  const wishTexts = [];
   let bloomPulse = 0;
+
+  // Long-Press Wish & Triple-Tap state
+  let holdActive = false, holdElapsed = 0, holdTriggered = false, holdX = 0, holdY = 0;
+  let flowerTapCount = 0, lastFlowerTapTime = 0;
 
   const ambient = Array.from({ length: 48 }, (_, i) => {
     const fg = i >= 28;
@@ -430,7 +496,11 @@
   const ringSin = Float32Array.from({ length: RING_SEGS }, (_, k) => Math.sin((TAU * k) / RING_SEGS));
   let drips = [], ripples = [], petalDrops = [], dripCooldown = 0, poolBonus = 0;
 
-  function resetEffects() { drips = []; ripples = []; petalDrops = []; magicPetals.length = 0; dripCooldown = 0; poolBonus = 0; bloomPulse = 0; }
+  function resetEffects() {
+    drips = []; ripples = []; petalDrops = []; magicPetals.length = 0;
+    shockwaves.length = 0; wishTexts.length = 0;
+    dripCooldown = 0; poolBonus = 0; bloomPulse = 0;
+  }
 
   function spawnShootingStar(sx, sy) {
     const angle = 0.35 + Math.random() * 0.45;
@@ -458,12 +528,59 @@
     }
   }
 
+  function triggerWishShockwave(sx, sy) {
+    bloomPulse = 1.65;
+    if (currentTheme.lightning) lightFlash = Math.max(lightFlash, 0.7);
+    shockwaves.push({ x: sx, y: sy, age: 0 });
+    const isWish = state.flower === "blue_dandelion";
+    for (let i = 0; i < 48; i++) {
+      const a = Math.random() * TAU;
+      const spd = 0.7 + Math.random() * 1.65;
+      magicPetals.push({
+        x: Math.cos(a) * 0.28, y: 0.25 + (Math.random() - 0.5) * 0.55, z: Math.sin(a) * 0.28,
+        vx: Math.cos(a) * spd, vy: 0.55 + Math.random() * 1.25,
+        vz: Math.sin(a) * spd, phase: Math.random() * TAU, life: 1.25 + Math.random() * 0.35, wish: isWish || i % 3 === 0,
+      });
+    }
+    const phrases = [
+      "✦ HARAPAN TERKIRIM ✦",
+      (state.word || "CRIMSON").trim().toUpperCase(),
+      state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "WISH",
+      "ALWAYS",
+      "ETERNAL",
+    ];
+    for (let i = 0; i < phrases.length; i++) {
+      wishTexts.push({
+        text: phrases[i],
+        x: clamp(sx + (i - 2) * 58 + (Math.random() - 0.5) * 28, 70, viewW - 70),
+        y: clamp(sy - i * 16, 120, viewH - 90),
+        vy: 38 + Math.random() * 26,
+        phase: Math.random() * TAU,
+        life: 1.0,
+        main: i === 0,
+      });
+    }
+    showToast("✦ Harapan diterbangkan ke langit malam");
+  }
+
   function updateEffects(t, dt, anchor) {
-    bloomPulse = Math.max(0, bloomPulse - dt * 1.4);
+    bloomPulse = Math.max(0, bloomPulse - dt * 1.35);
     for (let i = shootingStars.length - 1; i >= 0; i--) {
       const s = shootingStars[i];
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.35;
       if (s.life <= 0) shootingStars.splice(i, 1);
+    }
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      shockwaves[i].age += dt;
+      if (shockwaves[i].age >= 1.4) shockwaves.splice(i, 1);
+    }
+    for (let i = wishTexts.length - 1; i >= 0; i--) {
+      const w = wishTexts[i];
+      w.phase += dt * 2.0;
+      w.y -= w.vy * dt;
+      w.x += Math.sin(w.phase) * 18 * dt;
+      w.life -= dt * 0.28;
+      if (w.life <= 0) wishTexts.splice(i, 1);
     }
     for (let i = magicPetals.length - 1; i >= 0; i--) {
       const p = magicPetals[i];
@@ -471,7 +588,7 @@
       p.x += (p.vx + Math.sin(p.phase) * 0.35) * dt;
       p.y += (p.vy - (p.wish ? -0.15 : 0.38)) * dt;
       p.z += (p.vz + Math.cos(p.phase) * 0.25) * dt;
-      p.life -= dt * 0.32;
+      p.life -= dt * 0.30;
       if (p.life <= 0) magicPetals.splice(i, 1);
     }
     for (let i = ripples.length - 1; i >= 0; i--) {
@@ -532,23 +649,25 @@
   }
 
   // -------------------------------------------------------------------------
-  // Adaptive HD Live Viewport & Z-Buffer Instance
+  // True Retina HD Viewport (Full devicePixelRatio up to 2.5, Zero Downscale!)
   // -------------------------------------------------------------------------
   let viewW = window.innerWidth, viewH = window.innerHeight;
   let liveCellW = 5, liveCellH = 7;
   let liveFontSpec = '8px "JetBrains Mono", Consolas, "Courier New", monospace';
+  let smartLodStride = 1;
   const liveZbuf = createZBuffer(160, 100);
 
   function resize() {
     const mob = isMobile();
-    liveCellW = mob ? 6 : 5;
-    liveCellH = mob ? 8 : 7;
+    liveCellW = 5;
+    liveCellH = 7;
     liveFontSpec = mob
-      ? '9px "JetBrains Mono", Consolas, "Courier New", monospace'
+      ? '7.5px "JetBrains Mono", Consolas, "Courier New", monospace'
       : '8px "JetBrains Mono", Consolas, "Courier New", monospace';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     viewW = window.innerWidth; viewH = window.innerHeight;
-    canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+    canvas.width = Math.round(viewW * dpr);
+    canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cols = Math.max(40, Math.floor(viewW / liveCellW));
     const rows = Math.max(30, Math.floor(viewH / liveCellH));
@@ -571,7 +690,6 @@
   function isSolidSurfaceMat(m) {
     return m === MAT_PETAL || m === MAT_PETAL_ALT || m === MAT_LEAF || m === MAT_STEM || m === MAT_VESSEL || m === MAT_ADDON || m === MAT_GOLD;
   }
-
   function isOpaqueOcclusionMat(m) {
     return m !== MAT_GLASS && m !== MAT_FILAMENT && m !== MAT_TIP && m !== MAT_EFFECT;
   }
@@ -608,35 +726,25 @@
     const rny = rm[3] * nx + rm[4] * ny + rm[5] * nz;
     const rnz = rm[6] * nx + rm[7] * ny + rm[8] * nz;
 
-    // Two-layer translucent crystal glass handling inside the unified Z-buffer!
     if (m === MAT_GLASS) {
       if (gx < 0 || gx >= zb.cols || gy < 0 || gy >= zb.rows) return;
-      if (rnz > 0) {
-        // Back wall of crystal vase -> enters unified Z-buffer so stem & water draw cleanly on top
-        writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, 0);
-      } else {
-        // Front wall of crystal vase -> Z-tested translucent glass pass after opaque pass
-        zb.glassFront.push({ idx: gy * zb.cols + gx, gx, gy, invZ, rim: r, nx: rnx, ny: rny, nz: rnz, ov: ovCh });
-      }
+      if (rnz > 0) writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, 0);
+      else zb.glassFront.push({ idx: gy * zb.cols + gx, gx, gy, invZ, rim: r, nx: rnx, ny: rny, nz: rnz, ov: ovCh });
       return;
     }
 
-    const sp = spark ? 1 : 0;
-    writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, sp);
+    writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, spark ? 1 : 0);
 
-    // Bilinear 1-neighbor micro-splat for solid surfaces to keep side-90° & zoomed-in petals dense/crack-free
     if (isSolidSurfaceMat(m) && sc > 78) {
-      const fracX = fx - gx;
-      const fracY = fy - gy;
-      const sx = fracX >= 0 ? 1 : -1;
-      const sgy = fracY >= 0 ? 1 : -1;
+      const fracX = fx - gx, fracY = fy - gy;
+      const sx = fracX >= 0 ? 1 : -1, sgy = fracY >= 0 ? 1 : -1;
       if (Math.abs(fracX) > 0.22) writeCell(zb, gx + sx, gy, invZ - 0.0005, m, r, a, rnx, rny, rnz, ovCh, 0);
       if (Math.abs(fracY) > 0.22) writeCell(zb, gx, gy + sgy, invZ - 0.0005, m, r, a, rnx, rny, rnz, ovCh, 0);
     }
   }
 
   // -------------------------------------------------------------------------
-  // Drawing Helpers (Watermark, Visualizer, Ambient DoF)
+  // Drawing Helpers (Watermark, Visualizer, Ambient DoF, Story Card)
   // -------------------------------------------------------------------------
   function drawWatermark(tCtx, w, h, centerX = false, hdScale = 1) {
     tCtx.save();
@@ -644,15 +752,28 @@
     tCtx.textBaseline = "bottom";
     const x = centerX ? w * 0.5 : Math.round(24 * hdScale);
     const y = h - Math.round((centerX ? 48 : 40) * hdScale);
-    const titlePx = Math.round(17 * hdScale);
-    const subPx = Math.round(8.5 * hdScale);
-    tCtx.fillStyle = "rgba(248, 236, 238, 0.58)";
-    tCtx.font = `italic 500 ${titlePx}px "Cormorant Garamond", Georgia, serif`;
+    tCtx.fillStyle = "rgba(248, 236, 238, 0.62)";
+    tCtx.font = `italic 500 ${Math.round(17 * hdScale)}px "Cormorant Garamond", Georgia, serif`;
     tCtx.fillText("Florist Odyssia", x, y);
-    tCtx.fillStyle = "rgba(196, 155, 163, 0.48)";
-    tCtx.font = `500 ${subPx}px "JetBrains Mono", Consolas, monospace`;
+    tCtx.fillStyle = "rgba(196, 155, 163, 0.50)";
+    tCtx.font = `500 ${Math.round(8.5 * hdScale)}px "JetBrains Mono", Consolas, monospace`;
     tCtx.fillText("MAISON DE SANG · BOTANICAL ATELIER", x, y + Math.round(12 * hdScale));
     tCtx.restore();
+  }
+
+  function wrapCanvasText(tCtx, text, x, y, maxW, lineH, maxLines = 4) {
+    const words = String(text).split(/\s+/);
+    let line = "", lines = [];
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? `${line} ${words[i]}` : words[i];
+      if (tCtx.measureText(test).width > maxW && line) {
+        lines.push(line);
+        line = words[i];
+        if (lines.length === maxLines - 1) break;
+      } else line = test;
+    }
+    if (line) lines.push(line);
+    lines.forEach((ln, idx) => tCtx.fillText(ln, x, y + idx * lineH));
   }
 
   function drawVisualizer(vctx, w, h, bars) {
@@ -704,13 +825,14 @@
   }
 
   // -------------------------------------------------------------------------
-  // Unified 4-Pass 3D Scene Renderer (Live Viewport + Offscreen HD Exports!)
+  // Unified 4-Pass Retina HD 3D Scene Renderer
   // -------------------------------------------------------------------------
   function renderSceneToTarget(tCtx, w, h, zb, opts) {
     const {
       t, fState, cellW, cellH, fontSpec, cx, cy, fov,
-      curRotM, curSkyRotM, starCap, ambMax,
+      curRotM, curSkyRotM, starCap, ambMax, stride = 1,
       bakeWatermark, centerWatermark, watermarkScale, showRecipientCaption,
+      showFullStoryCard = false, showLiveFX = false,
     } = opts;
 
     const cols = zb.cols, rows = zb.rows;
@@ -718,24 +840,25 @@
     const gridOy = Math.floor((h - rows * cellH) / 2);
     const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH };
 
-    // Transform 3D Moon world vector into camera space for BOTH sky rendering & dynamic lighting!
+    tCtx.imageSmoothingEnabled = true;
+    tCtx.imageSmoothingQuality = "high";
+
     const mrx = curSkyRotM[0] * MOON_WX + curSkyRotM[1] * MOON_WY + curSkyRotM[2] * MOON_WZ;
     const mry = curSkyRotM[3] * MOON_WX + curSkyRotM[4] * MOON_WY + curSkyRotM[5] * MOON_WZ;
     const mrz = curSkyRotM[6] * MOON_WX + curSkyRotM[7] * MOON_WY + curSkyRotM[8] * MOON_WZ;
 
-    // Blend 65% moon direction + 35% soft key light for sculptural highlights from every angle
     let dlx = mrx * 0.65 + 0.45 * 0.35;
     let dly = mry * 0.65 + 0.55 * 0.35;
     let dlz = (-mrz) * 0.65 + (-0.70) * 0.35;
     const dlLen = Math.hypot(dlx, dly, dlz) || 1;
     dlx /= dlLen; dly /= dlLen; dlz /= dlLen;
 
-    // ---- Build Single Unified Z-Buffer (flower + vessel + glass + lid + effects) ----
+    // ---- Build Single Unified Z-Buffer (Smart LOD stride adjusts load, NEVER DPR!) ----
     beginZBufferFrame(zb);
 
     if (fState.stemEase > 0.005) {
       const fol = flower.foliage, fullG = t >= 3.15;
-      for (let i = 0; i < fol.count; i++) {
+      for (let i = 0; i < fol.count; i += stride) {
         const k = i * 3;
         let px, py, pz;
         if (fullG) {
@@ -755,7 +878,7 @@
       if (flower.hasLid) {
         const lid = flower.lid, hy = -1.06, hz = -1.18;
         const cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
-        for (let i = 0; i < lid.count; i++) {
+        for (let i = 0; i < lid.count; i += stride) {
           const k = i * 3;
           const dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
           const ry = dy * cL - dz * sL + hy, rz = dy * sL + dz * cL + hz;
@@ -768,7 +891,7 @@
 
     const pp = flower.petalPool;
     if (fState.hasPetals) {
-      for (let i = 0; i < pp.pCount; i++) {
+      for (let i = 0; i < pp.pCount; i += stride) {
         const k = i * 3;
         plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], clamp(pp.pRim[i] + bloomPulse * 0.45, 0, 1), pp.pAo[i], null, false);
       }
@@ -855,16 +978,16 @@
     const moonVisible = mrz > 0.12;
     const moonX = moonVisible ? cx + (mrx / mrz) * fov - parallaxX * 12 : -9999;
     const moonY = moonVisible ? cy - (mry / mrz) * fov - parallaxY * 8 : -9999;
-    const moonScale = moonVisible ? clamp((fov / Math.max(0.45, mrz)) * 0.00115, 0.38, 1.55) : 0;
+    // Compensate for higher r=84 orb texture (84/64) so apparent diameter stays crisp & proportional
+    const moonScale = moonVisible ? clamp((fov / Math.max(0.45, mrz)) * 0.00088, 0.28, 1.25) : 0;
 
     if (moonEase > 0.004) {
-      // 3D Spherical Sky Dome Stars (projected with exact curSkyRotM!)
       tCtx.save();
-      tCtx.font = `bold ${Math.round(Math.max(10, cellH * 1.2))}px "JetBrains Mono", Consolas, monospace`;
+      tCtx.font = `bold ${Math.round(Math.max(10, cellH * 1.22))}px "JetBrains Mono", Consolas, monospace`;
       tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
       const stRgb = currentTheme.starTint;
       const cap = Math.min(skyStars.length, starCap);
-      const moonMaskR = 78 * moonScale;
+      const moonMaskR = 96 * moonScale;
       for (let i = 0; i < cap; i++) {
         const s = skyStars[i];
         const sz = curSkyRotM[6] * s.dx + curSkyRotM[7] * s.dy + curSkyRotM[8] * s.dz;
@@ -880,21 +1003,20 @@
       }
       tCtx.restore();
 
-      // 3D Moon + audio pulse halo + drifting moon mist
-      if (moonVisible && moonX > -320 && moonX < w + 320 && moonY > -320 && moonY < h + 320) {
+      if (moonVisible && moonX > -380 && moonX < w + 380 && moonY > -380 && moonY < h + 380) {
         const visFade = clamp((mrz - 0.12) / 0.28, 0, 1);
         tCtx.save();
         const pulseA = moonEase * visFade * (0.08 + audio.beatPulse * 0.55 + bloomPulse * 0.22);
         if (pulseA > 0.02) {
           tCtx.globalAlpha = pulseA;
-          const ps = pulseCanvas.width * moonScale;
+          const ps = pulseCanvas.width * moonScale * 1.2;
           tCtx.drawImage(pulseCanvas, moonX - ps * 0.5, moonY - ps * 0.5, ps, ps);
         }
         tCtx.globalAlpha = moonEase * visFade;
         const ms = orbCanvas.width * moonScale;
         tCtx.drawImage(orbCanvas, moonX - ms * 0.5, moonY - ms * 0.5, ms, ms);
-        const mw = mistMoonCanvas.width * moonScale, mh = mistMoonCanvas.height * moonScale;
-        tCtx.drawImage(mistMoonCanvas, moonX - (330 - mistMoonX) * moonScale, moonY - mh * 0.5, mw, mh);
+        const mw = mistMoonCanvas.width * moonScale * 1.25, mh = mistMoonCanvas.height * moonScale * 1.25;
+        tCtx.drawImage(mistMoonCanvas, moonX - (410 - mistMoonX * 1.25) * moonScale, moonY - mh * 0.5, mw, mh);
         tCtx.restore();
       }
 
@@ -902,7 +1024,6 @@
         tCtx.save(); tCtx.globalAlpha = lightFlash * 0.20; tCtx.fillStyle = "#a51022"; tCtx.fillRect(0, 0, w, h); tCtx.restore();
       }
 
-      // Shooting stars
       tCtx.save();
       for (let i = 0; i < shootingStars.length; i++) {
         const ss = shootingStars[i];
@@ -917,7 +1038,7 @@
 
     drawAmbientTo(tCtx, w, h, false, ambMax, w / Math.max(800, viewW));
 
-    // ---- PASS 2: Solid 3D Silhouette Occlusion (blocks Moon & stars behind flower/box!) ----
+    // ---- PASS 2: Solid 3D Silhouette Occlusion ----
     tCtx.save();
     tCtx.fillStyle = currentTheme.bgMid;
     tCtx.globalAlpha = 0.88;
@@ -930,7 +1051,7 @@
     }
     tCtx.restore();
 
-    // ---- PASS 3: Micro-Typography 3D Surface Pass (Double-Sided Velvet Lighting) ----
+    // ---- PASS 3: Micro-Typography 3D Surface Pass ----
     tCtx.font = fontSpec; tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
     const wordStr = (state.word || "CRIMSON").trim().toUpperCase() || "CRIMSON";
     const wordLen = wordStr.length, halfW = cellW * 0.5, halfH = cellH * 0.5;
@@ -947,7 +1068,6 @@
       const moonRim = fresnel * moonSide;
       const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
       const isGlassBack = mat === MAT_GLASS;
-      // Double-sided velvet illumination keeps underside/low-angle petals lush and dimensional
       const backLit = Math.max(0, -ndotl) * 0.42;
       const diff = isP ? Math.max(Math.max(0, ndotl), backLit) : Math.max(ndotl, 0.16);
       const depthCue = clamp((zb.cellInvZ[idx] * camDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
@@ -982,7 +1102,7 @@
       if (zb.cellSpark[idx]) sparks.push(px, py, mat === MAT_EFFECT ? 1 : 0);
     }
 
-    // ---- PASS 3B: Front Translucent Crystal Vase Glass (Z-tested against opaque stem & water!) ----
+    // Front Translucent Crystal Vase Glass (Z-tested)
     if (zb.glassFront.length > 0) {
       tCtx.save();
       const gPal = palettes[MAT_GLASS], gMax = palMax[MAT_GLASS];
@@ -1000,22 +1120,91 @@
       tCtx.restore();
     }
 
-    // Additive Sparks & Glints
+    // 2x Retina Additive Sparks & Glints (drawn at logical 18x18 / 22x22)
     tCtx.save();
     tCtx.globalCompositeOperation = "lighter";
     for (let s = 0; s < sparks.length; s += 3) {
-      if (sparks[s + 2] === 1) tCtx.drawImage(glintCanvas, sparks[s] - 11, sparks[s + 1] - 11);
-      else tCtx.drawImage(sparkCanvas, sparks[s] - 9, sparks[s + 1] - 9);
+      if (sparks[s + 2] === 1) tCtx.drawImage(glintCanvas, sparks[s] - 11, sparks[s + 1] - 11, 22, 22);
+      else tCtx.drawImage(sparkCanvas, sparks[s] - 9, sparks[s + 1] - 9, 18, 18);
     }
     tCtx.restore();
 
-    // ---- PASS 4: Foreground Mist, Ambient Particles, Optional Caption & Watermark ----
+    // ---- PASS 4: Foreground Mist, Ambient, Shockwaves, Wishes & Story Card ----
     const fx = (mistFloorX / 1280) * w, fh = 128 * clamp(h / 800, 0.7, 1.8);
     tCtx.drawImage(mistFloorCanvas, fx - w, h - fh - 4, w, fh);
     tCtx.drawImage(mistFloorCanvas, fx, h - fh - 4, w, fh);
     drawAmbientTo(tCtx, w, h, true, ambMax, w / Math.max(800, viewW));
 
-    if (showRecipientCaption && state.recipient.trim()) {
+    if (showLiveFX) {
+      // Expanding bloom shockwaves
+      for (let i = 0; i < shockwaves.length; i++) {
+        const sw = shockwaves[i], p = sw.age / 1.4, fade = Math.max(0, 1 - p);
+        tCtx.save();
+        tCtx.strokeStyle = `rgba(255,77,109,${(fade * 0.78).toFixed(2)})`;
+        tCtx.lineWidth = Math.max(1, 5 * fade);
+        tCtx.beginPath(); tCtx.arc(sw.x, sw.y, 18 + p * Math.min(w, h) * 0.62, 0, TAU); tCtx.stroke();
+        tCtx.strokeStyle = `rgba(255,212,162,${(fade * 0.56).toFixed(2)})`;
+        tCtx.lineWidth = Math.max(0.8, 2.5 * fade);
+        tCtx.beginPath(); tCtx.arc(sw.x, sw.y, 8 + p * Math.min(w, h) * 0.42, 0, TAU); tCtx.stroke();
+        tCtx.restore();
+      }
+      // Floating glowing wish text
+      for (let i = 0; i < wishTexts.length; i++) {
+        const wt = wishTexts[i];
+        tCtx.save();
+        tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
+        tCtx.globalAlpha = clamp(wt.life, 0, 1);
+        tCtx.fillStyle = wt.main ? "#ffd4dc" : "#f8ecee";
+        tCtx.shadowColor = "rgba(255,77,109,0.75)"; tCtx.shadowBlur = 14;
+        tCtx.font = wt.main
+          ? '600 13px "JetBrains Mono", Consolas, monospace'
+          : 'italic 500 20px "Cormorant Garamond", Georgia, serif';
+        tCtx.fillText(wt.text, wt.x, wt.y);
+        tCtx.restore();
+      }
+      // Long-press wish charging ring
+      if (holdActive && holdElapsed > 0.22) {
+        const prog = clamp(holdElapsed / 1.5, 0, 1);
+        tCtx.save();
+        tCtx.strokeStyle = "rgba(255,180,196,0.28)";
+        tCtx.lineWidth = 3;
+        tCtx.beginPath(); tCtx.arc(holdX, holdY, 34, 0, TAU); tCtx.stroke();
+        tCtx.strokeStyle = "#ff4d6d";
+        tCtx.lineWidth = 3.5;
+        tCtx.beginPath(); tCtx.arc(holdX, holdY, 34, -Math.PI * 0.5, -Math.PI * 0.5 + prog * TAU); tCtx.stroke();
+        tCtx.fillStyle = "rgba(248,236,238,0.88)";
+        tCtx.font = '500 9px "JetBrains Mono", Consolas, monospace';
+        tCtx.textAlign = "center";
+        tCtx.fillText("KIRIM HARAPAN...", holdX, holdY + 52);
+        tCtx.restore();
+      }
+    }
+
+    if (showFullStoryCard && (state.recipient.trim() || state.message.trim())) {
+      const cardW = Math.round(w * 0.80), cardH = state.message.trim() ? 250 : 140;
+      const cardX = Math.round((w - cardW) * 0.5), cardY = h - cardH - 180;
+      tCtx.save();
+      tCtx.fillStyle = "rgba(22, 5, 11, 0.78)";
+      tCtx.strokeStyle = "rgba(255, 77, 109, 0.40)";
+      tCtx.lineWidth = 2;
+      tCtx.beginPath();
+      if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, 28);
+      else tCtx.rect(cardX, cardY, cardW, cardH);
+      tCtx.fill(); tCtx.stroke();
+      tCtx.textAlign = "center";
+      tCtx.fillStyle = "#ff4d6d";
+      tCtx.font = '500 20px "JetBrains Mono", Consolas, monospace';
+      tCtx.fillText("FLORIST ODYSSIA · SPECIAL GIFT", w * 0.5, cardY + 46);
+      tCtx.fillStyle = "#f8ecee";
+      tCtx.font = 'italic 500 52px "Cormorant Garamond", Georgia, serif';
+      tCtx.fillText(state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "Untuk Kamu", w * 0.5, cardY + 106);
+      if (state.message.trim()) {
+        tCtx.fillStyle = "rgba(248, 236, 238, 0.88)";
+        tCtx.font = 'italic 400 28px "Cormorant Garamond", Georgia, serif';
+        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cardY + 156, cardW - 72, 38, 3);
+      }
+      tCtx.restore();
+    } else if (showRecipientCaption && state.recipient.trim()) {
       tCtx.save();
       tCtx.textAlign = "center";
       tCtx.fillStyle = "rgba(248,236,238,0.88)";
@@ -1070,11 +1259,9 @@
       isDown = false;
       track.classList.remove("is-dragging");
     });
-    // Suppress accidental selection click when user dragged horizontally
     track.addEventListener("click", (e) => {
       if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
     }, true);
-
     track.addEventListener("wheel", (e) => {
       if (track.scrollWidth <= track.clientWidth + 4) return;
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -1083,9 +1270,7 @@
       }
     }, { passive: false });
 
-    const stepScroll = (dir) => {
-      track.scrollBy({ left: dir * Math.max(160, track.clientWidth * 0.68), behavior: "smooth" });
-    };
+    const stepScroll = (dir) => track.scrollBy({ left: dir * Math.max(160, track.clientWidth * 0.68), behavior: "smooth" });
     if (leftBtn) leftBtn.addEventListener("click", () => stepScroll(-1));
     if (rightBtn) rightBtn.addEventListener("click", () => stepScroll(1));
     track.addEventListener("scroll", updateArrows, { passive: true });
@@ -1101,19 +1286,16 @@
   }
 
   // -------------------------------------------------------------------------
-  // Studio Controls UI & QR / Share Builders
+  // Studio Controls UI, Polaroid, QR, & 3-Tier Package Catalog
   // -------------------------------------------------------------------------
   function applyPreset(pr) {
     state.flower = pr.flower; state.arrangement = pr.arrangement; state.addon = pr.addon;
     state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
     state.camMode = pr.camMode; state.word = pr.word; state.audio = pr.audio;
     inputWord.value = pr.word; inputWord.dataset.dirty = "";
-    rebuildGeometry();
-    rebuildThemeAssets();
-    resetEffects();
+    rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     audio.selectTrack(pr.audio, audio.started);
-    syncActiveUI();
-    updateShareOutputs();
+    syncActiveUI(); updateShareOutputs();
     showToast(`Preset "${pr.label}" diterapkan`);
   }
 
@@ -1247,7 +1429,17 @@
   function updateDedicationCard() {
     const hasRec = state.recipient.trim().length > 0;
     const hasMsg = state.message.trim().length > 0;
-    if (!hasRec && !hasMsg && !state.giftMode) {
+    const safePhoto = sanitizeHttpUrl(state.photoUrl);
+
+    if (safePhoto) {
+      if (polaroidImg.getAttribute("src") !== safePhoto) polaroidImg.src = safePhoto;
+      polaroidCaption.textContent = hasRec ? `Untuk ${state.recipient.trim()}` : "Kenangan Abadi";
+      polaroidFrame.classList.remove("hidden");
+    } else {
+      polaroidFrame.classList.add("hidden");
+    }
+
+    if (!hasRec && !hasMsg && !safePhoto && !state.giftMode) {
       dedicationCard.classList.add("hidden");
       return;
     }
@@ -1266,6 +1458,15 @@
     return `Aktif ${m}m ${s % 60}d lagi`;
   }
 
+  function formatCapsuleClock(ms) {
+    const tot = Math.max(0, Math.floor(ms / 1000));
+    const d = Math.floor(tot / 86400);
+    const h = String(Math.floor((tot % 86400) / 3600)).padStart(2, "0");
+    const m = String(Math.floor((tot % 3600) / 60)).padStart(2, "0");
+    const s = String(tot % 60).padStart(2, "0");
+    return d > 0 ? `${d}h ${h}:${m}:${s}` : `${h}:${m}:${s}`;
+  }
+
   function updateCountdownBadge() {
     if (!state.giftMode) return;
     if (state.permanent) { giftBadge.textContent = "✦ Tautan Permanen"; return; }
@@ -1282,20 +1483,31 @@
       c: state.color, e: state.effect, cam: state.camMode,
       r: state.recipient.trim(), m: state.message.trim(),
       w: (state.word || "CRIMSON").trim().toUpperCase(),
-      a: state.audio === "custom" ? "unethical" : state.audio,
+      a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
       x: Date.now() + FREE_LINK_MS,
     };
+    const safePh = sanitizeHttpUrl(state.photoUrl);
+    const safeVn = sanitizeHttpUrl(state.voiceUrl);
+    if (safePh) payload.ph = safePh;
+    if (safeVn) payload.vn = safeVn;
+    if (state.pinAnswer.trim()) {
+      payload.pa = state.pinAnswer.trim();
+      if (state.pinQuestion.trim()) payload.pq = state.pinQuestion.trim();
+    }
+    if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
+
     const base = window.location.origin === "null"
       ? window.location.href.split("#")[0].split("?")[0]
       : `${window.location.origin}${window.location.pathname}`;
     return `${base}#g=${encodeGiftPayload(payload)}`;
   }
 
-  function buildVipWhatsAppUrl() {
+  function buildPackageWhatsAppUrl(pkgId) {
+    const pkg = PERMANENT_PACKAGES[pkgId] || PERMANENT_PACKAGES.basic;
     const fm = getFlowerMeta(state.flower), ar = getArrangementMeta(state.arrangement);
     const ad = getAddonMeta(state.addon), tm = getThemeMeta(state.theme), cm = getColorMeta(state.color);
     const lines = [
-      "Halo Florist Odyssia! Saya tertarik request *Custom / Link Permanen* (mulai Rp2.000 – Rp10.000, bisa dibicarakan sesuai request):",
+      `Halo Florist Odyssia! Saya ingin pesan *${pkg.name}*:`,
       `• Bunga: ${fm.name}`,
       `• Wadah: ${ar.name}${state.arrangement === "gift_box" ? ` (+ ${ad.name})` : ""}`,
       `• Tema: ${tm.name}`,
@@ -1303,21 +1515,43 @@
       `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
       `• Teks Kelopak: ${(state.word || "CRIMSON").trim().toUpperCase()}`,
       `• Lagu: ${audio.getTrackLabel()}`,
-      "Boleh diskusi request custom/permanennya ya?",
     ];
+    if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
+    if (sanitizeHttpUrl(state.photoUrl)) lines.push("• Foto Polaroid: Ada");
+    lines.push("Mohon dibantu prosesnya ya!");
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  function drawQrFallback(msg) {
+    const qctx = qrCanvas.getContext("2d");
+    qctx.fillStyle = "#2b0711";
+    qctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
+    qctx.strokeStyle = "rgba(255,77,109,0.45)";
+    qctx.lineWidth = 2;
+    qctx.strokeRect(4, 4, qrCanvas.width - 8, qrCanvas.height - 8);
+    qctx.fillStyle = "#f8ecee";
+    qctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
+    qctx.textAlign = "center";
+    wrapCanvasText(qctx, msg, qrCanvas.width * 0.5, 68, qrCanvas.width - 28, 18, 4);
   }
 
   function updateShareOutputs() {
     const url = buildShareUrl();
     shareUrlInput.value = url;
-    const vipUrl = buildVipWhatsAppUrl();
-    btnVipWA.href = vipUrl;
-    btnExpiredVipWA.href = vipUrl;
+
+    const uBasic = buildPackageWhatsAppUrl("basic");
+    const uMelodi = buildPackageWhatsAppUrl("melodi");
+    const uCustom = buildPackageWhatsAppUrl("custom");
+    [pkgBasicWA, expPkgBasicWA].forEach((el) => { if (el) el.href = uBasic; });
+    [pkgMelodiWA, expPkgMelodiWA].forEach((el) => { if (el) el.href = uMelodi; });
+    [pkgCustomWA, expPkgCustomWA].forEach((el) => { if (el) el.href = uCustom; });
+
     if (window.MiniQR && qrCanvas) {
       try {
         window.MiniQR.renderToCanvas(qrCanvas, url, { size: 220, fg: "#4A0A1A", bg: "#FBF3F4", accent: "#8A122C" });
-      } catch (_) {}
+      } catch (_) {
+        drawQrFallback("Tautan terlalu panjang untuk QR — gunakan Salin Tautan");
+      }
     }
   }
 
@@ -1331,7 +1565,7 @@
     setTimeout(refreshAllScrollArrows, 40);
   }
 
-  // Tab & Drawer Wiring
+  // Tab, Drawer & Input Wiring
   document.querySelectorAll(".seg-tab").forEach((tab) => {
     tab.addEventListener("click", () => switchTab(tab.dataset.tab));
   });
@@ -1346,6 +1580,27 @@
   inputWord.addEventListener("input", () => {
     inputWord.dataset.dirty = "1";
     state.word = inputWord.value.trim().toUpperCase() || "CRIMSON";
+    updateShareOutputs();
+  });
+  inputPhotoUrl.addEventListener("input", () => { state.photoUrl = inputPhotoUrl.value.trim(); updateDedicationCard(); updateShareOutputs(); });
+  inputVoiceUrl.addEventListener("input", () => { state.voiceUrl = inputVoiceUrl.value.trim(); updateShareOutputs(); });
+  btnTestVoice.addEventListener("click", () => {
+    const clean = sanitizeHttpUrl(inputVoiceUrl.value);
+    if (!clean) { showToast("Masukkan URL http/https audio yang valid"); return; }
+    state.voiceUrl = clean;
+    audio.loadUrl(clean, "Voice Note URL");
+    syncActiveUI(); updateShareOutputs();
+    showToast("Memutar Voice Note / Audio URL");
+  });
+  inputPinQuestion.addEventListener("input", () => { state.pinQuestion = inputPinQuestion.value; updateShareOutputs(); });
+  inputPinAnswer.addEventListener("input", () => { state.pinAnswer = inputPinAnswer.value; updateShareOutputs(); });
+  inputUnlockAt.addEventListener("change", () => {
+    const val = inputUnlockAt.value;
+    if (!val) { state.unlockAt = null; }
+    else {
+      const ms = new Date(val).getTime();
+      state.unlockAt = Number.isFinite(ms) ? ms : null;
+    }
     updateShareOutputs();
   });
 
@@ -1375,43 +1630,123 @@
   });
   btnPreviewGift.addEventListener("click", () => {
     state.giftMode = true; state.permanent = false; state.expiresAt = Date.now() + FREE_LINK_MS;
+    pinUnlocked = false;
     openGiftCurtain();
   });
 
-  // Wax Seal Opening, Expired Curtain, & "Buat Bunga Sendiri" Flow
+  // -------------------------------------------------------------------------
+  // Gift Curtain: Time-Capsule Lock + Secret PIN Gate + Wax Seal Opening
+  // -------------------------------------------------------------------------
+  let pinUnlocked = false;
+  let capsuleTimer = null;
+
+  function clearCapsuleTimer() {
+    if (capsuleTimer) { clearInterval(capsuleTimer); capsuleTimer = null; }
+  }
+
+  function refreshGiftCurtainLocks() {
+    clearCapsuleTimer();
+    pinError.classList.add("hidden");
+    const now = Date.now();
+    if (state.unlockAt && now < state.unlockAt) {
+      timeCapsuleBox.classList.remove("hidden");
+      pinGate.classList.add("hidden");
+      btnWaxSeal.classList.add("locked");
+      btnWaxSeal.disabled = true;
+      waxCaption.textContent = "Terkunci hingga waktu kejutan";
+      const targetStr = new Date(state.unlockAt).toLocaleString("id-ID", {
+        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+      });
+      timeCapsuleDate.textContent = `Terbuka pada ${targetStr}`;
+      const tick = () => {
+        const rem = state.unlockAt - Date.now();
+        if (rem <= 0) {
+          clearCapsuleTimer();
+          refreshGiftCurtainLocks();
+          return;
+        }
+        timeCapsuleClock.textContent = formatCapsuleClock(rem);
+      };
+      tick();
+      capsuleTimer = setInterval(tick, 1000);
+      return;
+    }
+
+    timeCapsuleBox.classList.add("hidden");
+    if (state.pinAnswer.trim() && !pinUnlocked) {
+      pinGate.classList.remove("hidden");
+      pinQuestionText.textContent = state.pinQuestion.trim() || "Masukkan PIN Rahasia untuk membuka hadiah:";
+      inputPinGuess.value = "";
+      btnWaxSeal.classList.add("locked");
+      btnWaxSeal.disabled = true;
+      waxCaption.textContent = "Jawab teka-teki / PIN di atas";
+      return;
+    }
+
+    pinGate.classList.add("hidden");
+    btnWaxSeal.classList.remove("locked");
+    btnWaxSeal.disabled = false;
+    waxCaption.textContent = "Ketuk untuk Membuka";
+  }
+
+  function tryUnlockPin() {
+    const guess = inputPinGuess.value.trim().toLowerCase();
+    const expected = state.pinAnswer.trim().toLowerCase();
+    if (guess && guess === expected) {
+      pinUnlocked = true;
+      refreshGiftCurtainLocks();
+      showToast("✦ Kunci terbuka! Pecahkan segel lilin maroon");
+    } else {
+      pinError.classList.remove("hidden");
+      pinGate.classList.remove("shake");
+      void pinGate.offsetWidth;
+      pinGate.classList.add("shake");
+    }
+  }
+  btnUnlockPin.addEventListener("click", tryUnlockPin);
+  inputPinGuess.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); tryUnlockPin(); }
+  });
+
   function openGiftCurtain() {
     document.body.classList.add("gift-mode");
     btnWaxSeal.classList.remove("breaking");
     giftRecipientSpan.textContent = state.recipient.trim() || "Kamu";
     giftCurtainMeta.textContent = state.permanent ? "✦ Tautan Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
     giftCurtain.classList.remove("hidden");
+    refreshGiftCurtainLocks();
     updateDedicationCard();
   }
   function showExpiredScreen() {
+    clearCapsuleTimer();
     document.body.classList.add("gift-mode");
     giftCurtain.classList.add("hidden");
     expiredCurtain.classList.remove("hidden");
     updateShareOutputs();
   }
   function enterStudioFromGift() {
+    clearCapsuleTimer();
     expiredCurtain.classList.add("hidden");
     giftCurtain.classList.add("hidden");
     document.body.classList.remove("gift-mode");
     uiHidden = false; document.body.classList.remove("ui-hidden");
     state.giftMode = false; state.permanent = false; state.expiresAt = null;
+    pinUnlocked = false;
     if (window.history && window.history.replaceState) window.history.replaceState({}, "", window.location.pathname);
     switchTab("flower");
-    syncActiveUI();
-    resetScene();
+    syncActiveUI(); resetScene();
     showToast("Selamat datang di Studio Florist Odyssia — gratis 100%!");
   }
 
   btnWaxSeal.addEventListener("click", () => {
-    if (btnWaxSeal.classList.contains("breaking")) return;
+    if (btnWaxSeal.disabled || btnWaxSeal.classList.contains("breaking")) return;
     btnWaxSeal.classList.add("breaking");
-    audio.selectTrack(state.audio, true);
+    const safeVoice = sanitizeHttpUrl(state.voiceUrl);
+    if (safeVoice) audio.loadUrl(safeVoice, "Voice Note Kenangan");
+    else audio.selectTrack(state.audio, true);
     setTimeout(() => {
       giftCurtain.classList.add("hidden");
+      clearCapsuleTimer();
       resetScene();
     }, 560);
   });
@@ -1419,22 +1754,73 @@
   btnMakeOwnCard.addEventListener("click", enterStudioFromGift);
   btnMakeOwnCorner.addEventListener("click", enterStudioFromGift);
 
+  // Instant 9:16 1080x1920 Story Moment Share (Web Share API + PNG Fallback)
+  function shareMomentStory() {
+    const w = 1080, h = 1920, cw = 6, ch = 8;
+    const expCanvas = document.createElement("canvas");
+    expCanvas.width = w; expCanvas.height = h;
+    const ectx = expCanvas.getContext("2d", { alpha: false });
+    const expZbuf = createZBuffer(Math.floor(w / cw), Math.floor(h / ch));
+    const fState = flower.update(Math.max(simTime, 3.6));
+    const scaleFit = Math.min(w / 1280, h / 800) * flower.camScale;
+    const fov = 860 * Math.max(0.68, scaleFit * 0.94);
+
+    renderSceneToTarget(ectx, w, h, expZbuf, {
+      t: Math.max(simTime, 3.6), fState,
+      cellW: cw, cellH: ch,
+      fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
+      cx: w * 0.5, cy: h * 0.44, fov,
+      curRotM: rotM, curSkyRotM: skyRotM,
+      starCap: skyStars.length, ambMax: ambient.length,
+      stride: 1,
+      bakeWatermark: true, centerWatermark: true, watermarkScale: 2.0,
+      showFullStoryCard: true,
+    });
+
+    const filename = `florist_odyssia_momen_9x16_${Date.now()}.png`;
+    expCanvas.toBlob(async (blob) => {
+      if (!blob) return;
+      try {
+        const file = new File([blob], filename, { type: "image/png" });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          await navigator.share({
+            files: [file],
+            title: "Florist Odyssia — Momen Hadiah 3D",
+            text: state.recipient.trim() ? `Hadiah 3D untuk ${state.recipient.trim()} ✨` : "Momen bunga 3D dari Florist Odyssia ✨",
+          });
+          showToast("Momen siap dibagikan!");
+          return;
+        }
+      } catch (_) {}
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      showToast("Momen Story 9:16 HD disimpan!");
+    }, "image/png");
+  }
+  btnShareMoment.addEventListener("click", shareMomentStory);
+
   // Reset dari Awal (0) Modal
   function resetStudioFromZero() {
+    clearCapsuleTimer();
     Object.assign(state, DEFAULT_STATE);
+    pinUnlocked = false;
     inputRecipient.value = "";
     inputMessage.value = "";
     inputWord.value = DEFAULT_STATE.word;
     inputWord.dataset.dirty = "";
+    inputPhotoUrl.value = "";
+    inputVoiceUrl.value = "";
+    inputPinQuestion.value = "";
+    inputPinAnswer.value = "";
+    inputUnlockAt.value = "";
+    audio.clearVoiceUrl();
     if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);
     else { audio.stopAll(); audio.currentId = DEFAULT_STATE.audio; }
     scrollTracks.forEach((tr) => { tr.scrollLeft = 0; });
-    rebuildGeometry();
-    rebuildThemeAssets();
-    resetScene();
-    switchTab("flower");
-    syncActiveUI();
-    updateShareOutputs();
+    rebuildGeometry(); rebuildThemeAssets(); resetScene();
+    switchTab("flower"); syncActiveUI(); updateShareOutputs();
     resetModal.classList.add("hidden");
     showToast("Studio direset ke awal (0)");
   }
@@ -1450,8 +1836,11 @@
     showToast(state.camMode === "orbit" ? "Mode Kamera: Orbit Dunia 360°" : "Mode Kamera: Putar Bunga");
   }
   function toggleMute() {
-    if (!audio.started) audio.selectTrack(state.audio, true);
-    else audio.toggleMute();
+    if (!audio.started) {
+      const safeVoice = sanitizeHttpUrl(state.voiceUrl);
+      if (safeVoice) audio.loadUrl(safeVoice, "Voice Note Kenangan");
+      else audio.selectTrack(state.audio, true);
+    } else audio.toggleMute();
     syncActiveUI(); showToast(audio.muted ? "Audio dimatikan" : "Audio aktif");
   }
   function togglePause() {
@@ -1480,7 +1869,7 @@
   // -------------------------------------------------------------------------
   // HD Export Modal (PNG HD & 10s HD Video Recorder with 4 Resolution Presets)
   // -------------------------------------------------------------------------
-  let exportMode = "png"; // "png" | "video"
+  let exportMode = "png";
   let selectedExportPreset = EXPORT_PRESETS[0];
 
   function renderExportPresetCards() {
@@ -1506,10 +1895,7 @@
   }
 
   function openExportModal(mode) {
-    if (mode === "video" && mediaRecorder && mediaRecorder.state === "recording") {
-      stopRecording();
-      return;
-    }
+    if (mode === "video" && mediaRecorder && mediaRecorder.state === "recording") { stopRecording(); return; }
     exportMode = mode;
     renderExportPresetCards();
     exportModalTitle.textContent = mode === "png" ? "Unduh Gambar PNG HD" : "Rekam Video HD (10 Detik)";
@@ -1522,32 +1908,24 @@
 
   function exportHdPng(preset) {
     const expCanvas = document.createElement("canvas");
-    expCanvas.width = preset.w;
-    expCanvas.height = preset.h;
+    expCanvas.width = preset.w; expCanvas.height = preset.h;
     const ectx = expCanvas.getContext("2d", { alpha: false });
     const cw = 6, ch = 8;
     const expZbuf = createZBuffer(Math.max(40, Math.floor(preset.w / cw)), Math.max(40, Math.floor(preset.h / ch)));
     const fState = flower.update(Math.max(simTime, 3.2));
     const scaleFit = Math.min(preset.w / 1280, preset.h / 800) * flower.camScale;
     const fov = 860 * Math.max(0.68, scaleFit * (preset.w < preset.h ? 0.94 : 1.02));
-    const wmScale = clamp(preset.h / 800, 1.0, 2.2);
 
     renderSceneToTarget(ectx, preset.w, preset.h, expZbuf, {
-      t: Math.max(simTime, 3.2),
-      fState,
-      cellW: cw,
-      cellH: ch,
+      t: Math.max(simTime, 3.2), fState,
+      cellW: cw, cellH: ch,
       fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: preset.w * 0.5,
-      cy: preset.h * 0.52,
-      fov,
-      curRotM: rotM,
-      curSkyRotM: skyRotM,
-      starCap: skyStars.length,
-      ambMax: ambient.length,
-      bakeWatermark: true,
-      centerWatermark: true,
-      watermarkScale: wmScale,
+      cx: preset.w * 0.5, cy: preset.h * 0.52, fov,
+      curRotM: rotM, curSkyRotM: skyRotM,
+      starCap: skyStars.length, ambMax: ambient.length,
+      stride: 1,
+      bakeWatermark: true, centerWatermark: true,
+      watermarkScale: clamp(preset.h / 800, 1.0, 2.2),
       showRecipientCaption: true,
     });
 
@@ -1651,13 +2029,25 @@
   });
 
   // -------------------------------------------------------------------------
-  // Pointer Interaction: Natural Drag/Pinch + Sky & Flower Touch Magic
+  // Pointer Interaction: Drag/Pinch, Sky/Flower Magic, Long-Press & Triple-Tap
   // -------------------------------------------------------------------------
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
   function handleTap(x, y) {
     const distToFlower = Math.hypot(x - curCx, y - (curCy - 20));
-    if (distToFlower < Math.min(viewW, viewH) * 0.24) {
-      spawnFlowerMagic();
+    if (distToFlower < Math.min(viewW, viewH) * 0.25) {
+      const nowMs = performance.now();
+      if (nowMs - lastFlowerTapTime <= 900) flowerTapCount++;
+      else flowerTapCount = 1;
+      lastFlowerTapTime = nowMs;
+      if (flowerTapCount >= 3) {
+        flowerTapCount = 0;
+        triggerWishShockwave(x, y);
+      } else {
+        spawnFlowerMagic();
+      }
     } else {
+      flowerTapCount = 0;
       spawnShootingStar(x, y);
     }
   }
@@ -1665,22 +2055,25 @@
   canvas.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
     dragging = true; downPtrX = lastPtrX = e.clientX; downPtrY = lastPtrY = e.clientY;
+    holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = e.clientX; holdY = e.clientY;
     canvas.classList.add("dragging");
   });
   window.addEventListener("mousemove", (e) => {
     parallaxX = (e.clientX / Math.max(1, viewW) - 0.5) * 2;
     parallaxY = (e.clientY / Math.max(1, viewH) - 0.5) * 2;
     if (!dragging) return;
+    if (Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) > 12) holdActive = false;
     const dx = e.clientX - lastPtrX, dy = e.clientY - lastPtrY;
     lastPtrX = e.clientX; lastPtrY = e.clientY;
     userYaw -= dx * 0.008;
     pitch = clamp(pitch + dy * 0.007, MIN_PITCH, MAX_PITCH);
   });
   window.addEventListener("mouseup", (e) => {
-    if (dragging && Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) < 6) {
+    holdActive = false;
+    if (dragging && !holdTriggered && Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) < 6) {
       handleTap(e.clientX, e.clientY);
     }
-    dragging = false; canvas.classList.remove("dragging");
+    dragging = false; holdTriggered = false; canvas.classList.remove("dragging");
   });
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
@@ -1692,19 +2085,22 @@
       dragging = true;
       downPtrX = lastPtrX = e.touches[0].clientX;
       downPtrY = lastPtrY = e.touches[0].clientY;
+      holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = downPtrX; holdY = downPtrY;
       pinchDist = null;
     } else if (e.touches.length === 2) {
-      dragging = false;
+      dragging = false; holdActive = false;
       pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     }
   }, { passive: false });
   canvas.addEventListener("touchmove", (e) => {
     e.preventDefault();
     if (e.touches.length === 1 && dragging) {
-      const dx = e.touches[0].clientX - lastPtrX, dy = e.touches[0].clientY - lastPtrY;
-      lastPtrX = e.touches[0].clientX; lastPtrY = e.touches[0].clientY;
-      parallaxX = (e.touches[0].clientX / Math.max(1, viewW) - 0.5) * 2;
-      parallaxY = (e.touches[0].clientY / Math.max(1, viewH) - 0.5) * 2;
+      const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
+      if (Math.hypot(tx - downPtrX, ty - downPtrY) > 12) holdActive = false;
+      const dx = tx - lastPtrX, dy = ty - lastPtrY;
+      lastPtrX = tx; lastPtrY = ty;
+      parallaxX = (tx / Math.max(1, viewW) - 0.5) * 2;
+      parallaxY = (ty / Math.max(1, viewH) - 0.5) * 2;
       userYaw -= dx * 0.009;
       pitch = clamp(pitch + dy * 0.007, MIN_PITCH, MAX_PITCH);
     } else if (e.touches.length === 2) {
@@ -1714,11 +2110,12 @@
     }
   }, { passive: false });
   canvas.addEventListener("touchend", (e) => {
-    if (dragging && e.changedTouches.length === 1) {
+    holdActive = false;
+    if (dragging && !holdTriggered && e.changedTouches.length === 1) {
       const t = e.changedTouches[0];
       if (Math.hypot(t.clientX - downPtrX, t.clientY - downPtrY) < 8) handleTap(t.clientX, t.clientY);
     }
-    dragging = false; pinchDist = null;
+    dragging = false; holdTriggered = false; pinchDist = null;
   });
 
   // -------------------------------------------------------------------------
@@ -1736,10 +2133,25 @@
     state.message = cfg.message ?? cfg.m ?? "";
     state.word = (cfg.word || cfg.w || "CRIMSON").toUpperCase();
     state.audio = cfg.audio || cfg.a || "unethical";
+    state.photoUrl = sanitizeHttpUrl(cfg.photoUrl || cfg.ph || "");
+    state.voiceUrl = sanitizeHttpUrl(cfg.voiceUrl || cfg.vn || "");
+    state.pinQuestion = cfg.pinQuestion || cfg.pq || "";
+    state.pinAnswer = cfg.pinAnswer || cfg.pa || "";
+    const ulVal = Number(cfg.unlockAt || cfg.ul);
+    state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
+    pinUnlocked = false;
 
     inputRecipient.value = state.recipient;
     inputMessage.value = state.message;
     inputWord.value = state.word;
+    inputPhotoUrl.value = state.photoUrl;
+    inputVoiceUrl.value = state.voiceUrl;
+    inputPinQuestion.value = state.pinQuestion;
+    inputPinAnswer.value = state.pinAnswer;
+    inputUnlockAt.value = state.unlockAt
+      ? new Date(state.unlockAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+      : "";
+
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     audio.selectTrack(state.audio, false);
 
@@ -1777,7 +2189,7 @@
   initRoutes();
 
   // -------------------------------------------------------------------------
-  // Main Adaptive 60 / 90 / 120+ Hz Animation Loop
+  // Main Adaptive 60 / 90 / 120+ Hz Animation Loop (Smart LOD, Zero DPR Drop)
   // -------------------------------------------------------------------------
   let lastNow = performance.now(), hudAccum = 0;
 
@@ -1788,12 +2200,26 @@
     if (rawDt > 0.0005) fpsSmooth += (1 / rawDt - fpsSmooth) * 0.08;
 
     const mob = isMobile();
+    if (mob) {
+      if (fpsSmooth < 34) smartLodStride = 2;
+      else if (fpsSmooth > 46) smartLodStride = 1;
+    } else {
+      smartLodStride = 1;
+    }
     const ambMax = mob ? 28 : ambient.length;
-    const starCap = mob ? 140 : skyStars.length;
+    const starCap = mob ? 160 : skyStars.length;
 
     if (!paused) {
       simTime += dt;
       if (!dragging) autoYaw += AUTO_YAW_SPEED * dt;
+      if (holdActive && !holdTriggered) {
+        holdElapsed += dt;
+        if (holdElapsed >= 1.5) {
+          holdTriggered = true;
+          holdActive = false;
+          triggerWishShockwave(holdX, holdY);
+        }
+      }
       mistMoonX = (mistMoonX + dt * 20) % 240;
       mistFloorX = (mistFloorX - dt * 15) % 1280;
       if (mistFloorX < 0) mistFloorX += 1280;
@@ -1820,7 +2246,6 @@
     const fState = flower.update(t);
     if (!paused) updateEffects(t, dt, flower.dripWorld);
 
-    // Responsive auto-fit framing for portrait, landscape, tablet, desktop/2K
     const centered = uiHidden || state.giftMode || mob;
     const targetFrac = centered ? 0.50 : 0.36;
     curCxFrac += (targetFrac - curCxFrac) * Math.min(1, dt * 7);
@@ -1832,25 +2257,18 @@
     const totalYaw = autoYaw + userYaw;
     const roll = Math.sin(t * 1.1) * 0.032 * smoothstep(1.1, 3.0, t);
     buildRotMatrix(pitch, totalYaw, roll, rotM);
-    // In Orbit mode the sky dome orbits with the full camera; in Spin mode pitch still tilts the 3D sky!
-    if (state.camMode === "orbit") {
-      skyRotM.set(rotM);
-    } else {
-      buildRotMatrix(pitch, 0, roll, skyRotM);
-    }
+    if (state.camMode === "orbit") skyRotM.set(rotM);
+    else buildRotMatrix(pitch, 0, roll, skyRotM);
 
-    // When recording, render once directly into recCanvas at native preset ratio & blit live preview!
     if (recCanvas && recCtx && recZbuf && recPreset && mediaRecorder && mediaRecorder.state === "recording") {
       const rw = recPreset.w, rh = recPreset.h;
       const rScale = Math.min(rw / 1280, rh / 800) * flower.camScale;
       const rFov = 860 * Math.max(0.62, rScale * (rw < rh ? 0.94 : 1.02));
       renderSceneToTarget(recCtx, rw, rh, recZbuf, {
-        t, fState,
-        cellW: 7, cellH: 9,
+        t, fState, cellW: 7, cellH: 9,
         fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
         cx: rw * 0.5, cy: rh * 0.52, fov: rFov,
-        curRotM: rotM, curSkyRotM: skyRotM,
-        starCap, ambMax,
+        curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
         bakeWatermark: true, centerWatermark: true,
         watermarkScale: clamp(rh / 800, 1.0, 2.0),
         showRecipientCaption: true,
@@ -1863,15 +2281,13 @@
       ctx.drawImage(recCanvas, (viewW - dw) * 0.5, (viewH - dh) * 0.5, dw, dh);
     } else {
       renderSceneToTarget(ctx, viewW, viewH, liveZbuf, {
-        t, fState,
-        cellW: liveCellW, cellH: liveCellH, fontSpec: liveFontSpec,
+        t, fState, cellW: liveCellW, cellH: liveCellH, fontSpec: liveFontSpec,
         cx: curCx, cy: curCy, fov: curFov,
-        curRotM: rotM, curSkyRotM: skyRotM,
-        starCap, ambMax,
+        curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: smartLodStride,
         bakeWatermark: uiHidden || state.giftMode,
-        centerWatermark: false,
-        watermarkScale: 1.0,
+        centerWatermark: false, watermarkScale: 1.0,
         showRecipientCaption: false,
+        showLiveFX: true,
       });
     }
 
@@ -1882,7 +2298,8 @@
     if (hudAccum >= 0.16) {
       hudAccum = 0;
       const cm = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
-      hudTelemetry.textContent = `${Math.round(fpsSmooth)} FPS · ${t.toFixed(1)}s · ${cm}${paused ? " · PAUSED" : ""}`;
+      const dprTag = Math.min(window.devicePixelRatio || 1, 2.5).toFixed(1).replace(/\.0$/, "");
+      hudTelemetry.textContent = `${Math.round(fpsSmooth)} FPS · ${dprTag}x HD · ${cm}${paused ? " · PAUSED" : ""}`;
       if (state.giftMode && !state.permanent) updateCountdownBadge();
     }
 

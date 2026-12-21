@@ -58,6 +58,13 @@
       this.mediaSrc = null;
       this.objectUrl = null;
 
+      // CORS-safe standalone audio element for external Voice Note / MP3 URLs
+      this.voiceEl = new Audio();
+      this.voiceEl.loop = true;
+      this.voiceEl.preload = "none";
+      this.customUrl = "";
+      this.vizTime = 0;
+
       this.synthStopper = null;
       this.numBars = 28;
       this.bars = new Float32Array(this.numBars);
@@ -99,6 +106,7 @@
 
     stopAll() {
       if (!this.audioEl.paused) this.audioEl.pause();
+      if (!this.voiceEl.paused) this.voiceEl.pause();
       if (this.synthStopper) {
         this.synthStopper();
         this.synthStopper = null;
@@ -106,7 +114,7 @@
     }
 
     getTrackLabel() {
-      if (this.currentId === "custom" && this.customName) return this.customName;
+      if ((this.currentId === "custom" || this.currentId === "url") && this.customName) return this.customName;
       const tr = TRACKS.find((t) => t.id === this.currentId) || TRACKS[0];
       return tr.name;
     }
@@ -115,7 +123,12 @@
       this.ensureContext();
       this.started = true;
       this.stopAll();
-      if (this.currentId === "custom" || this.currentId === "unethical") {
+      if (this.currentId === "url" && this.customUrl) {
+        if (this.voiceEl.src !== this.customUrl) this.voiceEl.src = this.customUrl;
+        this.voiceEl.muted = this.muted;
+        this.voiceEl.volume = this.muted ? 0 : 0.82;
+        this.voiceEl.play().catch(() => {});
+      } else if (this.currentId === "custom" || this.currentId === "unethical") {
         if (this.currentId === "unethical" && !this.audioEl.src.includes("UNETHICAL")) {
           this.audioEl.src = TRACKS[0].src;
         }
@@ -127,6 +140,32 @@
         this.synthStopper = this._startRainPiano();
       } else if (this.currentId === "dark_cello") {
         this.synthStopper = this._startDarkCello();
+      }
+    }
+
+    loadUrl(url, label = "Voice Note URL") {
+      if (!url || typeof url !== "string") return false;
+      const clean = url.trim();
+      if (!/^https?:\/\//i.test(clean)) return false;
+      this.ensureContext();
+      this.customUrl = clean;
+      this.customName = label;
+      this.currentId = "url";
+      this.voiceEl.src = clean;
+      this.voiceEl.currentTime = 0;
+      this.voiceEl.muted = this.muted;
+      this.voiceEl.volume = this.muted ? 0 : 0.82;
+      this.startCurrent();
+      return true;
+    }
+
+    clearVoiceUrl() {
+      this.customUrl = "";
+      if (!this.voiceEl.paused) this.voiceEl.pause();
+      this.voiceEl.removeAttribute("src");
+      if (this.currentId === "url") {
+        this.currentId = "unethical";
+        this.customName = "";
       }
     }
 
@@ -158,6 +197,8 @@
       if (this.gain && this.ctx) {
         this.gain.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.04);
       }
+      this.voiceEl.muted = this.muted;
+      this.voiceEl.volume = this.muted ? 0 : 0.82;
       return this.muted;
     }
 
@@ -172,6 +213,17 @@
     }
 
     update(dt) {
+      if (this.currentId === "url" && this.started && !this.paused && !this.muted && !this.voiceEl.paused) {
+        this.vizTime += dt;
+        const pulse = 0.28 + 0.24 * Math.sin(this.vizTime * 3.1) * Math.cos(this.vizTime * 1.4);
+        this.beatPulse += (Math.max(0.08, pulse) - this.beatPulse) * Math.min(1, dt * 8);
+        for (let i = 0; i < this.numBars; i++) {
+          const u = i / this.numBars;
+          const wave = 0.22 + 0.42 * (0.5 + 0.5 * Math.sin(this.vizTime * (2.6 + u * 2.2) + i * 0.55)) * (1 - Math.abs(u - 0.35) * 0.85);
+          this.bars[i] += (wave - this.bars[i]) * Math.min(1, dt * 10);
+        }
+        return;
+      }
       const active = this.started && !this.paused && !this.muted && this.analyser && this.freqData;
       if (!active) {
         const decay = Math.max(0, 1 - dt * 6.0);

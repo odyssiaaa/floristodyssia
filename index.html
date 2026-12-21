@@ -66,20 +66,27 @@
       <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Pesan">Lipat</button>
     </div>
     <div id="dedicationBody" class="dedication-body">
+      <figure id="polaroidFrame" class="polaroid-frame hidden">
+        <img id="polaroidImg" alt="Foto kenangan" loading="lazy" />
+        <figcaption id="polaroidCaption" class="polaroid-caption"></figcaption>
+      </figure>
       <div id="dedicationName" class="dedication-name"></div>
       <p id="dedicationMsg" class="dedication-msg"></p>
-      <button id="btnMakeOwnCard" type="button" class="btn-make-own gift-only">✨ Buat Bunga Hadiahmu Sendiri (Gratis)</button>
+      <div class="gift-action-row gift-only">
+        <button id="btnMakeOwnCard" type="button" class="btn-make-own">✨ Balas dengan Bunga Baru</button>
+        <button id="btnShareMoment" type="button" class="btn-moment">📸 Simpan / Bagikan Momen</button>
+      </div>
     </div>
   </aside>
 
   <!-- Floating Corner CTA in Gift Viewer Mode -->
   <button id="btnMakeOwnCorner" type="button" class="make-own-corner gift-only">
-    ✨ Buat Bunga Sendiri (Gratis)
+    ✨ Balas dengan Bunga
   </button>
 
   <!-- Subtle Hint Bar (Desktop Bottom Left) -->
   <div class="canvas-hint">
-    Drag/Sentuh: Putar 360&deg; &middot; Ketuk Langit: Bintang Jatuh &middot; Ketuk Bunga: Kelopak &amp; Cahaya &middot; H: Hide UI
+    Drag: Putar 360&deg; &middot; Ketuk Langit: Bintang Jatuh &middot; Tahan 1.5d / 3&times; Ketuk Bunga: Kirim Harapan &middot; H: Hide UI
   </div>
 
   <!-- Minimal Maroon Audio Visualizer -->
@@ -181,6 +188,22 @@
 
         <div class="divider"></div>
 
+        <div class="section-label">Kenangan &amp; Voice Note (Opsional)</div>
+        <div class="field">
+          <label for="inputPhotoUrl">Link Foto Kenangan (Polaroid URL)</label>
+          <input id="inputPhotoUrl" type="url" placeholder="https://... (JPG / PNG / WebP)" />
+        </div>
+        <div class="field">
+          <label for="inputVoiceUrl">Link Voice Note / Audio URL</label>
+          <div class="upload-row no-mb">
+            <input id="inputVoiceUrl" type="url" placeholder="https://... (.mp3 / .ogg / .wav)" />
+            <button id="btnTestVoice" type="button" class="btn-outline btn-compact">Putar</button>
+          </div>
+          <span class="field-hint">Otomatis diputar saat penerima memecahkan segel lilin maroon.</span>
+        </div>
+
+        <div class="divider"></div>
+
         <div class="section-label">Lagu Latar &amp; Visualizer</div>
         <div id="trackList" class="track-list"></div>
 
@@ -206,6 +229,25 @@
             <button id="btnShareWA" type="button" class="btn-outline">Bagikan WhatsApp</button>
             <button id="btnPreviewGift" type="button" class="btn-outline">Pratinjau Hadiah</button>
           </div>
+          <a class="btn-outline btn-demo-link" href="?to=demo" target="_blank" rel="noopener noreferrer">👁 Lihat Contoh Link Permanen</a>
+        </div>
+
+        <!-- Optional Surprise Locks: PIN / Riddle & Time-Capsule -->
+        <div class="surprise-box">
+          <div class="section-label no-mb">Kejutan Rahasia (Opsional)</div>
+          <div class="field compact-field">
+            <label for="inputPinQuestion">Pertanyaan Teka-Teki / Label PIN</label>
+            <input id="inputPinQuestion" type="text" maxlength="80" placeholder="Misal: Tanggal jadian kita?" />
+          </div>
+          <div class="field compact-field">
+            <label for="inputPinAnswer">Jawaban / PIN Rahasia</label>
+            <input id="inputPinAnswer" type="text" maxlength="32" placeholder="Misal: 1402" />
+          </div>
+          <div class="field compact-field no-mb">
+            <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
+            <input id="inputUnlockAt" type="datetime-local" />
+            <span class="field-hint">Jika diisi, segel lilin terkunci dengan hitung mundur hingga jam tersebut.</span>
+          </div>
         </div>
 
         <!-- Maroon QR Code Card -->
@@ -218,17 +260,27 @@
           </div>
         </div>
 
-        <!-- Transparent Friendly Custom & Permanent WhatsApp Card -->
+        <!-- Transparent 3-Tier Permanent Package Catalog -->
         <div class="vip-card">
-          <div class="vip-eyebrow">Custom &amp; Permanen &middot; Florist Odyssia</div>
-          <h3 class="vip-title">Mau link aktif selamanya atau request khusus?</h3>
+          <div class="vip-eyebrow">Link Permanen &amp; Custom &middot; Florist Odyssia</div>
+          <h3 class="vip-title">Pilih Paket Permanen (Rp2.000 &ndash; Rp10.000)</h3>
           <p class="vip-copy">
-            Semua fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Ingin <em>request</em> bentuk bunga baru, tema khusus, lagu ter-hosting, atau link permanen (<code>?to=nama</code>)? Hubungi WhatsApp <strong>081211713200</strong>.
+            Semua fitur studio &amp; link 7 hari tetap <strong>100% gratis</strong>. Untuk tautan aktif selamanya (<code>?to=nama</code>) atau request khusus, klik paket di bawah untuk chat WhatsApp <strong>081211713200</strong>.
           </p>
-          <div class="vip-price">Biaya sangat terjangkau mulai Rp2.000 &ndash; Rp10.000 (bisa dibicarakan sesuai request)</div>
-          <a id="btnVipWA" class="btn-vip" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-            Chat WhatsApp Custom / Permanen
-          </a>
+          <div class="pkg-catalog">
+            <a id="pkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+              <div class="pkg-head"><span class="pkg-name">Permanen Basic</span><span class="pkg-price">Rp2.000</span></div>
+              <div class="pkg-desc">Tautan aktif selamanya (?to=nama) tanpa batas 7 hari + seluruh template studio.</div>
+            </a>
+            <a id="pkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+              <div class="pkg-head"><span class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></span><span class="pkg-price">Rp5.000</span></div>
+              <div class="pkg-desc">Tautan selamanya + hosting file MP3 pilihan sendiri + foto kenangan &amp; pesan panjang.</div>
+            </a>
+            <a id="pkgCustomWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+              <div class="pkg-head"><span class="pkg-name">Full Custom Eksklusif</span><span class="pkg-price">Rp10.000</span></div>
+              <div class="pkg-desc">Request bentuk bunga/tema/warna khusus + hosting MP3 + PIN rahasia + tautan selamanya.</div>
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -246,6 +298,24 @@
       <h2 id="giftCurtainTitle" class="curtain-title">Sebuah hadiah 3D khusus telah dikirim untuk <span id="giftRecipientSpan">Kamu</span></h2>
       <p class="curtain-sub">Pecahkan segel lilin maroon untuk membuka kelopak &amp; memutar musik.</p>
 
+      <!-- Time-Capsule Locked Countdown -->
+      <div id="timeCapsuleBox" class="capsule-box hidden">
+        <div class="capsule-eyebrow">Time-Capsule Terkunci</div>
+        <div id="timeCapsuleClock" class="capsule-clock">00:00:00</div>
+        <div id="timeCapsuleDate" class="capsule-date"></div>
+      </div>
+
+      <!-- Secret PIN / Riddle Gate -->
+      <div id="pinGate" class="pin-gate hidden">
+        <div class="capsule-eyebrow">Kunci Rahasia</div>
+        <p id="pinQuestionText" class="pin-question"></p>
+        <div class="pin-row">
+          <input id="inputPinGuess" type="text" maxlength="40" placeholder="Ketik jawaban / PIN..." />
+          <button id="btnUnlockPin" type="button" class="btn-primary btn-unlock">Buka</button>
+        </div>
+        <div id="pinError" class="pin-error hidden">Jawaban / PIN belum tepat, coba lagi ya...</div>
+      </div>
+
       <div class="wax-seal-wrap">
         <button id="btnWaxSeal" type="button" class="wax-seal" aria-label="Ketuk untuk memecahkan segel dan membuka hadiah">
           <span class="seal-half seal-left"><span>F</span></span>
@@ -253,7 +323,7 @@
           <span class="seal-ring"></span>
         </button>
       </div>
-      <div class="wax-caption">Ketuk untuk Membuka</div>
+      <div id="waxCaption" class="wax-caption">Ketuk untuk Membuka</div>
       <div id="giftCurtainMeta" class="curtain-meta"></div>
     </div>
   </div>
@@ -263,12 +333,20 @@
     <div class="curtain-card">
       <div class="curtain-eyebrow">Tautan Kedaluwarsa</div>
       <h2 id="expiredTitle" class="curtain-title">Masa aktif 7 hari bunga hadiah ini telah berakhir</h2>
-      <p class="curtain-sub">Anda dapat membuat bunga baru <strong>secara gratis</strong>, atau memesan tautan permanen &amp; custom khusus (mulai Rp2.000 &ndash; Rp10.000, bisa dibicarakan sesuai request) via WhatsApp <strong>081211713200</strong>.</p>
-      <div class="curtain-actions">
-        <button id="btnCreateNew" type="button" class="btn-outline">✨ Buat Bunga Hadiahmu Sendiri (Gratis)</button>
-        <a id="btnExpiredVipWA" class="btn-vip" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          Chat WhatsApp Custom / Permanen
+      <p class="curtain-sub">Buat bunga balasan <strong>gratis 100%</strong>, atau pilih paket link permanen via WhatsApp <strong>081211713200</strong>.</p>
+      <div class="pkg-catalog exp-catalog">
+        <a id="expPkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-head"><span class="pkg-name">Permanen Basic</span><span class="pkg-price">Rp2.000</span></div>
         </a>
+        <a id="expPkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-head"><span class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></span><span class="pkg-price">Rp5.000</span></div>
+        </a>
+        <a id="expPkgCustomWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+          <div class="pkg-head"><span class="pkg-name">Full Custom Eksklusif</span><span class="pkg-price">Rp10.000</span></div>
+        </a>
+      </div>
+      <div class="curtain-actions mt-sm">
+        <button id="btnCreateNew" type="button" class="btn-outline">✨ Balas / Buat Bunga Baru (Gratis)</button>
       </div>
     </div>
   </div>

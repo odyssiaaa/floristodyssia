@@ -242,25 +242,70 @@ body.gift-mode .gift-only { display: inline-flex; }
   line-height: 1.45;
   color: rgba(248, 236, 238, 0.86);
 }
-.btn-make-own {
+.btn-make-own, .btn-moment {
   appearance: none;
-  margin-top: 11px;
-  width: 100%;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 9px 12px;
+  gap: 5px;
+  padding: 9px 10px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 118, 142, 0.56);
-  background: linear-gradient(135deg, var(--maroon), var(--crimson));
-  color: var(--ivory);
   font-family: var(--font-sans);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.24s var(--ease);
 }
-.btn-make-own:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.btn-make-own {
+  border: 1px solid rgba(255, 118, 142, 0.56);
+  background: linear-gradient(135deg, var(--maroon), var(--crimson));
+  color: var(--ivory);
+}
+.btn-moment {
+  border: 1px solid rgba(190, 45, 75, 0.34);
+  background: rgba(20, 4, 10, 0.78);
+  color: var(--ivory);
+}
+.btn-make-own:hover, .btn-moment:hover { filter: brightness(1.12); transform: translateY(-1px); }
+
+.gift-action-row {
+  margin-top: 11px;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+body.gift-mode .gift-action-row.gift-only { display: grid; }
+
+/* Polaroid Velvet Maroon Memory Frame */
+.polaroid-frame {
+  margin: 10px auto 6px;
+  padding: 7px 7px 10px;
+  border-radius: 8px;
+  background: linear-gradient(160deg, #f6eaec, #e4ced3);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(122, 16, 38, 0.35);
+  transform: rotate(-1.5deg);
+  max-width: 240px;
+  transition: transform 0.3s var(--ease);
+}
+.polaroid-frame:hover { transform: rotate(0deg) scale(1.02); }
+.polaroid-frame img {
+  display: block;
+  width: 100%;
+  max-height: 148px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #1a050b;
+}
+.polaroid-caption {
+  margin-top: 6px;
+  text-align: center;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4a0a1a;
+}
 
 .make-own-corner {
   position: fixed;
@@ -628,7 +673,82 @@ body.gift-mode .gift-only { display: inline-flex; }
 .track-card.active .t-dot { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
 
 .upload-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.no-mb { margin-bottom: 0 !important; }
+.compact-field { margin-bottom: 9px; }
+.btn-demo-link { padding: 8px 12px; font-size: 11.5px; }
 .drawer-viz { width: 100%; height: 44px; display: block; border-radius: 10px; background: rgba(10, 2, 5, 0.45); border: 1px solid rgba(190, 45, 75, 0.14); }
+
+/* Secret Surprise Locks Box (Tab 4) */
+.surprise-box {
+  margin-top: 14px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(190, 45, 75, 0.24);
+  background: rgba(14, 3, 7, 0.58);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.surprise-box input[type="datetime-local"] { color-scheme: dark; }
+
+/* 3-Tier Transparent Package Catalog */
+.pkg-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.exp-catalog { text-align: left; margin-bottom: 12px; }
+.pkg-card {
+  display: block;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 118, 142, 0.28);
+  background: rgba(18, 4, 9, 0.72);
+  color: var(--ivory);
+  text-decoration: none;
+  transition: all 0.24s var(--ease);
+}
+.pkg-card:hover { border-color: var(--rose); background: rgba(88, 12, 30, 0.78); transform: translateY(-1px); }
+.pkg-popular {
+  border-color: rgba(255, 77, 109, 0.62);
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.58), rgba(34, 6, 14, 0.86));
+  box-shadow: 0 6px 20px rgba(184, 29, 58, 0.24);
+}
+.pkg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pkg-name { font-size: 12px; font-weight: 600; color: var(--ivory); display: inline-flex; align-items: center; gap: 6px; }
+.pkg-price { font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; color: #ffd4dc; background: rgba(255, 77, 109, 0.16); padding: 2px 8px; border-radius: 999px; }
+.pkg-badge { font-style: normal; font-family: var(--font-mono); font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; padding: 1px 6px; border-radius: 999px; background: var(--rose); color: #fff; }
+.pkg-desc { margin-top: 4px; font-size: 10.5px; line-height: 1.4; color: var(--mauve); }
+
+/* Time-Capsule & Secret PIN Gate inside Gift Curtain */
+.capsule-box, .pin-gate {
+  margin: 0 auto 14px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 77, 109, 0.34);
+  background: rgba(14, 3, 7, 0.72);
+  max-width: 360px;
+}
+.capsule-eyebrow { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--rose); margin-bottom: 5px; }
+.capsule-clock { font-family: var(--font-mono); font-size: 28px; font-weight: 500; color: var(--ivory); letter-spacing: 0.08em; }
+.capsule-date { font-size: 11px; color: var(--mauve); margin-top: 4px; }
+.pin-question { font-family: var(--font-serif); font-size: 19px; color: var(--ivory); margin-bottom: 10px; line-height: 1.25; }
+.pin-row { display: flex; gap: 7px; }
+.pin-row input {
+  flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(190, 45, 75, 0.34);
+  background: rgba(8, 2, 5, 0.78); color: var(--ivory); font-family: var(--font-sans); font-size: 12.5px; outline: none;
+}
+.pin-row input:focus { border-color: var(--rose); }
+.btn-unlock { width: auto; min-width: 78px; padding: 9px 14px; }
+.pin-error { margin-top: 7px; font-size: 11px; color: #ff8fa3; }
+.pin-gate.shake { animation: pinShake 0.42s ease; }
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+.wax-seal.locked { opacity: 0.42; filter: grayscale(0.4); cursor: not-allowed; pointer-events: none; }
 
 /* Buttons */
 .btn-primary, .btn-outline, .btn-vip {
@@ -844,8 +964,11 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 
   .dedication-card {
     left: 12px; right: 12px; bottom: auto; top: max(68px, calc(env(safe-area-inset-top) + 56px));
-    max-width: none; padding: 9px 12px;
+    max-width: none; padding: 9px 12px; max-height: 54vh; overflow-y: auto;
   }
+  .polaroid-frame { max-width: 170px; }
+  .polaroid-frame img { max-height: 110px; }
+  .gift-action-row { grid-template-columns: 1fr; }
   .dedication-name { font-size: 19px; }
   .dedication-msg { font-size: 13px; }
   .make-own-corner { right: 12px; bottom: max(54px, calc(env(safe-area-inset-bottom) + 42px)); font-size: 11px; padding: 8px 13px; }

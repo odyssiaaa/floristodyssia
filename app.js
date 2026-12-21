@@ -343,6 +343,10 @@
   const studioDrawer = document.getElementById("studioDrawer");
   const drawerHandle = document.getElementById("drawerHandle");
   const btnSheetCycle = document.getElementById("btnSheetCycle");
+  const btnSheetOpen = document.getElementById("btnSheetOpen");
+  const btnSheetCollapse = document.getElementById("btnSheetCollapse");
+  const sheetFlowerName = document.getElementById("sheetFlowerName");
+  const sheetOpenFlowerName = document.getElementById("sheetOpenFlowerName");
   const addonSection = document.getElementById("addonSection");
 
   const btnCamMode = document.getElementById("btnCamMode");
@@ -360,6 +364,7 @@
   const btnReset = document.getElementById("btnReset");
   const btnResetZero = document.getElementById("btnResetZero");
   const btnSave = document.getElementById("btnSave");
+  const btnSaveMobile = document.getElementById("btnSaveMobile");
   const btnToggleUI = document.getElementById("btnToggleUI");
   const btnShowUI = document.getElementById("btnShowUI");
 
@@ -492,7 +497,7 @@
   });
 
   const audio = new window.AudioStudio.AudioStudio();
-  const isMobile = () => window.innerWidth <= 820;
+  const isMobile = () => window.innerWidth <= 768;
   const isMobileUA = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth <= 820;
 
   // -------------------------------------------------------------------------
@@ -986,7 +991,8 @@
       ? '7.5px "JetBrains Mono", Consolas, "Courier New", monospace'
       : '8px "JetBrains Mono", Consolas, "Courier New", monospace';
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    viewW = window.innerWidth; viewH = window.innerHeight;
+    viewW = window.innerWidth;
+    viewH = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1839,7 +1845,10 @@
   }
 
   function syncActiveUI() {
-    activeFlowerPill.textContent = getFlowerMeta(state.flower).short;
+    const activeShort = getFlowerMeta(state.flower).short;
+    activeFlowerPill.textContent = activeShort;
+    if (sheetFlowerName) sheetFlowerName.textContent = activeShort;
+    if (sheetOpenFlowerName) sheetOpenFlowerName.textContent = activeShort;
     document.querySelectorAll("[data-flower]").forEach((el) => el.classList.toggle("active", el.dataset.flower === state.flower));
     document.querySelectorAll("[data-arr]").forEach((el) => el.classList.toggle("active", el.dataset.arr === state.arrangement));
     document.querySelectorAll("[data-addon]").forEach((el) => el.classList.toggle("active", el.dataset.addon === state.addon));
@@ -2131,24 +2140,28 @@
     tab.addEventListener("click", () => switchTab(tab.dataset.tab));
   });
   // 3-State Mobile Bottom Sheet Controller (minimized / half / expanded)
-  let sheetState = "half";
+  let sheetState = isMobile() ? "minimized" : "half";
   function setSheetState(next) {
     sheetState = next;
     studioDrawer.classList.remove("sheet-minimized", "sheet-half", "sheet-expanded", "sheet-collapsed");
     studioDrawer.classList.add(`sheet-${next}`);
+    document.body.classList.toggle("mobile-sheet-open", isMobile() && (next === "half" || next === "expanded"));
     if (btnSheetCycle) {
-      btnSheetCycle.textContent = next === "minimized" ? "Buka Studio \u25b4" : next === "half" ? "Perluas \u25b4" : "Lipat \u25be";
+      btnSheetCycle.textContent = next === "minimized" ? "Buka \u25b4" : next === "half" ? "Penuh \u25b4" : "Setengah \u25be";
     }
     setTimeout(refreshAllScrollArrows, 80);
   }
   function cycleSheetState() {
     if (sheetState === "minimized") setSheetState("half");
     else if (sheetState === "half") setSheetState("expanded");
-    else setSheetState("minimized");
+    else setSheetState("half");
   }
-  setSheetState("half");
+  setSheetState(sheetState);
+  window.addEventListener("resize", () => {
+    document.body.classList.toggle("mobile-sheet-open", isMobile() && (sheetState === "half" || sheetState === "expanded"));
+  });
 
-  // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Drawer Handle
+  // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Sheet Bar
   let handleTouchY = null;
   let handleSwiped = false;
   drawerHandle.addEventListener("touchstart", (e) => {
@@ -2158,19 +2171,23 @@
     if (handleTouchY === null || e.changedTouches.length !== 1) return;
     const dy = e.changedTouches[0].clientY - handleTouchY;
     handleTouchY = null;
-    if (dy > 28) {
+    if (dy > 24) {
       handleSwiped = true;
       setSheetState(sheetState === "expanded" ? "half" : "minimized");
-    } else if (dy < -28) {
+    } else if (dy < -24) {
       handleSwiped = true;
       setSheetState(sheetState === "minimized" ? "half" : "expanded");
     }
   }, { passive: true });
-  drawerHandle.addEventListener("click", () => {
+  drawerHandle.addEventListener("click", (e) => {
+    if (e.target && e.target.closest("button")) return;
     if (handleSwiped) { handleSwiped = false; return; }
-    cycleSheetState();
+    if (sheetState === "minimized") setSheetState("half");
+    else cycleSheetState();
   });
-  if (btnSheetCycle) btnSheetCycle.addEventListener("click", cycleSheetState);
+  if (btnSheetOpen) btnSheetOpen.addEventListener("click", (e) => { e.stopPropagation(); setSheetState("half"); });
+  if (btnSheetCollapse) btnSheetCollapse.addEventListener("click", (e) => { e.stopPropagation(); setSheetState("minimized"); });
+  if (btnSheetCycle) btnSheetCycle.addEventListener("click", (e) => { e.stopPropagation(); cycleSheetState(); });
 
   // Refresh horizontal carousel arrows whenever an accordion opens
   document.querySelectorAll("details.studio-acc").forEach((det) => {
@@ -2179,6 +2196,7 @@
 
   btnCollapseMsg.addEventListener("click", () => {
     const c = dedicationCard.classList.toggle("collapsed");
+    document.body.classList.toggle("gift-card-collapsed", c);
     btnCollapseMsg.textContent = c ? "Baca Pesan" : "Lipat Kartu";
   });
   if (btnCertToggle && certCard) {
@@ -3152,6 +3170,7 @@
   }
 
   btnSave.addEventListener("click", () => openExportModal("png"));
+  if (btnSaveMobile) btnSaveMobile.addEventListener("click", () => openExportModal("png"));
   btnRecord.addEventListener("click", () => openExportModal("video"));
   btnStopRec.addEventListener("click", stopRecording);
   btnRenderCancel.addEventListener("click", stopRecording);
@@ -3420,11 +3439,29 @@
     const targetFrac = centered ? 0.50 : 0.36;
     curCxFrac += (targetFrac - curCxFrac) * Math.min(1, dt * 7);
     const scaleFit = Math.min(viewW / 1280, viewH / 800) * flower.camScale;
-    curFov = 860 * Math.max(0.52, scaleFit * (mob ? 0.88 : 1.02));
+    let mobFovMul = 0.88;
+    let targetCy = viewH * 0.52;
+    if (mob) {
+      if (!uiHidden && !state.giftMode) {
+        if (sheetState === "minimized") {
+          targetCy = viewH * 0.48;
+          mobFovMul = 0.90;
+        } else if (sheetState === "half") {
+          targetCy = viewH * 0.27;
+          mobFovMul = 0.74;
+        } else {
+          targetCy = viewH * 0.16;
+          mobFovMul = 0.62;
+        }
+      } else if (state.giftMode) {
+        const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
+        targetCy = cardOpen ? viewH * 0.36 : viewH * 0.49;
+        mobFovMul = cardOpen ? 0.82 : 0.90;
+      }
+    }
+    const targetFov = 860 * Math.max(0.46, scaleFit * (mob ? mobFovMul : 1.02));
+    curFov += (targetFov - curFov) * Math.min(1, dt * 8);
     curCx = viewW * curCxFrac;
-    const targetCy = mob && !uiHidden && !state.giftMode
-      ? viewH * (sheetState === "minimized" ? 0.49 : sheetState === "expanded" ? 0.24 : 0.30)
-      : viewH * 0.52;
     curCy += (targetCy - curCy) * Math.min(1, dt * 8);
 
     const totalYaw = autoYaw + userYaw;

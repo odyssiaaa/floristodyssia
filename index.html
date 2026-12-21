@@ -34,31 +34,31 @@
 
   <!-- Unified Top-Right Glassmorphism Control Capsule -->
   <div class="top-actions" role="toolbar" aria-label="Canvas controls">
-    <button id="btnCamMode" type="button" class="icon-pill" title="Ganti Mode Kamera 360°">
+    <button id="btnCamMode" type="button" class="icon-pill" title="Ganti Mode Kamera 360°" aria-label="Ganti Mode Kamera 360 derajat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span id="camModeLabel">Orbit 360&deg;</span>
     </button>
-    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video HD (10s)">
+    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video HD" aria-label="Rekam Video HD">
       <span class="rec-dot"></span>
       <span id="recordLabel">Rekam</span>
     </button>
-    <button id="btnSave" type="button" class="icon-pill" title="Unduh PNG HD (S)">
+    <button id="btnSave" type="button" class="icon-pill hide-mobile" title="Unduh PNG HD (S)" aria-label="Unduh PNG HD">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       <span>PNG</span>
     </button>
-    <button id="btnMute" type="button" class="icon-pill" title="Mute / Unmute (M)">
+    <button id="btnMute" type="button" class="icon-pill" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
       <span id="muteLabel" class="hide-xs">Audio</span>
     </button>
-    <button id="btnPause" type="button" class="icon-pill hide-sm" title="Pause / Resume (Space)">
+    <button id="btnPause" type="button" class="icon-pill hide-sm hide-mobile" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
       <span id="pauseLabel">Pause</span>
     </button>
-    <button id="btnReset" type="button" class="icon-pill hide-sm" title="Replay Intro (R)">
+    <button id="btnReset" type="button" class="icon-pill hide-sm hide-mobile" title="Replay Intro (R)" aria-label="Replay Intro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
       <span>Replay</span>
     </button>
-    <button id="btnToggleUI" type="button" class="icon-pill icon-pill-primary" title="Hide / Show UI (H)">
+    <button id="btnToggleUI" type="button" class="icon-pill icon-pill-primary" title="Hide / Show UI (H)" aria-label="Sembunyikan atau Tampilkan UI">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
       <span id="toggleUILabel">Hide UI</span>
     </button>
@@ -118,11 +118,24 @@
   <!-- Minimal Maroon Audio Visualizer -->
   <canvas id="miniViz" class="mini-viz" width="168" height="32" aria-hidden="true"></canvas>
 
-  <!-- Floating Side Drawer (Desktop) / 3-State Bottom Sheet (Mobile < 600px) -->
-  <section id="studioDrawer" class="studio-drawer sheet-half" aria-label="Botanical Studio Controls">
-    <div class="sheet-bar">
-      <div class="drawer-handle" id="drawerHandle" aria-label="Geser untuk mengubah tinggi panel"><span></span></div>
-      <button id="btnSheetCycle" type="button" class="sheet-cycle-btn" aria-label="Ubah ukuran panel">Perluas &#9652;</button>
+  <!-- Floating Side Drawer (Desktop) / 3-State Bottom Sheet (Mobile <= 768px) -->
+  <section id="studioDrawer" class="studio-drawer sheet-minimized" aria-label="Botanical Studio Controls">
+    <div class="sheet-bar" id="drawerHandle" aria-label="Geser atau ketuk untuk mengubah tinggi panel">
+      <div class="sheet-pill-indicator"><span></span></div>
+      <div class="sheet-collapsed-row">
+        <div class="sheet-active-flower">
+          <span class="sheet-flower-dot" aria-hidden="true"></span>
+          <span id="sheetFlowerName">Peony &times; Lily</span>
+        </div>
+        <button id="btnSheetOpen" type="button" class="sheet-open-cta">✨ Kustomisasi Bunga</button>
+      </div>
+      <div class="sheet-open-row">
+        <span id="sheetOpenFlowerName" class="sheet-open-label">Peony &times; Lily</span>
+        <div class="sheet-open-btns">
+          <button id="btnSheetCycle" type="button" class="sheet-cycle-btn" aria-label="Perluas atau lipat panel">Penuh &#9652;</button>
+          <button id="btnSheetCollapse" type="button" class="sheet-cycle-btn" aria-label="Lipat panel">Lipat &#9662;</button>
+        </div>
+      </div>
     </div>
 
     <div class="drawer-head">
@@ -138,10 +151,10 @@
 
     <!-- Underline Editorial Tabs -->
     <nav class="segmented-tabs" role="tablist">
-      <button type="button" class="seg-tab active" data-tab="flower" role="tab" aria-selected="true">1. Bunga</button>
-      <button type="button" class="seg-tab" data-tab="theme" role="tab" aria-selected="false">2. Tema</button>
-      <button type="button" class="seg-tab" data-tab="message" role="tab" aria-selected="false">3. Pesan &amp; Lagu</button>
-      <button type="button" class="seg-tab" data-tab="share" role="tab" aria-selected="false">4. Kirim</button>
+      <button type="button" class="seg-tab active" data-tab="flower" role="tab" aria-selected="true"><span class="tab-desktop">1. </span>Bunga</button>
+      <button type="button" class="seg-tab" data-tab="theme" role="tab" aria-selected="false"><span class="tab-desktop">2. </span>Tema</button>
+      <button type="button" class="seg-tab" data-tab="message" role="tab" aria-selected="false"><span class="tab-desktop">3. </span>Pesan<span class="tab-desktop"> &amp; Lagu</span></button>
+      <button type="button" class="seg-tab" data-tab="share" role="tab" aria-selected="false"><span class="tab-desktop">4. </span>Kirim</button>
     </nav>
 
     <div class="drawer-body">
@@ -345,6 +358,7 @@
             <button id="btnShareWA" type="button" class="btn-outline">Bagikan WhatsApp</button>
             <button id="btnPreviewGift" type="button" class="btn-outline">Pratinjau Hadiah</button>
           </div>
+          <button id="btnSaveMobile" type="button" class="btn-outline mobile-only-btn">🖼️ Unduh Gambar PNG HD</button>
           <a class="btn-outline btn-demo-link" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Lihat Contoh Link Permanen</a>
         </div>
 

@@ -186,6 +186,10 @@
               <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Koleksi Terlaris"></div>
               <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
             </div>
+            <div id="myPresetsWrap" class="my-presets-wrap hidden">
+              <div class="section-label my-presets-label">Racikanku (Tersimpan)</div>
+              <div id="myPresetStrip" class="my-preset-strip"></div>
+            </div>
           </div>
         </details>
 
@@ -229,8 +233,76 @@
                 <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
               </div>
             </div>
+            <div id="bouquetStudioSection" class="acc-sub">
+              <div class="section-label">Jumlah Kuntum (Buket Campuran)</div>
+              <div id="stemCountGrid" class="pill-grid"></div>
+              <div class="field compact-field mt-sm">
+                <label for="selectSecondaryFlower">Bunga Pendamping (Mix ke-2)</label>
+                <select id="selectSecondaryFlower" class="boutique-select"></select>
+              </div>
+              <div class="section-label">Bunga Pengisi / Filler</div>
+              <div id="fillerGrid" class="pill-grid"></div>
+            </div>
           </div>
         </details>
+
+        <details id="wrapAccordion" class="studio-acc">
+          <summary class="acc-head">Kemasan &amp; Pita Buket</summary>
+          <div class="acc-body">
+            <div class="section-label">Kertas Pembungkus (6 Pilihan)</div>
+            <div id="wrapPaperGrid" class="pill-grid"></div>
+            <div class="section-label mt">Warna Pita Sutra</div>
+            <div id="ribbonColorGrid" class="color-track ribbon-color-row"></div>
+            <div class="section-label mt">Gaya Pita &amp; Tag Gantung</div>
+            <div id="ribbonStyleGrid" class="pill-grid"></div>
+            <p class="field-hint mt-sm">Memilih kemasan atau pita otomatis menampilkan mode Velvet Bouquet + hang-tag nama penerima.</p>
+          </div>
+        </details>
+
+        <details id="dnaAccordion" class="studio-acc">
+          <summary class="acc-head">Custom DNA Lab (Kelopak &amp; Dual-Tone)</summary>
+          <div class="acc-body">
+            <div class="dna-slider-row">
+              <div class="dna-slider-top"><label for="sliderOpen">Tingkat Mekar</label><span id="valOpen">100%</span></div>
+              <input id="sliderOpen" type="range" min="20" max="100" step="2" value="100" />
+            </div>
+            <div class="dna-slider-row">
+              <div class="dna-slider-top"><label for="sliderDroop">Kelengkungan &amp; Layu</label><span id="valDroop">50%</span></div>
+              <input id="sliderDroop" type="range" min="0" max="100" step="2" value="50" />
+            </div>
+            <div class="dna-slider-row">
+              <div class="dna-slider-top"><label for="sliderDensity">Kerapatan Kelopak</label><span id="valDensity">100%</span></div>
+              <input id="sliderDensity" type="range" min="50" max="150" step="5" value="100" />
+            </div>
+            <div class="dna-slider-row">
+              <div class="dna-slider-top"><label for="sliderScale">Ukuran &amp; Proporsi</label><span id="valScale">100%</span></div>
+              <input id="sliderScale" type="range" min="65" max="135" step="5" value="100" />
+            </div>
+            <div class="dual-tone-box">
+              <label class="toggle-check">
+                <input id="chkDualTone" type="checkbox" />
+                <span>Aktifkan Gradien Dual-Tone Bebas</span>
+              </label>
+              <div id="dualToneQuickGrid" class="dual-tone-quick"></div>
+              <div class="dual-tone-pickers">
+                <label class="color-pick-box">
+                  <span>Pangkal (Core)</span>
+                  <input id="inputCoreColor" type="color" value="#1E0308" />
+                </label>
+                <label class="color-pick-box">
+                  <span>Ujung (Rim)</span>
+                  <input id="inputTipColor" type="color" value="#FF2A55" />
+                </label>
+              </div>
+            </div>
+            <button id="btnResetDna" type="button" class="btn-outline btn-compact btn-reset-dna">Reset DNA Kelopak</button>
+          </div>
+        </details>
+
+        <div class="save-catalog-row">
+          <input id="inputPresetName" type="text" maxlength="28" placeholder="Nama racikanmu (opsional)" />
+          <button id="btnSaveMyPreset" type="button" class="btn-outline btn-save-catalog">💾 Simpan ke Katalogku</button>
+        </div>
       </div>
 
       <!-- TAB 2: TEMA, WARNA & EFEK -->

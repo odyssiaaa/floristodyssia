@@ -71,7 +71,9 @@
   const {
     POOL_Y, MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
     OCCASION_META, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
+    STEM_COUNT_META, FILLER_META, WRAP_META, RIBBON_COLOR_META, RIBBON_STYLE_META, DUAL_TONE_PRESETS,
     getFlowerMeta, getThemeMeta, getColorMeta, getArrangementMeta, getAddonMeta,
+    getWrapMeta, getRibbonColorMeta, getRibbonStyleMeta, getFillerMeta,
     buildPalettes, buildSceneGeometry,
   } = window.BotanicalLibrary;
 
@@ -82,6 +84,19 @@
     flower: "peony_higanbana",
     arrangement: "single",
     addon: "ring",
+    stemCount: 1,
+    secondaryFlower: "none",
+    filler: "none",
+    wrapPaper: "velvet_maroon",
+    ribbonColor: "gold",
+    ribbonStyle: "classic_bow",
+    dnaOpen: 1.0,
+    dnaDroop: 0.5,
+    dnaDensity: 1.0,
+    dnaScale: 1.0,
+    dualTone: false,
+    coreColor: "#1E0308",
+    tipColor: "#FF2A55",
     theme: "blood_moon",
     color: "default",
     effect: "blood",
@@ -458,6 +473,30 @@
   const curtainReadyBody = document.getElementById("curtainReadyBody");
   const btnConsultFloristWA = document.getElementById("btnConsultFloristWA");
 
+  const stemCountGrid = document.getElementById("stemCountGrid");
+  const selectSecondaryFlower = document.getElementById("selectSecondaryFlower");
+  const fillerGrid = document.getElementById("fillerGrid");
+  const wrapPaperGrid = document.getElementById("wrapPaperGrid");
+  const ribbonColorGrid = document.getElementById("ribbonColorGrid");
+  const ribbonStyleGrid = document.getElementById("ribbonStyleGrid");
+  const sliderOpen = document.getElementById("sliderOpen");
+  const sliderDroop = document.getElementById("sliderDroop");
+  const sliderDensity = document.getElementById("sliderDensity");
+  const sliderScale = document.getElementById("sliderScale");
+  const valOpen = document.getElementById("valOpen");
+  const valDroop = document.getElementById("valDroop");
+  const valDensity = document.getElementById("valDensity");
+  const valScale = document.getElementById("valScale");
+  const chkDualTone = document.getElementById("chkDualTone");
+  const dualToneQuickGrid = document.getElementById("dualToneQuickGrid");
+  const inputCoreColor = document.getElementById("inputCoreColor");
+  const inputTipColor = document.getElementById("inputTipColor");
+  const btnResetDna = document.getElementById("btnResetDna");
+  const myPresetsWrap = document.getElementById("myPresetsWrap");
+  const myPresetStrip = document.getElementById("myPresetStrip");
+  const inputPresetName = document.getElementById("inputPresetName");
+  const btnSaveMyPreset = document.getElementById("btnSaveMyPreset");
+
   const pkgCustomBungaWA = document.getElementById("pkgCustomBungaWA");
   const pkgBasicWA = document.getElementById("pkgBasicWA");
   const pkgMelodiWA = document.getElementById("pkgMelodiWA");
@@ -810,7 +849,22 @@
   let currentTheme = getThemeMeta(state.theme);
   let orbCanvas = null, pulseCanvas = null, mistMoonCanvas = null, mistFloorCanvas = null, sparkCanvas = null, glintCanvas = null;
   let palettes = [], palMax = [];
-  let flower = buildSceneGeometry(state.flower, state.arrangement, state.addon);
+  function getGeoOpts() {
+    return {
+      stemCount: state.stemCount,
+      secondaryFlower: state.secondaryFlower,
+      filler: state.filler,
+      wrapPaper: state.wrapPaper,
+      ribbonStyle: state.ribbonStyle,
+      dna: {
+        open: state.dnaOpen,
+        droop: state.dnaDroop,
+        density: state.dnaDensity,
+        scale: state.dnaScale,
+      },
+    };
+  }
+  let flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
 
   function rebuildThemeAssets() {
     currentTheme = getThemeMeta(state.theme);
@@ -819,11 +873,20 @@
     mistMoonCanvas = buildMistCanvas(420, 180, currentTheme.mistAlpha, currentTheme.mistRgb, 1.1, true);
     mistFloorCanvas = buildMistCanvas(1280, 128, currentTheme.mistAlpha, currentTheme.mistRgb, 2.7, false);
     const fm = getFlowerMeta(state.flower), cm = getColorMeta(state.color);
-    const sparkRgb = cm && cm.stops ? cm.stops[3][1] : fm.tipStops[fm.tipStops.length - 1][1];
-    // 2x Retina sparks & glints drawn down to 18x18 / 22x22 logical px
+    let sparkRgb = cm && cm.stops ? cm.stops[3][1] : fm.tipStops[fm.tipStops.length - 1][1];
+    if (state.dualTone && /^#[0-9a-f]{6}$/i.test(state.tipColor || "")) {
+      const h = state.tipColor.slice(1);
+      sparkRgb = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    // 2x Retina sparks & glints drawn down to logical px
     sparkCanvas = buildSparkCanvas(36, sparkRgb, 0.76);
     glintCanvas = buildSparkCanvas(44, currentTheme.poolStops[2][1], 0.84);
-    palettes = buildPalettes(state.flower, state.color, state.theme, state.arrangement, state.addon);
+    palettes = buildPalettes(state.flower, state.color, state.theme, state.arrangement, state.addon, {
+      dualTone: { enabled: Boolean(state.dualTone), core: state.coreColor, tip: state.tipColor },
+      secondaryFlower: state.secondaryFlower,
+      wrapPaper: state.wrapPaper,
+      ribbonColor: state.ribbonColor,
+    });
     palMax = palettes.map((p) => p.length - 1);
   }
   rebuildThemeAssets();
@@ -1906,6 +1969,30 @@
     tCtx.textBaseline = "middle";
     tCtx.font = `600 ${Math.round(9.2 * unit)}px "JetBrains Mono", Consolas, monospace`;
     tCtx.fillText(label, 0, -0.5 * unit);
+
+    // Dangling Boutique Hang-Tag beneath the ribbon bow for Bouquet & Envelope
+    if (state.arrangement === "bouquet" || state.arrangement === "envelope_bouquet") {
+      const sway = Math.sin(simTime * 2.0) * 0.11;
+      const ribHex = getRibbonColorMeta(state.ribbonColor).swatch || "#E6B85C";
+      const tagText = rawName ? rawName.split(/\s+/)[0].slice(0, 7).toUpperCase() : "F·O";
+      tCtx.translate(rw * 0.24, rh * 0.45);
+      tCtx.rotate(sway);
+      tCtx.strokeStyle = ribHex;
+      tCtx.lineWidth = Math.max(0.8, 1.1 * unit);
+      tCtx.beginPath(); tCtx.moveTo(0, 0); tCtx.lineTo(0, 12 * unit); tCtx.stroke();
+      const tw = Math.max(26, tagText.length * 6.2 + 12) * unit, th = 14 * unit;
+      tCtx.fillStyle = "#F8ECEE";
+      tCtx.strokeStyle = ribHex;
+      tCtx.lineWidth = Math.max(0.7, 1.0 * unit);
+      tCtx.beginPath();
+      tCtx.rect(-tw * 0.5, 12 * unit, tw, th);
+      tCtx.fill(); tCtx.stroke();
+      tCtx.fillStyle = "#B81D3A";
+      tCtx.beginPath(); tCtx.arc(0, 14.2 * unit, 1.6 * unit, 0, TAU); tCtx.fill();
+      tCtx.fillStyle = "#3B0612";
+      tCtx.font = `600 ${Math.round(6.8 * unit)}px "JetBrains Mono", Consolas, monospace`;
+      tCtx.fillText(tagText, 0, 20.4 * unit);
+    }
     tCtx.restore();
   }
 
@@ -1980,18 +2067,89 @@
   // Studio Controls UI, Polaroid, QR, & 3-Tier Package Catalog
   // -------------------------------------------------------------------------
   function applyPreset(pr) {
-    state.flower = pr.flower; state.arrangement = pr.arrangement; state.addon = pr.addon;
+    state.flower = pr.flower; state.arrangement = pr.arrangement; state.addon = pr.addon || "ring";
+    state.stemCount = [1, 3, 7, 12].includes(Number(pr.stemCount)) ? Number(pr.stemCount) : 1;
+    state.secondaryFlower = pr.secondaryFlower || "none";
+    state.filler = pr.filler || "none";
+    state.wrapPaper = pr.wrapPaper || "velvet_maroon";
+    state.ribbonColor = pr.ribbonColor || "gold";
+    state.ribbonStyle = pr.ribbonStyle || "classic_bow";
+    state.dnaOpen = Number.isFinite(pr.dnaOpen) ? pr.dnaOpen : 1.0;
+    state.dnaDroop = Number.isFinite(pr.dnaDroop) ? pr.dnaDroop : 0.5;
+    state.dnaDensity = Number.isFinite(pr.dnaDensity) ? pr.dnaDensity : 1.0;
+    state.dnaScale = Number.isFinite(pr.dnaScale) ? pr.dnaScale : 1.0;
+    state.dualTone = Boolean(pr.dualTone);
+    state.coreColor = pr.coreColor || "#1E0308";
+    state.tipColor = pr.tipColor || "#FF2A55";
     state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
-    state.camMode = pr.camMode; state.word = pr.word; state.audio = pr.audio;
-    inputWord.value = pr.word; inputWord.dataset.dirty = "";
+    state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || "unethical";
+    inputWord.value = state.word; inputWord.dataset.dirty = "";
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-    audio.selectTrack(pr.audio, true);
+    simTime = Math.max(simTime, 3.2);
+    audio.selectTrack(state.audio, true);
     syncActiveUI(); updateShareOutputs();
     showToast(`Preset "${pr.label}" diterapkan`);
   }
 
   function rebuildGeometry() {
-    flower = buildSceneGeometry(state.flower, state.arrangement, state.addon);
+    flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
+  }
+
+  // Personal Catalog (localStorage)
+  const MY_PRESETS_KEY = "florist_odyssia_my_presets_v1";
+  function loadMyPresets() {
+    try {
+      const raw = localStorage.getItem(MY_PRESETS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveMyPresetsList(list) {
+    try { localStorage.setItem(MY_PRESETS_KEY, JSON.stringify(list.slice(0, 12))); } catch (_) {}
+  }
+  function renderMyPresets() {
+    if (!myPresetsWrap || !myPresetStrip) return;
+    const list = loadMyPresets();
+    myPresetsWrap.classList.toggle("hidden", list.length === 0);
+    myPresetStrip.innerHTML = "";
+    list.forEach((pr) => {
+      const chip = document.createElement("div");
+      chip.className = "my-preset-chip";
+      const applyBtn = document.createElement("button");
+      applyBtn.type = "button"; applyBtn.className = "my-preset-apply";
+      applyBtn.textContent = pr.label || "Racikan";
+      applyBtn.addEventListener("click", () => applyPreset(pr));
+      const delBtn = document.createElement("button");
+      delBtn.type = "button"; delBtn.className = "my-preset-del";
+      delBtn.title = "Hapus dari katalogku"; delBtn.textContent = "×";
+      delBtn.addEventListener("click", () => {
+        saveMyPresetsList(loadMyPresets().filter((x) => x.id !== pr.id));
+        renderMyPresets();
+        showToast("Racikan dihapus dari katalog");
+      });
+      chip.appendChild(applyBtn); chip.appendChild(delBtn);
+      myPresetStrip.appendChild(chip);
+    });
+  }
+  if (btnSaveMyPreset) {
+    btnSaveMyPreset.addEventListener("click", () => {
+      const label = (inputPresetName && inputPresetName.value.trim()) || `${getFlowerMeta(state.flower).short}${state.stemCount > 1 ? ` · ${state.stemCount}` : ""}`;
+      const list = loadMyPresets();
+      list.unshift({
+        id: `my_${Date.now()}`, label,
+        flower: state.flower, arrangement: state.arrangement, addon: state.addon,
+        stemCount: state.stemCount, secondaryFlower: state.secondaryFlower, filler: state.filler,
+        wrapPaper: state.wrapPaper, ribbonColor: state.ribbonColor, ribbonStyle: state.ribbonStyle,
+        dnaOpen: state.dnaOpen, dnaDroop: state.dnaDroop, dnaDensity: state.dnaDensity, dnaScale: state.dnaScale,
+        dualTone: state.dualTone, coreColor: state.coreColor, tipColor: state.tipColor,
+        theme: state.theme, color: state.color, effect: state.effect,
+        camMode: state.camMode, word: state.word, audio: state.audio === "custom" ? "unethical" : state.audio,
+      });
+      saveMyPresetsList(list);
+      if (inputPresetName) inputPresetName.value = "";
+      renderMyPresets();
+      showToast(`💾 "${label}" disimpan ke Racikanku!`);
+    });
   }
 
   let activeOccasion = "all";
@@ -2142,7 +2300,140 @@
     });
 
     document.querySelectorAll(".h-scroll-wrap").forEach(initHorizontalScroller);
+
+    // Modular Bouquet Builder Controls
+    if (stemCountGrid && Array.isArray(STEM_COUNT_META)) {
+      stemCountGrid.innerHTML = "";
+      STEM_COUNT_META.forEach((sc) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "choice-pill"; b.dataset.stemCount = String(sc.count); b.textContent = sc.label;
+        b.addEventListener("click", () => {
+          state.stemCount = sc.count;
+          if (sc.count > 1 && state.arrangement === "single") state.arrangement = "bouquet";
+          rebuildGeometry(); rebuildThemeAssets();
+          simTime = Math.max(simTime, 3.2);
+          syncActiveUI(); updateShareOutputs();
+        });
+        stemCountGrid.appendChild(b);
+      });
+    }
+    if (selectSecondaryFlower) {
+      selectSecondaryFlower.innerHTML = '<option value="none">Tanpa Bunga Pendamping</option>';
+      FLOWER_META.forEach((f) => {
+        const opt = document.createElement("option");
+        opt.value = f.id; opt.textContent = f.name;
+        selectSecondaryFlower.appendChild(opt);
+      });
+      selectSecondaryFlower.addEventListener("change", () => {
+        state.secondaryFlower = selectSecondaryFlower.value;
+        if (state.secondaryFlower !== "none" && state.stemCount === 1) {
+          state.stemCount = 7;
+          if (state.arrangement === "single") state.arrangement = "bouquet";
+        }
+        rebuildGeometry(); rebuildThemeAssets();
+        simTime = Math.max(simTime, 3.2);
+        syncActiveUI(); updateShareOutputs();
+      });
+    }
+    if (fillerGrid && Array.isArray(FILLER_META)) {
+      fillerGrid.innerHTML = "";
+      FILLER_META.forEach((fl) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "choice-pill"; b.dataset.filler = fl.id; b.textContent = fl.name;
+        b.addEventListener("click", () => {
+          state.filler = fl.id;
+          if (fl.id !== "none" && state.arrangement === "single") state.arrangement = "bouquet";
+          rebuildGeometry(); rebuildThemeAssets();
+          simTime = Math.max(simTime, 3.2);
+          syncActiveUI(); updateShareOutputs();
+        });
+        fillerGrid.appendChild(b);
+      });
+    }
+    if (wrapPaperGrid && Array.isArray(WRAP_META)) {
+      wrapPaperGrid.innerHTML = "";
+      WRAP_META.forEach((wp) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "choice-pill"; b.dataset.wrapPaper = wp.id; b.textContent = wp.name;
+        b.addEventListener("click", () => {
+          state.wrapPaper = wp.id;
+          if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
+          rebuildGeometry(); rebuildThemeAssets();
+          simTime = Math.max(simTime, 2.2);
+          syncActiveUI(); updateShareOutputs();
+        });
+        wrapPaperGrid.appendChild(b);
+      });
+    }
+    if (ribbonColorGrid && Array.isArray(RIBBON_COLOR_META)) {
+      ribbonColorGrid.innerHTML = "";
+      RIBBON_COLOR_META.forEach((rc) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "color-orb"; b.dataset.ribbonColor = rc.id;
+        b.innerHTML = `<span class="orb-dot" style="background:${rc.swatch}"></span><span>${rc.name.split(" ")[0]}</span>`;
+        b.addEventListener("click", () => {
+          state.ribbonColor = rc.id;
+          if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
+          rebuildGeometry(); rebuildThemeAssets();
+          syncActiveUI(); updateShareOutputs();
+        });
+        ribbonColorGrid.appendChild(b);
+      });
+    }
+    if (ribbonStyleGrid && Array.isArray(RIBBON_STYLE_META)) {
+      ribbonStyleGrid.innerHTML = "";
+      RIBBON_STYLE_META.forEach((rs) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "choice-pill"; b.dataset.ribbonStyle = rs.id; b.textContent = rs.name;
+        b.addEventListener("click", () => {
+          state.ribbonStyle = rs.id;
+          if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
+          rebuildGeometry(); rebuildThemeAssets();
+          syncActiveUI(); updateShareOutputs();
+        });
+        ribbonStyleGrid.appendChild(b);
+      });
+    }
+    if (dualToneQuickGrid && Array.isArray(DUAL_TONE_PRESETS)) {
+      dualToneQuickGrid.innerHTML = "";
+      DUAL_TONE_PRESETS.forEach((dt) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "dt-pill";
+        b.innerHTML = `<span class="dt-dot" style="background:linear-gradient(135deg,${dt.core},${dt.tip})"></span><span>${dt.label}</span>`;
+        b.addEventListener("click", () => {
+          state.dualTone = true; state.coreColor = dt.core; state.tipColor = dt.tip;
+          rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
+        });
+        dualToneQuickGrid.appendChild(b);
+      });
+    }
+    renderMyPresets();
   }
+
+  // Wire Custom Flower DNA Lab sliders & Dual-Tone color inputs
+  function wireDnaSlider(el, key, labelEl) {
+    if (!el) return;
+    el.addEventListener("input", () => {
+      const pct = Number(el.value);
+      state[key] = pct / 100;
+      if (labelEl) labelEl.textContent = `${pct}%`;
+      rebuildGeometry();
+      simTime = Math.max(simTime, 5.25);
+      updateShareOutputs();
+    });
+  }
+  wireDnaSlider(sliderOpen, "dnaOpen", valOpen);
+  wireDnaSlider(sliderDroop, "dnaDroop", valDroop);
+  wireDnaSlider(sliderDensity, "dnaDensity", valDensity);
+  wireDnaSlider(sliderScale, "dnaScale", valScale);
+  if (chkDualTone) chkDualTone.addEventListener("change", () => { state.dualTone = Boolean(chkDualTone.checked); rebuildThemeAssets(); syncActiveUI(); updateShareOutputs(); });
+  if (inputCoreColor) inputCoreColor.addEventListener("input", () => { state.coreColor = inputCoreColor.value; state.dualTone = true; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs(); });
+  if (inputTipColor) inputTipColor.addEventListener("input", () => { state.tipColor = inputTipColor.value; state.dualTone = true; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs(); });
+  if (btnResetDna) btnResetDna.addEventListener("click", () => {
+    state.dnaOpen = 1.0; state.dnaDroop = 0.5; state.dnaDensity = 1.0; state.dnaScale = 1.0; state.dualTone = false;
+    rebuildGeometry(); rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
+    showToast("DNA kelopak dikembalikan ke standar");
+  });
 
   function syncActiveUI() {
     const activeShort = getFlowerMeta(state.flower).short;
@@ -2157,6 +2448,19 @@
     document.querySelectorAll("[data-effect]").forEach((el) => el.classList.toggle("active", el.dataset.effect === state.effect));
     document.querySelectorAll("[data-theme]").forEach((el) => el.classList.toggle("active", el.dataset.theme === state.theme));
     document.querySelectorAll("[data-track]").forEach((el) => el.classList.toggle("active", el.dataset.track === state.audio));
+    document.querySelectorAll("[data-stem-count]").forEach((el) => el.classList.toggle("active", Number(el.dataset.stemCount) === state.stemCount));
+    document.querySelectorAll("[data-filler]").forEach((el) => el.classList.toggle("active", el.dataset.filler === state.filler));
+    document.querySelectorAll("[data-wrap-paper]").forEach((el) => el.classList.toggle("active", el.dataset.wrapPaper === state.wrapPaper));
+    document.querySelectorAll("[data-ribbon-color]").forEach((el) => el.classList.toggle("active", el.dataset.ribbonColor === state.ribbonColor));
+    document.querySelectorAll("[data-ribbon-style]").forEach((el) => el.classList.toggle("active", el.dataset.ribbonStyle === state.ribbonStyle));
+    if (selectSecondaryFlower) selectSecondaryFlower.value = state.secondaryFlower || "none";
+    if (sliderOpen) { sliderOpen.value = String(Math.round(state.dnaOpen * 100)); if (valOpen) valOpen.textContent = `${sliderOpen.value}%`; }
+    if (sliderDroop) { sliderDroop.value = String(Math.round(state.dnaDroop * 100)); if (valDroop) valDroop.textContent = `${sliderDroop.value}%`; }
+    if (sliderDensity) { sliderDensity.value = String(Math.round(state.dnaDensity * 100)); if (valDensity) valDensity.textContent = `${sliderDensity.value}%`; }
+    if (sliderScale) { sliderScale.value = String(Math.round(state.dnaScale * 100)); if (valScale) valScale.textContent = `${sliderScale.value}%`; }
+    if (chkDualTone) chkDualTone.checked = Boolean(state.dualTone);
+    if (inputCoreColor && /^#[0-9a-f]{6}$/i.test(state.coreColor || "")) inputCoreColor.value = state.coreColor;
+    if (inputTipColor && /^#[0-9a-f]{6}$/i.test(state.tipColor || "")) inputTipColor.value = state.tipColor;
 
     camModeLabel.textContent = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
     if (mobileCamModeLabel) mobileCamModeLabel.textContent = state.camMode === "orbit" ? "Orbit" : "Spin";
@@ -2236,8 +2540,8 @@
           : "Tautan Sementara (7 Hari)";
     }
     if (slipOrderNo) slipOrderNo.textContent = serial;
-    if (slipSpecies) slipSpecies.textContent = fm.short;
-    if (slipVessel) slipVessel.textContent = ar.name;
+    if (slipSpecies) slipSpecies.textContent = state.stemCount > 1 ? `${fm.short} (${state.stemCount}x)` : fm.short;
+    if (slipVessel) slipVessel.textContent = state.arrangement === "bouquet" ? `${ar.name} · ${getWrapMeta(state.wrapPaper).name}` : ar.name;
     if (slipAddonRow) slipAddonRow.classList.toggle("hidden", state.arrangement !== "gift_box");
     if (slipAddon) slipAddon.textContent = ad.name;
     if (slipRecipient) slipRecipient.textContent = state.recipient.trim() || "Kamu";
@@ -2331,6 +2635,16 @@
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
     if (state.signature) payload.sg = state.signature;
+    if (state.stemCount > 1) payload.sc = state.stemCount;
+    if (state.secondaryFlower && state.secondaryFlower !== "none") payload.sf = state.secondaryFlower;
+    if (state.filler && state.filler !== "none") payload.fl = state.filler;
+    if (state.wrapPaper && state.wrapPaper !== "velvet_maroon") payload.wp = state.wrapPaper;
+    if (state.ribbonColor && state.ribbonColor !== "gold") payload.rc = state.ribbonColor;
+    if (state.ribbonStyle && state.ribbonStyle !== "classic_bow") payload.rs = state.ribbonStyle;
+    if (state.dnaOpen !== 1.0 || state.dnaDroop !== 0.5 || state.dnaDensity !== 1.0 || state.dnaScale !== 1.0) {
+      payload.dn = `${Math.round(state.dnaOpen * 100)},${Math.round(state.dnaDroop * 100)},${Math.round(state.dnaDensity * 100)},${Math.round(state.dnaScale * 100)}`;
+    }
+    if (state.dualTone) payload.dt2 = `${state.coreColor.replace("#", "")},${state.tipColor.replace("#", "")}`;
     payload.dt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
 
     const base = window.location.origin === "null"
@@ -2347,6 +2661,9 @@
       `Halo Florist Odyssia! Saya ingin pesan *${pkg.name}*:`,
       `• Bunga: ${fm.name}`,
       `• Wadah: ${ar.name}${state.arrangement === "gift_box" ? ` (+ ${ad.name})` : ""}`,
+      ...(state.stemCount > 1 ? [`• Buket Campuran: ${state.stemCount} kuntum${state.secondaryFlower !== "none" ? ` + ${getFlowerMeta(state.secondaryFlower).short}` : ""}${state.filler !== "none" ? ` + ${getFillerMeta(state.filler).name}` : ""}`] : []),
+      ...(state.arrangement === "bouquet" ? [`• Kemasan & Pita: ${getWrapMeta(state.wrapPaper).name} · ${getRibbonColorMeta(state.ribbonColor).name} (${getRibbonStyleMeta(state.ribbonStyle).name})`] : []),
+      ...(state.dualTone ? [`• Dual-Tone Ombre: ${state.coreColor} → ${state.tipColor}`] : []),
       `• Tema: ${tm.name}`,
       `• Warna: ${cm.name}`,
       `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
@@ -2394,6 +2711,16 @@
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) compact.ul = state.unlockAt;
     if (state.signature) compact.sg = state.signature;
+    if (state.stemCount > 1) compact.sc = state.stemCount;
+    if (state.secondaryFlower && state.secondaryFlower !== "none") compact.sf = state.secondaryFlower;
+    if (state.filler && state.filler !== "none") compact.fl = state.filler;
+    if (state.wrapPaper && state.wrapPaper !== "velvet_maroon") compact.wp = state.wrapPaper;
+    if (state.ribbonColor && state.ribbonColor !== "gold") compact.rc = state.ribbonColor;
+    if (state.ribbonStyle && state.ribbonStyle !== "classic_bow") compact.rs = state.ribbonStyle;
+    if (state.dnaOpen !== 1.0 || state.dnaDroop !== 0.5 || state.dnaDensity !== 1.0 || state.dnaScale !== 1.0) {
+      compact.dn = `${Math.round(state.dnaOpen * 100)},${Math.round(state.dnaDroop * 100)},${Math.round(state.dnaDensity * 100)},${Math.round(state.dnaScale * 100)}`;
+    }
+    if (state.dualTone) compact.dt2 = `${state.coreColor.replace("#", "")},${state.tipColor.replace("#", "")}`;
     const base = window.location.origin === "null"
       ? window.location.href.split("#")[0].split("?")[0]
       : `${window.location.origin}${window.location.pathname}`;
@@ -2488,6 +2815,16 @@
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) obj.unlockAt = state.unlockAt;
     if (state.signature) obj.signature = state.signature;
+    if (state.stemCount > 1) obj.stemCount = state.stemCount;
+    if (state.secondaryFlower && state.secondaryFlower !== "none") obj.secondaryFlower = state.secondaryFlower;
+    if (state.filler && state.filler !== "none") obj.filler = state.filler;
+    if (state.wrapPaper !== "velvet_maroon") obj.wrapPaper = state.wrapPaper;
+    if (state.ribbonColor !== "gold") obj.ribbonColor = state.ribbonColor;
+    if (state.ribbonStyle !== "classic_bow") obj.ribbonStyle = state.ribbonStyle;
+    if (state.dnaOpen !== 1.0 || state.dnaDroop !== 0.5 || state.dnaDensity !== 1.0 || state.dnaScale !== 1.0) {
+      obj.dnaOpen = state.dnaOpen; obj.dnaDroop = state.dnaDroop; obj.dnaDensity = state.dnaDensity; obj.dnaScale = state.dnaScale;
+    }
+    if (state.dualTone) { obj.dualTone = true; obj.coreColor = state.coreColor; obj.tipColor = state.tipColor; }
     obj.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
     obj.permanent = true;
     return obj;
@@ -3972,6 +4309,35 @@
     const ulVal = Number(cfg.unlockAt || cfg.ul);
     state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
     state.signature = typeof (cfg.signature || cfg.sg) === "string" ? (cfg.signature || cfg.sg) : "";
+    const rawSc = Number(cfg.stemCount || cfg.sc);
+    state.stemCount = [1, 3, 7, 12].includes(rawSc) ? rawSc : 1;
+    state.secondaryFlower = cfg.secondaryFlower || cfg.sf || "none";
+    state.filler = cfg.filler || cfg.fl || "none";
+    state.wrapPaper = cfg.wrapPaper || cfg.wp || "velvet_maroon";
+    state.ribbonColor = cfg.ribbonColor || cfg.rc || "gold";
+    state.ribbonStyle = cfg.ribbonStyle || cfg.rs || "classic_bow";
+    if (typeof cfg.dn === "string") {
+      const p = cfg.dn.split(",").map(Number);
+      state.dnaOpen = Number.isFinite(p[0]) ? clamp(p[0] / 100, 0.2, 1.0) : 1.0;
+      state.dnaDroop = Number.isFinite(p[1]) ? clamp(p[1] / 100, 0.0, 1.0) : 0.5;
+      state.dnaDensity = Number.isFinite(p[2]) ? clamp(p[2] / 100, 0.5, 1.5) : 1.0;
+      state.dnaScale = Number.isFinite(p[3]) ? clamp(p[3] / 100, 0.65, 1.35) : 1.0;
+    } else {
+      state.dnaOpen = Number.isFinite(cfg.dnaOpen) ? cfg.dnaOpen : 1.0;
+      state.dnaDroop = Number.isFinite(cfg.dnaDroop) ? cfg.dnaDroop : 0.5;
+      state.dnaDensity = Number.isFinite(cfg.dnaDensity) ? cfg.dnaDensity : 1.0;
+      state.dnaScale = Number.isFinite(cfg.dnaScale) ? cfg.dnaScale : 1.0;
+    }
+    if (typeof cfg.dt2 === "string" && cfg.dt2.includes(",")) {
+      const [c1, c2] = cfg.dt2.split(",");
+      state.dualTone = true;
+      state.coreColor = /^[0-9a-f]{6}$/i.test(c1) ? `#${c1}` : "#1E0308";
+      state.tipColor = /^[0-9a-f]{6}$/i.test(c2) ? `#${c2}` : "#FF2A55";
+    } else {
+      state.dualTone = Boolean(cfg.dualTone);
+      state.coreColor = cfg.coreColor || "#1E0308";
+      state.tipColor = cfg.tipColor || "#FF2A55";
+    }
     const rawDt = cfg.craftedAt || cfg.dt || "";
     state.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(rawDt) ? rawDt : todayIsoDate();
     pinUnlocked = false;

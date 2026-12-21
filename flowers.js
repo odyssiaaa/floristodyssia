@@ -522,40 +522,119 @@
     },
   ];
 
-  // 8 Hall of Fame Showcase Presets (1-click with paired music)
+  // Modular Bouquet, Packaging, Ribbon & DNA Lab Metadata
+  const STEM_COUNT_META = [
+    { count: 1, label: "1 Tangkai" },
+    { count: 3, label: "3 Mini" },
+    { count: 7, label: "7 Classic" },
+    { count: 12, label: "12 Grand" },
+  ];
+
+  const FILLER_META = [
+    { id: "none", name: "Tanpa Filler" },
+    { id: "babys_breath", name: "Baby's Breath" },
+    { id: "lavender", name: "Lavender Sprigs" },
+    { id: "eucalyptus", name: "Silver Eucalyptus" },
+  ];
+
+  const WRAP_META = [
+    { id: "velvet_maroon", name: "Velvet Maroon", stops: [[0.0, [48, 8, 18]], [0.55, [132, 30, 54]], [0.86, [224, 134, 154]], [1.0, [255, 220, 230]]] },
+    { id: "frosted", name: "Frosted Cellophane", stops: [[0.0, [86, 82, 102]], [0.55, [178, 174, 196]], [0.88, [236, 232, 246]], [1.0, [255, 252, 255]]] },
+    { id: "obsidian_gold", name: "Obsidian & Gold", stops: [[0.0, [10, 8, 14]], [0.58, [34, 24, 34]], [0.86, [122, 82, 42]], [1.0, [246, 206, 128]]] },
+    { id: "vintage_kraft", name: "Vintage Kraft", stops: [[0.0, [74, 48, 28]], [0.55, [168, 126, 82]], [0.86, [222, 192, 148]], [1.0, [252, 238, 212]]] },
+    { id: "ivory_silk", name: "Ivory Silk", stops: [[0.0, [104, 88, 84]], [0.55, [202, 188, 180]], [0.86, [242, 234, 226]], [1.0, [255, 252, 248]]] },
+    { id: "lace_tulle", name: "Lace Tulle Mesh", stops: [[0.0, [92, 54, 68]], [0.55, [188, 148, 162]], [0.86, [242, 218, 228]], [1.0, [255, 244, 248]]] },
+  ];
+
+  const RIBBON_COLOR_META = [
+    { id: "gold", name: "Champagne Gold", swatch: "#E6B85C", stops: [[0.0, [122, 84, 22]], [0.55, [232, 182, 72]], [1.0, [255, 248, 214]]] },
+    { id: "crimson", name: "Crimson Red", swatch: "#B81D3A", stops: [[0.0, [76, 8, 22]], [0.55, [184, 29, 58]], [1.0, [255, 118, 142]]] },
+    { id: "ivory", name: "Ivory Pearl", swatch: "#F8ECEE", stops: [[0.0, [126, 112, 114]], [0.55, [224, 214, 216]], [1.0, [255, 252, 252]]] },
+    { id: "midnight", name: "Midnight Black", swatch: "#2B2032", stops: [[0.0, [16, 10, 22]], [0.55, [62, 46, 74]], [1.0, [168, 148, 184]]] },
+    { id: "blush", name: "Blush Pink", swatch: "#F4A6BE", stops: [[0.0, [118, 52, 76]], [0.55, [226, 134, 166]], [1.0, [255, 226, 236]]] },
+  ];
+
+  const RIBBON_STYLE_META = [
+    { id: "classic_bow", name: "Classic Bow" },
+    { id: "flowing_tails", name: "Long Flowing Tails" },
+    { id: "wax_strap", name: "Wax Seal Strap" },
+  ];
+
+  const DUAL_TONE_PRESETS = [
+    { id: "obs_crimson", label: "Obsidian → Crimson", core: "#1E0308", tip: "#FF2A55" },
+    { id: "mid_silver", label: "Midnight → Silver", core: "#0C1B44", tip: "#DCE8FF" },
+    { id: "vio_gold", label: "Violet → Gold", core: "#2A0A56", tip: "#FFD978" },
+    { id: "ivory_blush", label: "Ivory → Blush", core: "#FFF2EE", tip: "#FF7AA2" },
+    { id: "emer_mint", label: "Emerald → Mint", core: "#062E20", tip: "#6FFFD2" },
+  ];
+
+  // 11 Hall of Fame Showcase Presets (1-click with paired music)
   const CURATED_PRESETS = [
     { id: "gerhana", label: "Edisi Malam Gerhana", badge: "Terlaris", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "unethical" },
     { id: "mawar_hitam", label: "Kotak Cincin Mawar Hitam", badge: "Terlaris", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "obsidian_black", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
     { id: "sakura_kenangan", label: "Sakura Kenangan", badge: "Terlaris", flower: "sakura", arrangement: "bouquet", addon: "scroll", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
     { id: "sumpah_vampir", label: "Sumpah Vampir", badge: "Terlaris", flower: "spider_lily", arrangement: "vase", addon: "ring", theme: "blood_moon", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "BLOOD", audio: "dark_cello" },
     { id: "anggrek_senja", label: "Anggrek Senja", badge: "Terlaris", flower: "moonlight_orchid", arrangement: "vase", addon: "necklace", theme: "violet_dusk", color: "midnight_violet", effect: "dew", camMode: "orbit", word: "ORCHID", audio: "music_box" },
+    { id: "grand_12_rose", label: "Grand 12-Rose & Baby's Breath", badge: "Terlaris", flower: "velvet_rose", arrangement: "bouquet", addon: "ring", stemCount: 12, secondaryFlower: "camellia", filler: "babys_breath", wrapPaper: "velvet_maroon", ribbonColor: "gold", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blood_maroon", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "unethical" },
+    { id: "gothic_peony_dahlia", label: "Gothic Peony × Black Dahlia", badge: "Terlaris", flower: "peony_higanbana", arrangement: "bouquet", addon: "ring", stemCount: 7, secondaryFlower: "black_dahlia", filler: "none", wrapPaper: "obsidian_gold", ribbonColor: "crimson", ribbonStyle: "wax_strap", theme: "crimson_eclipse", color: "abyssal_black_red", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "dark_cello" },
+    { id: "pastel_tulip_kraft", label: "Pastel Tulip & Lavender Kraft", badge: "Baru", flower: "midnight_tulip", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "sakura", filler: "lavender", wrapPaper: "vintage_kraft", ribbonColor: "ivory", ribbonStyle: "classic_bow", theme: "rose_gold_dawn", color: "blush_pink", effect: "petals", camMode: "orbit", word: "BLOOM", audio: "music_box" },
     { id: "dahlia_lentera", label: "Lentera Black Dahlia", badge: "Baru", flower: "black_dahlia", arrangement: "lantern_dome", addon: "ring", theme: "candlelight_cathedral", color: "abyssal_black_red", effect: "dew", camMode: "orbit", word: "DAHLIA", audio: "dark_cello" },
     { id: "surat_tulip", label: "Surat Tulip Aurora", badge: "Baru", flower: "midnight_tulip", arrangement: "envelope_bouquet", addon: "tiara", theme: "aurora_night", color: "frost_silver", effect: "dew", camMode: "orbit", word: "AURORA", audio: "music_box" },
     { id: "mahkota_matahari", label: "Mahkota Senja", badge: "Baru", flower: "golden_sunflower", arrangement: "gift_box", addon: "tiara", theme: "golden_hour", color: "default", effect: "petals", camMode: "orbit", word: "SUNSHINE", audio: "rain_piano" },
   ];
+
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace(/[^0-9a-f]/gi, "");
+    if (clean.length !== 6) return [184, 29, 58];
+    return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
+  }
+  function mixRgb(a, b, t) {
+    return [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
+  }
 
   function getFlowerMeta(id) { return FLOWER_META.find((f) => f.id === id) || FLOWER_META[0]; }
   function getThemeMeta(id) { return THEME_META.find((t) => t.id === id) || THEME_META[0]; }
   function getColorMeta(id) { return COLOR_META.find((c) => c.id === id) || COLOR_META[0]; }
   function getArrangementMeta(id) { return ARRANGEMENT_META.find((a) => a.id === id) || ARRANGEMENT_META[0]; }
   function getAddonMeta(id) { return ADDON_META.find((a) => a.id === id) || ADDON_META[0]; }
+  function getWrapMeta(id) { return WRAP_META.find((w) => w.id === id) || WRAP_META[0]; }
+  function getRibbonColorMeta(id) { return RIBBON_COLOR_META.find((r) => r.id === id) || RIBBON_COLOR_META[0]; }
+  function getRibbonStyleMeta(id) { return RIBBON_STYLE_META.find((r) => r.id === id) || RIBBON_STYLE_META[0]; }
+  function getFillerMeta(id) { return FILLER_META.find((f) => f.id === id) || FILLER_META[0]; }
 
-  function buildPalettes(flowerId, colorId, themeId, arrangementId, addonId) {
+  function buildPalettes(flowerId, colorId, themeId, arrangementId, addonId, opts = {}) {
     const fm = getFlowerMeta(flowerId);
     const cm = getColorMeta(colorId);
     const tm = getThemeMeta(themeId);
-    const petalStops = cm && cm.stops ? cm.stops : fm.petalStops;
+    const dual = opts.dualTone;
+    const secId = opts.secondaryFlower && opts.secondaryFlower !== "none" ? opts.secondaryFlower : "";
+
+    let petalStops = cm && cm.stops ? cm.stops : fm.petalStops;
     let altStops = cm && cm.stops ? cm.stops : fm.altStops;
-    if (tm.cyberRim && (!cm || !cm.stops)) {
+    if (dual && dual.enabled) {
+      const cRgb = hexToRgb(dual.core);
+      const tRgb = hexToRgb(dual.tip);
+      const deep = mixRgb([0, 0, 0], cRgb, 0.52);
+      petalStops = [[0.0, deep], [0.38, cRgb], [0.74, mixRgb(cRgb, tRgb, 0.56)], [1.0, tRgb]];
+      altStops = [[0.0, cRgb], [0.55, mixRgb(cRgb, tRgb, 0.42)], [1.0, mixRgb(tRgb, [255, 250, 245], 0.25)]];
+    } else if (secId) {
+      const sm = getFlowerMeta(secId);
+      if (sm && sm.petalStops) altStops = sm.petalStops;
+    } else if (tm.cyberRim && (!cm || !cm.stops)) {
       altStops = [[0.0, [12, 8, 28]], [0.55, [0, 174, 224]], [1.0, [182, 252, 255]]];
     }
+
+    const wrapStops = getWrapMeta(opts.wrapPaper || "velvet_maroon").stops;
     const vesselStops = arrangementId === "bouquet"
-      ? [[0.0, [48, 8, 18]], [0.55, [132, 30, 54]], [0.86, [224, 134, 154]], [1.0, [255, 220, 230]]]
+      ? wrapStops
       : arrangementId === "envelope_bouquet"
         ? [[0.0, [64, 34, 28]], [0.52, [168, 118, 92]], [0.86, [232, 198, 168]], [1.0, [255, 240, 222]]]
         : arrangementId === "lantern_dome"
           ? [[0.0, [24, 14, 18]], [0.55, [76, 46, 38]], [0.88, [202, 158, 84]], [1.0, [255, 236, 178]]]
           : [[0.0, [34, 4, 12]], [0.52, [108, 14, 34]], [0.86, [182, 38, 66]], [1.0, [242, 156, 172]]];
+    const goldStops = arrangementId === "bouquet"
+      ? getRibbonColorMeta(opts.ribbonColor || "gold").stops
+      : [[0.0, [122, 84, 22]], [0.55, [232, 182, 72]], [1.0, [255, 248, 214]]];
     const addonStops = addonId === "bear"
       ? [[0.0, [62, 34, 18]], [0.55, [152, 98, 60]], [1.0, [232, 186, 142]]]
       : addonId === "truffle"
@@ -576,7 +655,7 @@
       buildGradient(tm.poolStops, 12),                                                        // MAT_EFFECT
       buildGradient(vesselStops, 14),                                                         // MAT_VESSEL
       buildGradient(addonStops, 12),                                                          // MAT_ADDON
-      buildGradient([[0.0, [122, 84, 22]], [0.55, [232, 182, 72]], [1.0, [255, 248, 214]]], 12), // MAT_GOLD
+      buildGradient(goldStops, 12),                                                           // MAT_GOLD
       buildGradient([[0.0, [34, 44, 68]], [0.45, [118, 152, 192]], [0.82, [212, 236, 255]], [1.0, [255, 255, 255]]], 14), // MAT_GLASS
     ];
   }
@@ -737,7 +816,29 @@
     }
   }
 
-  function makePetalPool(petals, U, V, evalFn, dripIdx) {
+  let activeDna = { open: 1.0, droop: 0.5, density: 1.0, scale: 1.0 };
+
+  function makePetalPool(petalsIn, U, V, evalFn, dripIdx) {
+    // Apply Custom DNA Lab density modifier (0.5x – 1.5x) cleanly without breaking indexing
+    const dens = clamp(activeDna.density ?? 1.0, 0.5, 1.5);
+    let petals = petalsIn;
+    if (petalsIn.length > 2) {
+      if (dens < 0.96) {
+        const target = Math.max(3, Math.round(petalsIn.length * dens));
+        const kept = [];
+        for (let i = 0; i < target; i++) kept.push(petalsIn[Math.floor((i * petalsIn.length) / target)]);
+        petals = kept;
+      } else if (dens > 1.04) {
+        const cap = Math.min(Math.round(petalsIn.length * dens), Math.max(petalsIn.length + 18, 64));
+        const extra = [];
+        for (let i = 0; petalsIn.length + extra.length < cap; i++) {
+          const base = petalsIn[i % petalsIn.length];
+          extra.push({ ...base, ang: (base.ang || 0) + GOLDEN_ANGLE * 0.5 + Math.floor(i / petalsIn.length) * 0.28, lf: clamp((base.lf || 0.5) * 0.96 + 0.04, 0, 1) });
+        }
+        petals = petalsIn.concat(extra);
+      }
+    }
+    const safeDripIdx = Math.min(Math.max(0, dripIdx), petals.length - 1);
     const perPetal = U * V, pCount = petals.length * perPetal;
     const pPtsLocal = new Float32Array(pCount * 3), pPts = new Float32Array(pCount * 3), pNrm = new Float32Array(pCount * 3);
     const pRim = new Float32Array(pCount), pAo = new Float32Array(pCount), pMat = new Uint8Array(pCount), pBreathW = new Float32Array(pCount);
@@ -762,21 +863,31 @@
     }
 
     function compute(t) {
+      const openMul = clamp(activeDna.open ?? 1.0, 0.2, 1.0);
+      const droopBias = clamp(activeDna.droop ?? 0.5, 0.0, 1.0) - 0.5;
       const bud = smoothstep(1.90, 2.55, t);
       const midK = ((U >> 1) * V + (V >> 1)) * 3;
       for (let p = 0; p < petals.length; p++) {
         const pf = petals[p];
-        const bloom = smoothstep(2.20 + pf.outerOrder * 1.15, 3.95 + pf.outerOrder * 1.15, t);
+        const bloom = smoothstep(2.20 + pf.outerOrder * 1.15, 3.95 + pf.outerOrder * 1.15, t) * openMul;
+        const ox = pf.ox ?? 0, oy = pf.oy ?? 0, oz = pf.oz ?? 0;
         for (let iu = 0; iu < U; iu++) {
           const u = iu / (U - 1);
           for (let iv = 0; iv < V; iv++) {
             const v = -1 + (2 * iv) / (V - 1);
-            evalFn(pf, u, v, bloom, bud, onePts, (iu * V + iv) * 3, p === dripIdx);
+            const ok = (iu * V + iv) * 3;
+            evalFn(pf, u, v, bloom, bud, onePts, ok, p === safeDripIdx);
+            if (Math.abs(droopBias) > 0.01) {
+              const uPow = Math.pow(u, 1.65);
+              onePts[ok + 1] -= droopBias * 0.92 * uPow * bloom;
+              const flare = 1.0 + droopBias * 0.20 * u * bloom;
+              onePts[ok] = ox + (onePts[ok] - ox) * flare;
+              onePts[ok + 2] = oz + (onePts[ok + 2] - oz) * flare;
+            }
           }
         }
         gridNormals(onePts, U, V, oneNrm);
         // Flip UNIFORMLY per petal only if the center sample faces inward — preserves smooth 3D curvature!
-        const ox = pf.ox ?? 0, oy = pf.oy ?? 0, oz = pf.oz ?? 0;
         const dx = onePts[midK] - ox, dy = onePts[midK + 1] - oy - 0.16, dz = onePts[midK + 2] - oz;
         const flip = oneNrm[midK] * dx + oneNrm[midK + 1] * dy + oneNrm[midK + 2] * dz < 0 ? -1 : 1;
 
@@ -790,7 +901,7 @@
           pNrm[base + k + 1] = oneNrm[k + 1] * flip;
           pNrm[base + k + 2] = oneNrm[k + 2] * flip;
         }
-        if (p === dripIdx) {
+        if (p === safeDripIdx) {
           const dk = ((U - 1) * V + (V >> 1)) * 3;
           dripLocal[0] = onePts[dk]; dripLocal[1] = onePts[dk + 1]; dripLocal[2] = onePts[dk + 2];
         }
@@ -831,63 +942,210 @@
     }
   }
 
+  // Multi-Flower Companion Blooms & Filler Sprigs for Modular Bouquet Builder (1/3/7/12 stems)
+  function addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, crownRest, startY) {
+    const cx = crownRest[0], cy = crownRest[1], cz = crownRest[2];
+    const hasSec = Boolean(secondaryFlower && secondaryFlower !== "none");
+
+    // Helper: sculpted layered mini-bloom oriented outward along hemisphere normal
+    const pushMiniBloom = (bx, by, bz, nx, ny, nz, sc, mat, layers = 2, petalsPerLayer = 6) => {
+      const fr = tangentFrame(nx, ny, nz);
+      // Curved slender green stem down toward waist/collar
+      const waistY = Math.max(startY + 0.25, -1.28);
+      for (let i = 0; i < 10; i++) {
+        const s = i / 9;
+        const sx = bx * s;
+        const sy = waistY + (by - waistY) * s;
+        const sz = bz * s;
+        col.push(sx, sy, sz, nx, 0.2, nz, MAT_STEM, 0.20, 0.90, 0.20 + s * 0.5, 0, waistY, 0, 0.9, 2.2);
+      }
+      // Sculpted volumetric multi-layer petals
+      for (let l = 0; l < layers; l++) {
+        const rMax = (l === 0 ? 0.24 : 0.36) * sc;
+        const lift = (l === 0 ? 0.16 : 0.08) * sc;
+        const cnt = petalsPerLayer + l * 2;
+        for (let k = 0; k < cnt; k++) {
+          const a = (TAU * k) / cnt + l * 0.52;
+          for (let iu = 0; iu < 5; iu++) {
+            const u = (iu + 1) / 5;
+            const wSpread = Math.sin(u * Math.PI * 0.85) * (l === 0 ? 0.10 : 0.14) * sc;
+            for (const v of [-0.7, 0, 0.7]) {
+              const lr = 0.03 * sc + u * rMax;
+              const up = lift * Math.sin(u * Math.PI * 0.8) - u * u * 0.06 * sc;
+              const lw = v * wSpread;
+              const lt1 = Math.cos(a) * lr - Math.sin(a) * lw;
+              const lt2 = Math.sin(a) * lr + Math.cos(a) * lw;
+              const px = bx + fr.t1[0] * lt1 + fr.t2[0] * lt2 + fr.n[0] * up;
+              const py = by + fr.t1[1] * lt1 + fr.t2[1] * lt2 + fr.n[1] * up;
+              const pz = bz + fr.t1[2] * lt1 + fr.t2[2] * lt2 + fr.n[2] * up;
+              col.push(px, py, pz, fr.n[0] * 0.8 + fr.t1[0] * 0.2, fr.n[1] * 0.8 + 0.15, fr.n[2] * 0.8 + fr.t2[2] * 0.2, mat, u > 0.78 ? 0.94 : 0.45 + 0.3 * u, 0.65 + 0.35 * u, 0.65, bx, by - 0.15, bz, 2.0, 3.2, u > 0.8 ? "*" : "o");
+            }
+          }
+        }
+      }
+      // Glowing center heart
+      col.push(bx + fr.n[0] * 0.08 * sc, by + fr.n[1] * 0.08 * sc, bz + fr.n[2] * 0.08 * sc, fr.n[0], fr.n[1], fr.n[2], MAT_TIP, 0.98, 1.0, 0.65, bx, by, bz, 2.4, 3.4, "*");
+    };
+
+    if (stemCount >= 3) {
+      const totalExtra = stemCount - 1;
+      const ringSpecs = stemCount === 3
+        ? [{ n: 2, r: 0.78, dy: -0.14, sc: 1.05, tilt: 0.56 }]
+        : stemCount === 7
+          ? [{ n: 6, r: 0.92, dy: -0.18, sc: 0.94, tilt: 0.64 }]
+          : [{ n: 4, r: 0.64, dy: -0.02, sc: 0.88, tilt: 0.44 }, { n: 7, r: 1.08, dy: -0.26, sc: 0.86, tilt: 0.72 }];
+      let idx = 0;
+      for (const rs of ringSpecs) {
+        for (let i = 0; i < rs.n && idx < totalExtra; i++) {
+          const a = (TAU * i) / rs.n + (rs.r > 0.95 ? 0.34 : 0.12);
+          const bx = cx + Math.cos(a) * rs.r;
+          const by = cy + rs.dy + Math.sin(i * 1.9) * 0.06;
+          const bz = cz + Math.sin(a) * rs.r;
+          const [nx, ny, nz] = norm3(Math.cos(a) * rs.tilt, 0.92, Math.sin(a) * rs.tilt);
+          const useAlt = hasSec && (idx % 2 === 0 || rs.n === 7);
+          pushMiniBloom(bx, by, bz, nx, ny, nz, rs.sc, useAlt ? MAT_PETAL_ALT : MAT_PETAL, 2, stemCount === 12 ? 5 : 6);
+          idx++;
+        }
+      }
+    }
+
+    // Optional Fillers tucked around blooms
+    if (filler === "babys_breath") {
+      const fRng = mulberry32(417);
+      const count = 34;
+      for (let i = 0; i < count; i++) {
+        const a = GOLDEN_ANGLE * i;
+        const rr = 0.52 + fRng() * 0.86;
+        const fx = cx + Math.cos(a) * rr;
+        const fy = cy - 0.12 + fRng() * 0.68;
+        const fz = cz + Math.sin(a) * rr;
+        col.push(fx, fy, fz, Math.cos(a), 0.7, Math.sin(a), i % 3 === 0 ? MAT_GLASS : MAT_TIP, 0.96, 1.0, 0.72, cx, cy - 0.4, cz, 2.2, 3.2, "*");
+        col.push(fx + 0.04, fy + 0.03, fz - 0.03, 0, 1, 0, MAT_TIP, 0.90, 1.0, 0.72, cx, cy - 0.4, cz, 2.2, 3.2, "o");
+      }
+    } else if (filler === "lavender") {
+      for (let i = 0; i < 6; i++) {
+        const a = (TAU * i) / 6 + 0.25;
+        const rBase = 0.66;
+        for (let s = 0; s < 10; s++) {
+          const u = s / 9;
+          const lx = cx + Math.cos(a) * (rBase + u * 0.48);
+          const ly = cy - 0.08 + u * 0.96;
+          const lz = cz + Math.sin(a) * (rBase + u * 0.48);
+          if (s < 3) col.push(lx, ly, lz, 0, 1, 0, MAT_STEM, 0.24, 0.9, 0.6, cx, cy - 0.6, cz, 1.8, 2.8, "|");
+          else {
+            for (const o of [0, 2.1, 4.2]) {
+              col.push(lx + Math.cos(o) * 0.06, ly, lz + Math.sin(o) * 0.06, Math.cos(o), 0.4, Math.sin(o), MAT_PETAL_ALT, 0.85, 0.95, 0.7, cx, cy - 0.5, cz, 2.2, 3.2, "o");
+            }
+          }
+        }
+      }
+    } else if (filler === "eucalyptus") {
+      for (let i = 0; i < 6; i++) {
+        const a = (TAU * i) / 6 + 0.48;
+        for (let s = 0; s < 9; s++) {
+          const u = s / 8;
+          const ex = cx + Math.cos(a) * (0.58 + u * 0.68);
+          const ey = cy - 0.22 + Math.sin(u * Math.PI * 0.75) * 0.82;
+          const ez = cz + Math.sin(a) * (0.58 + u * 0.68);
+          col.push(ex, ey, ez, 0, 1, 0, MAT_LEAF, 0.72, 0.9, 0.62, cx, cy - 0.5, cz, 1.8, 2.8, "o");
+          if (s >= 2) {
+            const side = s % 2 === 0 ? 1 : -1;
+            col.push(ex - Math.sin(a) * 0.11 * side, ey + 0.04, ez + Math.cos(a) * 0.11 * side, -Math.sin(a) * side, 0.8, Math.cos(a) * side, MAT_LEAF, 0.86, 0.96, 0.66, cx, cy - 0.5, cz, 1.9, 2.9, "O");
+          }
+        }
+      }
+    }
+  }
+
   // -------------------------------------------------------------------------
-  // Zero-Clipping 3D Vessels (Bouquet, Crystal Vase, Velvet Gift Box) & Add-Ons
+  // Zero-Clipping 3D Vessels (6 Wrap Papers, 3 Ribbon Styles, Vase, Box, Envelope, Dome)
   // -------------------------------------------------------------------------
-  function addVesselAndAddon(col, lidCol, arrangementId, addonId, crownRest) {
+  function addVesselAndAddon(col, lidCol, arrangementId, addonId, crownRest, opts = {}) {
+    const wrapPaper = opts.wrapPaper || "velvet_maroon";
+    const ribbonStyle = opts.ribbonStyle || "classic_bow";
+    const stemCount = opts.stemCount || 1;
     if (arrangementId === "bouquet") {
-      // Dense 28x36 frosted maroon pleated conical wrapper with closed bottom cap & tall back collar
       const rings = 28, segs = 36;
+      const isFrosted = wrapPaper === "frosted";
+      const isTulle = wrapPaper === "lace_tulle";
+      const isKraft = wrapPaper === "vintage_kraft";
+      const isObsGold = wrapPaper === "obsidian_gold";
+      const newsChars = "FLORISTODYSSIA";
+
       for (let i = 0; i < rings; i++) {
         const s = i / (rings - 1);
         for (let j = 0; j < segs; j++) {
+          if (isTulle && (i + j) % 2 === 1 && s > 0.14 && s < 0.92) continue;
           const a = (TAU * j) / segs;
           const backLift = Math.max(0, Math.sin(a)) * 0.52 * Math.pow(s, 1.35);
           const y = -2.22 + s * 2.30 + backLift;
           const baseR = bouquetOuterRadius(-2.22 + s * 2.30);
-          const pleat = Math.sin(a * 9.0) * 0.045 * Math.pow(s, 1.1);
+          const pleat = Math.sin(a * (isTulle ? 12.0 : 9.0)) * 0.048 * Math.pow(s, 1.1);
           const r = baseR + pleat + backLift * 0.22;
-          const ch = s > 0.92 ? ":" : (j % 2 === 0 ? "#" : ";");
-          col.push(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), 0.22, Math.sin(a), MAT_VESSEL, s > 0.86 ? 0.92 : 0.36, 0.72 + 0.28 * s, 0.16, 0, -1.2, 0, 0.7, 2.1, ch);
+          const isTrim = s > 0.90;
+          const mat = isFrosted && !isTrim ? MAT_GLASS : (isObsGold && isTrim ? MAT_GOLD : MAT_VESSEL);
+          const ch = isKraft
+            ? (isTrim ? "=" : newsChars[(i * 7 + j) % newsChars.length])
+            : isTulle
+              ? (isTrim ? "~" : "+")
+              : (isTrim ? "=" : (j % 2 === 0 ? "#" : ";"));
+          col.push(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), 0.22, Math.sin(a), mat, isTrim ? 0.94 : (isFrosted ? 0.42 : 0.36), isFrosted ? 0.65 : (0.72 + 0.28 * s), 0.16, 0, -1.2, 0, 0.7, 2.1, ch);
         }
       }
-      // Closed bottom cap at y = -2.22 so low-angle never sees an empty tube
+      // Closed bottom cap at y = -2.22
       for (let ri = 0; ri < 4; ri++) {
         const rn = (ri + 0.5) / 4, cnt = 8 + ri * 4;
         for (let j = 0; j < cnt; j++) {
           const a = (TAU * j) / cnt;
-          col.push(Math.cos(a) * rn * 0.16, -2.22, Math.sin(a) * rn * 0.16, 0, -1, 0, MAT_VESSEL, 0.28, 0.8, 0.05, 0, -2.22, 0, 0.6, 1.5, "#");
+          col.push(Math.cos(a) * rn * 0.16, -2.22, Math.sin(a) * rn * 0.16, 0, -1, 0, isFrosted ? MAT_GLASS : MAT_VESSEL, 0.28, 0.8, 0.05, 0, -2.22, 0, 0.6, 1.5, "#");
         }
       }
-      // Exact-calibrated Silk Ribbon waist band at y = -1.25 (sits cleanly outside cone)
+      // Exact-calibrated Silk Ribbon waist band at y = -1.25
       const waistY = -1.25;
       const waistR = bouquetOuterRadius(waistY) + 0.048;
-      for (let row = -1; row <= 1; row++) {
+      const bandRows = ribbonStyle === "wax_strap" ? [-1, 0, 1] : [-0.8, 0, 0.8];
+      for (const row of bandRows) {
         const ry = waistY + row * 0.055;
         for (let i = 0; i < 36; i++) {
           const a = (TAU * i) / 36;
           col.push(Math.cos(a) * waistR, ry, Math.sin(a) * waistR, Math.cos(a), 0.08, Math.sin(a), MAT_GOLD, 0.88 + (row === 0 ? 0.08 : 0), 1.0, 0.16, 0, waistY, 0, 1.1, 2.1, "=");
         }
       }
-      // Sculpted double bow loops & flowing tails on front (-z or +z consistent side)
       const bowZ = -(waistR + 0.04);
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 22; i++) {
-          const a = (TAU * i) / 22;
-          const bx = side * (0.28 + 0.22 * Math.cos(a));
-          const by = waistY + 0.15 * Math.sin(a);
-          const bz = bowZ - 0.08 * Math.sin(a * 0.5) - 0.04;
-          col.push(bx, by, bz, side * 0.42, 0.24, -0.88, MAT_GOLD, 0.96, 1.0, 0.16, 0, waistY, bowZ, 1.3, 2.3, "*");
+      if (ribbonStyle === "wax_strap") {
+        // Wide satin strap with front crimson-gold 3D wax seal medallion
+        for (let ri = 0; ri < 5; ri++) {
+          const rn = (ri + 0.5) / 5, cnt = 10 + ri * 6;
+          for (let j = 0; j < cnt; j++) {
+            const a = (TAU * j) / cnt, rr = rn * 0.18;
+            col.push(Math.cos(a) * rr, waistY + Math.sin(a) * rr, bowZ - 0.03, Math.cos(a) * 0.2, Math.sin(a) * 0.2, -0.98,
+              ri === 4 ? MAT_GOLD : MAT_PETAL, ri === 4 ? 0.98 : 0.72, 1.0, 0.16, 0, waistY, bowZ, 1.3, 2.3, ri === 4 ? "o" : "@");
+          }
+        }
+      } else {
+        // Classic sculpted double bow loops
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 22; i++) {
+            const a = (TAU * i) / 22;
+            const bx = side * (0.28 + 0.22 * Math.cos(a));
+            const by = waistY + 0.15 * Math.sin(a);
+            const bz = bowZ - 0.08 * Math.sin(a * 0.5) - 0.04;
+            col.push(bx, by, bz, side * 0.42, 0.24, -0.88, MAT_GOLD, 0.96, 1.0, 0.16, 0, waistY, bowZ, 1.3, 2.3, "*");
+          }
+        }
+        // Medium tails vs Long Flowing Tails swaying in wind
+        const isLong = ribbonStyle === "flowing_tails";
+        const tailSteps = isLong ? 26 : 16;
+        const tailDrop = isLong ? 1.04 : 0.56;
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < tailSteps; i++) {
+            const u = i / (tailSteps - 1);
+            const flutter = isLong ? Math.sin(u * Math.PI * 1.4) * 0.12 * side : 0;
+            col.push(side * (0.10 + u * 0.30) + flutter, waistY - 0.06 - u * tailDrop, bowZ - u * (isLong ? 0.16 : 0.09), 0, 0.18, -0.98, MAT_GOLD, 0.86, 1.0, isLong ? 0.32 + u * 0.52 : 0.16, 0, waistY, bowZ, 1.3, 2.3, "|");
+          }
         }
       }
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 16; i++) {
-          const u = i / 15;
-          col.push(side * (0.10 + u * 0.28), waistY - 0.06 - u * 0.56, bowZ - u * 0.09, 0, 0.18, -0.98, MAT_GOLD, 0.84, 1.0, 0.16, 0, waistY, bowZ, 1.3, 2.3, "|");
-        }
-      }
-      // Companion buds nested cleanly around the crown inside the collar
-      addCompanionBuds(col, crownRest[0], 0.0, crownRest[2]);
+      if (stemCount <= 1) addCompanionBuds(col, crownRest[0], 0.0, crownRest[2]);
       return;
     }
 
@@ -1259,13 +1517,26 @@
   }
 
   // -------------------------------------------------------------------------
-  // Main Builder: 18 HD Volumetric Flowers + 6 Zero-Clipping Vessels
+  // Main Builder: 18 HD Volumetric Flowers + 6 Zero-Clipping Vessels + Modular Mix + DNA Lab
   // -------------------------------------------------------------------------
-  function buildSceneGeometry(flowerId, arrangementId = "single", addonId = "ring") {
+  function buildSceneGeometry(flowerId, arrangementId = "single", addonId = "ring", opts = {}) {
     const col = createCollector();
     const lidCol = createCollector();
     const stData = { filPts: [], filNrm: [], filRim: [], filS: [], tipPts: [], tipNrm: [] };
     const rng = mulberry32(99);
+
+    const stemCount = [1, 3, 7, 12].includes(Number(opts.stemCount)) ? Number(opts.stemCount) : 1;
+    const secondaryFlower = opts.secondaryFlower || "none";
+    const filler = opts.filler || "none";
+    const wrapPaper = opts.wrapPaper || "velvet_maroon";
+    const ribbonStyle = opts.ribbonStyle || "classic_bow";
+    const dna = opts.dna || {};
+    activeDna = {
+      open: clamp(Number.isFinite(dna.open) ? dna.open : 1.0, 0.2, 1.0),
+      droop: clamp(Number.isFinite(dna.droop) ? dna.droop : 0.5, 0.0, 1.0),
+      density: clamp(Number.isFinite(dna.density) ? dna.density : 1.0, 0.5, 1.5),
+      scale: clamp(Number.isFinite(dna.scale) ? dna.scale : 1.0, 0.65, 1.35),
+    };
 
     // Pre-calibrated anchor/clipping constraints per arrangement BEFORE building flower
     const isSingle = arrangementId === "single";
@@ -1275,13 +1546,14 @@
     const isEnvelope = arrangementId === "envelope_bouquet";
     const isDome = arrangementId === "lantern_dome";
 
+    const multiScale = stemCount === 12 ? 0.58 : stemCount === 7 ? 0.68 : stemCount === 3 ? 0.80 : 1.0;
     const stemOx = isBox ? -0.44 : 0;
     const stemOz = isBox ? -0.16 : 0;
     const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.02 : isEnvelope ? -1.96 : POOL_Y;
     const stemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.56 : isEnvelope ? 0.42 : STEM_TOP_Y;
     const stemCurveX = isSingle ? 0.20 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
     const stemCurveZ = isSingle ? 0.09 : 0.02;
-    const bloomScale = isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0;
+    const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
     const swayMult = isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0;
 
     // Restrict leaves/thorns so zero geometry ever clips wrapper, envelope, dome, glass vase, or gift box walls
@@ -1902,8 +2174,11 @@
       addStamenArcs(stData, { rng, count: 24, samples: 32, reachMin: 1.65, reachMax: 2.35, archMin: 0.48, archMax: 0.82, droopMin: 0.95, droopMax: 1.55, baseR: 0.08, baseY: 0.24, swirlAmp: 0.24, tipPts: 3, tipStep: 0.045 });
     }
 
-    // Add zero-clipping vessel / bouquet wrap / crystal vase / luxury gift box + add-on
-    addVesselAndAddon(col, lidCol, arrangementId, addonId, stemTip);
+    // Add zero-clipping vessel / bouquet wrap / ribbon + modular multi-flower companion blooms & fillers
+    addVesselAndAddon(col, lidCol, arrangementId, addonId, stemTip, { wrapPaper, ribbonStyle, stemCount });
+    if (stemCount > 1 || filler !== "none") {
+      addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, stemTip, stemStartY);
+    }
 
     const foliage = col.finalize(stemTip);
     const lid = lidCol.finalize([0, -1.06, -1.18]);
@@ -1914,7 +2189,7 @@
     const dripWorld = [0, 0, 0], crown = [stemOx, stemStartY, stemOz];
     let cachedFull = false;
 
-    const camScale = isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0;
+    const camScale = (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0) * (stemCount >= 7 ? 0.94 : 1.0);
 
     return {
       foliage, lid, petalPool, camScale,
@@ -1922,7 +2197,7 @@
       tCount, tDynPts, tRestNrm,
       dripWorld, crown,
       hasLid: lid.count > 0,
-      hasGlass: isVase || isDome,
+      hasGlass: isVase || isDome || (isBouquet && wrapPaper === "frosted"),
       isBoxed: isBox,
       update(t) {
         const stemEase = smoothstep(0.75, 3.05, t);
@@ -1999,7 +2274,9 @@
     POOL_Y, STEM_TOP_Y,
     MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
     OCCASION_META, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
+    STEM_COUNT_META, FILLER_META, WRAP_META, RIBBON_COLOR_META, RIBBON_STYLE_META, DUAL_TONE_PRESETS,
     getFlowerMeta, getThemeMeta, getColorMeta, getArrangementMeta, getAddonMeta,
+    getWrapMeta, getRibbonColorMeta, getRibbonStyleMeta, getFillerMeta,
     bouquetOuterRadius, vaseOuterRadius,
     buildPalettes, buildSceneGeometry,
     buildFlowerInstance: (id) => buildSceneGeometry(id, "single", "ring"),

@@ -1154,6 +1154,155 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   color: #fae0c8;
   font-weight: 600;
 }
+.btn-consult-wa:hover { border-color: #f3c98b; background: rgba(122, 16, 38, 0.56); }
+
+/* Modular Bouquet Builder, DNA Lab, Dual-Tone & Personal Catalog */
+.boutique-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(190, 45, 75, 0.28);
+  background: rgba(12, 3, 6, 0.84);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  outline: none;
+  color-scheme: dark;
+}
+.boutique-select:focus { border-color: var(--rose); }
+.ribbon-color-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; }
+.dna-slider-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.dna-slider-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--mauve);
+}
+.dna-slider-top span { font-family: var(--font-mono); font-size: 10px; color: #f3c98b; }
+.dna-slider-row input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(190, 45, 75, 0.28);
+  outline: none;
+  cursor: pointer;
+}
+.dna-slider-row input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3c98b, #ff4d6d);
+  border: 2px solid #2b0610;
+  box-shadow: 0 0 10px rgba(255, 77, 109, 0.55);
+}
+.dna-slider-row input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f3c98b, #ff4d6d);
+  border: 2px solid #2b0610;
+}
+.dual-tone-box {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(243, 201, 139, 0.22);
+  background: rgba(14, 3, 7, 0.62);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dual-tone-quick { display: flex; flex-wrap: wrap; gap: 5px; }
+.dt-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(190, 45, 75, 0.26);
+  background: rgba(24, 5, 11, 0.72);
+  color: var(--mauve);
+  font-size: 9.5px;
+  cursor: pointer;
+}
+.dt-pill:hover { border-color: #f3c98b; color: var(--ivory); }
+.dt-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); flex-shrink: 0; }
+.dual-tone-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.color-pick-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(190, 45, 75, 0.22);
+  background: rgba(8, 2, 5, 0.72);
+  font-size: 10.5px;
+  color: var(--mauve);
+}
+.color-pick-box input[type="color"] {
+  width: 28px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.btn-reset-dna { margin-top: 9px; width: 100%; justify-content: center; }
+
+.my-presets-wrap { margin-top: 9px; padding-top: 8px; border-top: 1px dashed rgba(243, 201, 139, 0.22); }
+.my-presets-label { color: #f3c98b !important; margin-bottom: 5px; }
+.my-preset-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+.my-preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.36);
+  background: rgba(74, 14, 30, 0.56);
+  color: var(--ivory);
+  font-size: 10.5px;
+}
+.my-preset-apply { appearance: none; border: none; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.my-preset-del {
+  appearance: none;
+  border: none;
+  background: rgba(255, 77, 109, 0.20);
+  color: #ffc2ce;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+.save-catalog-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(190, 45, 75, 0.18);
+}
+.save-catalog-row input {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(190, 45, 75, 0.24);
+  background: rgba(10, 2, 5, 0.64);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  outline: none;
+}
+.btn-save-catalog { padding: 8px 11px; font-size: 11px; white-space: nowrap; }
 
 /* VIP Custom Card */
 .vip-card {
@@ -2013,11 +2162,18 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .field input,
   .field textarea,
   .share-box input,
-  .pin-row input {
+  .pin-row input,
+  .boutique-select,
+  .save-catalog-row input {
     font-size: 16px;
     min-height: 44px;
     width: 100%;
     max-width: 100%;
+  }
+  .save-catalog-row { grid-template-columns: 1fr; }
+  #stemCountGrid, #fillerGrid, #wrapPaperGrid, #ribbonStyleGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    touch-action: pan-y !important;
   }
   .btn-primary,
   .btn-outline,

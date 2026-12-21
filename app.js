@@ -368,6 +368,15 @@
   const btnToggleUI = document.getElementById("btnToggleUI");
   const btnShowUI = document.getElementById("btnShowUI");
 
+  const mobileDock = document.getElementById("mobileDock");
+  const btnMobileCamMode = document.getElementById("btnMobileCamMode");
+  const mobileCamModeLabel = document.getElementById("mobileCamModeLabel");
+  const btnMobileMute = document.getElementById("btnMobileMute");
+  const mobileMuteLabel = document.getElementById("mobileMuteLabel");
+  const btnExportModeVideo = document.getElementById("btnExportModeVideo");
+  const btnExportModePng = document.getElementById("btnExportModePng");
+  const customTrackStatus = document.getElementById("customTrackStatus");
+
   const dedicationCard = document.getElementById("dedicationCard");
   const btnCollapseMsg = document.getElementById("btnCollapseMsg");
   const btnCertToggle = document.getElementById("btnCertToggle");
@@ -708,6 +717,44 @@
       octx.beginPath(); octx.arc(half, half, r * 0.98, 0, TAU); octx.stroke();
       return c;
     }
+    if (tm.orbType === "rose_window") {
+      const g = octx.createRadialGradient(half, half, r * 0.25, half, half, half * 0.94);
+      g.addColorStop(0.0, "rgba(255,222,152,0.58)");
+      g.addColorStop(0.26, "rgba(218,118,48,0.34)");
+      g.addColorStop(0.58, "rgba(128,26,20,0.18)");
+      g.addColorStop(1.0, "rgba(0,0,0,0)");
+      octx.fillStyle = g; octx.fillRect(0, 0, size, size);
+      octx.save();
+      octx.translate(half, half);
+      octx.strokeStyle = "rgba(255,214,142,0.52)"; octx.lineWidth = 2.0;
+      octx.beginPath(); octx.arc(0, 0, r * 1.15, 0, TAU); octx.stroke();
+      octx.beginPath(); octx.arc(0, 0, r * 0.72, 0, TAU); octx.stroke();
+      octx.lineWidth = 1.4;
+      for (let i = 0; i < 12; i++) {
+        const a = (TAU * i) / 12;
+        octx.beginPath(); octx.moveTo(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); octx.lineTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15); octx.stroke();
+      }
+      octx.fillStyle = "rgba(255,226,162,0.78)";
+      octx.beginPath(); octx.arc(0, 0, r * 0.22, 0, TAU); octx.fill();
+      octx.restore();
+      return c;
+    }
+    if (tm.orbType === "nebula") {
+      const g1 = octx.createRadialGradient(half - r * 0.35, half - r * 0.15, r * 0.15, half, half, half * 0.94);
+      g1.addColorStop(0.0, "rgba(255,142,208,0.52)");
+      g1.addColorStop(0.32, "rgba(156,56,214,0.34)");
+      g1.addColorStop(0.68, "rgba(42,102,198,0.14)");
+      g1.addColorStop(1.0, "rgba(0,0,0,0)");
+      octx.fillStyle = g1; octx.fillRect(0, 0, size, size);
+      const g2 = octx.createRadialGradient(half + r * 0.55, half + r * 0.28, r * 0.1, half + r * 0.55, half + r * 0.28, half * 0.55);
+      g2.addColorStop(0.0, "rgba(128,224,255,0.40)");
+      g2.addColorStop(0.55, "rgba(118,52,188,0.18)");
+      g2.addColorStop(1.0, "rgba(0,0,0,0)");
+      octx.fillStyle = g2; octx.fillRect(0, 0, size, size);
+      octx.fillStyle = "rgba(255,244,255,0.92)";
+      octx.beginPath(); octx.arc(half, half, r * 0.14, 0, TAU); octx.fill();
+      return c;
+    }
 
     const g = octx.createRadialGradient(half, half, r * 0.6, half, half, half * 0.95);
     g.addColorStop(0.0, `rgba(${tm.orbRim[0]},${tm.orbRim[1]},${tm.orbRim[2]},0.48)`);
@@ -985,12 +1032,12 @@
 
   function resize() {
     const mob = isMobile();
-    liveCellW = 5;
-    liveCellH = 7;
+    liveCellW = mob ? 6 : 5;
+    liveCellH = mob ? 8 : 7;
     liveFontSpec = mob
-      ? '7.5px "JetBrains Mono", Consolas, "Courier New", monospace'
+      ? '8px "JetBrains Mono", Consolas, "Courier New", monospace'
       : '8px "JetBrains Mono", Consolas, "Courier New", monospace';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.85 : 2.5);
     viewW = window.innerWidth;
     viewH = window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight;
     canvas.width = Math.round(viewW * dpr);
@@ -1005,8 +1052,10 @@
 
   // Camera & Recording State
   let simTime = 0, autoYaw = 0, userYaw = 0, pitch = DEFAULT_PITCH, camDist = DEFAULT_CAM_DIST;
+  let velYaw = 0, velPitch = 0;
   let paused = false, uiHidden = false, dragging = false;
-  let lastPtrX = 0, lastPtrY = 0, downPtrX = 0, downPtrY = 0, pinchDist = null;
+  let lastPtrX = 0, lastPtrY = 0, downPtrX = 0, downPtrY = 0, pinchDist = null, lastPtrTime = 0;
+  const activePointers = new Map();
   let fpsSmooth = 60.0, curFov = 860, curCx = 500, curCy = 400, curCxFrac = 0.36;
   const rotM = new Float32Array(9);
   const skyRotM = new Float32Array(9);
@@ -1133,6 +1182,19 @@
       } else if (pt === "neon") {
         tCtx.fillStyle = (i & 1) ? "rgba(0,229,255,0.75)" : "rgba(255,30,86,0.75)";
         tCtx.beginPath(); tCtx.arc(x, y, sz * 0.5, 0, TAU); tCtx.fill();
+      } else if (pt === "aurora") {
+        const tw = 0.45 + 0.55 * Math.sin(p.phase * 2.1);
+        tCtx.fillStyle = (i % 3 === 0) ? `rgba(110,255,220,${(wantFg ? 0.65 : 0.34) * tw})` : (i % 3 === 1) ? `rgba(128,196,255,${(wantFg ? 0.6 : 0.32) * tw})` : `rgba(176,124,255,${(wantFg ? 0.58 : 0.30) * tw})`;
+        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.72, 0, TAU); tCtx.fill();
+      } else if (pt === "rain") {
+        const len = (wantFg ? 18 : 11) * scale;
+        tCtx.strokeStyle = wantFg ? "rgba(218,226,246,0.42)" : "rgba(164,178,214,0.22)";
+        tCtx.lineWidth = wantFg ? 1.2 : 0.85;
+        tCtx.beginPath(); tCtx.moveTo(x, y); tCtx.lineTo(x - len * 0.22, y + len); tCtx.stroke();
+      } else if (pt === "stardust") {
+        const tw = 0.40 + 0.60 * Math.sin(p.phase * 3.0);
+        tCtx.fillStyle = (i % 3 === 0) ? `rgba(255,148,212,${0.72 * tw})` : (i % 3 === 1) ? `rgba(168,220,255,${0.72 * tw})` : `rgba(255,226,158,${0.68 * tw})`;
+        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.54, 0, TAU); tCtx.fill();
       } else if (p.isPetal && (pt === "sakura" || pt === "violet_petal" || pt === "ember")) {
         tCtx.save(); tCtx.translate(x, y); tCtx.rotate(p.phase * 0.65);
         tCtx.fillStyle = pt === "sakura"
@@ -1160,7 +1222,7 @@
       curRotM, curSkyRotM, starCap, ambMax, stride = 1,
       camDistOverride = null,
       bakeWatermark, centerWatermark, watermarkScale, showRecipientCaption,
-      showFullStoryCard = false, showLiveFX = false,
+      showFullStoryCard = false, showLiveFX = false, isLiveMobile = false,
       showVideoOverlay = false, videoOverlayAlpha = 0, videoSigProgress = 1,
     } = opts;
 
@@ -1171,7 +1233,7 @@
     const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
 
     tCtx.imageSmoothingEnabled = true;
-    tCtx.imageSmoothingQuality = "high";
+    if (!isLiveMobile) tCtx.imageSmoothingQuality = "high";
 
     const mrx = curSkyRotM[0] * MOON_WX + curSkyRotM[1] * MOON_WY + curSkyRotM[2] * MOON_WZ;
     const mry = curSkyRotM[3] * MOON_WX + curSkyRotM[4] * MOON_WY + curSkyRotM[5] * MOON_WZ;
@@ -1396,6 +1458,37 @@
         tCtx.save(); tCtx.globalAlpha = lightFlash * 0.20; tCtx.fillStyle = "#a51022"; tCtx.fillRect(0, 0, w, h); tCtx.restore();
       }
 
+      // Softly animated Aurora Borealis ribbons across upper sky
+      if (currentTheme.aurora) {
+        tCtx.save();
+        for (let b = 0; b < 2; b++) {
+          const baseY = h * (0.20 + b * 0.09);
+          const ag = tCtx.createLinearGradient(0, baseY - 60, w, baseY + 60);
+          if (b === 0) {
+            ag.addColorStop(0.0, "rgba(42,232,196,0)");
+            ag.addColorStop(0.35, `rgba(68,242,202,${(0.14 * moonEase).toFixed(3)})`);
+            ag.addColorStop(0.70, `rgba(116,138,255,${(0.12 * moonEase).toFixed(3)})`);
+            ag.addColorStop(1.0, "rgba(156,92,255,0)");
+          } else {
+            ag.addColorStop(0.0, "rgba(136,92,255,0)");
+            ag.addColorStop(0.45, `rgba(128,224,255,${(0.10 * moonEase).toFixed(3)})`);
+            ag.addColorStop(0.80, `rgba(56,216,178,${(0.10 * moonEase).toFixed(3)})`);
+            ag.addColorStop(1.0, "rgba(42,232,196,0)");
+          }
+          tCtx.strokeStyle = ag;
+          tCtx.lineWidth = Math.max(24, h * 0.085);
+          tCtx.lineCap = "round";
+          tCtx.beginPath();
+          for (let sx = 0; sx <= w; sx += Math.max(24, w / 18)) {
+            const wy = baseY + Math.sin(sx * 0.0045 + t * (0.38 + b * 0.14) + b * 1.9) * (24 + b * 10);
+            if (sx === 0) tCtx.moveTo(sx, wy);
+            else tCtx.lineTo(sx, wy);
+          }
+          tCtx.stroke();
+        }
+        tCtx.restore();
+      }
+
       tCtx.save();
       for (let i = 0; i < shootingStars.length; i++) {
         const ss = shootingStars[i];
@@ -1494,10 +1587,11 @@
       tCtx.restore();
     }
 
-    // 2x Retina Additive Sparks & Glints (drawn at logical 18x18 / 22x22)
+    // 2x Retina Additive Sparks & Glints (capped cleanly on mobile for zero-lag drag)
     tCtx.save();
     tCtx.globalCompositeOperation = "lighter";
-    for (let s = 0; s < sparks.length; s += 3) {
+    const maxSparks = isLiveMobile ? Math.min(sparks.length, 45 * 3) : sparks.length;
+    for (let s = 0; s < maxSparks; s += 3) {
       if (sparks[s + 2] === 1) tCtx.drawImage(glintCanvas, sparks[s] - 11, sparks[s + 1] - 11, 22, 22);
       else tCtx.drawImage(sparkCanvas, sparks[s] - 9, sparks[s + 1] - 9, 18, 18);
     }
@@ -1859,9 +1953,16 @@
     document.querySelectorAll("[data-track]").forEach((el) => el.classList.toggle("active", el.dataset.track === state.audio));
 
     camModeLabel.textContent = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
+    if (mobileCamModeLabel) mobileCamModeLabel.textContent = state.camMode === "orbit" ? "Orbit" : "Spin";
     muteLabel.textContent = audio.muted ? "Muted" : "Audio";
+    if (mobileMuteLabel) mobileMuteLabel.textContent = audio.muted ? "Muted" : "Musik";
     btnMute.classList.toggle("active", audio.muted);
     btnMuteDrawer.textContent = audio.muted ? "Unmute" : "Mute";
+    if (customTrackStatus) {
+      const showCustom = state.audio === "custom" && Boolean(audio.customName);
+      customTrackStatus.classList.toggle("hidden", !showCustom);
+      if (showCustom) customTrackStatus.textContent = `♪ Sedang diputar: ${audio.customName}`;
+    }
     updateDedicationCard();
   }
 
@@ -2125,13 +2226,24 @@
     setTimeout(updateAdminPanel, 50);
   }
 
+  let currentTab = "flower";
+  function syncDockActive() {
+    if (!mobileDock) return;
+    const open = sheetState !== "minimized";
+    mobileDock.querySelectorAll(".dock-btn").forEach((btn) => {
+      btn.classList.toggle("active", open && btn.dataset.dock === currentTab);
+    });
+  }
+
   function switchTab(target) {
+    currentTab = target;
     document.querySelectorAll(".seg-tab").forEach((el) => {
       const on = el.dataset.tab === target;
       el.classList.toggle("active", on); el.setAttribute("aria-selected", String(on));
     });
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === target));
     if (target === "share") updateShareOutputs();
+    syncDockActive();
     setTimeout(refreshAllScrollArrows, 40);
   }
 
@@ -2149,6 +2261,7 @@
     if (btnSheetCycle) {
       btnSheetCycle.textContent = next === "minimized" ? "Buka \u25b4" : next === "half" ? "Penuh \u25b4" : "Setengah \u25be";
     }
+    syncDockActive();
     setTimeout(refreshAllScrollArrows, 80);
   }
   function cycleSheetState() {
@@ -2159,7 +2272,29 @@
   setSheetState(sheetState);
   window.addEventListener("resize", () => {
     document.body.classList.toggle("mobile-sheet-open", isMobile() && (sheetState === "half" || sheetState === "expanded"));
+    syncDockActive();
   });
+
+  // Mobile Floating Glass Bottom Dock Navbar Wiring
+  if (mobileDock) {
+    mobileDock.querySelectorAll(".dock-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const dock = btn.dataset.dock;
+        if (dock === "record") {
+          openExportModal("video");
+          return;
+        }
+        if (sheetState !== "minimized" && currentTab === dock) {
+          setSheetState("minimized");
+        } else {
+          switchTab(dock);
+          setSheetState("half");
+        }
+      });
+    });
+  }
+  if (btnMobileCamMode) btnMobileCamMode.addEventListener("click", toggleCamMode);
+  if (btnMobileMute) btnMobileMute.addEventListener("click", toggleMute);
 
   // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Sheet Bar
   let handleTouchY = null;
@@ -2655,8 +2790,15 @@
   btnUploadAudio.addEventListener("click", () => audioInput.click());
   audioInput.addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
-    if (file) { state.audio = "custom"; audio.loadFile(file); syncActiveUI(); showToast(`Memutar: ${file.name}`); }
     audioInput.value = "";
+    if (!file) return;
+    state.audio = "custom";
+    paused = false;
+    pauseLabel.textContent = "Pause";
+    btnPause.classList.remove("active");
+    audio.loadFile(file, () => showToast("Gagal memutar file audio — coba format MP3/WAV/M4A"));
+    syncActiveUI();
+    showToast(`♪ Memutar: ${file.name}`);
   });
 
   btnCopyLink.addEventListener("click", async () => {
@@ -2938,6 +3080,7 @@
     if (certCard) certCard.classList.add("hidden");
     if (btnCertToggle) btnCertToggle.classList.remove("active");
     audio.clearVoiceUrl();
+    if (customTrackStatus) customTrackStatus.classList.add("hidden");
     syncMediaPreviews();
     if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);
     else { audio.stopAll(); audio.currentId = DEFAULT_STATE.audio; }
@@ -2975,6 +3118,7 @@
   }
   function resetScene() {
     simTime = 0; autoYaw = 0; userYaw = 0; pitch = DEFAULT_PITCH; camDist = DEFAULT_CAM_DIST;
+    velYaw = 0; velPitch = 0;
     paused = false; pauseLabel.textContent = "Pause"; btnPause.classList.remove("active");
     resetEffects();
   }
@@ -3038,6 +3182,8 @@
     if (mode === "video" && mediaRecorder && mediaRecorder.state === "recording") { stopRecording(); return; }
     exportMode = mode;
     renderExportPresetCards();
+    if (btnExportModeVideo) btnExportModeVideo.classList.toggle("active", mode === "video");
+    if (btnExportModePng) btnExportModePng.classList.toggle("active", mode === "png");
     if (videoOptionsBlock) videoOptionsBlock.classList.toggle("hidden", mode !== "video");
     exportModalTitle.textContent = mode === "png" ? "Unduh Gambar PNG HD" : `Rekam Video HD (${selectedRecDuration} Detik)`;
     exportModalSub.textContent = mode === "png"
@@ -3046,6 +3192,8 @@
     btnExportConfirm.textContent = mode === "png" ? "Unduh PNG HD" : `Mulai Rekam ${selectedRecDuration}s`;
     exportModal.classList.remove("hidden");
   }
+  if (btnExportModeVideo) btnExportModeVideo.addEventListener("click", () => openExportModal("video"));
+  if (btnExportModePng) btnExportModePng.addEventListener("click", () => openExportModal("png"));
 
   async function exportHdPng(preset) {
     showRenderOverlay(`Merender PNG HD (${preset.ratio})`, `${preset.w}×${preset.h} · Auto-framing & Retina shader...`, 24, false);
@@ -3217,71 +3365,75 @@
     }
   }
 
-  canvas.addEventListener("mousedown", (e) => {
-    if (e.button !== 0) return;
-    dragging = true; downPtrX = lastPtrX = e.clientX; downPtrY = lastPtrY = e.clientY;
-    holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = e.clientX; holdY = e.clientY;
-    canvas.classList.add("dragging");
+  // Unified Pointer Events (mouse + touch) with Inertial Damping & 2-Finger Pinch-to-Zoom
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 1) {
+      dragging = true;
+      velYaw = 0; velPitch = 0;
+      downPtrX = lastPtrX = e.clientX;
+      downPtrY = lastPtrY = e.clientY;
+      lastPtrTime = performance.now();
+      holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = e.clientX; holdY = e.clientY;
+      pinchDist = null;
+      canvas.classList.add("dragging");
+    } else if (activePointers.size === 2) {
+      dragging = false; holdActive = false;
+      const pts = Array.from(activePointers.values());
+      pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
   });
-  window.addEventListener("mousemove", (e) => {
+  canvas.addEventListener("pointermove", (e) => {
     parallaxX = (e.clientX / Math.max(1, viewW) - 0.5) * 2;
     parallaxY = (e.clientY / Math.max(1, viewH) - 0.5) * 2;
-    if (!dragging) return;
-    if (Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) > 12) holdActive = false;
-    const dx = e.clientX - lastPtrX, dy = e.clientY - lastPtrY;
-    lastPtrX = e.clientX; lastPtrY = e.clientY;
-    userYaw -= dx * 0.008;
-    pitch = clamp(pitch + dy * 0.007, MIN_PITCH, MAX_PITCH);
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 1 && dragging) {
+      if (Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) > 12) holdActive = false;
+      const nowMs = performance.now();
+      const pointerDt = Math.max(0.008, (nowMs - lastPtrTime) / 1000);
+      lastPtrTime = nowMs;
+      const dx = e.clientX - lastPtrX, dy = e.clientY - lastPtrY;
+      lastPtrX = e.clientX; lastPtrY = e.clientY;
+      const dYaw = -dx * 0.0085;
+      const dPitch = dy * 0.007;
+      userYaw += dYaw;
+      pitch = clamp(pitch + dPitch, MIN_PITCH, MAX_PITCH);
+      velYaw = clamp(dYaw / pointerDt, -5.5, 5.5);
+      velPitch = clamp(dPitch / pointerDt, -3.0, 3.0);
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (pinchDist !== null) camDist = clamp(camDist - (d - pinchDist) * 0.015, MIN_CAM_DIST, MAX_CAM_DIST);
+      pinchDist = d;
+    }
   });
-  window.addEventListener("mouseup", (e) => {
+  function onPointerFinish(e) {
+    const wasSingle = activePointers.size === 1 && dragging;
+    activePointers.delete(e.pointerId);
+    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
     holdActive = false;
-    if (dragging && !holdTriggered && Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) < 6) {
+    if (wasSingle && e.type === "pointerup" && !holdTriggered && Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) < 8) {
       handleTap(e.clientX, e.clientY);
     }
-    dragging = false; holdTriggered = false; canvas.classList.remove("dragging");
-  });
+    if (activePointers.size === 1) {
+      const rem = activePointers.values().next().value;
+      lastPtrX = rem.x; lastPtrY = rem.y; lastPtrTime = performance.now();
+      dragging = true; pinchDist = null;
+    } else if (activePointers.size === 0) {
+      dragging = false; holdTriggered = false; pinchDist = null;
+      canvas.classList.remove("dragging");
+    }
+  }
+  canvas.addEventListener("pointerup", onPointerFinish);
+  canvas.addEventListener("pointercancel", onPointerFinish);
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
     camDist = clamp(camDist + (e.deltaY > 0 ? 0.42 : -0.42), MIN_CAM_DIST, MAX_CAM_DIST);
   }, { passive: false });
-
-  canvas.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) {
-      dragging = true;
-      downPtrX = lastPtrX = e.touches[0].clientX;
-      downPtrY = lastPtrY = e.touches[0].clientY;
-      holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = downPtrX; holdY = downPtrY;
-      pinchDist = null;
-    } else if (e.touches.length === 2) {
-      dragging = false; holdActive = false;
-      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-    }
-  }, { passive: false });
-  canvas.addEventListener("touchmove", (e) => {
-    e.preventDefault();
-    if (e.touches.length === 1 && dragging) {
-      const tx = e.touches[0].clientX, ty = e.touches[0].clientY;
-      if (Math.hypot(tx - downPtrX, ty - downPtrY) > 12) holdActive = false;
-      const dx = tx - lastPtrX, dy = ty - lastPtrY;
-      lastPtrX = tx; lastPtrY = ty;
-      parallaxX = (tx / Math.max(1, viewW) - 0.5) * 2;
-      parallaxY = (ty / Math.max(1, viewH) - 0.5) * 2;
-      userYaw -= dx * 0.009;
-      pitch = clamp(pitch + dy * 0.007, MIN_PITCH, MAX_PITCH);
-    } else if (e.touches.length === 2) {
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      if (pinchDist !== null) camDist = clamp(camDist - (d - pinchDist) * 0.015, MIN_CAM_DIST, MAX_CAM_DIST);
-      pinchDist = d;
-    }
-  }, { passive: false });
-  canvas.addEventListener("touchend", (e) => {
-    holdActive = false;
-    if (dragging && !holdTriggered && e.changedTouches.length === 1) {
-      const t = e.changedTouches[0];
-      if (Math.hypot(t.clientX - downPtrX, t.clientY - downPtrY) < 8) handleTap(t.clientX, t.clientY);
-    }
-    dragging = false; holdTriggered = false; pinchDist = null;
-  });
 
   // DeviceMotion Shake Effect -> Wish Shockwave + 4-Meteor Shower
   let lastShakeAt = 0;
@@ -3400,7 +3552,16 @@
 
     if (!paused) {
       simTime += dt;
-      if (!dragging) autoYaw += AUTO_YAW_SPEED * dt;
+      if (!dragging) {
+        autoYaw += AUTO_YAW_SPEED * dt;
+        if (Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002) {
+          userYaw += velYaw * dt;
+          pitch = clamp(pitch + velPitch * dt, MIN_PITCH, MAX_PITCH);
+          const damp = Math.exp(-5.5 * dt);
+          velYaw *= damp;
+          velPitch *= damp;
+        }
+      }
       if (holdActive && !holdTriggered) {
         holdElapsed += dt;
         if (holdElapsed >= 1.5) {
@@ -3444,14 +3605,14 @@
     if (mob) {
       if (!uiHidden && !state.giftMode) {
         if (sheetState === "minimized") {
-          targetCy = viewH * 0.48;
+          targetCy = viewH * 0.45;
           mobFovMul = 0.90;
         } else if (sheetState === "half") {
-          targetCy = viewH * 0.27;
-          mobFovMul = 0.74;
+          targetCy = viewH * 0.24;
+          mobFovMul = 0.70;
         } else {
-          targetCy = viewH * 0.16;
-          mobFovMul = 0.62;
+          targetCy = viewH * 0.14;
+          mobFovMul = 0.56;
         }
       } else if (state.giftMode) {
         const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
@@ -3503,6 +3664,7 @@
         centerWatermark: false, watermarkScale: 1.0,
         showRecipientCaption: false,
         showLiveFX: true,
+        isLiveMobile: mob,
       });
     }
 

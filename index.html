@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif. 12 bunga 3D, 10 tema sinematik, kotak kado 3D, rasi bintang nama, 100% gratis." />
+  <meta name="description" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif. 18 bunga 3D, 14 tema sinematik, 6 wadah, kotak kado 3D, rasi bintang nama, 100% gratis." />
   <meta name="theme-color" content="#080305" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://floweee1.vercel.app/" />
@@ -34,27 +34,27 @@
 
   <!-- Unified Top-Right Glassmorphism Control Capsule -->
   <div class="top-actions" role="toolbar" aria-label="Canvas controls">
-    <button id="btnCamMode" type="button" class="icon-pill" title="Ganti Mode Kamera 360°" aria-label="Ganti Mode Kamera 360 derajat">
+    <button id="btnCamMode" type="button" class="icon-pill hide-mobile-dock" title="Ganti Mode Kamera 360°" aria-label="Ganti Mode Kamera 360 derajat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span id="camModeLabel">Orbit 360&deg;</span>
     </button>
-    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video HD" aria-label="Rekam Video HD">
+    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec hide-mobile-dock" title="Rekam Video HD" aria-label="Rekam Video HD">
       <span class="rec-dot"></span>
       <span id="recordLabel">Rekam</span>
     </button>
-    <button id="btnSave" type="button" class="icon-pill hide-mobile" title="Unduh PNG HD (S)" aria-label="Unduh PNG HD">
+    <button id="btnSave" type="button" class="icon-pill hide-mobile hide-mobile-dock" title="Unduh PNG HD (S)" aria-label="Unduh PNG HD">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       <span>PNG</span>
     </button>
-    <button id="btnMute" type="button" class="icon-pill" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
+    <button id="btnMute" type="button" class="icon-pill hide-mobile-dock" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
       <span id="muteLabel" class="hide-xs">Audio</span>
     </button>
-    <button id="btnPause" type="button" class="icon-pill hide-sm hide-mobile" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
+    <button id="btnPause" type="button" class="icon-pill hide-sm hide-mobile hide-mobile-dock" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
       <span id="pauseLabel">Pause</span>
     </button>
-    <button id="btnReset" type="button" class="icon-pill hide-sm hide-mobile" title="Replay Intro (R)" aria-label="Replay Intro">
+    <button id="btnReset" type="button" class="icon-pill hide-sm hide-mobile hide-mobile-dock" title="Replay Intro (R)" aria-label="Replay Intro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
       <span>Replay</span>
     </button>
@@ -158,10 +158,10 @@
     </nav>
 
     <div class="drawer-body">
-      <!-- TAB 1: BUNGA, WADAH, ADD-ON, WARNA & EFEK (Accordion Groups) -->
+      <!-- TAB 1: BUNGA, WADAH, & ADD-ON (Accordion Groups) -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
         <details class="studio-acc" open>
-          <summary class="acc-head">Inspirasi Cepat</summary>
+          <summary class="acc-head">Inspirasi Cepat (8)</summary>
           <div class="acc-body">
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
@@ -172,7 +172,7 @@
         </details>
 
         <details class="studio-acc" open>
-          <summary class="acc-head">Jenis Bunga 3D (12)</summary>
+          <summary class="acc-head">Jenis Bunga 3D (18)</summary>
           <div class="acc-body">
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
@@ -183,7 +183,7 @@
         </details>
 
         <details class="studio-acc">
-          <summary class="acc-head">Wadah &amp; Add-On</summary>
+          <summary class="acc-head">Wadah &amp; Add-On (6 Wadah &middot; 8 Add-On)</summary>
           <div class="acc-body">
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
@@ -191,7 +191,7 @@
               <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
             </div>
             <div id="addonSection" class="hidden acc-sub">
-              <div class="section-label">Isi Kotak Kado 3D (Add-On)</div>
+              <div class="section-label">Isi Kotak Kado 3D (8 Add-On)</div>
               <div class="h-scroll-wrap">
                 <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
                 <div id="addonGrid" class="h-scroll-track pill-track"></div>
@@ -200,11 +200,26 @@
             </div>
           </div>
         </details>
+      </div>
+
+      <!-- TAB 2: TEMA, WARNA & EFEK -->
+      <div class="tab-panel" data-panel="theme" role="tabpanel">
+        <details class="studio-acc" open>
+          <summary class="acc-head">Atmosfer Sinematik (14 Tema)</summary>
+          <div class="acc-body">
+            <div class="h-scroll-wrap">
+              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+              <div id="themeList" class="h-scroll-track theme-track"></div>
+              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
+            <p class="field-hint mt-sm">Geser untuk memilih atmosfer langit 3D &amp; rasi bintang.</p>
+          </div>
+        </details>
 
         <details class="studio-acc">
-          <summary class="acc-head">Warna &amp; Efek</summary>
+          <summary class="acc-head">Warna &amp; Efek (16 Tint)</summary>
           <div class="acc-body">
-            <div class="section-label">Palet Warna Kelopak (11 Tint)</div>
+            <div class="section-label">Palet Warna Kelopak (16 Tint)</div>
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
               <div id="colorGrid" class="h-scroll-track color-track"></div>
@@ -212,21 +227,6 @@
             </div>
             <div class="section-label mt">Efek Tetesan &amp; Partikel</div>
             <div id="effectGrid" class="pill-grid"></div>
-          </div>
-        </details>
-      </div>
-
-      <!-- TAB 2: TEMA -->
-      <div class="tab-panel" data-panel="theme" role="tabpanel">
-        <details class="studio-acc" open>
-          <summary class="acc-head">Atmosfer Sinematik (10 Tema)</summary>
-          <div class="acc-body">
-            <div class="h-scroll-wrap">
-              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-              <div id="themeList" class="h-scroll-track theme-track"></div>
-              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-            </div>
-            <p class="field-hint mt-sm">Geser (klik-seret mouse / panah / wheel) untuk memilih atmosfer langit 3D.</p>
           </div>
         </details>
       </div>
@@ -336,8 +336,9 @@
             <div class="upload-row">
               <button id="btnUploadAudio" type="button" class="btn-outline">Upload Lagu Sendiri</button>
               <button id="btnMuteDrawer" type="button" class="btn-outline btn-compact">Mute</button>
-              <input id="audioInput" type="file" accept="audio/*" hidden />
+              <input id="audioInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" hidden />
             </div>
+            <div id="customTrackStatus" class="custom-track-status hidden" aria-live="polite"></div>
             <canvas id="drawerViz" class="drawer-viz" width="320" height="44"></canvas>
           </div>
         </details>
@@ -418,6 +419,32 @@
     </div>
   </section>
 
+  <!-- Mobile Quick-Action Pill (< 768px only) -->
+  <div id="mobileQuickPill" class="mobile-quick-pill" role="group" aria-label="Aksi cepat mobile">
+    <button id="btnMobileCamMode" type="button" class="quick-pill-btn">🔄 <span id="mobileCamModeLabel">Orbit</span></button>
+    <span class="quick-pill-sep" aria-hidden="true"></span>
+    <button id="btnMobileMute" type="button" class="quick-pill-btn">🔊 <span id="mobileMuteLabel">Musik</span></button>
+  </div>
+
+  <!-- Mobile Floating Glass Bottom Navbar (< 768px only) -->
+  <nav id="mobileDock" class="mobile-dock" aria-label="Navigasi utama mobile">
+    <button type="button" class="dock-btn" data-dock="flower" aria-label="Tab Bunga">
+      <span class="dock-ico" aria-hidden="true">🌸</span><span class="dock-lbl">Bunga</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="theme" aria-label="Tab Tema">
+      <span class="dock-ico" aria-hidden="true">🌙</span><span class="dock-lbl">Tema</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="message" aria-label="Tab Pesan dan Lagu">
+      <span class="dock-ico" aria-hidden="true">💌</span><span class="dock-lbl">Pesan</span>
+    </button>
+    <button type="button" class="dock-btn dock-btn-rec" data-dock="record" aria-label="Rekam Video atau Unduh PNG">
+      <span class="dock-ico" aria-hidden="true">🎬</span><span class="dock-lbl">Rekam</span>
+    </button>
+    <button type="button" class="dock-btn" data-dock="share" aria-label="Tab Kirim Hadiah">
+      <span class="dock-ico" aria-hidden="true">📤</span><span class="dock-lbl">Kirim</span>
+    </button>
+  </nav>
+
   <!-- Restore UI Button -->
   <button id="btnShowUI" type="button" class="restore-ui-btn" aria-label="Show UI">
     Show UI <kbd>H</kbd>
@@ -494,6 +521,10 @@
   <div id="exportModal" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
     <div class="curtain-card modal-compact">
       <div class="curtain-eyebrow">Ekspor HD &middot; Florist Odyssia</div>
+      <div class="export-mode-switch" role="group" aria-label="Pilih mode ekspor">
+        <button id="btnExportModeVideo" type="button" class="choice-pill active">🎬 Rekam Video</button>
+        <button id="btnExportModePng" type="button" class="choice-pill">🖼️ Unduh PNG HD</button>
+      </div>
       <h2 id="exportModalTitle" class="curtain-title modal-title">Unduh Gambar PNG HD</h2>
       <p id="exportModalSub" class="curtain-sub modal-sub">Pilih template rasio &amp; resolusi sebelum mengunduh.</p>
       <div id="exportPresetGrid" class="export-preset-grid"></div>

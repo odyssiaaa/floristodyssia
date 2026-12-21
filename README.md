@@ -9,7 +9,7 @@ Live Static Site: [floweee1.vercel.app](https://floweee1.vercel.app/) (`index.ht
 ## Grand Production Features
 
 - **Hall of Fame ("Terlaris") & Social Proof:**
-  - 5 one-click bestseller showcase editions (*Edisi Malam Gerhana*, *Kotak Cincin Mawar Hitam*, *Sakura Kenangan*, *Sumpah Vampir*, *Anggrek Senja*) paired with matching music tracks and subtle activity proof (`✦ 1.400+ bunga 3D telah diracik & dikirim`).
+  - 8 one-click showcase editions (5 *Terlaris*: *Edisi Malam Gerhana*, *Kotak Cincin Mawar Hitam*, *Sakura Kenangan*, *Sumpah Vampir*, *Anggrek Senja* + 3 *Baru*: *Lentera Black Dahlia*, *Surat Tulip Aurora*, *Mahkota Senja*) paired with matching music tracks and subtle activity proof (`✦ 1.400+ bunga 3D telah diracik & dikirim`).
 - **Handwritten Digital Signature Pad:**
   - Draw a personal signature or heart directly in Tab 3 using **Gold** (`#f3c98b`) or **Crimson** (`#ff4d6d`) ink. Serialized as compact vector paths (`sg`), animated stroke-by-stroke when the recipient breaks the wax seal, and baked into 9:16 Story & video exports.
 - **Digital Botanical Authenticity Certificate (`📜 Detail Rangkaian`):**
@@ -22,8 +22,16 @@ Live Static Site: [floweee1.vercel.app](https://floweee1.vercel.app/) (`index.ht
 - **10s / 15s / 30s HD Video Recorder & Native Share:**
   - Choose `9:16`, `1:1`, `4:5`, or `16:9` and `10s`, `15s`, or `30s` duration. Optional overlay bakes the Velvet Maroon dedication card (recipient name, wrapped message, animated signature) and `Florist Odyssia` watermark cleanly without overlapping the flower.
   - Mobile Performance Guard locks capture to smooth **30 FPS** (`60 FPS` desktop) at `6 Mbps` (`.mp4` / `.webm`), plus `navigator.share()` Native Share (`📤 Bagikan Hadiah Sekarang`) and offline maroon QR code (`qr.js`).
+- **Mobile Floating Glass Bottom Navbar & Zero-Lag Touch Controls (`< 768px`):**
+  - One-thumb ergonomic floating dock (`Bunga` | `Tema` | `Pesan` | `Rekam` | `Kirim`) + mini quick-action pill (`Orbit/Spin` & `Musik`), while keeping the top area ultra-clean (`Florist Odyssia` + `Hide UI`).
+  - Unified Pointer Events with smooth inertial damping, 2-finger pinch-to-zoom, strict `touch-action` scoping (`none` only on `<canvas>` & signature pad, `pan-y` on sheets, `pan-x` on carousels), and `1.85x` mobile DPR cap for instant response.
+- **Expanded 3D Botanical Catalog (`flowers.js`):**
+  - **18 unique 3D flowers** (added *Midnight Tulip*, *Golden Sunflower*, *Baby's Breath Cloud*, *Lavender Sprigs*, *Hibiscus Crimson*, and *Black Dahlia*).
+  - **6 zero-clipping vessels** (added *Envelope Bouquet* & *Lantern Dome*), **8 gift box add-ons** (added *Mahkota Tiara*, *Jam Saku Antik*, and *Kupu-Kupu Cahaya*), **14 cinematic themes** (added *Aurora Borealis Night*, *Candlelight Cathedral*, *Rainy Window Noir*, and *Celestial Nebula*), **16 color tints**, and **8 curated showcase presets**.
+- **Fixed Custom Song Upload (`audio.js`):**
+  - Single-connect `MediaElementAudioSourceNode` guard, `audioEl.load()`, `playsInline`, immediate user-gesture `AudioContext.resume()` & `play()`, `input.value = ""` reset for re-upload, and active uploaded filename badge.
 - **100% Free Studio & 4-Tier Permanent Packages (`Rp2.000 – Rp50.000`):**
-  - All 12 flowers (`flowers.js`), 4 vessels, 5 add-ons, 10 themes, 11 color palettes, and 7-day `#g=...` links remain **100% free**.
+  - All 18 flowers, 6 vessels, 8 add-ons, 14 themes, 16 color palettes, and 7-day `#g=...` links remain **100% free**.
   - Optional packages via WhatsApp **`081211713200`**:
     1. **Rp2.000 — Custom Bunga (`Hemat`)**
     2. **Rp5.000 — Link Permanen Basic**

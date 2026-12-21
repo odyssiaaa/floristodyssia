@@ -54,7 +54,10 @@
       this.audioEl = new Audio();
       this.audioEl.loop = true;
       this.audioEl.preload = "auto";
+      this.audioEl.playsInline = true;
+      this.audioEl.crossOrigin = "anonymous";
       this.audioEl.src = TRACKS[0].src;
+      this._srcType = "default";
       this.mediaSrc = null;
       this.objectUrl = null;
 
@@ -62,6 +65,7 @@
       this.voiceEl = new Audio();
       this.voiceEl.loop = false;
       this.voiceEl.preload = "none";
+      this.voiceEl.playsInline = true;
       this.customUrl = "";
       this.vizTime = 0;
 
@@ -118,8 +122,14 @@
         this.streamDest = null;
       }
 
-      this.mediaSrc = this.ctx.createMediaElementSource(this.audioEl);
-      this.mediaSrc.connect(this.gain);
+      if (!this.mediaSrc) {
+        try {
+          this.mediaSrc = this.ctx.createMediaElementSource(this.audioEl);
+          this.mediaSrc.connect(this.gain);
+        } catch (_) {
+          // Already connected or unsupported — fall back to native element output
+        }
+      }
     }
 
     getAudioStream() {
@@ -141,21 +151,35 @@
       return tr.name;
     }
 
-    startCurrent() {
+    startCurrent(onError) {
       this.ensureContext();
       this.started = true;
+      this.paused = false;
       this.stopAll();
       if (this.currentId === "url" && this.customUrl) {
         if (this.voiceEl.src !== this.customUrl) this.voiceEl.src = this.customUrl;
         this.voiceEl.muted = this.muted;
         this.voiceEl.volume = this.muted ? 0 : 0.82;
-        this.voiceEl.play().catch(() => {});
+        const p = this.voiceEl.play();
+        if (p && typeof p.catch === "function") p.catch((err) => { if (onError) onError(err); });
+        return p;
       } else if (this.currentId === "custom" || this.currentId === "unethical") {
-        if (this.currentId === "unethical" && !this.audioEl.src.includes("UNETHICAL")) {
+        if (this.currentId === "unethical" && this._srcType !== "default") {
           this.audioEl.src = TRACKS[0].src;
+          this._srcType = "default";
+          try { this.audioEl.load(); } catch (_) {}
         }
-        this.audioEl.muted = false;
-        this.audioEl.play().catch(() => {});
+        if (this.mediaSrc) {
+          this.audioEl.muted = false;
+          this.audioEl.volume = 1.0;
+          this._applyBgmGain(0.02);
+        } else {
+          this.audioEl.muted = this.muted;
+          this.audioEl.volume = this.muted ? 0 : this.bgmBaseGain;
+        }
+        const p = this.audioEl.play();
+        if (p && typeof p.catch === "function") p.catch((err) => { if (onError) onError(err); });
+        return p;
       } else if (this.currentId === "music_box") {
         this.synthStopper = this._startMusicBox();
       } else if (this.currentId === "rain_piano") {
@@ -163,6 +187,7 @@
       } else if (this.currentId === "dark_cello") {
         this.synthStopper = this._startDarkCello();
       }
+      return null;
     }
 
     playVoiceNote(src, opts = {}) {
@@ -223,29 +248,62 @@
     selectTrack(id, autoPlay = true) {
       if (!TRACKS.some((t) => t.id === id)) id = "unethical";
       this.currentId = id;
-      if (id === "unethical") {
+      if (id === "unethical" && this._srcType !== "default") {
         this.audioEl.src = TRACKS[0].src;
+        this._srcType = "default";
+        try { this.audioEl.load(); } catch (_) {}
       }
       if (autoPlay || this.started) {
         this.startCurrent();
       }
     }
 
-    loadFile(file) {
-      if (!file) return;
+    loadFile(file, onError) {
+      if (!file) return null;
       this.ensureContext();
-      if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
-      this.objectUrl = URL.createObjectURL(file);
+      this.stopAll();
+      this.paused = false;
+      if (this.muted) {
+        this.muted = false;
+        this._applyBgmGain(0.02);
+      }
+      const prevUrl = this.objectUrl;
+      const url = URL.createObjectURL(file);
+      this.objectUrl = url;
+      this._srcType = "custom";
       this.currentId = "custom";
-      this.customName = file.name;
-      this.audioEl.src = this.objectUrl;
-      this.audioEl.currentTime = 0;
-      this.startCurrent();
+      this.customName = file.name || "Lagu Pilihan";
+      this.audioEl.src = url;
+      if (prevUrl && prevUrl !== url) {
+        try { URL.revokeObjectURL(prevUrl); } catch (_) {}
+      }
+      try { this.audioEl.load(); } catch (_) {}
+      try { this.audioEl.currentTime = 0; } catch (_) {}
+      if (this.mediaSrc) {
+        this.audioEl.muted = false;
+        this.audioEl.volume = 1.0;
+        this._applyBgmGain(0.02);
+      } else {
+        this.audioEl.muted = false;
+        this.audioEl.volume = this.bgmBaseGain;
+      }
+      this.started = true;
+      const p = this.audioEl.play();
+      if (p && typeof p.catch === "function") {
+        p.catch((err) => {
+          if (typeof onError === "function") onError(err);
+        });
+      }
+      return p;
     }
 
     toggleMute() {
       this.muted = !this.muted;
       this._applyBgmGain(0.04);
+      if (!this.mediaSrc) {
+        this.audioEl.muted = this.muted;
+        this.audioEl.volume = this.muted ? 0 : this.bgmBaseGain;
+      }
       this.voiceEl.muted = this.muted;
       this.voiceEl.volume = this.muted ? 0 : 1.0;
       return this.muted;

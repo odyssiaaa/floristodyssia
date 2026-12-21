@@ -1,7 +1,7 @@
 /**
  * BotanicalLibrary — HD 3D Volumetric Edition
- * 12 Unique High-Density 3D Flowers, 4 Zero-Clipping Vessels/Arrangements,
- * 5 Luxury Gift Box Add-Ons, 10 Cinematic Themes, 11 Color Palettes, & 5 Curated Presets.
+ * 18 Unique High-Density 3D Flowers, 6 Zero-Clipping Vessels/Arrangements,
+ * 8 Luxury Gift Box Add-Ons, 14 Cinematic Themes, 16 Color Palettes, & 8 Curated Presets.
  * Pure TypedArray parametric builders for 60/90/120+ Hz unified Z-buffer rendering.
  */
 (() => {
@@ -263,14 +263,82 @@
       tipStops: [[0.0, [218, 158, 34]], [1.0, [255, 238, 148]]],
       svg: '<circle cx="12" cy="9" r="5.5" stroke="currentColor" stroke-width="1.25" fill="none"/><circle cx="12" cy="9" r="2.6" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M12 21v-6.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>',
     },
+    {
+      id: "midnight_tulip", name: "Midnight Tulip", short: "Midnight Tulip",
+      latin: "Tulipa 'Queen of Night'",
+      meaning: "Cinta sejati yang sempurna, keanggunan misterius, dan pesona malam yang dalam.",
+      desc: "6 kelopak piala simetris", defaultWord: "TULIP",
+      petalStops: [[0.0, [18, 4, 22]], [0.44, [82, 12, 58]], [0.80, [148, 32, 92]], [1.0, [224, 118, 168]]],
+      altStops: [[0.0, [28, 6, 30]], [0.55, [104, 18, 72]], [1.0, [238, 142, 188]]],
+      filStops: [[0.0, [52, 28, 18]], [1.0, [228, 182, 92]]],
+      tipStops: [[0.0, [182, 134, 42]], [1.0, [255, 228, 142]]],
+      svg: '<path d="M12 21v-7m0 0c-3.8 0-5.5-2.6-5.5-6.2 1.8-.4 3.1.8 3.6 2 .5-2.2 1.2-3.6 1.9-4.3.7.7 1.4 2.1 1.9 4.3.5-1.2 1.8-2.4 3.6-2 0 3.6-1.7 6.2-5.5 6.2z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"/>',
+    },
+    {
+      id: "golden_sunflower", name: "Golden Sunflower", short: "Sunflower",
+      latin: "Helianthus annuus",
+      meaning: "Kehangatan abadi, kesetiaan penuh sukacita, dan cahaya yang selalu menuntun pulang.",
+      desc: "Cakram Fibonacci & 28 kelopak emas", defaultWord: "SUNFLOWER",
+      petalStops: [[0.0, [112, 58, 6]], [0.42, [218, 142, 18]], [0.78, [252, 198, 42]], [1.0, [255, 240, 148]]],
+      altStops: [[0.0, [88, 42, 6]], [0.52, [196, 118, 16]], [1.0, [255, 218, 92]]],
+      filStops: [[0.0, [48, 26, 10]], [1.0, [156, 98, 32]]],
+      tipStops: [[0.0, [112, 68, 18]], [1.0, [242, 196, 86]]],
+      svg: '<circle cx="12" cy="9" r="3" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M12 21v-7M12 3.5v2M12 12.5v2M6.5 9h2M15.5 9h2M8.1 5.1l1.4 1.4M14.5 11.5l1.4 1.4M15.9 5.1l-1.4 1.4M9.5 11.5l-1.4 1.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>',
+    },
+    {
+      id: "babys_breath", name: "Baby's Breath Cloud", short: "Baby's Breath",
+      latin: "Gypsophila paniculata",
+      meaning: "Cinta yang murni dan abadi, kelembutan hati, serta kebahagiaan dalam hal sederhana.",
+      desc: "36 kuntum awan mungil rimbun", defaultWord: "CLOUD",
+      petalStops: [[0.0, [118, 108, 122]], [0.44, [212, 198, 208]], [0.80, [246, 238, 242]], [1.0, [255, 252, 255]]],
+      altStops: [[0.0, [128, 92, 108]], [0.55, [228, 184, 200]], [1.0, [255, 236, 242]]],
+      filStops: [[0.0, [42, 72, 48]], [1.0, [168, 208, 174]]],
+      tipStops: [[0.0, [212, 202, 208]], [1.0, [255, 252, 250]]],
+      svg: '<path d="M12 21v-7m0 0l-4-4m4 4l4-4m-4 4V7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><circle cx="8" cy="9" r="1.6" fill="currentColor"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/><circle cx="12" cy="6" r="1.8" fill="currentColor"/><circle cx="10" cy="11" r="1.3" fill="currentColor"/><circle cx="14" cy="11" r="1.3" fill="currentColor"/>',
+    },
+    {
+      id: "lavender_sprigs", name: "Lavender Sprigs", short: "Lavender",
+      latin: "Lavandula angustifolia",
+      meaning: "Ketenangan jiwa, pengabdian lembut, dan keharuman kenangan yang menenangkan.",
+      desc: "3 tangkai bertingkat ungu-indigo", defaultWord: "LAVENDER",
+      petalStops: [[0.0, [34, 18, 68]], [0.44, [112, 76, 198]], [0.80, [178, 146, 248]], [1.0, [238, 224, 255]]],
+      altStops: [[0.0, [48, 22, 82]], [0.55, [138, 92, 214]], [1.0, [224, 196, 255]]],
+      filStops: [[0.0, [48, 72, 58]], [1.0, [138, 168, 146]]],
+      tipStops: [[0.0, [136, 98, 212]], [1.0, [238, 222, 255]]],
+      svg: '<path d="M12 21V6M7.5 21l2.5-11M16.5 21L14 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="12" cy="6" rx="1.6" ry="2.2" fill="currentColor"/><ellipse cx="10" cy="10" rx="1.3" ry="1.8" fill="currentColor"/><ellipse cx="14" cy="10" rx="1.3" ry="1.8" fill="currentColor"/>',
+    },
+    {
+      id: "hibiscus_crimson", name: "Hibiscus Crimson", short: "Hibiscus",
+      latin: "Hibiscus rosa-sinensis",
+      meaning: "Kehangatan pesona, keberanian mencintai, dan kecantikan tropis yang memikat.",
+      desc: "5 kelopak lebar & putik menjulur", defaultWord: "HIBISCUS",
+      petalStops: [[0.0, [48, 2, 12]], [0.42, [178, 12, 42]], [0.78, [238, 48, 78]], [1.0, [255, 138, 158]]],
+      altStops: [[0.0, [68, 4, 18]], [0.52, [202, 22, 56]], [1.0, [255, 162, 178]]],
+      filStops: [[0.0, [148, 18, 38]], [1.0, [255, 128, 148]]],
+      tipStops: [[0.0, [218, 148, 28]], [1.0, [255, 236, 138]]],
+      svg: '<circle cx="12" cy="9.5" r="2.2" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M12 21v-7M12 7.3C10.5 4.2 8 4 7.5 6.8c-2.6-.5-3.2 2.4-1 3.8-1.4 2.4 1.2 4.6 3.5 3.1m2-6.4c1.5-3.1 4-3.3 4.5-.5 2.6-.5 3.2 2.4 1 3.8 1.4 2.4-1.2 4.6-3.5 3.1M12 9.5l3-4.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none"/>',
+    },
+    {
+      id: "black_dahlia", name: "Black Dahlia", short: "Black Dahlia",
+      latin: "Dahlia 'Karma Choc'",
+      meaning: "Kekuatan dalam keanggunan gelap, misteri tak terlupakan, dan keteguhan hati.",
+      desc: "56 kelopak geometris gotik", defaultWord: "DAHLIA",
+      petalStops: [[0.0, [12, 2, 6]], [0.46, [68, 6, 20]], [0.80, [148, 16, 42]], [1.0, [255, 62, 92]]],
+      altStops: [[0.0, [18, 2, 10]], [0.55, [92, 8, 28]], [1.0, [218, 38, 68]]],
+      filStops: [[0.0, [78, 12, 22]], [1.0, [218, 118, 86]]],
+      tipStops: [[0.0, [168, 32, 48]], [1.0, [255, 168, 142]]],
+      svg: '<path d="M12 21v-6M12 4l1.6 3.2 3.4-.6-1.2 3.2 2.4 2.4-3.4.8-.2 3.4-2.6-2.2-2.6 2.2-.2-3.4-3.4-.8 2.4-2.4L7 6.6l3.4.6L12 4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/>',
+    },
   ];
 
-  // 4 Vessels / Arrangements + 5 Luxury Gift Box Add-Ons
+  // 6 Vessels / Arrangements + 8 Luxury Gift Box Add-Ons
   const ARRANGEMENT_META = [
     { id: "single", name: "Single Stem", desc: "Tangkai tunggal dramatis" },
     { id: "bouquet", name: "Velvet Bouquet", desc: "Buket pita & kertas transparan" },
     { id: "vase", name: "Crystal Vase", desc: "Vas kaca kristal obsidian 3D" },
     { id: "gift_box", name: "Luxury Gift Box", desc: "Kotak kado beludru + add-on" },
+    { id: "envelope_bouquet", name: "Envelope Bouquet", desc: "Amplop surat antik segel lilin" },
+    { id: "lantern_dome", name: "Lantern Dome", desc: "Kubah kaca lentera bercahaya" },
   ];
 
   const ADDON_META = [
@@ -279,18 +347,26 @@
     { id: "bear", name: "Boneka Beruang", desc: "Plush mini pita maroon" },
     { id: "truffle", name: "Cokelat Truffle", desc: "6 truffle mewah berlapis emas" },
     { id: "scroll", name: "Surat Gulungan", desc: "Gulungan kertas pita emas" },
+    { id: "tiara", name: "Mahkota Tiara", desc: "Mahkota tiara kristal berkilau" },
+    { id: "pocket_watch", name: "Jam Saku Antik", desc: "Pocket watch emas berukir" },
+    { id: "butterfly", name: "Kupu-Kupu Cahaya", desc: "Kupu-kupu 3D bercahaya" },
   ];
 
-  // 11 Color Tint Palettes
+  // 16 Color Tint Palettes
   const COLOR_META = [
     { id: "default", name: "Asli", swatch: "linear-gradient(135deg,#B81D3A,#FF4D6D)" },
     { id: "blood_maroon", name: "Blood Maroon", swatch: "linear-gradient(135deg,#3B040E,#C8102E)", stops: [[0.0, [32, 2, 8]], [0.46, [128, 6, 26]], [0.80, [204, 16, 44]], [1.0, [255, 58, 86]]] },
+    { id: "abyssal_black_red", name: "Abyssal Black-Red", swatch: "linear-gradient(135deg,#0B0104,#8E0A24)", stops: [[0.0, [12, 1, 5]], [0.50, [68, 4, 16]], [0.84, [148, 12, 36]], [1.0, [255, 48, 78]]] },
     { id: "burgundy_wine", name: "Burgundy Wine", swatch: "linear-gradient(135deg,#280514,#9E2448)", stops: [[0.0, [28, 4, 12]], [0.46, [98, 16, 42]], [0.80, [168, 38, 76]], [1.0, [238, 118, 148]]] },
     { id: "midnight_violet", name: "Midnight Violet", swatch: "linear-gradient(135deg,#240E4A,#A66CFF)", stops: [[0.0, [20, 6, 40]], [0.46, [84, 34, 156]], [0.80, [152, 88, 238]], [1.0, [224, 188, 255]]] },
+    { id: "pastel_lavender", name: "Pastel Lavender", swatch: "linear-gradient(135deg,#685296,#EADFFF)", stops: [[0.0, [62, 46, 98]], [0.46, [142, 118, 198]], [0.80, [206, 188, 244]], [1.0, [246, 238, 255]]] },
     { id: "twilight_blue", name: "Twilight Blue", swatch: "linear-gradient(135deg,#0C1C44,#6EC1FF)", stops: [[0.0, [10, 22, 54]], [0.46, [44, 96, 178]], [0.80, [110, 193, 255]], [1.0, [222, 244, 255]]] },
     { id: "emerald_velvet", name: "Emerald Velvet", swatch: "linear-gradient(135deg,#06261A,#44D19E)", stops: [[0.0, [6, 30, 20]], [0.46, [18, 108, 76]], [0.80, [68, 209, 158]], [1.0, [198, 252, 232]]] },
+    { id: "forest_emerald", name: "Forest Emerald", swatch: "linear-gradient(135deg,#061B12,#369E6B)", stops: [[0.0, [6, 24, 14]], [0.48, [18, 78, 48]], [0.82, [58, 158, 108]], [1.0, [186, 242, 208]]] },
     { id: "blush_pink", name: "Blush Pink", swatch: "linear-gradient(135deg,#A63C62,#FFC2D4)", stops: [[0.0, [78, 16, 38]], [0.44, [186, 78, 118]], [0.78, [238, 156, 186]], [1.0, [255, 226, 236]]] },
+    { id: "sunset_coral", name: "Sunset Coral", swatch: "linear-gradient(135deg,#7A2028,#FF9472)", stops: [[0.0, [68, 16, 20]], [0.46, [188, 66, 58]], [0.80, [248, 134, 98]], [1.0, [255, 218, 192]]] },
     { id: "champagne_pearl", name: "Champagne Pearl", swatch: "linear-gradient(135deg,#7A6254,#FBE8D6)", stops: [[0.0, [62, 46, 38]], [0.46, [168, 134, 112]], [0.80, [232, 204, 182]], [1.0, [255, 244, 234]]] },
+    { id: "frost_silver", name: "Frost Silver", swatch: "linear-gradient(135deg,#3A4658,#E8F2FF)", stops: [[0.0, [34, 42, 58]], [0.46, [118, 136, 164]], [0.80, [198, 216, 238]], [1.0, [244, 250, 255]]] },
     { id: "ivory_white", name: "Pure Ivory", swatch: "linear-gradient(135deg,#8C7C82,#FFF6F0)", stops: [[0.0, [52, 46, 52]], [0.44, [162, 150, 154]], [0.78, [228, 218, 214]], [1.0, [255, 250, 245]]] },
     { id: "obsidian_black", name: "Obsidian Black", swatch: "linear-gradient(135deg,#0C0810,#5E1228)", stops: [[0.0, [12, 8, 14]], [0.48, [34, 18, 26]], [0.82, [88, 28, 46]], [1.0, [196, 58, 88]]] },
     { id: "royal_gold", name: "Royal Gold", swatch: "linear-gradient(135deg,#5A3608,#FFE08A)", stops: [[0.0, [48, 24, 4]], [0.46, [154, 96, 18]], [0.80, [228, 168, 48]], [1.0, [255, 236, 158]]] },
@@ -385,15 +461,50 @@
       mistRgb: [18, 16, 46], mistAlpha: 68, starTint: [120, 238, 255], particleType: "neon", lightning: false,
       poolStops: [[0.0, [14, 12, 34]], [0.55, [0, 168, 212]], [0.86, [255, 30, 86]], [1.0, [186, 250, 255]]], cyberRim: true,
     },
+    {
+      id: "aurora_night", name: "Aurora Borealis Night",
+      swatch: "linear-gradient(135deg,#040914 28%,#0E5A5E 64%,#7C5CFF)",
+      bgTop: "#040d1d", bgMid: "#040914", bgBot: "#02050c", gloom: "rgba(10,42,56,0.86)",
+      orbType: "moon", orbColor: [216, 244, 242], orbRim: [128, 255, 224], haloColor: [42, 198, 182],
+      mistRgb: [16, 52, 68], mistAlpha: 74, starTint: [186, 252, 242], particleType: "aurora", lightning: false, aurora: true,
+      poolStops: [[0.0, [10, 34, 48]], [0.55, [32, 148, 146]], [0.86, [128, 246, 218]], [1.0, [224, 255, 248]]], cyberRim: false,
+    },
+    {
+      id: "candlelight_cathedral", name: "Candlelight Cathedral",
+      swatch: "linear-gradient(135deg,#100506 28%,#5E1A18 64%,#F2AE54)",
+      bgTop: "#1a0808", bgMid: "#100506", bgBot: "#070203", gloom: "rgba(92,28,16,0.86)",
+      orbType: "rose_window", orbColor: [242, 174, 84], orbRim: [255, 228, 168], haloColor: [192, 82, 34],
+      mistRgb: [68, 22, 16], mistAlpha: 76, starTint: [255, 214, 152], particleType: "gold_dust", lightning: false,
+      poolStops: [[0.0, [48, 14, 8]], [0.55, [162, 68, 24]], [0.86, [242, 174, 84]], [1.0, [255, 236, 178]]], cyberRim: false,
+    },
+    {
+      id: "rainy_window", name: "Rainy Window Noir",
+      swatch: "linear-gradient(135deg,#070910 30%,#242C44 68%,#C85C76)",
+      bgTop: "#0a0e1a", bgMid: "#070910", bgBot: "#04050a", gloom: "rgba(26,32,54,0.88)",
+      orbType: "moon", orbColor: [196, 204, 228], orbRim: [232, 238, 255], haloColor: [108, 122, 168],
+      mistRgb: [30, 36, 58], mistAlpha: 92, starTint: [204, 214, 238], particleType: "rain", lightning: true,
+      poolStops: [[0.0, [18, 22, 38]], [0.55, [68, 82, 122]], [0.86, [188, 108, 134]], [1.0, [238, 224, 238]]], cyberRim: false,
+    },
+    {
+      id: "celestial_nebula", name: "Celestial Nebula",
+      swatch: "linear-gradient(135deg,#090314 26%,#6A1B6E 62%,#FF6BA6)",
+      bgTop: "#140626", bgMid: "#090314", bgBot: "#04010a", gloom: "rgba(86,20,92,0.86)",
+      orbType: "nebula", orbColor: [242, 136, 198], orbRim: [148, 218, 255], haloColor: [152, 48, 186],
+      mistRgb: [58, 18, 82], mistAlpha: 78, starTint: [244, 206, 255], particleType: "stardust", lightning: false,
+      poolStops: [[0.0, [34, 8, 56]], [0.55, [138, 42, 148]], [0.86, [255, 118, 188]], [1.0, [232, 242, 255]]], cyberRim: false,
+    },
   ];
 
-  // 5 Hall of Fame "Terlaris" Showcase Presets (1-click with paired music)
+  // 8 Hall of Fame Showcase Presets (1-click with paired music)
   const CURATED_PRESETS = [
     { id: "gerhana", label: "Edisi Malam Gerhana", badge: "Terlaris", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "unethical" },
     { id: "mawar_hitam", label: "Kotak Cincin Mawar Hitam", badge: "Terlaris", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "obsidian_black", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
     { id: "sakura_kenangan", label: "Sakura Kenangan", badge: "Terlaris", flower: "sakura", arrangement: "bouquet", addon: "scroll", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
     { id: "sumpah_vampir", label: "Sumpah Vampir", badge: "Terlaris", flower: "spider_lily", arrangement: "vase", addon: "ring", theme: "blood_moon", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "BLOOD", audio: "dark_cello" },
     { id: "anggrek_senja", label: "Anggrek Senja", badge: "Terlaris", flower: "moonlight_orchid", arrangement: "vase", addon: "necklace", theme: "violet_dusk", color: "midnight_violet", effect: "dew", camMode: "orbit", word: "ORCHID", audio: "music_box" },
+    { id: "dahlia_lentera", label: "Lentera Black Dahlia", badge: "Baru", flower: "black_dahlia", arrangement: "lantern_dome", addon: "ring", theme: "candlelight_cathedral", color: "abyssal_black_red", effect: "dew", camMode: "orbit", word: "DAHLIA", audio: "dark_cello" },
+    { id: "surat_tulip", label: "Surat Tulip Aurora", badge: "Baru", flower: "midnight_tulip", arrangement: "envelope_bouquet", addon: "tiara", theme: "aurora_night", color: "frost_silver", effect: "dew", camMode: "orbit", word: "AURORA", audio: "music_box" },
+    { id: "mahkota_matahari", label: "Mahkota Senja", badge: "Baru", flower: "golden_sunflower", arrangement: "gift_box", addon: "tiara", theme: "golden_hour", color: "default", effect: "petals", camMode: "orbit", word: "SUNSHINE", audio: "rain_piano" },
   ];
 
   function getFlowerMeta(id) { return FLOWER_META.find((f) => f.id === id) || FLOWER_META[0]; }
@@ -413,14 +524,20 @@
     }
     const vesselStops = arrangementId === "bouquet"
       ? [[0.0, [48, 8, 18]], [0.55, [132, 30, 54]], [0.86, [224, 134, 154]], [1.0, [255, 220, 230]]]
-      : [[0.0, [34, 4, 12]], [0.52, [108, 14, 34]], [0.86, [182, 38, 66]], [1.0, [242, 156, 172]]];
+      : arrangementId === "envelope_bouquet"
+        ? [[0.0, [64, 34, 28]], [0.52, [168, 118, 92]], [0.86, [232, 198, 168]], [1.0, [255, 240, 222]]]
+        : arrangementId === "lantern_dome"
+          ? [[0.0, [24, 14, 18]], [0.55, [76, 46, 38]], [0.88, [202, 158, 84]], [1.0, [255, 236, 178]]]
+          : [[0.0, [34, 4, 12]], [0.52, [108, 14, 34]], [0.86, [182, 38, 66]], [1.0, [242, 156, 172]]];
     const addonStops = addonId === "bear"
       ? [[0.0, [62, 34, 18]], [0.55, [152, 98, 60]], [1.0, [232, 186, 142]]]
       : addonId === "truffle"
         ? [[0.0, [32, 14, 8]], [0.55, [96, 48, 26]], [0.9, [202, 138, 62]], [1.0, [255, 228, 148]]]
         : addonId === "scroll"
           ? [[0.0, [124, 92, 66]], [0.55, [228, 202, 168]], [1.0, [255, 246, 228]]]
-          : [[0.0, [118, 24, 40]], [0.5, [222, 176, 76]], [1.0, [255, 244, 210]]];
+          : addonId === "butterfly"
+            ? [[0.0, [48, 18, 88]], [0.50, [162, 72, 238]], [0.85, [118, 224, 255]], [1.0, [255, 244, 255]]]
+            : [[0.0, [118, 24, 40]], [0.5, [222, 176, 76]], [1.0, [255, 244, 210]]];
     return [
       buildGradient(petalStops, 24),                                                          // MAT_PETAL
       buildGradient(altStops, 16),                                                            // MAT_PETAL_ALT
@@ -911,12 +1028,211 @@
               isRib ? MAT_GOLD : MAT_ADDON, isRib ? 0.98 : 0.68, 1.0, 0.03, ax, ay, az, 1.8, 2.8, isRib ? "=" : ":");
           }
         }
+      } else if (addonId === "tiara") {
+        // Sculpted golden crystal tiara seated cleanly above cushion (y >= -1.18)
+        for (let i = 0; i <= 32; i++) {
+          const u = -1 + (2 * i) / 32;
+          const th = u * Math.PI * 0.56;
+          const rx = Math.sin(th) * 0.34, rz = Math.cos(th) * 0.20 - 0.06;
+          col.push(ax + rx, ay + 0.08, az + rz, Math.sin(th), 0.35, Math.cos(th), MAT_GOLD, 0.96, 1.0, 0.03, ax, ay, az, 1.8, 2.8, "=");
+          // Five gothic crystal arches rising along the crescent
+          const peak = Math.pow(Math.max(0, Math.cos(u * Math.PI * 0.5)), 1.45) * 0.34;
+          const arch = Math.abs(Math.sin(u * Math.PI * 2.5)) * 0.12 * (1 - Math.abs(u) * 0.35);
+          const stepsY = 5;
+          for (let s = 1; s <= stepsY; s++) {
+            const f = s / stepsY;
+            const yy = ay + 0.08 + (peak + arch) * f;
+            col.push(ax + rx * (1 - f * 0.06), yy, az + rz * (1 - f * 0.06), Math.sin(th), 0.55, Math.cos(th),
+              s === stepsY ? MAT_GOLD : MAT_GLASS, s === stepsY ? 1.0 : 0.90, 1.0, 0.03, ax, ay, az, 1.9, 2.9, s === stepsY ? "*" : "o");
+          }
+        }
+        // Center crown diamond jewel
+        col.push(ax, ay + 0.54, az + 0.15, 0, 0.7, 0.7, MAT_GOLD, 1.0, 1.0, 0.03, ax, ay, az, 1.9, 2.9, "@");
+      } else if (addonId === "pocket_watch") {
+        // Antique golden fob watch with open hinged lid, ivory dial, hands & bow ring
+        const wy = ay + 0.24, wr = 0.23;
+        for (let i = 0; i < 32; i++) {
+          const a = (TAU * i) / 32;
+          col.push(ax + Math.cos(a) * wr, wy + Math.sin(a) * wr, az, Math.cos(a), Math.sin(a), 0.25, MAT_GOLD, 0.96, 1.0, 0.03, ax, ay, az, 1.8, 2.8, "o");
+          col.push(ax + Math.cos(a) * wr, wy + Math.sin(a) * wr, az - 0.06, Math.cos(a), Math.sin(a), -0.4, MAT_GOLD, 0.92, 1.0, 0.03, ax, ay, az, 1.8, 2.8, "=");
+          // Open hinged lid angled backward above watch top
+          const lx = Math.cos(a) * wr * 0.96;
+          const ly = (Math.sin(a) * wr + wr) * 0.65;
+          const lz = -(Math.sin(a) * wr + wr) * 0.76;
+          col.push(ax + lx, wy + wr + ly * 0.92, az + lz * 0.78, 0, 0.76, 0.65, MAT_GOLD, 0.94, 0.98, 0.03, ax, ay, az, 1.9, 2.9, ".");
+        }
+        // Ivory watch face & hour markers
+        for (let ri = 0; ri < 3; ri++) {
+          const rn = (ri + 0.5) / 3, cnt = 10 + ri * 6;
+          for (let i = 0; i < cnt; i++) {
+            const a = (TAU * i) / cnt;
+            col.push(ax + Math.cos(a) * wr * 0.78 * rn, wy + Math.sin(a) * wr * 0.78 * rn, az + 0.01, 0, 0, 1,
+              ri === 2 && i % 3 === 0 ? MAT_GOLD : MAT_ADDON, 0.78, 1.0, 0.03, ax, ay, az, 1.8, 2.8, ":");
+          }
+        }
+        // Watch hands pointing to 10:10
+        for (let s = 1; s <= 5; s++) {
+          const f = s / 5;
+          col.push(ax - f * 0.10, wy + f * 0.09, az + 0.025, 0, 0, 1, MAT_PETAL, 0.96, 1.0, 0.03, ax, ay, az, 1.9, 2.9, "|");
+          col.push(ax + f * 0.12, wy + f * 0.08, az + 0.025, 0, 0, 1, MAT_PETAL, 0.96, 1.0, 0.03, ax, ay, az, 1.9, 2.9, "/");
+        }
+        // Top crown ring + draped short chain (stays >= -1.16)
+        for (let i = 0; i < 12; i++) {
+          const a = (TAU * i) / 12;
+          col.push(ax + Math.cos(a) * 0.06, wy + wr + 0.08 + Math.sin(a) * 0.05, az, Math.cos(a), Math.sin(a), 0.3, MAT_GOLD, 0.98, 1.0, 0.03, ax, ay, az, 1.9, 2.9, "o");
+        }
+        for (let i = 0; i < 14; i++) {
+          const u = i / 13;
+          col.push(ax + u * 0.32, ay + 0.06 + Math.sin(u * Math.PI) * 0.05, az + 0.12 + u * 0.10, 0, 0.8, 0.6, MAT_GOLD, 0.90, 1.0, 0.03, ax, ay, az, 1.9, 2.9, ".");
+        }
+      } else if (addonId === "butterfly") {
+        // Luminous 3D Butterfly perched above cushion with sculpted twin wing pairs & golden margins
+        const by = ay + 0.34;
+        // Slender thorax & golden head
+        for (let i = 0; i < 10; i++) {
+          const u = -1 + (2 * i) / 9;
+          col.push(ax, by + u * 0.04, az + u * 0.18, 0, 0.8, 0.6, MAT_GOLD, 0.98, 1.0, 0.03, ax, ay, az, 1.8, 2.8, "|");
+        }
+        // Twin golden antennae
+        for (const side of [-1, 1]) {
+          for (let i = 1; i <= 7; i++) {
+            const f = i / 7;
+            col.push(ax + side * f * 0.13, by + 0.05 + f * 0.14, az + 0.19 + f * 0.08, side * 0.3, 0.8, 0.5, MAT_GOLD, 0.96, 1.0, 0.03, ax, ay, az, 1.9, 2.9, i === 7 ? "*" : ".");
+          }
+        }
+        // Sculpted upper & lower wing pairs angled ~38° upward
+        for (const side of [-1, 1]) {
+          for (let iu = 0; iu < 10; iu++) {
+            const u = (iu + 1) / 10;
+            for (let iv = 0; iv < 12; iv++) {
+              const v = -1 + (2 * iv) / 11;
+              const isUpper = v >= -0.05;
+              const span = isUpper ? 0.44 * Math.sin(u * Math.PI * 0.88) : 0.28 * Math.sin(u * Math.PI * 0.82);
+              const sweep = isUpper ? 0.14 * u + v * 0.22 * u : -0.24 * u + v * 0.18 * u;
+              const wx = ax + side * (0.03 + u * span * 0.92);
+              const wy = by + 0.04 + Math.abs(u * span) * 0.68 + Math.sin(u * 4 + v) * 0.015;
+              const wz = az + sweep * 0.85;
+              const edge = u > 0.82 || Math.abs(v) > 0.86;
+              col.push(wx, wy, wz, -side * 0.45, 0.88, 0.15, edge ? MAT_GOLD : MAT_ADDON, edge ? 1.0 : 0.62, 0.98, 0.03, ax, ay, az, 1.9, 2.9, edge ? "*" : ":");
+            }
+          }
+        }
+      }
+      return;
+    }
+
+    if (arrangementId === "envelope_bouquet") {
+      // Vintage parchment-maroon folded envelope pouch (x in [-0.82, 0.82], y in [-2.18, -0.58])
+      const ew = 0.82, yBot = -2.18, yTop = -0.58;
+      // Front & back tapered envelope body
+      for (let iy = 0; iy < 22; iy++) {
+        const s = iy / 21;
+        const y = yBot + (yTop - yBot) * s;
+        const wAt = ew * (0.52 + 0.48 * Math.pow(s, 0.65));
+        const dAt = 0.10 + 0.14 * Math.sin(s * Math.PI * 0.72);
+        const nxCount = 22;
+        for (let ix = 0; ix < nxCount; ix++) {
+          const u = -1 + (2 * ix) / (nxCount - 1);
+          const x = u * wAt;
+          const isBorder = Math.abs(u) > 0.90 || s < 0.06 || s > 0.94;
+          const isDiag = Math.abs(s - (1 - Math.abs(u)) * 0.76) < 0.055;
+          // Front panel (+z)
+          col.push(x, y, dAt * (1 - 0.16 * u * u), u * 0.16, 0.08, 0.98,
+            (isBorder || isDiag) ? MAT_GOLD : MAT_VESSEL, (isBorder || isDiag) ? 0.90 : 0.38, 0.95, 0.14, 0, -1.35, 0, 0.6, 1.9, (isBorder || isDiag) ? "=" : "#");
+          // Back panel (-z)
+          col.push(x, y, -dAt * (1 - 0.16 * u * u), u * 0.16, 0.08, -0.98,
+            isBorder ? MAT_GOLD : MAT_VESSEL, isBorder ? 0.84 : 0.32, 0.92, 0.14, 0, -1.35, 0, 0.6, 1.9, isBorder ? "=" : "#");
+        }
+      }
+      // Tall open triangular back flap framing the bouquet neck (y from -0.58 up to -0.04)
+      for (let iy = 0; iy < 16; iy++) {
+        const s = iy / 15;
+        const y = yTop + s * 0.56;
+        const wFlap = ew * (1 - s * 0.96);
+        const steps = Math.max(3, Math.round(20 * (1 - s * 0.82)));
+        for (let ix = 0; ix < steps; ix++) {
+          const u = steps > 1 ? -1 + (2 * ix) / (steps - 1) : 0;
+          const edge = Math.abs(u) > 0.85 || s > 0.90;
+          col.push(u * wFlap, y, -0.18 - s * 0.12, 0, 0.20, -0.98, edge ? MAT_GOLD : MAT_VESSEL, edge ? 0.94 : 0.42, 0.94, 0.14, 0, yTop, -0.18, 0.9, 2.1, edge ? "=" : ":");
+        }
+      }
+      // Centered glowing crimson wax seal disc with golden rim on front envelope face
+      const sy = -1.26, sz = 0.26;
+      for (let ri = 0; ri < 5; ri++) {
+        const rn = (ri + 0.5) / 5, cnt = 10 + ri * 6;
+        for (let j = 0; j < cnt; j++) {
+          const a = (TAU * j) / cnt;
+          const r = rn * 0.20;
+          const isRim = ri === 4;
+          col.push(Math.cos(a) * r, sy + Math.sin(a) * r, sz + (isRim ? 0.01 : 0.02), Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.98,
+            isRim ? MAT_GOLD : MAT_PETAL, isRim ? 0.98 : 0.65, 1.0, 0.14, 0, sy, sz, 1.2, 2.2, isRim ? "o" : "@");
+        }
+      }
+      // Companion buds peeking gracefully inside the envelope opening
+      addCompanionBuds(col, crownRest[0], -0.14, crownRest[2]);
+      return;
+    }
+
+    if (arrangementId === "lantern_dome") {
+      // Ornate Obsidian & Gold circular pedestal base at y = -2.28 (r = 1.15)
+      const baseY = -2.28, domeR = 1.12;
+      for (let ri = 0; ri < 10; ri++) {
+        const rn = (ri + 0.5) / 10, cnt = 16 + ri * 6;
+        for (let j = 0; j < cnt; j++) {
+          const a = (TAU * j) / cnt;
+          const isRim = ri >= 8;
+          col.push(Math.cos(a) * rn * (domeR + 0.05), baseY, Math.sin(a) * rn * (domeR + 0.05), 0, 1, 0,
+            isRim ? MAT_GOLD : MAT_VESSEL, isRim ? 0.92 : 0.30, 0.96, 0.04, 0, baseY, 0, 0.4, 1.5, isRim ? "=" : "#");
+        }
+      }
+      // Vertical golden base collar band
+      for (let row = 0; row < 3; row++) {
+        const ry = baseY + row * 0.06;
+        for (let j = 0; j < 40; j++) {
+          const a = (TAU * j) / 40;
+          col.push(Math.cos(a) * (domeR + 0.05), ry, Math.sin(a) * (domeR + 0.05), Math.cos(a), 0.15, Math.sin(a),
+            row === 2 ? MAT_GOLD : MAT_VESSEL, row === 2 ? 0.96 : 0.40, 0.98, 0.04, 0, baseY, 0, 0.4, 1.5, "=");
+        }
+      }
+      // Curved 2-layer translucent MAT_GLASS bell-jar dome (y in [-2.16, +1.55])
+      const rings = 34, segs = 36;
+      for (let i = 0; i < rings; i++) {
+        const s = i / (rings - 1);
+        let y, r, ny;
+        if (s < 0.64) {
+          const u = s / 0.64;
+          y = -2.16 + u * 2.58;
+          r = domeR - u * 0.04;
+          ny = 0.06;
+        } else {
+          const u = (s - 0.64) / 0.36;
+          const phi = u * Math.PI * 0.46;
+          y = 0.42 + Math.sin(phi) * 1.13;
+          r = Math.max(0.14, Math.cos(phi) * (domeR - 0.04));
+          ny = Math.sin(phi);
+        }
+        for (let j = 0; j < segs; j++) {
+          const a = (TAU * j) / segs;
+          const isRib = (j % 9 === 0);
+          const isBand = s > 0.62 && s < 0.66;
+          col.push(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a) * Math.sqrt(Math.max(0.05, 1 - ny * ny)), ny, Math.sin(a) * Math.sqrt(Math.max(0.05, 1 - ny * ny)),
+            (isRib || isBand) ? MAT_GOLD : MAT_GLASS, isBand ? 0.94 : (isRib ? 0.72 : 0.28), (isRib || isBand) ? 0.96 : 0.56, 0.04, 0, -0.4, 0, 0.5, 1.9, isBand ? "=" : (isRib ? "|" : "."));
+        }
+      }
+      // Top golden lantern cap & hanging ring (y = 1.56..1.88)
+      for (let i = 0; i < 18; i++) {
+        const a = (TAU * i) / 18;
+        col.push(Math.cos(a) * 0.16, 1.57, Math.sin(a) * 0.16, Math.cos(a), 0.6, Math.sin(a), MAT_GOLD, 0.98, 1.0, 0.04, 0, 1.57, 0, 0.8, 1.9, "=");
+      }
+      for (let i = 0; i < 20; i++) {
+        const a = (TAU * i) / 20;
+        col.push(Math.cos(a) * 0.14, 1.72 + Math.sin(a) * 0.14, 0, Math.cos(a), Math.sin(a), 0.2, MAT_GOLD, 1.0, 1.0, 0.04, 0, 1.72, 0, 0.9, 2.0, "o");
       }
     }
   }
 
   // -------------------------------------------------------------------------
-  // Main Builder: 12 HD Volumetric Flowers + Zero-Clipping Vessels
+  // Main Builder: 18 HD Volumetric Flowers + 6 Zero-Clipping Vessels
   // -------------------------------------------------------------------------
   function buildSceneGeometry(flowerId, arrangementId = "single", addonId = "ring") {
     const col = createCollector();
@@ -929,21 +1245,24 @@
     const isBouquet = arrangementId === "bouquet";
     const isVase = arrangementId === "vase";
     const isBox = arrangementId === "gift_box";
+    const isEnvelope = arrangementId === "envelope_bouquet";
+    const isDome = arrangementId === "lantern_dome";
 
     const stemOx = isBox ? -0.44 : 0;
     const stemOz = isBox ? -0.16 : 0;
-    const stemStartY = isBox ? -1.22 : isVase ? -2.14 : isBouquet ? -2.02 : POOL_Y;
-    const stemTipY = isBox ? 0.16 : isBouquet ? 0.56 : STEM_TOP_Y;
-    const stemCurveX = isSingle ? 0.20 : isVase ? 0.03 : 0.04;
+    const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.02 : isEnvelope ? -1.96 : POOL_Y;
+    const stemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.56 : isEnvelope ? 0.42 : STEM_TOP_Y;
+    const stemCurveX = isSingle ? 0.20 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
     const stemCurveZ = isSingle ? 0.09 : 0.02;
-    const bloomScale = isBox ? 0.78 : isBouquet ? 0.94 : 1.0;
-    const swayMult = isBox ? 0.15 : isBouquet ? 0.22 : isVase ? 0.45 : 1.0;
+    const bloomScale = isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0;
+    const swayMult = isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0;
 
-    // Restrict leaves/thorns so zero geometry ever clips wrapper, glass vase, or gift box walls
+    // Restrict leaves/thorns so zero geometry ever clips wrapper, envelope, dome, glass vase, or gift box walls
     const pickLeaves = (defaultLeaves) => {
       if (isSingle) return defaultLeaves;
-      if (isBouquet) return [[0.82, -0.5, 0.85, 0.22, 0.24, 0.34], [0.87, 2.5, 0.80, 0.20, 0.22, 0.32]];
+      if (isBouquet || isEnvelope) return [[0.82, -0.5, 0.80, 0.21, 0.24, 0.34], [0.87, 2.5, 0.76, 0.19, 0.22, 0.32]];
       if (isVase) return [[0.84, -0.35, 0.92, 0.22, 0.26, 0.36], [0.89, 2.65, 0.86, 0.20, 0.24, 0.34]];
+      if (isDome) return [[0.62, -0.7, 0.62, 0.16, 0.20, 0.26], [0.70, 2.4, 0.58, 0.15, 0.18, 0.24]];
       return [[0.78, -0.9, 0.56, 0.16, 0.18, 0.26], [0.84, 2.2, 0.52, 0.15, 0.16, 0.24]];
     };
     const pickThorns = (defaultThorns) => (isSingle ? defaultThorns : null);
@@ -1274,6 +1593,247 @@
         out[k] = Math.cos(pf.ang) * lr - Math.sin(pf.ang) * lw; out[k + 1] = ly; out[k + 2] = Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
       }, 41);
       addStamenArcs(stData, { rng, count: 14, samples: 12, reachMin: 0.14, reachMax: 0.24, archMin: 0.22, archMax: 0.32, droopMin: 0.02, droopMax: 0.06, baseR: 0.03, baseY: 0.20, tipPts: 2, tipStep: 0.03 });
+    } else if (flowerId === "midnight_tulip") {
+      // 6 cupped goblet petals in 2 alternating 3-petal whorls + tall sleek sword leaves
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.056, swell: 0.05, leaves: [[0.18, 0.25, 1.75, 0.34, 1.25, 0.12], [0.24, 3.35, 1.65, 0.32, 1.18, 0.14]] }));
+      const petals = [];
+      for (let i = 0; i < 6; i++) {
+        const inner = i % 2 === 0;
+        petals.push({
+          ang: (TAU * i) / 6, lf: inner ? 0.38 : 0.86, outerOrder: inner ? 0.45 : 0.1,
+          inner, mat: inner ? MAT_PETAL_ALT : MAT_PETAL, rimStartU: 0.76, rimStartV: 0.78, aoBase: 0.22,
+        });
+      }
+      petalPool = makePetalPool(petals, 24, 16, (pf, u, v, bloom, bud, out, k, isDrip) => {
+        const wEnv = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.56)), 0), 0.56) * (1 - 0.10 * u * u);
+        const belly = Math.sin(u * Math.PI * 0.88) * (pf.inner ? 0.42 : 0.52);
+        const flare = Math.pow(u, 1.9) * (pf.inner ? 0.12 : 0.30) * bloom;
+        const cup = -0.18 * v * v * Math.sin(u * Math.PI);
+        const lr = (0.08 + belly * (0.48 + 0.52 * bloom) + flare + cup * 0.45) * (0.45 + 0.55 * bud);
+        let ly = -0.06 + u * (pf.inner ? 1.46 : 1.38) * (0.42 + 0.58 * bud);
+        if (isDrip) ly -= Math.pow(clamp((u - 0.76) / 0.24, 0, 1), 1.6) * 0.14 * bloom;
+        const lw = v * (pf.inner ? 0.44 : 0.48) * wEnv * (0.45 + 0.55 * bloom);
+        out[k] = Math.cos(pf.ang) * lr - Math.sin(pf.ang) * lw;
+        out[k + 1] = ly;
+        out[k + 2] = Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
+      }, 5);
+      addStamenArcs(stData, { rng, count: 6, samples: 12, reachMin: 0.10, reachMax: 0.16, archMin: 0.38, archMax: 0.50, droopMin: 0.02, droopMax: 0.05, baseR: 0.02, baseY: 0.10, tipPts: 3, tipStep: 0.03 });
+    } else if (flowerId === "golden_sunflower") {
+      // Iconic Golden Sunflower tilted slightly forward with dense Fibonacci seed disc + 28 golden ray petals
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.072, swell: 0.08, tipY: isBox ? 0.12 : 0.42, leaves: [[0.28, -0.4, 1.55, 0.52, 0.28, 0.52], [0.54, 2.2, 1.48, 0.50, 0.24, 0.48]] }));
+      const [fnx, fny, fnz] = norm3(0, 0.52, 0.85);
+      const fr = tangentFrame(fnx, fny, fnz);
+      const discR = 0.58 * bloomScale;
+      // 220 Fibonacci golden-angle seed florets forming domed sunflower center
+      for (let i = 0; i < 220; i++) {
+        const rn = Math.sqrt(i / 219);
+        const th = i * GOLDEN_ANGLE;
+        const lt1 = Math.cos(th) * rn * discR;
+        const lt2 = Math.sin(th) * rn * discR;
+        const up = Math.cos(rn * Math.PI * 0.5) * 0.14 * bloomScale;
+        const isEdge = rn > 0.84;
+        col.push(
+          stemTip[0] + fr.t1[0] * lt1 + fr.t2[0] * lt2 + fr.n[0] * up,
+          stemTip[1] + fr.t1[1] * lt1 + fr.t2[1] * lt2 + fr.n[1] * up,
+          stemTip[2] + fr.t1[2] * lt1 + fr.t2[2] * lt2 + fr.n[2] * up,
+          fr.n[0] * 0.9 + fr.t1[0] * (lt1 * 0.3), fr.n[1] * 0.9 + fr.t1[1] * (lt1 * 0.3), fr.n[2] * 0.9 + fr.t2[2] * (lt2 * 0.3),
+          isEdge ? MAT_GOLD : MAT_ADDON, isEdge ? 0.92 : 0.42 + rn * 0.3, 0.95, 0.96, stemTip[0], stemTip[1], stemTip[2], 2.0, 3.0, isEdge ? "*" : "o"
+        );
+      }
+      const petals = [];
+      for (let ring = 0; ring < 2; ring++) {
+        const cnt = 14;
+        for (let k = 0; k < cnt; k++) {
+          petals.push({
+            ang: (TAU * k) / cnt + ring * (Math.PI / cnt), lf: ring === 0 ? 0.6 : 0.95,
+            outerOrder: ring * 0.25, ring, fr, mat: ring === 0 ? MAT_PETAL : MAT_PETAL_ALT, rimStartU: 0.72, rimStartV: 0.72,
+          });
+        }
+      }
+      petalPool = makePetalPool(petals, 16, 9, (pf, u, v, bloom, bud, out, k) => {
+        const wEnv = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.52)), 0), 0.68) * (1 - 0.18 * u * u);
+        const len = (pf.ring === 0 ? 0.88 : 0.96) * (0.35 + 0.65 * bloom) * (0.3 + 0.7 * bud);
+        const wid = 0.21 * (0.38 + 0.62 * bloom) * (0.3 + 0.7 * bud);
+        const lr = 0.54 + u * len;
+        const up = (pf.ring === 0 ? 0.08 : -0.04) + Math.sin(u * Math.PI) * 0.08 * bloom - Math.pow(u, 2.0) * 0.14 * bloom;
+        const lw = v * wid * wEnv;
+        const lt1 = Math.cos(pf.ang) * lr - Math.sin(pf.ang) * lw;
+        const lt2 = Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
+        out[k] = pf.fr.t1[0] * lt1 + pf.fr.t2[0] * lt2 + pf.fr.n[0] * up;
+        out[k + 1] = pf.fr.t1[1] * lt1 + pf.fr.t2[1] * lt2 + pf.fr.n[1] * up;
+        out[k + 2] = pf.fr.t1[2] * lt1 + pf.fr.t2[2] * lt2 + pf.fr.n[2] * up;
+      }, 27);
+    } else if (flowerId === "babys_breath") {
+      // Airy forked twigs crowned with 36 miniature 5-petal cloud florets + luminous misty buds
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.044, swell: 0.03, tipY: isBox ? 0.06 : 0.28, leaves: [[0.24, 0.4, 0.95, 0.10, 0.24, 0.45], [0.42, 3.5, 0.90, 0.10, 0.22, 0.42]] }));
+      const florets = [];
+      const cloudR = isBox ? 0.85 : 1.05;
+      for (let i = 0; i < 36; i++) {
+        const y = -0.35 + (i / 35) * 1.25;
+        const rr = Math.sqrt(Math.max(0.08, 1 - Math.pow(y * 0.72, 2))) * (0.48 + 0.56 * rng());
+        const th = GOLDEN_ANGLE * i * 1.1;
+        const ox = Math.cos(th) * rr * cloudR, oy = y * 0.78 + 0.26, oz = Math.sin(th) * rr * cloudR;
+        const [nx, ny, nz] = norm3(ox, oy + 0.15, oz);
+        florets.push({ ox, oy, oz, fr: tangentFrame(nx, ny, nz), sc: 0.72 + 0.42 * rng(), order: (i % 6) * 0.1 });
+        // Delicate forked stem filament reaching from stemTip to each cloud floret
+        for (let j = 0; j < 7; j++) {
+          const s = j / 6;
+          stData.filPts.push(ox * s, oy * s, oz * s);
+          stData.filNrm.push(nx, ny, nz);
+          stData.filRim.push(0.28 + 0.52 * s);
+          stData.filS.push(s);
+        }
+        stData.tipPts.push(ox, oy, oz);
+        stData.tipNrm.push(nx, ny, nz);
+      }
+      const petals = [];
+      florets.forEach((fl, fi) => {
+        for (let k = 0; k < 5; k++) {
+          petals.push({
+            ang: (TAU * k) / 5 + fi * 0.3, lf: 0.65 + (fi % 3) * 0.12, outerOrder: fl.order,
+            ox: fl.ox, oy: fl.oy, oz: fl.oz, fr: fl.fr, sc: fl.sc,
+            mat: fi % 3 === 0 ? MAT_PETAL_ALT : MAT_PETAL, rimStartU: 0.62, rimStartV: 0.62,
+          });
+        }
+      });
+      petalPool = makePetalPool(petals, 7, 6, (pf, u, v, bloom, bud, out, k) => {
+        const wEnv = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.58)), 0), 0.58);
+        const len = 0.22 * pf.sc * (0.35 + 0.65 * bloom) * (0.3 + 0.7 * bud);
+        const wid = 0.11 * pf.sc * (0.35 + 0.65 * bloom) * (0.3 + 0.7 * bud);
+        const lr = 0.02 + u * len;
+        const up = u * len * 0.26 - 0.04 * v * v * u;
+        const lw = v * wid * wEnv;
+        const lt1 = Math.cos(pf.ang) * lr - Math.sin(pf.ang) * lw;
+        const lt2 = Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
+        const { t1, t2, n } = pf.fr;
+        out[k] = pf.ox + t1[0] * lt1 + t2[0] * lt2 + n[0] * up;
+        out[k + 1] = pf.oy + t1[1] * lt1 + t2[1] * lt2 + n[1] * up;
+        out[k + 2] = pf.oz + t1[2] * lt1 + t2[2] * lt2 + n[2] * up;
+      }, 0);
+      stamenStart = 2.0;
+    } else if (flowerId === "lavender_sprigs") {
+      // 3 graceful arching lavender stems carrying 7 vertical tiered whorls of 6 violet florets
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.046, swell: 0.02, tipY: isBox ? -0.10 : 0.18, leaves: [[0.14, 0.0, 1.35, 0.12, 0.85, 0.25], [0.16, 2.1, 1.28, 0.12, 0.82, 0.25], [0.18, 4.2, 1.22, 0.11, 0.78, 0.24]] }));
+      const sprigs = [
+        { tx: 0.0, tz: 0.0, h: 1.52, sc: 1.0 },
+        { tx: -0.52, tz: 0.24, h: 1.28, sc: 0.90 },
+        { tx: 0.48, tz: -0.22, h: 1.36, sc: 0.92 },
+      ];
+      const petals = [];
+      sprigs.forEach((sp, si) => {
+        for (let j = 0; j < 18; j++) {
+          const s = j / 17;
+          const px = sp.tx * Math.pow(s, 0.82), py = -0.35 + s * sp.h, pz = sp.tz * Math.pow(s, 0.82);
+          stData.filPts.push(px, py, pz);
+          stData.filNrm.push(0, 1, 0);
+          stData.filRim.push(0.26 + 0.50 * s);
+          stData.filS.push(s);
+        }
+        for (let w = 0; w < 7; w++) {
+          const wf = w / 6;
+          const ox = sp.tx * (0.48 + 0.52 * wf);
+          const oy = -0.10 + wf * sp.h * 0.86;
+          const oz = sp.tz * (0.48 + 0.52 * wf);
+          const ringR = (0.14 - wf * 0.05) * sp.sc;
+          for (let k = 0; k < 6; k++) {
+            const ang = (TAU * k) / 6 + w * 0.52 + si * 0.8;
+            petals.push({
+              ang, lf: 0.45 + wf * 0.5, outerOrder: si * 0.12 + (1 - wf) * 0.35,
+              ox: ox + Math.cos(ang) * ringR * 0.5, oy, oz: oz + Math.sin(ang) * ringR * 0.5,
+              sc: (0.96 - wf * 0.30) * sp.sc, mat: (w + k) % 2 === 0 ? MAT_PETAL : MAT_PETAL_ALT,
+              rimStartU: 0.65, rimStartV: 0.65,
+            });
+          }
+        }
+      });
+      petalPool = makePetalPool(petals, 7, 5, (pf, u, v, bloom, bud, out, k) => {
+        const wEnv = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.55)), 0), 0.65);
+        const len = 0.28 * pf.sc * (0.4 + 0.6 * bloom) * (0.3 + 0.7 * bud);
+        const wid = 0.10 * pf.sc * (0.4 + 0.6 * bloom) * (0.3 + 0.7 * bud);
+        const lr = 0.02 + u * len * 0.72;
+        const ly = pf.oy + u * len * 0.66 - 0.05 * u * u * bloom;
+        const lw = v * wid * wEnv;
+        out[k] = pf.ox + Math.cos(pf.ang) * lr - Math.sin(pf.ang) * lw;
+        out[k + 1] = ly;
+        out[k + 2] = pf.oz + Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
+      }, 0);
+      stamenStart = 1.9;
+    } else if (flowerId === "hibiscus_crimson") {
+      // 5 wide velvety ruffled trumpet petals + iconic long protruding central staminal column
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.058, swell: 0.06, leaves: [[0.28, -0.4, 1.48, 0.44, 0.26, 0.46], [0.56, 2.5, 1.40, 0.42, 0.24, 0.44]] }));
+      const petals = Array.from({ length: 5 }, (_, i) => ({
+        ang: (TAU * i) / 5, lf: 0.78 + (i % 2) * 0.16, outerOrder: i * 0.08,
+        phase: i * 1.3, mat: i % 2 === 0 ? MAT_PETAL : MAT_PETAL_ALT, rimStartU: 0.70, rimStartV: 0.72, aoBase: 0.16,
+      }));
+      petalPool = makePetalPool(petals, 24, 18, (pf, u, v, bloom, bud, out, k, isDrip) => {
+        const wEnv = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.50)), 0), 0.50) * (1 + 0.08 * Math.sin(v * 8 + pf.phase) * u * bloom);
+        const len = 1.46 * (0.42 + 0.58 * bloom) * (0.3 + 0.7 * bud);
+        const wid = 0.78 * (0.40 + 0.60 * bloom) * (0.3 + 0.7 * bud);
+        const openT = 0.25 + 1.02 * bloom;
+        const ruff = Math.sin(v * 10 + pf.phase) * 0.095 * Math.pow(u, 1.45) * bloom;
+        const cup = -0.14 * v * v * Math.sin(u * Math.PI) * bloom;
+        const lr = 0.06 * bud + u * len * Math.sin(openT) + cup * 0.35;
+        let ly = -0.06 + u * len * Math.cos(openT) - Math.pow(clamp((u - 0.58) / 0.42, 0, 1), 1.8) * 0.36 * bloom + ruff;
+        if (isDrip) ly -= Math.pow(clamp((u - 0.72) / 0.28, 0, 1), 1.6) * 0.18 * bloom;
+        const lw = v * wid * wEnv;
+        const swirl = pf.ang + 0.18 * u;
+        out[k] = Math.cos(swirl) * lr - Math.sin(swirl) * lw;
+        out[k + 1] = ly;
+        out[k + 2] = Math.sin(swirl) * lr + Math.cos(swirl) * lw;
+      }, 4);
+      // Long protruding hibiscus staminal column with golden pollen clusters on upper third
+      for (let j = 0; j < 28; j++) {
+        const s = j / 27;
+        const px = Math.sin(s * 1.4) * 0.12 * s;
+        const py = 0.08 + s * 1.48;
+        const pz = Math.cos(s * 0.8) * 0.06 * s;
+        stData.filPts.push(px, py, pz);
+        stData.filNrm.push(0.15, 0.98, 0.10);
+        stData.filRim.push(0.32 + 0.68 * s);
+        stData.filS.push(s);
+        if (s > 0.56) {
+          const cnt = s > 0.92 ? 5 : 3;
+          for (let k = 0; k < cnt; k++) {
+            const pa = (TAU * k) / cnt + j * 1.1;
+            const pr = s > 0.92 ? 0.12 : 0.15 * (1 - 0.2 * (s - 0.56));
+            stData.tipPts.push(px + Math.cos(pa) * pr, py + (s > 0.92 ? 0.06 : 0), pz + Math.sin(pa) * pr);
+            stData.tipNrm.push(Math.cos(pa), 0.35, Math.sin(pa));
+          }
+        }
+      }
+      stamenStart = 2.35;
+    } else if (flowerId === "black_dahlia") {
+      // 56 geometric quilled pointed petals in 6 tight Fibonacci spiral layers
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.064, leaves: [[0.24, -0.3, 1.44, 0.34, 0.26, 0.46], [0.48, 2.2, 1.38, 0.32, 0.24, 0.44], [0.70, 4.3, 1.24, 0.28, 0.22, 0.40]] }));
+      const petals = [];
+      for (let i = 0; i < 56; i++) {
+        const lf = i / 55;
+        petals.push({
+          ang: i * GOLDEN_ANGLE, lf, outerOrder: 1 - lf,
+          tilt: 0.14 + Math.pow(lf, 0.96) * 1.34,
+          len: 0.44 + Math.pow(lf, 0.85) * 0.96,
+          wid: 0.16 + Math.pow(lf, 0.78) * 0.18,
+          baseR: 0.04 + lf * 0.26,
+          baseY: 0.28 * (1 - lf) - 0.14 * lf,
+          mat: i < 16 ? MAT_PETAL_ALT : MAT_PETAL, rimStartU: 0.68, rimStartV: 0.62, aoBase: 0.12,
+        });
+      }
+      petalPool = makePetalPool(petals, 14, 9, (pf, u, v, bloom, bud, out, k, isDrip) => {
+        const wEnv = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.48)), 0), 0.72) * (1 - 0.25 * Math.pow(u, 2.2));
+        const len = pf.len * (0.38 + 0.62 * bloom) * (0.3 + 0.7 * bud);
+        const wid = pf.wid * (0.40 + 0.60 * bloom) * (0.3 + 0.7 * bud);
+        const openT = 0.10 + pf.tilt * bloom;
+        // Geometric quilled V-fold trough for crisp dahlia highlights
+        const quill = Math.abs(v) * 0.11 * Math.sin(u * Math.PI) * (0.55 + 0.45 * bloom);
+        const lr = pf.baseR * bud + u * len * Math.sin(openT) + quill * 0.35;
+        let ly = pf.baseY * bud + u * len * Math.cos(openT) - Math.pow(u, 2.0) * 0.18 * pf.lf * bloom + quill;
+        if (isDrip) ly -= Math.pow(clamp((u - 0.72) / 0.28, 0, 1), 1.6) * 0.16 * bloom;
+        const lw = v * wid * wEnv;
+        out[k] = Math.cos(pf.ang) * lr - Math.sin(pf.ang) * lw;
+        out[k + 1] = ly;
+        out[k + 2] = Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
+      }, 55);
+      addStamenArcs(stData, { rng, count: 10, samples: 10, reachMin: 0.08, reachMax: 0.14, archMin: 0.18, archMax: 0.26, droopMin: 0.02, droopMax: 0.04, baseR: 0.02, baseY: 0.24, tipPts: 2, tipStep: 0.02 });
     } else {
       // Default: Crimson Peony x Weeping Higanbana (HD 22x15 petals + 32-sample stamens)
       stemTip = addCurvedStem(col, stemBase({
@@ -1327,7 +1887,7 @@
     const dripWorld = [0, 0, 0], crown = [stemOx, stemStartY, stemOz];
     let cachedFull = false;
 
-    const camScale = isBox ? 0.84 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0;
+    const camScale = isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0;
 
     return {
       foliage, lid, petalPool, camScale,
@@ -1335,7 +1895,7 @@
       tCount, tDynPts, tRestNrm,
       dripWorld, crown,
       hasLid: lid.count > 0,
-      hasGlass: isVase,
+      hasGlass: isVase || isDome,
       isBoxed: isBox,
       update(t) {
         const stemEase = smoothstep(0.75, 3.05, t);

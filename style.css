@@ -36,12 +36,12 @@ html, body {
   color: var(--ivory);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .mobile-only-btn { display: none; }
+.mobile-dock, .mobile-quick-pill { display: none; }
 
 #scene {
   position: fixed;
@@ -49,6 +49,7 @@ html, body {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
   cursor: grab;
 }
 #scene.dragging { cursor: grabbing; }
@@ -62,7 +63,7 @@ body.gift-mode .gift-only { display: inline-flex; }
   top: max(18px, env(safe-area-inset-top));
   left: max(22px, env(safe-area-inset-left));
   z-index: 20;
-  pointer-events: auto;
+  pointer-events: none;
   cursor: default;
   transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
 }
@@ -1025,6 +1026,33 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   white-space: nowrap;
 }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+.custom-track-status {
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 118, 142, 0.34);
+  background: rgba(122, 16, 38, 0.24);
+  color: #ffdce4;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.export-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.export-mode-switch .choice-pill {
+  width: 100%;
+  min-height: 40px;
+  font-size: 11.5px;
+}
+.curtain-card { touch-action: pan-y; }
+.dedication-card { touch-action: pan-y; }
 
 /* Cinematic Render Progress Overlay */
 .render-overlay { z-index: 90; }
@@ -1378,15 +1406,15 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .hide-sm { display: none; }
 }
 
-/* Unified Zero-Overlap Mobile Architecture (<= 768px) */
+/* Unified Zero-Overlap Mobile Floating Dock Architecture (<= 768px) */
 @media (max-width: 768px) {
   .mobile-only-btn { display: inline-flex; }
-  .hide-sm, .hide-xs, .hide-mobile, .canvas-hint, .tab-desktop, .brand-telemetry { display: none !important; }
+  .hide-sm, .hide-xs, .hide-mobile, .hide-mobile-dock, .canvas-hint, .tab-desktop, .brand-telemetry { display: none !important; }
 
   .brand-hud {
-    top: max(10px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
-    max-width: calc(100vw - 188px);
+    top: max(12px, env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    max-width: calc(100vw - 120px);
     overflow: hidden;
   }
   .brand-eyebrow {
@@ -1395,16 +1423,17 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     white-space: nowrap;
   }
   .brand-title {
-    font-size: 19px;
+    font-size: 20px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
+  /* Minimal Top-Right Pill: Hide UI only on mobile */
   .top-actions {
-    top: max(10px, env(safe-area-inset-top));
-    right: max(10px, env(safe-area-inset-right));
-    gap: 4px;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    gap: 0;
     padding: 3px;
     flex-wrap: nowrap;
   }
@@ -1412,28 +1441,131 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     min-height: 36px;
     min-width: 36px;
     height: 36px;
-    padding: 0 10px;
-    font-size: 10.5px;
+    padding: 0 12px;
+    font-size: 11px;
   }
 
-  /* 3-State Velvet Maroon Bottom Sheet */
+  /* Mini Quick-Action Pill floating cleanly above Bottom Dock */
+  .mobile-quick-pill {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 38;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 77, 109, 0.24);
+    background: rgba(24, 5, 11, 0.78);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.50);
+    transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+  }
+  .quick-pill-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ivory);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 6px 12px;
+    min-height: 34px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .quick-pill-btn:active { background: rgba(184, 29, 58, 0.28); }
+  .quick-pill-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(255, 118, 142, 0.26);
+  }
+  body.mobile-sheet-open .mobile-quick-pill,
+  body.gift-mode .mobile-quick-pill,
+  body.ui-hidden .mobile-quick-pill {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+    pointer-events: none;
+  }
+
+  /* One-Thumb Floating Glass Bottom Dock Navbar */
+  .mobile-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 77, 109, 0.25);
+    background: rgba(24, 5, 11, 0.86);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 200, 214, 0.08);
+    transition: opacity 0.30s var(--ease), transform 0.30s var(--ease);
+  }
+  .dock-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--mauve);
+    min-height: 48px;
+    padding: 5px 2px;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: background 0.22s var(--ease), color 0.22s var(--ease), border-color 0.22s var(--ease), transform 0.16s var(--ease);
+  }
+  .dock-btn:active { transform: scale(0.94); }
+  .dock-btn.active {
+    background: rgba(154, 20, 46, 0.54);
+    border-color: rgba(255, 102, 130, 0.42);
+    color: var(--ivory);
+    box-shadow: inset 0 1px 0 rgba(255, 220, 228, 0.16), 0 4px 14px rgba(184, 29, 58, 0.34);
+  }
+  .dock-btn-rec .dock-ico { filter: drop-shadow(0 0 6px rgba(255, 77, 109, 0.55)); }
+  .dock-ico { font-size: 17px; line-height: 1; }
+  .dock-lbl { font-family: var(--font-sans); font-size: 10px; font-weight: 500; letter-spacing: 0.01em; line-height: 1.1; white-space: nowrap; }
+  body.gift-mode .mobile-dock,
+  body.ui-hidden .mobile-dock {
+    opacity: 0;
+    transform: translateY(140%);
+    pointer-events: none;
+  }
+
+  /* 3-State Velvet Maroon Bottom Sheet floating above Mobile Dock */
   .studio-drawer {
     top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100vw;
-    max-width: 100vw;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: calc(100vw - 20px);
+    bottom: calc(78px + env(safe-area-inset-bottom));
     overflow: hidden;
-    border-radius: 20px 20px 0 0;
-    border-bottom: none;
-    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 22px;
+    border-bottom: 1px solid rgba(190, 45, 75, 0.28);
+    padding-bottom: 0;
+    transition: opacity 0.28s var(--ease), transform 0.30s var(--ease), height 0.30s var(--ease);
   }
   .sheet-bar {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 6px 14px 6px;
+    padding: 6px 14px 4px;
     cursor: pointer;
     touch-action: pan-y;
     flex-shrink: 0;
@@ -1449,51 +1581,9 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     border-radius: 999px;
     background: rgba(255, 168, 186, 0.45);
   }
-  .sheet-collapsed-row {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    height: 100%;
-  }
-  .sheet-active-flower {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    font-family: var(--font-serif);
-    font-size: 17px;
-    font-weight: 500;
-    color: var(--ivory);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .sheet-flower-dot {
-    width: 8px;
-    height: 8px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: var(--rose);
-    box-shadow: 0 0 10px var(--rose);
-  }
-  .sheet-open-cta {
-    appearance: none;
-    flex-shrink: 0;
-    min-height: 38px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid rgba(255, 118, 142, 0.55);
-    background: linear-gradient(135deg, var(--maroon), var(--crimson));
-    color: var(--ivory);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(184, 29, 58, 0.36);
-  }
+  .sheet-collapsed-row { display: none !important; }
+  .sheet-active-flower { display: none; }
+  .sheet-open-cta { display: none; }
   .sheet-open-row {
     display: flex;
     align-items: center;
@@ -1531,70 +1621,50 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     white-space: nowrap;
   }
 
-  /* State 1: Collapsed (Default on Mobile — 90% viewport for 3D flower) */
+  /* State 1: Minimized (hidden behind Mobile Dock + Quick Pill for maximum 3D view) */
   .studio-drawer.sheet-minimized {
-    left: 10px;
-    right: 10px;
-    width: auto;
-    max-width: calc(100vw - 20px);
-    bottom: max(10px, env(safe-area-inset-bottom));
-    height: 56px;
-    min-height: 56px;
-    max-height: 56px;
-    border-radius: 18px;
-    padding-bottom: 0;
-    border-bottom: 1px solid rgba(190, 45, 75, 0.28);
+    opacity: 0;
+    transform: translateY(125%);
+    pointer-events: none;
+    height: 45dvh;
+    min-height: 270px;
+    max-height: 45dvh;
   }
-  .studio-drawer.sheet-minimized .sheet-bar {
-    height: 100%;
-    padding: 0 9px 0 14px;
-  }
-  .studio-drawer.sheet-minimized .sheet-pill-indicator,
-  .studio-drawer.sheet-minimized .sheet-open-row,
-  .studio-drawer.sheet-minimized .drawer-head,
-  .studio-drawer.sheet-minimized .segmented-tabs,
-  .studio-drawer.sheet-minimized .drawer-body { display: none; }
-  .studio-drawer.sheet-minimized .sheet-collapsed-row { display: flex; }
 
-  /* State 2: Half (46dvh, flower lifted smoothly above sheet) */
+  /* State 2: Half (45dvh floating above dock, flower lifted smoothly above sheet) */
   .studio-drawer.sheet-half {
-    height: 46dvh;
-    min-height: 300px;
-    max-height: 46dvh;
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+    height: 45dvh;
+    min-height: 270px;
+    max-height: 45dvh;
   }
 
-  /* State 3: Expanded / Full (82dvh) */
+  /* State 3: Expanded / Full above dock */
   .studio-drawer.sheet-expanded {
-    height: 82dvh;
-    max-height: calc(100dvh - max(64px, env(safe-area-inset-top) + 52px));
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+    height: calc(100dvh - 152px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: 76dvh;
   }
 
-  /* Drawer internals — zero horizontal overflow */
-  .drawer-head { padding: 2px 14px 8px; }
-  .drawer-kicker { font-size: 16px; }
-  .drawer-subtitle { font-size: 10px; }
+  /* Drawer internals — hide redundant inner tabs on mobile since Bottom Dock handles tabs */
+  .drawer-head { padding: 2px 14px 6px; }
+  .drawer-kicker { font-size: 15.5px; }
+  .drawer-subtitle { font-size: 9.5px; }
   .active-flower-pill { display: none; }
-  .reset-zero-btn { min-height: 34px; padding: 4px 10px; }
-
-  .segmented-tabs {
-    margin: 0 12px;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .seg-tab {
-    font-size: 12px;
-    min-height: 42px;
-    padding: 8px 2px;
-    text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .reset-zero-btn { min-height: 32px; padding: 4px 10px; }
+  .segmented-tabs { display: none !important; }
 
   .drawer-body {
-    padding: 8px 14px 20px;
+    padding: 8px 14px 18px;
     width: 100%;
     max-width: 100%;
     overflow-x: hidden;
     overflow-y: auto;
+    touch-action: pan-y;
   }
 
   /* Hide desktop arrow buttons on mobile */
@@ -1644,6 +1714,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    touch-action: pan-x;
     -webkit-overflow-scrolling: touch;
     gap: 8px;
     max-width: 100%;
@@ -1685,22 +1756,23 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 
   .mini-viz {
     right: 12px;
-    bottom: calc(74px + env(safe-area-inset-bottom));
-    width: 96px;
-    height: 22px;
-    opacity: 0.5;
+    bottom: calc(118px + env(safe-area-inset-bottom));
+    width: 88px;
+    height: 20px;
+    opacity: 0.48;
   }
 
   /* Dedication Card in Studio (minimized) & Gift Viewer Mode (<= 34dvh) */
   .dedication-card {
     left: 12px;
     right: 12px;
-    bottom: calc(74px + env(safe-area-inset-bottom));
+    bottom: calc(116px + env(safe-area-inset-bottom));
     top: auto;
     max-width: calc(100vw - 24px);
     max-height: 26dvh;
     padding: 11px 14px;
     overflow-y: auto;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
   }
   body.gift-mode .dedication-card {
@@ -1727,7 +1799,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .ink-btn, .btn-sig-clear { min-height: 40px; }
 
   .admin-panel { left: 10px; right: 10px; width: auto; bottom: max(14px, env(safe-area-inset-bottom)); }
-  body.ui-hidden .studio-drawer { transform: translateY(115%); }
+  body.ui-hidden .studio-drawer { transform: translateY(125%); opacity: 0; }
 
   /* Gift Curtain & Wax Seal — dead center on mobile */
   .curtain {
@@ -1741,6 +1813,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     max-width: 380px;
     max-height: calc(100dvh - 28px);
     overflow-y: auto;
+    touch-action: pan-y;
     padding: 24px 18px;
     margin: 0;
   }
@@ -1749,16 +1822,8 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .wax-seal-wrap { margin: 14px auto 10px; }
 }
 
-/* Compact Icon-Only Top Capsule (< 640px) — exact 36x36 pills, zero wrap */
+/* Compact adjustments (< 640px) */
 @media (max-width: 640px) {
-  .top-actions .icon-pill {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
-    padding: 0;
-  }
-  .top-actions .icon-pill > span:not(.rec-dot) { display: none; }
   .gift-action-row { grid-template-columns: 1fr; }
 }
 
@@ -1766,8 +1831,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .brand-title { font-size: 17px; }
   .brand-eyebrow { font-size: 7px; letter-spacing: 0.14em; }
   .qr-card { flex-direction: column; text-align: center; }
-  .sheet-open-cta { padding: 0 11px; font-size: 11px; }
-  .sheet-active-flower { font-size: 15.5px; }
+  .dock-lbl { font-size: 9.5px; }
   .curtain-card { padding: 20px 14px; }
 }
 

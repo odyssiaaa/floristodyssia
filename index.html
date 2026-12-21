@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Florist Odyssia — Maison de Sang Interactive 3D Botanical Studio &amp; Digital Gift Atelier." />
+  <meta name="description" content="Florist Odyssia — Maison de Sang HD 3D Botanical Studio &amp; Digital Gift Atelier." />
   <meta name="theme-color" content="#080305" />
-  <title>Florist Odyssia — Maison de Sang 3D Botanical Atelier</title>
+  <title>Florist Odyssia — Maison de Sang HD 3D Botanical Atelier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -26,9 +26,13 @@
     <button id="btnCamMode" type="button" class="icon-pill" title="Ganti Mode Kamera 360°">
       <span id="camModeLabel">Orbit 360&deg;</span>
     </button>
-    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video 9:16 (10s)">
+    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video HD (10s)">
       <span class="rec-dot"></span>
       <span id="recordLabel">Rekam 10s</span>
+    </button>
+    <button id="btnSave" type="button" class="icon-pill" title="Unduh PNG HD (S)">
+      <span>PNG HD</span>
+      <kbd>S</kbd>
     </button>
     <button id="btnMute" type="button" class="icon-pill" title="Mute / Unmute (M)">
       <span id="muteLabel">Audio</span>
@@ -41,10 +45,6 @@
     <button id="btnReset" type="button" class="icon-pill hide-sm" title="Replay Intro (R)">
       <span>Replay</span>
       <kbd>R</kbd>
-    </button>
-    <button id="btnSave" type="button" class="icon-pill hide-sm" title="Save PNG (S)">
-      <span>PNG</span>
-      <kbd>S</kbd>
     </button>
     <button id="btnToggleUI" type="button" class="icon-pill icon-pill-primary" title="Hide / Show UI (H)">
       <span id="toggleUILabel">Hide UI</span>
@@ -68,8 +68,14 @@
     <div id="dedicationBody" class="dedication-body">
       <div id="dedicationName" class="dedication-name"></div>
       <p id="dedicationMsg" class="dedication-msg"></p>
+      <button id="btnMakeOwnCard" type="button" class="btn-make-own gift-only">✨ Buat Bunga Hadiahmu Sendiri (Gratis)</button>
     </div>
   </aside>
+
+  <!-- Floating Corner CTA in Gift Viewer Mode -->
+  <button id="btnMakeOwnCorner" type="button" class="make-own-corner gift-only">
+    ✨ Buat Bunga Sendiri (Gratis)
+  </button>
 
   <!-- Subtle Hint Bar (Desktop Bottom Left) -->
   <div class="canvas-hint">
@@ -86,13 +92,20 @@
     <div class="drawer-head">
       <div>
         <div class="drawer-kicker">Studio Kustomisasi</div>
-        <div class="drawer-subtitle">100% gratis &middot; 12 bunga, 10 tema &amp; kotak kado 3D</div>
+        <div class="drawer-subtitle">HD 3D &middot; 100% gratis &middot; 12 bunga &amp; 10 tema</div>
       </div>
-      <span id="activeFlowerPill" class="active-flower-pill">Peony &times; Lily</span>
+      <div class="drawer-head-actions">
+        <button id="btnResetZero" type="button" class="reset-zero-btn" title="Reset semua pengaturan ke awal (0)">Reset (0)</button>
+        <span id="activeFlowerPill" class="active-flower-pill">Peony &times; Lily</span>
+      </div>
     </div>
 
-    <!-- One-Click Curated Presets Bar -->
-    <div id="presetStrip" class="preset-strip" aria-label="Inspirasi Cepat"></div>
+    <!-- One-Click Curated Presets Carousel -->
+    <div class="h-scroll-wrap h-scroll-inset">
+      <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+      <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Inspirasi Cepat"></div>
+      <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+    </div>
 
     <!-- Segmented Tabs -->
     <nav class="segmented-tabs" role="tablist">
@@ -106,18 +119,34 @@
       <!-- TAB 1: BUNGA, WADAH, & ADD-ON -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
         <div class="section-label">Koleksi Bunga 3D (12 Jenis)</div>
-        <div id="flowerGrid" class="flower-grid"></div>
+        <div class="h-scroll-wrap">
+          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+          <div id="flowerGrid" class="h-scroll-track flower-track"></div>
+          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        </div>
 
         <div class="section-label mt">Wadah &amp; Rangkaian</div>
-        <div id="arrangementGrid" class="pill-grid"></div>
+        <div class="h-scroll-wrap">
+          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+          <div id="arrangementGrid" class="h-scroll-track pill-track"></div>
+          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        </div>
 
         <div id="addonSection" class="hidden">
           <div class="section-label mt">Isi Kotak Kado 3D (Add-On)</div>
-          <div id="addonGrid" class="pill-grid"></div>
+          <div class="h-scroll-wrap">
+            <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+            <div id="addonGrid" class="h-scroll-track pill-track"></div>
+            <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+          </div>
         </div>
 
         <div class="section-label mt">Palet Warna Kelopak (11 Tint)</div>
-        <div id="colorGrid" class="color-row"></div>
+        <div class="h-scroll-wrap">
+          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+          <div id="colorGrid" class="h-scroll-track color-track"></div>
+          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        </div>
 
         <div class="section-label mt">Efek Tetesan &amp; Partikel</div>
         <div id="effectGrid" class="pill-grid"></div>
@@ -126,7 +155,12 @@
       <!-- TAB 2: TEMA -->
       <div class="tab-panel" data-panel="theme" role="tabpanel">
         <div class="section-label">Atmosfer Sinematik (10 Tema)</div>
-        <div id="themeList" class="theme-list"></div>
+        <div class="h-scroll-wrap">
+          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+          <div id="themeList" class="h-scroll-track theme-track"></div>
+          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        </div>
+        <p class="field-hint mt-sm">Geser (klik-seret mouse / panah kiri-kanan / scroll wheel) untuk memilih atmosfer langit 3D.</p>
       </div>
 
       <!-- TAB 3: PESAN & LAGU -->
@@ -191,7 +225,7 @@
           <p class="vip-copy">
             Semua fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Ingin <em>request</em> bentuk bunga baru, tema khusus, lagu ter-hosting, atau link permanen (<code>?to=nama</code>)? Hubungi WhatsApp <strong>081211713200</strong>.
           </p>
-          <div class="vip-price">Biaya sangat terjangkau &amp; bisa dibicarakan (mulai dari di bawah Rp10.000)</div>
+          <div class="vip-price">Biaya sangat terjangkau mulai Rp2.000 &ndash; Rp10.000 (bisa dibicarakan sesuai request)</div>
           <a id="btnVipWA" class="btn-vip" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
             Chat WhatsApp Custom / Permanen
           </a>
@@ -229,12 +263,39 @@
     <div class="curtain-card">
       <div class="curtain-eyebrow">Tautan Kedaluwarsa</div>
       <h2 id="expiredTitle" class="curtain-title">Masa aktif 7 hari bunga hadiah ini telah berakhir</h2>
-      <p class="curtain-sub">Anda dapat membuat bunga baru <strong>secara gratis</strong>, atau memesan tautan permanen &amp; custom khusus (mulai dari di bawah Rp10.000) via WhatsApp <strong>081211713200</strong>.</p>
+      <p class="curtain-sub">Anda dapat membuat bunga baru <strong>secara gratis</strong>, atau memesan tautan permanen &amp; custom khusus (mulai Rp2.000 &ndash; Rp10.000, bisa dibicarakan sesuai request) via WhatsApp <strong>081211713200</strong>.</p>
       <div class="curtain-actions">
-        <button id="btnCreateNew" type="button" class="btn-outline">Buat Bunga Baru (Gratis)</button>
+        <button id="btnCreateNew" type="button" class="btn-outline">✨ Buat Bunga Hadiahmu Sendiri (Gratis)</button>
         <a id="btnExpiredVipWA" class="btn-vip" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
           Chat WhatsApp Custom / Permanen
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HD Export / Video Recorder Resolution Preset Modal -->
+  <div id="exportModal" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="curtain-card modal-compact">
+      <div class="curtain-eyebrow">Ekspor HD &middot; Florist Odyssia</div>
+      <h2 id="exportModalTitle" class="curtain-title modal-title">Unduh Gambar PNG HD</h2>
+      <p id="exportModalSub" class="curtain-sub modal-sub">Pilih template rasio &amp; resolusi sebelum mengunduh.</p>
+      <div id="exportPresetGrid" class="export-preset-grid"></div>
+      <div class="modal-actions">
+        <button id="btnExportCancel" type="button" class="btn-outline">Batal</button>
+        <button id="btnExportConfirm" type="button" class="btn-primary">Unduh PNG HD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset From Zero Confirmation Modal -->
+  <div id="resetModal" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="curtain-card modal-compact">
+      <div class="curtain-eyebrow">Konfirmasi Reset</div>
+      <h2 id="resetModalTitle" class="curtain-title modal-title">Reset Studio ke Awal (0)?</h2>
+      <p class="curtain-sub modal-sub">Seluruh pilihan bunga, wadah, add-on, warna, tema, pesan, teks mikro, lagu, serta posisi kamera akan dikembalikan ke awal.</p>
+      <div class="modal-actions">
+        <button id="btnResetCancel" type="button" class="btn-outline">Batal</button>
+        <button id="btnResetConfirm" type="button" class="btn-primary">Ya, Reset ke 0</button>
       </div>
     </div>
   </div>

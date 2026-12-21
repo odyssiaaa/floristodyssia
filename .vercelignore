@@ -1,0 +1,6 @@
+requirements.txt
+crimson_rose_3d.py
+.venv/
+__pycache__/
+*.pyc
+README.md

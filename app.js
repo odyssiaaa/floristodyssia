@@ -68,6 +68,11 @@
     },
   };
 
+  if (!window.BotanicalLibrary || !window.AudioStudio) {
+    console.error("Core modules failed to load.");
+    return;
+  }
+
   const {
     POOL_Y, MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
     OCCASION_META, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
@@ -262,10 +267,32 @@
   const MAX_PHOTO_DATAURL_LEN = 32000;
   const MAX_VOICE_DATAURL_LEN = 32000;
   const MAX_VOICE_SECONDS = 6;
+  const MAX_HTTP_URL_LEN = 512;
+  const MAX_GIFT_PAYLOAD_LEN = 48000;
+
+  function escapeHTML(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function clampText(val, maxLen) {
+    return typeof val === "string" ? val.trim().slice(0, maxLen) : "";
+  }
+
+  function validId(val, list, fallback) {
+    if (typeof val !== "string" || !Array.isArray(list)) return fallback;
+    return list.some((x) => x && x.id === val) ? val : fallback;
+  }
 
   function sanitizeHttpUrl(u) {
     if (!u || typeof u !== "string") return "";
     const trimmed = u.trim();
+    if (!trimmed || trimmed.length > MAX_HTTP_URL_LEN) return "";
+    if (/[\s\u0000-\u001F\u007F]/.test(trimmed)) return "";
     if (!/^https?:\/\//i.test(trimmed)) return "";
     return trimmed;
   }
@@ -273,8 +300,8 @@
   function sanitizePhotoSource(s) {
     if (!s || typeof s !== "string") return "";
     const trimmed = s.trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    if (trimmed.length <= MAX_PHOTO_DATAURL_LEN && /^data:image\/(webp|jpeg|jpg|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
+    if (trimmed.length <= MAX_PHOTO_DATAURL_LEN && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
       return trimmed;
     }
     return "";
@@ -283,8 +310,8 @@
   function sanitizeVoiceSource(s) {
     if (!s || typeof s !== "string") return "";
     const trimmed = s.trim();
-    if (/^https?:\/\//i.test(trimmed)) return trimmed;
-    if (trimmed.length <= MAX_VOICE_DATAURL_LEN && /^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
+    if (trimmed.length <= MAX_VOICE_DATAURL_LEN && /^data:audio\/(webm|ogg|mp3|mpeg|wav|mp4)(;codecs=[a-zA-Z0-9.-]+)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
       return trimmed;
     }
     return "";
@@ -306,10 +333,20 @@
 
   function decodeGiftPayload(str) {
     try {
+      if (!str || typeof str !== "string" || str.length > MAX_GIFT_PAYLOAD_LEN) return null;
       const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return JSON.parse(new TextDecoder().decode(bytes));
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+      const safe = Object.create(null);
+      const keys = Object.keys(parsed);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+        safe[k] = parsed[k];
+      }
+      return safe;
     } catch (_) {
       return null;
     }
@@ -2186,8 +2223,8 @@
     CURATED_PRESETS.forEach((pr) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "preset-chip";
-      const badgeHtml = pr.badge ? `<span class="bestseller-tag">${pr.badge}</span>` : "";
-      b.innerHTML = `<span>${pr.label}</span>${badgeHtml}`;
+      const badgeHtml = pr.badge ? `<span class="bestseller-tag">${escapeHTML(pr.badge)}</span>` : "";
+      b.innerHTML = `<span>${escapeHTML(pr.label)}</span>${badgeHtml}`;
       b.addEventListener("click", () => applyPreset(pr));
       presetStrip.appendChild(b);
     });
@@ -2212,7 +2249,7 @@
     FLOWER_META.forEach((f) => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "flower-card"; btn.dataset.flower = f.id;
-      btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${f.short}</div><div class="f-desc">${f.desc}</div></div>`;
+      btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${escapeHTML(f.short)}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
       btn.addEventListener("click", () => {
         state.flower = f.id;
         if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
@@ -2256,7 +2293,7 @@
     COLOR_META.forEach((c) => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "color-orb"; btn.dataset.color = c.id;
-      btn.innerHTML = `<span class="orb-dot" style="background:${c.swatch}"></span><span>${c.name.split(" ")[0]}</span>`;
+      btn.innerHTML = `<span class="orb-dot" style="background:${escapeHTML(c.swatch)}"></span><span>${escapeHTML(c.name.split(" ")[0])}</span>`;
       btn.addEventListener("click", () => {
         state.color = c.id; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
       });
@@ -2279,7 +2316,7 @@
     THEME_META.forEach((th) => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "theme-card"; btn.dataset.theme = th.id;
-      btn.innerHTML = `<span class="theme-swatch" style="background:${th.swatch}"></span><span class="theme-name">${th.name}</span>`;
+      btn.innerHTML = `<span class="theme-swatch" style="background:${escapeHTML(th.swatch)}"></span><span class="theme-name">${escapeHTML(th.name)}</span>`;
       btn.addEventListener("click", () => {
         state.theme = th.id; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
       });
@@ -2291,7 +2328,7 @@
     window.AudioStudio.TRACKS.forEach((tr) => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "track-card"; btn.dataset.track = tr.id;
-      btn.innerHTML = `<div><div class="t-name">${tr.name}</div><div class="t-sub">${tr.subtitle}</div></div><span class="t-dot"></span>`;
+      btn.innerHTML = `<div><div class="t-name">${escapeHTML(tr.name)}</div><div class="t-sub">${escapeHTML(tr.subtitle)}</div></div><span class="t-dot"></span>`;
       btn.addEventListener("click", () => {
         state.audio = tr.id; audio.selectTrack(tr.id, true); syncActiveUI(); updateShareOutputs();
         showToast(`Memutar: ${tr.name}`);
@@ -2370,7 +2407,7 @@
       RIBBON_COLOR_META.forEach((rc) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "color-orb"; b.dataset.ribbonColor = rc.id;
-        b.innerHTML = `<span class="orb-dot" style="background:${rc.swatch}"></span><span>${rc.name.split(" ")[0]}</span>`;
+        b.innerHTML = `<span class="orb-dot" style="background:${escapeHTML(rc.swatch)}"></span><span>${escapeHTML(rc.name.split(" ")[0])}</span>`;
         b.addEventListener("click", () => {
           state.ribbonColor = rc.id;
           if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
@@ -2399,7 +2436,7 @@
       DUAL_TONE_PRESETS.forEach((dt) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "dt-pill";
-        b.innerHTML = `<span class="dt-dot" style="background:linear-gradient(135deg,${dt.core},${dt.tip})"></span><span>${dt.label}</span>`;
+        b.innerHTML = `<span class="dt-dot" style="background:linear-gradient(135deg,${escapeHTML(dt.core)},${escapeHTML(dt.tip)})"></span><span>${escapeHTML(dt.label)}</span>`;
         b.addEventListener("click", () => {
           state.dualTone = true; state.coreColor = dt.core; state.tipColor = dt.tip;
           rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
@@ -3993,8 +4030,8 @@
       const boxH = Math.round((p.h / Math.max(p.w, p.h)) * 34);
       btn.innerHTML = `
         <div class="ep-frame-wrap"><span class="ep-frame" style="width:${boxW}px;height:${boxH}px"></span></div>
-        <div class="ep-ratio">${p.ratio}</div>
-        <div class="ep-label">${p.label}</div>
+        <div class="ep-ratio">${escapeHTML(p.ratio)}</div>
+        <div class="ep-label">${escapeHTML(p.label)}</div>
         <div class="ep-res">${p.w}&times;${p.h} HD</div>`;
       btn.addEventListener("click", () => {
         selectedExportPreset = p;
@@ -4291,31 +4328,34 @@
   // Boot Routes: ?to=<slug> (Permanent) or #g=<payload> (7-Day Temporary)
   // -------------------------------------------------------------------------
   function applyGiftConfig(cfg, isPermanent, expiresAt) {
-    state.flower = cfg.flower || cfg.f || state.flower;
-    state.arrangement = cfg.arrangement || cfg.ar || "single";
-    state.addon = cfg.addon || cfg.ad || "ring";
-    state.theme = cfg.theme || cfg.t || state.theme;
-    state.color = cfg.color || cfg.c || "default";
-    state.effect = cfg.effect || cfg.e || "blood";
-    state.camMode = cfg.camMode || cfg.cam || "orbit";
-    state.recipient = cfg.recipient ?? cfg.r ?? "";
-    state.message = cfg.message ?? cfg.m ?? "";
-    state.word = (cfg.word || cfg.w || "CRIMSON").toUpperCase();
-    state.audio = cfg.audio || cfg.a || "unethical";
+    if (!cfg || typeof cfg !== "object") return;
+    state.flower = validId(cfg.flower || cfg.f, FLOWER_META, DEFAULT_STATE.flower);
+    state.arrangement = validId(cfg.arrangement || cfg.ar, ARRANGEMENT_META, "single");
+    state.addon = validId(cfg.addon || cfg.ad, ADDON_META, "ring");
+    state.theme = validId(cfg.theme || cfg.t, THEME_META, DEFAULT_STATE.theme);
+    state.color = validId(cfg.color || cfg.c, COLOR_META, "default");
+    state.effect = validId(cfg.effect || cfg.e, EFFECT_META, "blood");
+    const rawCam = cfg.camMode || cfg.cam;
+    state.camMode = rawCam === "spin" ? "spin" : "orbit";
+    state.recipient = clampText(cfg.recipient ?? cfg.r, 48);
+    state.message = clampText(cfg.message ?? cfg.m, 220);
+    state.word = clampText(cfg.word || cfg.w, 16).toUpperCase() || "CRIMSON";
+    state.audio = validId(cfg.audio || cfg.a, window.AudioStudio.TRACKS, "unethical");
     state.photoUrl = sanitizePhotoSource(cfg.photoUrl || cfg.ph || "");
     state.voiceUrl = sanitizeVoiceSource(cfg.voiceUrl || cfg.vn || "");
-    state.pinQuestion = cfg.pinQuestion || cfg.pq || "";
-    state.pinAnswer = cfg.pinAnswer || cfg.pa || "";
+    state.pinQuestion = clampText(cfg.pinQuestion || cfg.pq, 80);
+    state.pinAnswer = clampText(cfg.pinAnswer || cfg.pa, 32);
     const ulVal = Number(cfg.unlockAt || cfg.ul);
     state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
-    state.signature = typeof (cfg.signature || cfg.sg) === "string" ? (cfg.signature || cfg.sg) : "";
+    state.signature = clampText(cfg.signature || cfg.sg, 240);
     const rawSc = Number(cfg.stemCount || cfg.sc);
     state.stemCount = [1, 3, 7, 12].includes(rawSc) ? rawSc : 1;
-    state.secondaryFlower = cfg.secondaryFlower || cfg.sf || "none";
-    state.filler = cfg.filler || cfg.fl || "none";
-    state.wrapPaper = cfg.wrapPaper || cfg.wp || "velvet_maroon";
-    state.ribbonColor = cfg.ribbonColor || cfg.rc || "gold";
-    state.ribbonStyle = cfg.ribbonStyle || cfg.rs || "classic_bow";
+    const rawSec = cfg.secondaryFlower || cfg.sf;
+    state.secondaryFlower = rawSec === "none" ? "none" : validId(rawSec, FLOWER_META, "none");
+    state.filler = validId(cfg.filler || cfg.fl, FILLER_META, "none");
+    state.wrapPaper = validId(cfg.wrapPaper || cfg.wp, WRAP_META, "velvet_maroon");
+    state.ribbonColor = validId(cfg.ribbonColor || cfg.rc, RIBBON_COLOR_META, "gold");
+    state.ribbonStyle = validId(cfg.ribbonStyle || cfg.rs, RIBBON_STYLE_META, "classic_bow");
     if (typeof cfg.dn === "string") {
       const p = cfg.dn.split(",").map(Number);
       state.dnaOpen = Number.isFinite(p[0]) ? clamp(p[0] / 100, 0.2, 1.0) : 1.0;
@@ -4323,10 +4363,10 @@
       state.dnaDensity = Number.isFinite(p[2]) ? clamp(p[2] / 100, 0.5, 1.5) : 1.0;
       state.dnaScale = Number.isFinite(p[3]) ? clamp(p[3] / 100, 0.65, 1.35) : 1.0;
     } else {
-      state.dnaOpen = Number.isFinite(cfg.dnaOpen) ? cfg.dnaOpen : 1.0;
-      state.dnaDroop = Number.isFinite(cfg.dnaDroop) ? cfg.dnaDroop : 0.5;
-      state.dnaDensity = Number.isFinite(cfg.dnaDensity) ? cfg.dnaDensity : 1.0;
-      state.dnaScale = Number.isFinite(cfg.dnaScale) ? cfg.dnaScale : 1.0;
+      state.dnaOpen = Number.isFinite(cfg.dnaOpen) ? clamp(cfg.dnaOpen, 0.2, 1.0) : 1.0;
+      state.dnaDroop = Number.isFinite(cfg.dnaDroop) ? clamp(cfg.dnaDroop, 0.0, 1.0) : 0.5;
+      state.dnaDensity = Number.isFinite(cfg.dnaDensity) ? clamp(cfg.dnaDensity, 0.5, 1.5) : 1.0;
+      state.dnaScale = Number.isFinite(cfg.dnaScale) ? clamp(cfg.dnaScale, 0.65, 1.35) : 1.0;
     }
     if (typeof cfg.dt2 === "string" && cfg.dt2.includes(",")) {
       const [c1, c2] = cfg.dt2.split(",");
@@ -4335,8 +4375,8 @@
       state.tipColor = /^[0-9a-f]{6}$/i.test(c2) ? `#${c2}` : "#FF2A55";
     } else {
       state.dualTone = Boolean(cfg.dualTone);
-      state.coreColor = cfg.coreColor || "#1E0308";
-      state.tipColor = cfg.tipColor || "#FF2A55";
+      state.coreColor = typeof cfg.coreColor === "string" && /^#[0-9a-f]{6}$/i.test(cfg.coreColor) ? cfg.coreColor : "#1E0308";
+      state.tipColor = typeof cfg.tipColor === "string" && /^#[0-9a-f]{6}$/i.test(cfg.tipColor) ? cfg.tipColor : "#FF2A55";
     }
     const rawDt = cfg.craftedAt || cfg.dt || "";
     state.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(rawDt) ? rawDt : todayIsoDate();
@@ -4358,46 +4398,74 @@
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     audio.selectTrack(state.audio, false);
 
-    state.giftMode = true; state.permanent = Boolean(isPermanent); state.expiresAt = expiresAt || null;
+    const expNum = Number(expiresAt);
+    state.giftMode = true;
+    state.permanent = Boolean(isPermanent);
+    state.expiresAt = Number.isFinite(expNum) && expNum > 0 ? expNum : null;
     syncActiveUI(); updateShareOutputs();
     if (!state.permanent && state.expiresAt && Date.now() > state.expiresAt) showExpiredScreen();
     else openGiftCurtain();
   }
 
   async function initRoutes() {
-    renderStudioControls();
-    inputWord.value = state.word;
-    syncActiveUI();
-    syncMediaPreviews();
-    updateShareOutputs();
+    try {
+      renderStudioControls();
+      inputWord.value = state.word;
+      syncActiveUI();
+      syncMediaPreviews();
+      updateShareOutputs();
 
-    const params = new URLSearchParams(window.location.search);
-    const toSlug = params.get("to");
-    if (toSlug) {
-      try {
-        const res = await fetch("./presets.json", { cache: "no-store" });
-        if (res.ok) {
-          const presets = await res.json();
-          if (presets && presets[toSlug]) { applyGiftConfig(presets[toSlug], true, null); return; }
+      const params = new URLSearchParams(window.location.search);
+      const toSlug = params.get("to");
+      if (toSlug) {
+        if (!/^[a-z0-9-]{1,48}$/i.test(toSlug)) {
+          showToast("Tautan preset tidak valid — membuka studio");
+          return;
         }
-      } catch (_) {}
-      showToast(`Preset "${toSlug}" tidak ditemukan`);
-      return;
-    }
-    const hash = window.location.hash || "";
-    if (hash.startsWith("#g=")) {
-      const dec = decodeGiftPayload(hash.slice(3));
-      if (dec) applyGiftConfig(dec, false, dec.x || null);
+        try {
+          const res = await fetch("./presets.json", { cache: "no-store" });
+          if (res.ok) {
+            const presets = await res.json();
+            if (presets && typeof presets === "object" && !Array.isArray(presets) && Object.prototype.hasOwnProperty.call(presets, toSlug)) {
+              const entry = presets[toSlug];
+              if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+                applyGiftConfig(entry, true, null);
+                return;
+              }
+            }
+          }
+        } catch (_) {}
+        showToast(`Preset "${clampText(toSlug, 24)}" tidak ditemukan`);
+        return;
+      }
+      const hash = window.location.hash || "";
+      if (hash.startsWith("#g=")) {
+        const dec = decodeGiftPayload(hash.slice(3));
+        if (dec) applyGiftConfig(dec, false, dec.x || null);
+        else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
+      }
+    } catch (err) {
+      console.error("Route init error:", err);
+      showToast("Terjadi kendala memuat tautan — membuka studio");
     }
   }
   initRoutes();
 
+  // Global Error Boundary (never blank/crash on unexpected errors)
+  window.addEventListener("error", (ev) => {
+    console.error("Runtime error:", ev.message || ev.error);
+  });
+  window.addEventListener("unhandledrejection", (ev) => {
+    console.error("Unhandled promise rejection:", ev.reason);
+  });
+
   // -------------------------------------------------------------------------
   // Main Adaptive 60 / 90 / 120+ Hz Animation Loop (Smart LOD, Zero DPR Drop)
   // -------------------------------------------------------------------------
-  let lastNow = performance.now(), hudAccum = 0;
+  let lastNow = performance.now(), hudAccum = 0, frameErrCount = 0;
 
   function frame(now) {
+    try {
     const rawDt = (now - lastNow) / 1000;
     lastNow = now;
     const dt = clamp(rawDt, 0, 0.05);
@@ -4545,7 +4613,17 @@
       if (state.giftMode && !state.permanent) updateCountdownBadge();
     }
 
+    frameErrCount = 0;
     requestAnimationFrame(frame);
+    } catch (err) {
+      frameErrCount++;
+      if (frameErrCount <= 3) console.error("Render frame error:", err);
+      if (frameErrCount <= 10) {
+        requestAnimationFrame(frame);
+      } else {
+        showToast("Animasi dijeda karena kendala grafis — muat ulang halaman");
+      }
+    }
   }
 
   requestAnimationFrame(frame);

@@ -1,72 +1,63 @@
-# Crimson Peony × Weeping Red Spider Lily 3D — Blood Moon
+# Maison de Sang — 3D Botanical Studio & Digital Flower Gift Platform
 
-Interactive 3D generative **micro-typography / ASCII creative coding** animation combining a **6-layer ruffled drooping Peony (36 petals)** and **24 weeping Red Spider Lily (Higanbana) stamens**, set beneath a haunting **Blood Moon** with drifting mist, falling wilted petals & crimson embers, distant blood lightning, 3D dripping blood with pool ripple rings, and a live audio-reactive visualizer.
+Interactive **3D Botanical Studio & Digital Flower Gift Platform** featuring micro-typography ASCII 3D rendering, a **Deep Crimson & Velvet Maroon Luxury** editorial interface, **8 unique 3D flower geometries**, **7 cinematic themes**, **4 built-in audio tracks + custom upload**, **temporary `#g=...` gift links**, and **permanent `?to=<slug>` gift links** powered by `presets.json`.
 
-Available in both a **pure static Web version** (HTML5 Canvas + TypedArray Z-Buffer + Web Audio API, ready for Vercel) and a **desktop Python version** (`pygame-ce` + `numpy`).
+Live Static Site target: Vercel (`index.html` at root, zero build step) • Also includes the standalone desktop Python edition ([crimson_rose_3d.py](crimson_rose_3d.py)).
 
 ---
 
-## Features
+## Web Studio Features
 
-- **3D Drooping Gothic Geometry:** 36 ruffled Peony petals (`sin(v * 10) * 0.08`) that curve outward and droop progressively downward, plus 24 weeping Spider Lily stamens with slope-aware characters (`/`, `-`, `\`, `|`, `:`) and sharp crimson tips.
-- **Micro-Typography Shading:** Deep dark-blood folds (`#220005`), rich crimson bodies (`#850014`), and razor-thin `#FF1E3C` rim lighting mapped to `.,:;+*#%@` and woven `"CRIMSON"`, `"BLOOD"`, `"ROSE"` characters.
-- **Full Intro Choreography & 360° Rotation:**
-  - `0.0 – 2.2s`: Blood Moon & twinkling stars fade in smoothly (`smoothstep`)
-  - `0.75 – 3.05s`: Slender curved 3D stem, thorns, and 3 sharp drooping leaves grow
-  - `2.25 – 5.2s`: Petals bloom & droop outer-to-inner while stamens sweep outward
-  - `5.0s+`: 3D blood droplets form on the lowest pointed petal tip, fall under gravity, splash into 3D particles, and trigger expanding concentric ripple rings in the blood pool
-- **Horror / Gothic Atmosphere:** Blood Moon with audio-reactive crimson halo pulse, 2 drifting mist layers (moon face & floor), 46 depth-of-field falling embers & wilted petals, and periodic distant blood lightning.
-- **Adaptive Refresh Rate:** Automatically scales with 60Hz, 90Hz, 120Hz, and 144Hz+ displays using precision delta time (`dt`).
-- **Audio Player & Visualizer:**
-  - **Web:** Load any local audio file via `[O] Load BGM` (Web Audio API `AnalyserNode` 28-bar crimson visualizer + bass-reactive Blood Moon halo).
-  - **Python:** Automatically detects and loops `bgm.mp3` (or the first `.mp3`/`.wav`/`.ogg` in the project folder), with `[M]` Mute/Unmute and `[O]` Windows file dialog.
+- **Velvet Maroon Editorial UI:** Obsidian Maroon `#080305`, frosted glass panels (`backdrop-filter: blur(24px) saturate(140%)`), **Cormorant Garamond** + **Plus Jakarta Sans** + **JetBrains Mono**, floating desktop drawer / smooth mobile bottom sheet, and **`Hide UI [H]`** clean full-screen mode.
+- **8 Unique 3D Flowers (`flowers.js`):**
+  1. Crimson Peony × Higanbana *(36 drooping ruffled petals + 24 weeping stamens)*
+  2. Velvet Heritage Rose *(32 golden-angle spiral petals)*
+  3. Weeping Red Spider Lily *(6 recurved tepals + 30 sweeping stamens)*
+  4. Royal Violet & Iris *(3 upright standards + 3 drooping falls with golden beard)*
+  5. Sakura Blossoms *(arched cherry branch with 5 five-petal notched blooms)*
+  6. Midnight Sacred Lotus *(32 symmetric petals + seed pod + floating lily pad)*
+  7. Stargazer Lily *(6 wide fluted speckled star tepals + bold stamens)*
+  8. Moonlight Orchid *(3 bilateral moth orchid blooms + detailed labellum lip)*
+- **7 Cinematic Themes:** Gothic Blood Moon, Velvet Maroon Noir, Midnight Starlight, Enchanted Violet Dusk, Sakura Night Breeze, Golden Hour Sanctuary, and Cyber Neon Botanical.
+- **Customization:** 6 color tint overrides (*Blood Maroon, Midnight Violet, Blush Pink, Pure Ivory, Obsidian Black, Royal Gold*), 4 effects (*Tetesan Darah, Embun Bening, Kelopak Gugur, Tanpa Efek*), personal **Recipient Name**, **Message Card**, and custom **3D Petal Micro-Typography Text**.
+- **Audio Engine (`audio.js`):** Default vocal track (`Faouzia - UNETHICAL (Lyrics).mp3`) + 3 procedural Web Audio synthesizers (*Velvet Music Box*, *Midnight Rain & Piano*, *Dark Cello Ambience*) + custom file upload (`.mp3`/`.wav`/`.ogg`), all driving a live maroon visualizer and moon bass pulse.
+- **Gift Links & Permanent Links (`presets.json`):**
+  - Temporary `#g=...` hash links with expiry (`5 Menit`, `1 Jam`, `24 Jam`, `3 Hari`, `7 Hari`), gift-opening curtain, live countdown badge, and expired screen.
+  - Permanent links via `presets.json` (e.g., `?to=demo`, `?to=sakura-night`). Simply add a new entry in `presets.json` to activate a permanent link forever.
+  - Direct WhatsApp share and VIP permanent-link ordering (`081211713200`).
 
 ---
 
 ## Controls
 
-| Action | Web | Python |
+| Action | Web | Python (`crimson_rose_3d.py`) |
 | --- | --- | --- |
-| Rotate 360° (natural direction) | Drag mouse / 1-finger touch | Left mouse drag |
-| Zoom in / out | Scroll wheel / 2-finger pinch | Scroll wheel |
-| Pause / Resume | `SPACE` or `[Space]` button | `SPACE` |
-| Replay intro from `0.0s` | `R` or `[R]` button | `R` |
-| Save PNG snapshot | `S` or `[S]` button | `S` |
-| Mute / Unmute audio | `M` or `[M] Mute` button | `M` or `[M] Mute` button |
-| Load background music | `O` or `[O] Load BGM` button | `O` or `[O] Load BGM` button |
-| Quit | Close tab | `ESC` |
+| Rotate 360° (natural) | Drag mouse / 1-finger touch | Left mouse drag |
+| Zoom | Scroll wheel / 2-finger pinch | Scroll wheel |
+| Hide / Show UI | `H` or **Hide UI** button | — |
+| Pause / Resume | `SPACE` | `SPACE` |
+| Replay intro (`0.0s`) | `R` | `R` |
+| Save PNG | `S` | `S` |
+| Mute / Unmute | `M` | `M` |
+| Upload audio | `O` or **Upload Lagu Sendiri** | `O` |
 
 ---
 
-## Run the Web Version (Static Site)
+## Run Locally & Deploy
 
-No build step required — just open [index.html](index.html) or serve locally:
-
+### Web (Static Site — Vercel Ready)
 ```bash
 python -m http.server 8000
 # Open http://localhost:8000
+# Permanent demo gift: http://localhost:8000/?to=demo
 ```
 
-### Deploy to Vercel
+Import **`odyssiaaa/Floweee1`** on Vercel (configured via `vercel.json` as Static Site with `"framework": null` and `"outputDirectory": "."`):
+[Deploy on Vercel](https://vercel.com/new/git/external?repository-url=https://github.com/odyssiaaa/Floweee1)
 
-1. Push this repository to GitHub (`odyssiaaa/Floweee1`).
-2. Import it on Vercel as a **Static Site** (no framework / build command needed — `index.html` sits at the root):
-   [Import `odyssiaaa/Floweee1` in Vercel](https://vercel.com/new/git/external?repository-url=https://github.com/odyssiaaa/Floweee1)
-3. Or deploy via CLI after signing in:
-
-```bash
-vercel login
-vercel --prod
-```
-
----
-
-## Run the Python Version
-
+### Desktop Python Edition
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe crimson_rose_3d.py
 ```
-
-*(Note: `requirements.txt` uses `pygame-ce>=2.5.0`, a drop-in `import pygame` package with prebuilt wheels for Python 3.14+.)*

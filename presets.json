@@ -1,0 +1,24 @@
+{
+  "demo": {
+    "flower": "peony_higanbana",
+    "theme": "blood_moon",
+    "color": "default",
+    "effect": "blood",
+    "recipient": "Kamu yang Istimewa",
+    "message": "Di bawah bulan merah ini, setiap kelopak yang mekar menyimpan namamu — abadi, tenang, dan tak tergantikan.",
+    "word": "CRIMSON",
+    "audio": "unethical",
+    "permanent": true
+  },
+  "sakura-night": {
+    "flower": "sakura",
+    "theme": "sakura_night",
+    "color": "blush_pink",
+    "effect": "petals",
+    "recipient": "My Dearest",
+    "message": "Even when the petals fall with the night breeze, their warmth stays with you forever.",
+    "word": "SAKURA",
+    "audio": "music_box",
+    "permanent": true
+  }
+}

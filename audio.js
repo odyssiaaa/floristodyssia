@@ -1,0 +1,369 @@
+/**
+ * AudioStudio — Default MP3 + 3 Procedural Web Audio Synths + Custom File Upload
+ * All sources share a single GainNode -> AnalyserNode (fftSize=128) for live visualization.
+ */
+(() => {
+  "use strict";
+
+  const TRACKS = [
+    {
+      id: "unethical",
+      name: "Faouzia — UNETHICAL",
+      subtitle: "Default Vocal Track (MP3)",
+      type: "file",
+      src: "./Faouzia%20-%20UNETHICAL%20(Lyrics).mp3",
+    },
+    {
+      id: "music_box",
+      name: "Velvet Music Box",
+      subtitle: "Ambient Gothic Synth",
+      type: "synth",
+    },
+    {
+      id: "rain_piano",
+      name: "Midnight Rain & Piano",
+      subtitle: "Ambient Rain & Felt Chords",
+      type: "synth",
+    },
+    {
+      id: "dark_cello",
+      name: "Dark Cello Ambience",
+      subtitle: "Deep Brooding Drone Synth",
+      type: "synth",
+    },
+  ];
+
+  function midiToHz(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  class AudioStudio {
+    constructor() {
+      this.tracks = TRACKS;
+      this.currentId = "unethical";
+      this.customName = "";
+      this.muted = false;
+      this.started = false;
+      this.paused = false;
+
+      this.ctx = null;
+      this.gain = null;
+      this.analyser = null;
+      this.freqData = null;
+
+      this.audioEl = new Audio();
+      this.audioEl.loop = true;
+      this.audioEl.preload = "auto";
+      this.audioEl.src = TRACKS[0].src;
+      this.mediaSrc = null;
+      this.objectUrl = null;
+
+      this.synthStopper = null;
+      this.numBars = 28;
+      this.bars = new Float32Array(this.numBars);
+      this.beatPulse = 0;
+    }
+
+    ensureContext() {
+      if (this.ctx) {
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.gain = this.ctx.createGain();
+      this.gain.gain.value = this.muted ? 0 : 0.72;
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 128;
+      this.analyser.smoothingTimeConstant = 0.78;
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+      this.gain.connect(this.analyser);
+      this.analyser.connect(this.ctx.destination);
+
+      this.mediaSrc = this.ctx.createMediaElementSource(this.audioEl);
+      this.mediaSrc.connect(this.gain);
+    }
+
+    stopAll() {
+      if (!this.audioEl.paused) this.audioEl.pause();
+      if (this.synthStopper) {
+        this.synthStopper();
+        this.synthStopper = null;
+      }
+    }
+
+    getTrackLabel() {
+      if (this.currentId === "custom" && this.customName) return this.customName;
+      const tr = TRACKS.find((t) => t.id === this.currentId) || TRACKS[0];
+      return tr.name;
+    }
+
+    startCurrent() {
+      this.ensureContext();
+      this.started = true;
+      this.stopAll();
+      if (this.currentId === "custom" || this.currentId === "unethical") {
+        if (this.currentId === "unethical" && !this.audioEl.src.includes("UNETHICAL")) {
+          this.audioEl.src = TRACKS[0].src;
+        }
+        this.audioEl.muted = false;
+        this.audioEl.play().catch(() => {});
+      } else if (this.currentId === "music_box") {
+        this.synthStopper = this._startMusicBox();
+      } else if (this.currentId === "rain_piano") {
+        this.synthStopper = this._startRainPiano();
+      } else if (this.currentId === "dark_cello") {
+        this.synthStopper = this._startDarkCello();
+      }
+    }
+
+    selectTrack(id, autoPlay = true) {
+      if (!TRACKS.some((t) => t.id === id)) id = "unethical";
+      this.currentId = id;
+      if (id === "unethical") {
+        this.audioEl.src = TRACKS[0].src;
+      }
+      if (autoPlay || this.started) {
+        this.startCurrent();
+      }
+    }
+
+    loadFile(file) {
+      if (!file) return;
+      this.ensureContext();
+      if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
+      this.objectUrl = URL.createObjectURL(file);
+      this.currentId = "custom";
+      this.customName = file.name;
+      this.audioEl.src = this.objectUrl;
+      this.audioEl.currentTime = 0;
+      this.startCurrent();
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.gain && this.ctx) {
+        this.gain.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.04);
+      }
+      return this.muted;
+    }
+
+    setPaused(isPaused) {
+      this.paused = isPaused;
+      if (!this.started) return;
+      if (isPaused) {
+        this.stopAll();
+      } else {
+        this.startCurrent();
+      }
+    }
+
+    update(dt) {
+      const active = this.started && !this.paused && !this.muted && this.analyser && this.freqData;
+      if (!active) {
+        const decay = Math.max(0, 1 - dt * 6.0);
+        for (let i = 0; i < this.numBars; i++) this.bars[i] *= decay;
+        this.beatPulse *= Math.max(0, 1 - dt * 5.0);
+        return;
+      }
+      this.analyser.getByteFrequencyData(this.freqData);
+      let bass = 0;
+      for (let i = 0; i < 6; i++) bass += this.freqData[i];
+      bass /= 6 * 255;
+      this.beatPulse += (bass - this.beatPulse) * Math.min(1, dt * 10);
+
+      for (let i = 0; i < this.numBars; i++) {
+        const bin = Math.min(this.freqData.length - 1, Math.floor((i / this.numBars) * this.freqData.length * 0.72));
+        const target = this.freqData[bin] / 255;
+        this.bars[i] += (target - this.bars[i]) * Math.min(1, dt * 14);
+      }
+    }
+
+    // ---- Built-in Web Audio Synth 1: Velvet Music Box ----
+    _startMusicBox() {
+      if (!this.ctx || !this.gain) return null;
+      const ctx = this.ctx;
+      const notes = [62, 65, 69, 74, 72, 69, 65, 69, 60, 64, 67, 72, 69, 67, 64, 60, 58, 62, 65, 70, 69, 65, 62, 58, 57, 61, 64, 69, 67, 64, 61, 57];
+      let step = 0;
+      const delay = ctx.createDelay(1.0);
+      delay.delayTime.value = 0.34;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.34;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 2600;
+      delay.connect(lp);
+      lp.connect(fb);
+      fb.connect(delay);
+      lp.connect(this.gain);
+
+      const timer = setInterval(() => {
+        if (!this.ctx || this.paused) return;
+        const t = ctx.currentTime;
+        const hz = midiToHz(notes[step % notes.length]);
+        step++;
+        const osc = ctx.createOscillator();
+        const over = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = hz;
+        over.type = "triangle";
+        over.frequency.value = hz * 3.0;
+        const og = ctx.createGain();
+        og.gain.value = 0.14;
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(0.18, t + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 1.85);
+        osc.connect(env);
+        over.connect(og);
+        og.connect(env);
+        env.connect(this.gain);
+        env.connect(delay);
+        osc.start(t);
+        over.start(t);
+        osc.stop(t + 1.9);
+        over.stop(t + 1.9);
+      }, 390);
+
+      return () => {
+        clearInterval(timer);
+        delay.disconnect();
+        lp.disconnect();
+        fb.disconnect();
+      };
+    }
+
+    // ---- Built-in Web Audio Synth 2: Midnight Rain & Piano ----
+    _startRainPiano() {
+      if (!this.ctx || !this.gain) return null;
+      const ctx = this.ctx;
+      // Soft pink-ish rain bed
+      const bufLen = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = (b0 + b1 + b2 + white * 0.03) * 0.55;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1100;
+      bp.Q.value = 0.55;
+      const rg = ctx.createGain();
+      rg.gain.value = 0.13;
+      noise.connect(bp);
+      bp.connect(rg);
+      rg.connect(this.gain);
+      noise.start();
+
+      // Warm dark minor-7th felt piano chords
+      const chords = [[50, 53, 57, 60], [46, 50, 53, 57], [48, 52, 55, 59], [45, 48, 52, 55]];
+      let idx = 0;
+      const playChord = () => {
+        if (!this.ctx || this.paused) return;
+        const t = ctx.currentTime;
+        const ch = chords[idx++ % chords.length];
+        ch.forEach((m, i) => {
+          const osc = ctx.createOscillator();
+          const lp = ctx.createBiquadFilter();
+          const env = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = midiToHz(m);
+          lp.type = "lowpass";
+          lp.frequency.setValueAtTime(1400, t + i * 0.07);
+          lp.frequency.exponentialRampToValueAtTime(320, t + 3.2);
+          env.gain.setValueAtTime(0.0001, t + i * 0.07);
+          env.gain.linearRampToValueAtTime(0.075, t + i * 0.07 + 0.09);
+          env.gain.exponentialRampToValueAtTime(0.0001, t + 3.8);
+          osc.connect(lp);
+          lp.connect(env);
+          env.connect(this.gain);
+          osc.start(t + i * 0.07);
+          osc.stop(t + 3.9);
+        });
+      };
+      playChord();
+      const timer = setInterval(playChord, 3800);
+
+      return () => {
+        clearInterval(timer);
+        try { noise.stop(); } catch (_) {}
+        noise.disconnect();
+        bp.disconnect();
+        rg.disconnect();
+      };
+    }
+
+    // ---- Built-in Web Audio Synth 3: Dark Cello Ambience ----
+    _startDarkCello() {
+      if (!this.ctx || !this.gain) return null;
+      const ctx = this.ctx;
+      const roots = [38, 34, 36, 33]; // D2, Bb1, C2, A1
+      let idx = 0;
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const osc5 = ctx.createOscillator();
+      osc1.type = "sawtooth";
+      osc2.type = "sawtooth";
+      osc5.type = "triangle";
+      osc2.detune.value = 6.5;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 340;
+      lp.Q.value = 1.8;
+
+      const lfo = ctx.createOscillator();
+      const lg = ctx.createGain();
+      lfo.frequency.value = 0.22;
+      lg.gain.value = 110;
+      lfo.connect(lg);
+      lg.connect(lp.frequency);
+
+      const mg = ctx.createGain();
+      mg.gain.value = 0.0001;
+      mg.gain.linearRampToValueAtTime(0.18, ctx.currentTime + 1.4);
+
+      osc1.connect(lp);
+      osc2.connect(lp);
+      osc5.connect(lp);
+      lp.connect(mg);
+      mg.connect(this.gain);
+
+      const setRoot = () => {
+        const t = ctx.currentTime;
+        const r = midiToHz(roots[idx++ % roots.length]);
+        osc1.frequency.setTargetAtTime(r, t, 0.8);
+        osc2.frequency.setTargetAtTime(r * 2.0, t, 0.8);
+        osc5.frequency.setTargetAtTime(r * 1.5, t, 0.8);
+      };
+      setRoot();
+      osc1.start();
+      osc2.start();
+      osc5.start();
+      lfo.start();
+      const timer = setInterval(setRoot, 5200);
+
+      return () => {
+        clearInterval(timer);
+        try { osc1.stop(); osc2.stop(); osc5.stop(); lfo.stop(); } catch (_) {}
+        mg.disconnect();
+        lp.disconnect();
+      };
+    }
+  }
+
+  window.AudioStudio = {
+    TRACKS,
+    AudioStudio,
+  };
+})();

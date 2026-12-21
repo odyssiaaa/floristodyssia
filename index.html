@@ -101,6 +101,18 @@
         </div>
         <p id="certMeaning" class="cert-meaning"></p>
         <div class="cert-foot">Masa berlaku: <span id="certValidity"></span></div>
+        <div class="order-slip">
+          <div class="slip-eyebrow">Nota Pesanan Resmi &middot; Florist Odyssia</div>
+          <div class="slip-row"><span>No. Pesanan</span><strong id="slipOrderNo"></strong></div>
+          <div class="slip-row"><span>Spesies Utama</span><strong id="slipSpecies"></strong></div>
+          <div class="slip-row"><span>Kemasan / Wadah</span><strong id="slipVessel"></strong></div>
+          <div id="slipAddonRow" class="slip-row hidden"><span>Add-On Hadiah</span><strong id="slipAddon"></strong></div>
+          <div class="slip-row"><span>Penerima</span><strong id="slipRecipient"></strong></div>
+        </div>
+        <div class="care-tag">
+          <div class="care-eyebrow">Kartu Perawatan Bunga Digital</div>
+          <p class="care-copy">&ldquo;Tidak memerlukan air atau sinar matahari; cukup dibuka kembali kapan pun kamu merindukan pengirimnya.&rdquo;</p>
+        </div>
       </div>
       <div class="gift-action-row gift-only">
         <button id="btnGiftLantern" type="button" class="btn-lantern-gift">🏮 Lepas Lentera Harapan</button>
@@ -180,10 +192,23 @@
         <details class="studio-acc" open>
           <summary class="acc-head">Jenis Bunga 3D (18)</summary>
           <div class="acc-body">
+            <div id="occasionStrip" class="occasion-strip" role="group" aria-label="Filter momen pengiriman"></div>
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
               <div id="flowerGrid" class="h-scroll-track flower-track"></div>
               <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
+            <div id="floriographyCard" class="floriography-card" aria-live="polite">
+              <div class="florio-top">
+                <span class="florio-kicker">Kamus Bahasa Bunga</span>
+                <em id="florioLatin" class="florio-latin"></em>
+              </div>
+              <div id="florioName" class="florio-name"></div>
+              <p id="florioMeaning" class="florio-meaning"></p>
+              <div class="florio-rec">
+                <span id="florioRecText">Rekomendasi wadah: Crystal Vase</span>
+                <button id="btnApplyRecVessel" type="button" class="florio-rec-btn">Pasangkan</button>
+              </div>
             </div>
           </div>
         </details>
@@ -425,6 +450,36 @@
             </a>
           </div>
         </div>
+
+        <!-- Boutique Customer Love Wall & Florist Consultation -->
+        <details class="studio-acc acc-spaced">
+          <summary class="acc-head">Testimoni &amp; Konsultasi Florist</summary>
+          <div class="acc-body">
+            <div class="review-list">
+              <article class="review-card">
+                <div class="review-top"><span class="review-stars">★★★★★</span><span class="review-tag">Anniversary</span></div>
+                <p class="review-quote">&ldquo;Pacarku nangis terharu pas lihat rasi bintang namanya di atas Blood Moon. Beda banget sama kado biasa.&rdquo;</p>
+                <div class="review-author">&mdash; Dimas P., Jakarta</div>
+              </article>
+              <article class="review-card">
+                <div class="review-top"><span class="review-stars">★★★★★</span><span class="review-tag">Wisuda</span></div>
+                <p class="review-quote">&ldquo;Pesan link permanen Rp5.000 buat wisuda sahabat, plus QR-nya aku cetak tempel di box kado. Elegan banget!&rdquo;</p>
+                <div class="review-author">&mdash; Alya R., Bandung</div>
+              </article>
+              <article class="review-card">
+                <div class="review-top"><span class="review-stars">★★★★★</span><span class="review-tag">Minta Maaf</span></div>
+                <p class="review-quote">&ldquo;Fitur Voice Note &amp; nota butiknya bikin permintaan maafku kerasa tulus dan nggak kaku. Langsung baikan.&rdquo;</p>
+                <div class="review-author">&mdash; Raka S., Surabaya</div>
+              </article>
+              <article class="review-card">
+                <div class="review-top"><span class="review-stars">★★★★★</span><span class="review-tag">Ulang Tahun</span></div>
+                <p class="review-quote">&ldquo;Lentera Black Dahlia plus lagu pilihan sendiri bener-bener kerasa kayak butik bunga mewah.&rdquo;</p>
+                <div class="review-author">&mdash; Nadia K., Yogyakarta</div>
+              </article>
+            </div>
+            <a id="btnConsultFloristWA" class="btn-outline btn-consult-wa" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">💬 Konsultasi Pilih Bunga ke Florist</a>
+          </div>
+        </details>
       </div>
     </div>
   </section>
@@ -462,40 +517,50 @@
     Show UI <kbd>H</kbd>
   </button>
 
-  <!-- Gift Viewer Opening Curtain with Maroon Wax Seal -->
+  <!-- Gift Viewer Opening Curtain with Live Florist Dispatch & Maroon Wax Seal -->
   <div id="giftCurtain" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="giftCurtainTitle">
     <div class="curtain-card">
       <div class="curtain-eyebrow">Florist Odyssia &middot; Maison de Sang</div>
-      <h2 id="giftCurtainTitle" class="curtain-title">Sebuah hadiah 3D khusus telah dikirim untuk <span id="giftRecipientSpan">Kamu</span></h2>
-      <p class="curtain-sub">Pecahkan segel lilin maroon untuk membuka kelopak &amp; memutar musik.</p>
 
-      <!-- Time-Capsule Locked Countdown -->
-      <div id="timeCapsuleBox" class="capsule-box hidden">
-        <div class="capsule-eyebrow">Time-Capsule Terkunci</div>
-        <div id="timeCapsuleClock" class="capsule-clock">00:00:00</div>
-        <div id="timeCapsuleDate" class="capsule-date"></div>
+      <!-- Live Boutique Dispatch Status Intro (~1.5s) -->
+      <div id="dispatchStage" class="dispatch-stage hidden" aria-live="polite">
+        <div class="dispatch-ring" aria-hidden="true"></div>
+        <div id="dispatchStatusText" class="dispatch-status">Merangkai kelopak terpilih...</div>
+        <div class="dispatch-dots" aria-hidden="true"><span></span><span></span><span></span></div>
       </div>
 
-      <!-- Secret PIN / Riddle Gate -->
-      <div id="pinGate" class="pin-gate hidden">
-        <div class="capsule-eyebrow">Kunci Rahasia</div>
-        <p id="pinQuestionText" class="pin-question"></p>
-        <div class="pin-row">
-          <input id="inputPinGuess" type="text" maxlength="40" placeholder="Ketik jawaban / PIN..." />
-          <button id="btnUnlockPin" type="button" class="btn-primary btn-unlock">Buka</button>
+      <div id="curtainReadyBody">
+        <h2 id="giftCurtainTitle" class="curtain-title">Sebuah hadiah 3D khusus telah dikirim untuk <span id="giftRecipientSpan">Kamu</span></h2>
+        <p class="curtain-sub">Pecahkan segel lilin maroon untuk membuka kelopak &amp; memutar musik.</p>
+
+        <!-- Time-Capsule Locked Countdown -->
+        <div id="timeCapsuleBox" class="capsule-box hidden">
+          <div class="capsule-eyebrow">Time-Capsule Terkunci</div>
+          <div id="timeCapsuleClock" class="capsule-clock">00:00:00</div>
+          <div id="timeCapsuleDate" class="capsule-date"></div>
         </div>
-        <div id="pinError" class="pin-error hidden">Jawaban / PIN belum tepat, coba lagi ya...</div>
-      </div>
 
-      <div class="wax-seal-wrap">
-        <button id="btnWaxSeal" type="button" class="wax-seal" aria-label="Ketuk untuk memecahkan segel dan membuka hadiah">
-          <span class="seal-half seal-left"><span>F</span></span>
-          <span class="seal-half seal-right"><span>O</span></span>
-          <span class="seal-ring"></span>
-        </button>
+        <!-- Secret PIN / Riddle Gate -->
+        <div id="pinGate" class="pin-gate hidden">
+          <div class="capsule-eyebrow">Kunci Rahasia</div>
+          <p id="pinQuestionText" class="pin-question"></p>
+          <div class="pin-row">
+            <input id="inputPinGuess" type="text" maxlength="40" placeholder="Ketik jawaban / PIN..." />
+            <button id="btnUnlockPin" type="button" class="btn-primary btn-unlock">Buka</button>
+          </div>
+          <div id="pinError" class="pin-error hidden">Jawaban / PIN belum tepat, coba lagi ya...</div>
+        </div>
+
+        <div class="wax-seal-wrap">
+          <button id="btnWaxSeal" type="button" class="wax-seal" aria-label="Ketuk untuk memecahkan segel dan membuka hadiah">
+            <span class="seal-half seal-left"><span>F</span></span>
+            <span class="seal-half seal-right"><span>O</span></span>
+            <span class="seal-ring"></span>
+          </button>
+        </div>
+        <div id="waxCaption" class="wax-caption">Ketuk untuk Membuka</div>
+        <div id="giftCurtainMeta" class="curtain-meta"></div>
       </div>
-      <div id="waxCaption" class="wax-caption">Ketuk untuk Membuka</div>
-      <div id="giftCurtainMeta" class="curtain-meta"></div>
     </div>
   </div>
 

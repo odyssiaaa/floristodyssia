@@ -921,6 +921,240 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 }
 .btn-lantern-gift:hover { border-color: #f3c98b; filter: brightness(1.12); box-shadow: 0 4px 16px rgba(242, 166, 72, 0.28); }
 
+/* Boutique Florist: Occasion Filter Strip & Floriography Card */
+.occasion-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 0 8px;
+  margin-bottom: 4px;
+}
+.occasion-strip::-webkit-scrollbar { display: none; }
+.occasion-chip {
+  appearance: none;
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  min-height: 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(190, 45, 75, 0.24);
+  background: rgba(16, 4, 8, 0.66);
+  color: var(--mauve);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s var(--ease);
+}
+.occasion-chip:hover { color: var(--ivory); border-color: var(--border-strong); }
+.occasion-chip.active {
+  color: var(--ivory);
+  border-color: rgba(243, 201, 139, 0.56);
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.72), rgba(52, 10, 22, 0.88));
+  box-shadow: 0 3px 12px rgba(184, 29, 58, 0.25);
+}
+
+.floriography-card {
+  margin-top: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.26);
+  background: linear-gradient(155deg, rgba(44, 9, 19, 0.62), rgba(14, 3, 7, 0.86));
+}
+.florio-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.florio-kicker {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f3c98b;
+}
+.florio-latin {
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  color: var(--mauve);
+}
+.florio-name {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ivory);
+  margin-top: 2px;
+}
+.florio-meaning {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: rgba(248, 236, 238, 0.86);
+  margin: 3px 0 8px;
+}
+.florio-rec {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(243, 201, 139, 0.16);
+  font-size: 10px;
+  color: var(--mauve);
+}
+.florio-rec-btn {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 4px 10px;
+  min-height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.44);
+  background: rgba(122, 16, 38, 0.56);
+  color: #fae0c8;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s var(--ease);
+}
+.florio-rec-btn:hover { border-color: #f3c98b; background: rgba(164, 24, 52, 0.72); }
+
+/* Boutique Order Slip & Care Tag inside Certificate */
+.order-slip {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px dashed rgba(243, 201, 139, 0.36);
+  background: rgba(248, 236, 238, 0.06);
+}
+.slip-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f3c98b;
+  margin-bottom: 5px;
+}
+.slip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  padding: 2px 0;
+  border-bottom: 1px dotted rgba(248, 236, 238, 0.10);
+}
+.slip-row:last-child { border-bottom: none; }
+.slip-row span { color: var(--mauve); flex-shrink: 0; }
+.slip-row strong { color: var(--ivory); font-weight: 500; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.care-tag {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border-left: 2px solid #f3c98b;
+  background: rgba(12, 3, 6, 0.56);
+}
+.care-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(243, 201, 139, 0.85);
+  margin-bottom: 3px;
+}
+.care-copy {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11.5px;
+  line-height: 1.38;
+  color: rgba(248, 236, 238, 0.84);
+}
+
+/* Live Florist Dispatch Intro Stage */
+.dispatch-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px 12px 24px;
+}
+.dispatch-ring {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid rgba(243, 201, 139, 0.22);
+  border-top-color: var(--rose);
+  border-right-color: #f3c98b;
+  animation: dispatchSpin 1.0s linear infinite;
+}
+@keyframes dispatchSpin { to { transform: rotate(360deg); } }
+.dispatch-status {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 20px;
+  color: var(--ivory);
+  min-height: 28px;
+  text-align: center;
+}
+.dispatch-dots { display: inline-flex; gap: 8px; }
+.dispatch-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 196, 176, 0.22);
+  transition: all 0.28s var(--ease);
+}
+.dispatch-dots span.active {
+  background: #f3c98b;
+  box-shadow: 0 0 12px rgba(243, 201, 139, 0.72);
+  transform: scale(1.22);
+}
+
+/* Customer Love Wall & Florist Consultation */
+.review-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.review-card {
+  padding: 10px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(190, 45, 75, 0.20);
+  background: rgba(16, 4, 8, 0.66);
+}
+.review-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.review-stars { font-size: 10px; color: #f3c98b; letter-spacing: 0.08em; }
+.review-tag {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: #ffc2ce;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(122, 16, 38, 0.45);
+  border: 1px solid rgba(255, 118, 142, 0.22);
+}
+.review-quote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.38;
+  color: rgba(248, 236, 238, 0.90);
+}
+.review-author { font-size: 10px; color: var(--mauve); margin-top: 4px; }
+.btn-consult-wa {
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+  border-color: rgba(243, 201, 139, 0.44);
+  color: #fae0c8;
+  font-weight: 600;
+}
+
 /* VIP Custom Card */
 .vip-card {
   margin-top: 14px; padding: 15px; border-radius: 15px;

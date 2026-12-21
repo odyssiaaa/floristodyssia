@@ -70,7 +70,7 @@
 
   const {
     POOL_Y, MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
-    FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
+    OCCASION_META, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
     getFlowerMeta, getThemeMeta, getColorMeta, getArrangementMeta, getAddonMeta,
     buildPalettes, buildSceneGeometry,
   } = window.BotanicalLibrary;
@@ -440,6 +440,23 @@
   const btnLantern = document.getElementById("btnLantern");
   const btnMobileLantern = document.getElementById("btnMobileLantern");
   const btnGiftLantern = document.getElementById("btnGiftLantern");
+
+  const occasionStrip = document.getElementById("occasionStrip");
+  const florioLatin = document.getElementById("florioLatin");
+  const florioName = document.getElementById("florioName");
+  const florioMeaning = document.getElementById("florioMeaning");
+  const florioRecText = document.getElementById("florioRecText");
+  const btnApplyRecVessel = document.getElementById("btnApplyRecVessel");
+  const slipOrderNo = document.getElementById("slipOrderNo");
+  const slipSpecies = document.getElementById("slipSpecies");
+  const slipVessel = document.getElementById("slipVessel");
+  const slipAddonRow = document.getElementById("slipAddonRow");
+  const slipAddon = document.getElementById("slipAddon");
+  const slipRecipient = document.getElementById("slipRecipient");
+  const dispatchStage = document.getElementById("dispatchStage");
+  const dispatchStatusText = document.getElementById("dispatchStatusText");
+  const curtainReadyBody = document.getElementById("curtainReadyBody");
+  const btnConsultFloristWA = document.getElementById("btnConsultFloristWA");
 
   const pkgCustomBungaWA = document.getElementById("pkgCustomBungaWA");
   const pkgBasicWA = document.getElementById("pkgBasicWA");
@@ -1824,6 +1841,72 @@
     if (bakeWatermark) {
       drawWatermark(tCtx, w, h, centerWatermark, watermarkScale);
     }
+
+    // 3D Silk Ribbon Banner mounted on Bouquet / Vase / Gift Box / Envelope neck
+    if (t >= 1.55 && (state.arrangement === "bouquet" || state.arrangement === "vase" || state.arrangement === "gift_box" || state.arrangement === "envelope_bouquet")) {
+      drawSilkRibbonBanner(tCtx, curRotM, cx, cy, fov, effCamDist, w, h);
+    }
+  }
+
+  function drawSilkRibbonBanner(tCtx, rm, cx, cy, fov, effCamDist, w, h) {
+    let ax = 0, ay = -1.25, az = -0.58, nx = 0, ny = 0.08, nz = -0.99;
+    if (state.arrangement === "vase") { ax = 0; ay = -1.06; az = 0.56; nx = 0; ny = 0.1; nz = 0.99; }
+    else if (state.arrangement === "gift_box") { ax = 0; ay = -1.46; az = 1.18; nx = 0; ny = 0.15; nz = 0.99; }
+    else if (state.arrangement === "envelope_bouquet") { ax = 0; ay = -1.56; az = 0.28; nx = 0; ny = 0.1; nz = 0.99; }
+
+    // Front-hemisphere visibility check so banner hides cleanly behind vessel when rotated
+    const rnz = rm[6] * nx + rm[7] * ny + rm[8] * nz;
+    if (rnz > -0.18) return;
+    const faceFade = clamp((-rnz - 0.18) / 0.34, 0, 1);
+
+    const sy = ay - CAM_TARGET_Y;
+    const rx = rm[0] * ax + rm[1] * sy + rm[2] * az;
+    const ry = rm[3] * ax + rm[4] * sy + rm[5] * az;
+    const rz = rm[6] * ax + rm[7] * sy + rm[8] * az;
+    const zCam = effCamDist + rz;
+    if (zCam <= 1.2) return;
+
+    const sc = fov / zCam;
+    const px = cx + rx * sc;
+    const py = cy - ry * sc;
+    if (px < -120 || px > w + 120 || py < -60 || py > h + 60) return;
+
+    const rawName = state.recipient.trim();
+    const label = rawName ? rawName.slice(0, 12).toUpperCase() : "F · O";
+    const unit = clamp(sc / 108, 0.58, 1.45);
+    const rw = Math.max(54, label.length * 7.8 + 26) * unit;
+    const rh = 19 * unit;
+    const notch = 7 * unit;
+
+    tCtx.save();
+    tCtx.translate(px, py);
+    tCtx.globalAlpha = faceFade * 0.94;
+    // Slight curved satin ribbon with swallowtail ends
+    tCtx.beginPath();
+    tCtx.moveTo(-rw * 0.5, -rh * 0.5);
+    tCtx.quadraticCurveTo(0, -rh * 0.5 - 3 * unit, rw * 0.5, -rh * 0.5);
+    tCtx.lineTo(rw * 0.5 - notch, 0);
+    tCtx.lineTo(rw * 0.5, rh * 0.5);
+    tCtx.quadraticCurveTo(0, rh * 0.5 - 3 * unit, -rw * 0.5, rh * 0.5);
+    tCtx.lineTo(-rw * 0.5 + notch, 0);
+    tCtx.closePath();
+
+    const grad = tCtx.createLinearGradient(-rw * 0.5, 0, rw * 0.5, 0);
+    grad.addColorStop(0.0, "#5a0b1e");
+    grad.addColorStop(0.5, "#8c1532");
+    grad.addColorStop(1.0, "#5a0b1e");
+    tCtx.fillStyle = grad;
+    tCtx.fill();
+    tCtx.strokeStyle = "rgba(243, 201, 139, 0.85)";
+    tCtx.lineWidth = Math.max(0.8, 1.15 * unit);
+    tCtx.stroke();
+
+    tCtx.fillStyle = "#fae4c2";
+    tCtx.textAlign = "center";
+    tCtx.textBaseline = "middle";
+    tCtx.font = `600 ${Math.round(9.2 * unit)}px "JetBrains Mono", Consolas, monospace`;
+    tCtx.fillText(label, 0, -0.5 * unit);
+    tCtx.restore();
   }
 
   // -------------------------------------------------------------------------
@@ -1911,6 +1994,34 @@
     flower = buildSceneGeometry(state.flower, state.arrangement, state.addon);
   }
 
+  let activeOccasion = "all";
+
+  function applyOccasionFilter() {
+    document.querySelectorAll("[data-occasion]").forEach((el) => {
+      el.classList.toggle("active", el.dataset.occasion === activeOccasion);
+    });
+    document.querySelectorAll("#flowerGrid [data-flower]").forEach((el) => {
+      const fm = getFlowerMeta(el.dataset.flower);
+      const match = activeOccasion === "all" || (Array.isArray(fm.occasions) && fm.occasions.includes(activeOccasion));
+      el.classList.toggle("hidden", !match);
+    });
+    setTimeout(refreshAllScrollArrows, 40);
+  }
+
+  function updateFloriographyCard() {
+    const fm = getFlowerMeta(state.flower);
+    const recArr = getArrangementMeta(fm.recommendedVessel || "bouquet");
+    if (florioLatin) florioLatin.textContent = fm.latin || "";
+    if (florioName) florioName.textContent = fm.name;
+    if (florioMeaning) florioMeaning.textContent = `"${fm.meaning || ""}"`;
+    if (florioRecText) florioRecText.textContent = `Rekomendasi wadah: ${recArr.name}`;
+    if (btnApplyRecVessel) {
+      const already = state.arrangement === recArr.id;
+      btnApplyRecVessel.textContent = already ? "✓ Terpasang" : "Pasangkan";
+      btnApplyRecVessel.disabled = already;
+    }
+  }
+
   function renderStudioControls() {
     const presetStrip = document.getElementById("presetStrip");
     presetStrip.innerHTML = "";
@@ -1922,6 +2033,21 @@
       b.addEventListener("click", () => applyPreset(pr));
       presetStrip.appendChild(b);
     });
+
+    if (occasionStrip && Array.isArray(OCCASION_META)) {
+      occasionStrip.innerHTML = "";
+      OCCASION_META.forEach((oc) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "occasion-chip" + (oc.id === activeOccasion ? " active" : "");
+        b.dataset.occasion = oc.id;
+        b.textContent = oc.label;
+        b.addEventListener("click", () => {
+          activeOccasion = oc.id;
+          applyOccasionFilter();
+        });
+        occasionStrip.appendChild(b);
+      });
+    }
 
     const flowerGrid = document.getElementById("flowerGrid");
     flowerGrid.innerHTML = "";
@@ -2043,7 +2169,20 @@
       customTrackStatus.classList.toggle("hidden", !showCustom);
       if (showCustom) customTrackStatus.textContent = `♪ Sedang diputar: ${audio.customName}`;
     }
+    updateFloriographyCard();
     updateDedicationCard();
+  }
+
+  if (btnApplyRecVessel) {
+    btnApplyRecVessel.addEventListener("click", () => {
+      const fm = getFlowerMeta(state.flower);
+      const recId = fm.recommendedVessel || "bouquet";
+      state.arrangement = recId;
+      rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+      simTime = Math.max(simTime, 1.5);
+      syncActiveUI(); updateShareOutputs();
+      showToast(`Dipasangkan dengan ${getArrangementMeta(recId).name}`);
+    });
   }
 
   let sigRevealRaf = null;
@@ -2080,10 +2219,13 @@
   function updateCertificateCard() {
     if (!certCard) return;
     const fm = getFlowerMeta(state.flower);
+    const ar = getArrangementMeta(state.arrangement);
+    const ad = getAddonMeta(state.addon);
     const crafted = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
+    const serial = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
     if (certSpecies) certSpecies.textContent = fm.name;
     if (certLatin) certLatin.textContent = fm.latin || "Botanica 3D";
-    if (certSerial) certSerial.textContent = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
+    if (certSerial) certSerial.textContent = serial;
     if (certMeaning) certMeaning.textContent = fm.meaning || "Keindahan abadi dalam setiap kelopak.";
     if (certDate) certDate.textContent = crafted;
     if (certValidity) {
@@ -2093,6 +2235,12 @@
           ? formatRemaining(state.expiresAt - Date.now())
           : "Tautan Sementara (7 Hari)";
     }
+    if (slipOrderNo) slipOrderNo.textContent = serial;
+    if (slipSpecies) slipSpecies.textContent = fm.short;
+    if (slipVessel) slipVessel.textContent = ar.name;
+    if (slipAddonRow) slipAddonRow.classList.toggle("hidden", state.arrangement !== "gift_box");
+    if (slipAddon) slipAddon.textContent = ad.name;
+    if (slipRecipient) slipRecipient.textContent = state.recipient.trim() || "Kamu";
   }
 
   function updateDocumentTitle() {
@@ -2286,6 +2434,17 @@
     [pkgBasicWA, expPkgBasicWA].forEach((el) => { if (el) el.href = uBasic; });
     [pkgMelodiWA, expPkgMelodiWA].forEach((el) => { if (el) el.href = uMelodi; });
     [pkgVipWA, expPkgVipWA].forEach((el) => { if (el) el.href = uVip; });
+    if (btnConsultFloristWA) {
+      const fm = getFlowerMeta(state.flower);
+      const consultText = [
+        "Halo Florist Odyssia! Saya ingin konsultasi memilih rangkaian bunga 3D:",
+        `• Bunga yang sedang dilihat: ${fm.name}`,
+        `• Wadah: ${getArrangementMeta(state.arrangement).name}`,
+        `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
+        "Boleh rekomendasikan kombinasi terbaik / custom (Rp2.000 – Rp50.000)?",
+      ].join("\n");
+      btnConsultFloristWA.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(consultText)}`;
+    }
 
     renderGiftQRCode();
     if (isAdminMode) updateAdminPanel();
@@ -3008,15 +3167,15 @@
     const res = renderGiftQRCode();
     if (!res) { showToast("Gagal membuat Kartu Kado"); return; }
 
-    const W = 1080, H = 1440;
+    const W = 1080, H = 1600;
     const out = document.createElement("canvas");
     out.width = W; out.height = H;
     const g = out.getContext("2d");
 
     // Rich Velvet Maroon editorial background
-    const bg = g.createRadialGradient(W * 0.5, H * 0.28, 60, W * 0.5, H * 0.5, H * 0.78);
+    const bg = g.createRadialGradient(W * 0.5, H * 0.24, 60, W * 0.5, H * 0.5, H * 0.78);
     bg.addColorStop(0.0, "#3A0A18");
-    bg.addColorStop(0.55, "#19040B");
+    bg.addColorStop(0.52, "#19040B");
     bg.addColorStop(1.0, "#090204");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
@@ -3038,65 +3197,93 @@
 
     g.textAlign = "center";
     g.fillStyle = "#FF6B86";
-    g.font = '500 20px "JetBrains Mono", Consolas, monospace';
-    g.fillText("MAISON DE SANG · FLORIST ODYSSIA", W * 0.5, 138);
+    g.font = '500 19px "JetBrains Mono", Consolas, monospace';
+    g.fillText("MAISON DE SANG · FLORIST ODYSSIA", W * 0.5, 114);
+
+    // Live 3D Flower Portrait Cameo (400x400 arched portrait)
+    const camSize = 390, camX = (W - camSize) * 0.5, camY = 144;
+    const pCanvas = document.createElement("canvas");
+    pCanvas.width = camSize; pCanvas.height = camSize;
+    const pCtx = pCanvas.getContext("2d", { alpha: false });
+    const pZb = createZBuffer(Math.floor(camSize / 4), Math.floor(camSize / 4));
+    const pState = flower.update(Math.max(simTime, 3.6));
+    const pRot = new Float32Array(9), pSky = new Float32Array(9);
+    buildRotMatrix(DEFAULT_PITCH, autoYaw + userYaw, 0, pRot);
+    pSky.set(pRot);
+    renderSceneToTarget(pCtx, camSize, camSize, pZb, {
+      t: Math.max(simTime, 3.6), fState: pState, cellW: 4, cellH: 4,
+      fontSpec: '6px "JetBrains Mono", Consolas, monospace',
+      cx: camSize * 0.5, cy: camSize * 0.52, fov: 360 * flower.camScale,
+      camDistOverride: DEFAULT_CAM_DIST, curRotM: pRot, curSkyRotM: pSky,
+      starCap: 80, ambMax: 16, stride: 1,
+      bakeWatermark: false, centerWatermark: false, watermarkScale: 1, showRecipientCaption: false,
+    });
+    g.save();
+    g.beginPath();
+    if (g.roundRect) g.roundRect(camX, camY, camSize, camSize, 28);
+    else g.rect(camX, camY, camSize, camSize);
+    g.clip();
+    g.drawImage(pCanvas, camX, camY);
+    g.restore();
+    g.strokeStyle = "rgba(243, 201, 139, 0.72)"; g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(camX, camY, camSize, camSize, 28);
+    else g.rect(camX, camY, camSize, camSize);
+    g.stroke();
 
     g.fillStyle = "#F8ECEE";
-    g.font = 'italic 600 78px "Cormorant Garamond", Georgia, serif';
-    g.fillText(`Untuk ${state.recipient.trim() || "Kamu"}`, W * 0.5, 240);
+    g.font = 'italic 600 72px "Cormorant Garamond", Georgia, serif';
+    g.fillText(`Untuk ${state.recipient.trim() || "Kamu"}`, W * 0.5, 616);
 
     g.fillStyle = "rgba(243, 201, 139, 0.88)";
-    g.font = '500 20px "Plus Jakarta Sans", sans-serif';
-    g.fillText(`${fm.name}  ·  ${getArrangementMeta(state.arrangement).name}  ·  ${serial}`, W * 0.5, 294);
+    g.font = '500 19px "Plus Jakarta Sans", sans-serif';
+    g.fillText(`${fm.name}  ·  ${getArrangementMeta(state.arrangement).name}  ·  ${serial}`, W * 0.5, 662);
 
-    // Subtle divider rule
     g.strokeStyle = "rgba(243, 201, 139, 0.34)"; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(W * 0.28, 330); g.lineTo(W * 0.72, 330); g.stroke();
+    g.beginPath(); g.moveTo(W * 0.28, 692); g.lineTo(W * 0.72, 692); g.stroke();
 
-    // Message quote
     const msgText = state.message.trim() || fm.meaning || "Sebuah bunga 3D abadi yang dirangkai khusus untukmu.";
     g.fillStyle = "rgba(248, 236, 238, 0.92)";
-    g.font = 'italic 400 34px "Cormorant Garamond", Georgia, serif';
-    wrapCanvasText(g, `"${msgText}"`, W * 0.5, 398, W - 220, 48, 4);
+    g.font = 'italic 400 31px "Cormorant Garamond", Georgia, serif';
+    wrapCanvasText(g, `"${msgText}"`, W * 0.5, 742, W - 210, 42, 3);
 
-    // Digital handwritten signature if drawn
     const parsedSig = parseSignature(state.signature);
-    let qrTop = 626;
+    let qrTop = 900;
     if (parsedSig) {
-      drawSignatureVector(g, parsedSig, (W - 300) * 0.5, 578, 300, 74, 1.0);
-      qrTop = 678;
+      drawSignatureVector(g, parsedSig, (W - 260) * 0.5, 868, 260, 64, 1.0);
+      qrTop = 948;
     }
 
     // Soft Ivory rounded container hosting crisp integer-module QR
-    const boxSize = 516, boxX = (W - boxSize) * 0.5;
+    const boxSize = 446, boxX = (W - boxSize) * 0.5;
     g.fillStyle = "#F8ECEE";
     g.strokeStyle = "#E8BC78"; g.lineWidth = 3;
     g.beginPath();
-    if (g.roundRect) g.roundRect(boxX, qrTop, boxSize, boxSize, 26);
+    if (g.roundRect) g.roundRect(boxX, qrTop, boxSize, boxSize, 24);
     else g.rect(boxX, qrTop, boxSize, boxSize);
     g.fill(); g.stroke();
 
-    window.MiniQR.drawToContext(g, res.url, boxX + 28, qrTop + 28, 460, {
+    window.MiniQR.drawToContext(g, res.url, boxX + 24, qrTop + 24, 398, {
       quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24", qr: res.qr,
     });
 
     g.fillStyle = "#F3C98B";
-    g.font = '500 22px "Plus Jakarta Sans", sans-serif';
-    g.fillText("Scan QR untuk membuka bunga 3D & musik", W * 0.5, qrTop + boxSize + 54);
+    g.font = '500 21px "Plus Jakarta Sans", sans-serif';
+    g.fillText("Scan QR untuk membuka bunga 3D & musik", W * 0.5, qrTop + boxSize + 44);
 
     g.fillStyle = "#F8ECEE";
-    g.font = 'italic 500 40px "Cormorant Garamond", Georgia, serif';
-    g.fillText("Florist Odyssia", W * 0.5, H - 122);
+    g.font = 'italic 500 38px "Cormorant Garamond", Georgia, serif';
+    g.fillText("Florist Odyssia", W * 0.5, H - 96);
     g.fillStyle = "rgba(196, 155, 163, 0.80)";
-    g.font = '500 18px "JetBrains Mono", Consolas, monospace';
+    g.font = '500 17px "JetBrains Mono", Consolas, monospace';
     const validLabel = state.permanent ? "EDISI PERMANEN" : "AKTIF 7 HARI";
-    g.fillText(`${validLabel} · ${crafted}`, W * 0.5, H - 84);
+    g.fillText(`${validLabel} · ${crafted}`, W * 0.5, H - 62);
 
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png");
     a.download = `florist-odyssia-kartu-kado-${slugifyAdmin(state.recipient || state.flower)}.png`;
     a.click();
-    showToast("🪪 Kartu Kado Luxury PNG diunduh!");
+    showToast("🪪 Kartu Kado Luxury PNG (dengan bunga 3D & QR) diunduh!");
   }
 
   btnDownloadQR.addEventListener("click", downloadStyledQrPng);
@@ -3184,16 +3371,47 @@
     if (e.key === "Enter") { e.preventDefault(); tryUnlockPin(); }
   });
 
+  let dispatchTimers = [];
+  function clearDispatchTimers() {
+    while (dispatchTimers.length) clearTimeout(dispatchTimers.pop());
+  }
+
   function openGiftCurtain() {
+    clearDispatchTimers();
     document.body.classList.add("gift-mode");
     btnWaxSeal.classList.remove("breaking");
-    giftRecipientSpan.textContent = state.recipient.trim() || "Kamu";
+    const recName = state.recipient.trim() || "Kamu";
+    giftRecipientSpan.textContent = recName;
     giftCurtainMeta.textContent = state.permanent ? "✦ Tautan Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
     giftCurtain.classList.remove("hidden");
-    refreshGiftCurtainLocks();
     updateDedicationCard();
+
+    if (dispatchStage && curtainReadyBody && dispatchStatusText) {
+      const dots = dispatchStage.querySelectorAll(".dispatch-dots span");
+      const setDot = (idx) => dots.forEach((d, i) => d.classList.toggle("active", i <= idx));
+      curtainReadyBody.classList.add("hidden");
+      dispatchStage.classList.remove("hidden");
+      dispatchStatusText.textContent = "Merangkai kelopak terpilih...";
+      setDot(0);
+      dispatchTimers.push(setTimeout(() => {
+        dispatchStatusText.textContent = "Mengikat pita sutra maroon...";
+        setDot(1);
+      }, 500));
+      dispatchTimers.push(setTimeout(() => {
+        dispatchStatusText.textContent = `Tiba untuk ${recName}`;
+        setDot(2);
+      }, 1000));
+      dispatchTimers.push(setTimeout(() => {
+        dispatchStage.classList.add("hidden");
+        curtainReadyBody.classList.remove("hidden");
+        refreshGiftCurtainLocks();
+      }, 1520));
+    } else {
+      refreshGiftCurtainLocks();
+    }
   }
   function showExpiredScreen() {
+    clearDispatchTimers();
     clearCapsuleTimer();
     document.body.classList.add("gift-mode");
     giftCurtain.classList.add("hidden");
@@ -3201,6 +3419,7 @@
     updateShareOutputs();
   }
   function enterStudioFromGift() {
+    clearDispatchTimers();
     clearCapsuleTimer();
     expiredCurtain.classList.add("hidden");
     giftCurtain.classList.add("hidden");
@@ -3348,6 +3567,8 @@
     if (certCard) certCard.classList.add("hidden");
     if (btnCertToggle) btnCertToggle.classList.remove("active");
     audio.clearVoiceUrl();
+    activeOccasion = "all";
+    applyOccasionFilter();
     if (customTrackStatus) customTrackStatus.classList.add("hidden");
     syncMediaPreviews();
     if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);

@@ -160,10 +160,12 @@
   const drawerVizCtx = drawerViz.getContext("2d");
   const qrCanvas = document.getElementById("qrCanvas");
 
+  const brandHud = document.getElementById("brandHud");
   const hudTelemetry = document.getElementById("hudTelemetry");
   const activeFlowerPill = document.getElementById("activeFlowerPill");
   const studioDrawer = document.getElementById("studioDrawer");
   const drawerHandle = document.getElementById("drawerHandle");
+  const btnSheetCycle = document.getElementById("btnSheetCycle");
   const addonSection = document.getElementById("addonSection");
 
   const btnCamMode = document.getElementById("btnCamMode");
@@ -265,6 +267,7 @@
   const btnCopyAdminJson = document.getElementById("btnCopyAdminJson");
   const btnCopyAdminUrl = document.getElementById("btnCopyAdminUrl");
   const isAdminMode = new URLSearchParams(window.location.search).get("admin") === "odyssia";
+  if (isAdminMode) document.body.classList.add("admin-mode");
 
   const toastEl = document.getElementById("toast");
 
@@ -1782,22 +1785,56 @@
   document.querySelectorAll(".seg-tab").forEach((tab) => {
     tab.addEventListener("click", () => switchTab(tab.dataset.tab));
   });
+  // 3-State Mobile Bottom Sheet Controller (minimized / half / expanded)
+  let sheetState = "half";
+  function setSheetState(next) {
+    sheetState = next;
+    studioDrawer.classList.remove("sheet-minimized", "sheet-half", "sheet-expanded", "sheet-collapsed");
+    studioDrawer.classList.add(`sheet-${next}`);
+    if (btnSheetCycle) {
+      btnSheetCycle.textContent = next === "minimized" ? "Buka Studio \u25b4" : next === "half" ? "Perluas \u25b4" : "Lipat \u25be";
+    }
+    setTimeout(refreshAllScrollArrows, 80);
+  }
+  function cycleSheetState() {
+    if (sheetState === "minimized") setSheetState("half");
+    else if (sheetState === "half") setSheetState("expanded");
+    else setSheetState("minimized");
+  }
+  setSheetState("half");
+
   // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Drawer Handle
   let handleTouchY = null;
+  let handleSwiped = false;
   drawerHandle.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) handleTouchY = e.touches[0].clientY;
+    if (e.touches.length === 1) { handleTouchY = e.touches[0].clientY; handleSwiped = false; }
   }, { passive: true });
   drawerHandle.addEventListener("touchend", (e) => {
     if (handleTouchY === null || e.changedTouches.length !== 1) return;
     const dy = e.changedTouches[0].clientY - handleTouchY;
     handleTouchY = null;
-    if (dy > 28) studioDrawer.classList.add("sheet-collapsed");
-    else if (dy < -28) studioDrawer.classList.remove("sheet-collapsed");
+    if (dy > 28) {
+      handleSwiped = true;
+      setSheetState(sheetState === "expanded" ? "half" : "minimized");
+    } else if (dy < -28) {
+      handleSwiped = true;
+      setSheetState(sheetState === "minimized" ? "half" : "expanded");
+    }
   }, { passive: true });
-  drawerHandle.addEventListener("click", () => studioDrawer.classList.toggle("sheet-collapsed"));
+  drawerHandle.addEventListener("click", () => {
+    if (handleSwiped) { handleSwiped = false; return; }
+    cycleSheetState();
+  });
+  if (btnSheetCycle) btnSheetCycle.addEventListener("click", cycleSheetState);
+
+  // Refresh horizontal carousel arrows whenever an accordion opens
+  document.querySelectorAll("details.studio-acc").forEach((det) => {
+    det.addEventListener("toggle", () => { if (det.open) setTimeout(refreshAllScrollArrows, 50); });
+  });
+
   btnCollapseMsg.addEventListener("click", () => {
     const c = dedicationCard.classList.toggle("collapsed");
-    btnCollapseMsg.textContent = c ? "Pesan" : "Lipat";
+    btnCollapseMsg.textContent = c ? "Baca Pesan" : "Lipat Kartu";
   });
 
   inputRecipient.addEventListener("input", () => { state.recipient = inputRecipient.value; updateDedicationCard(); updateShareOutputs(); });
@@ -2536,7 +2573,10 @@
     const scaleFit = Math.min(viewW / 1280, viewH / 800) * flower.camScale;
     curFov = 860 * Math.max(0.52, scaleFit * (mob ? 0.88 : 1.02));
     curCx = viewW * curCxFrac;
-    curCy = mob && !uiHidden && !state.giftMode ? viewH * 0.34 : viewH * 0.52;
+    const targetCy = mob && !uiHidden && !state.giftMode
+      ? viewH * (sheetState === "minimized" ? 0.49 : sheetState === "expanded" ? 0.24 : 0.30)
+      : viewH * 0.52;
+    curCy += (targetCy - curCy) * Math.min(1, dt * 8);
 
     const totalYaw = autoYaw + userYaw;
     const roll = Math.sin(t * 1.1) * 0.032 * smoothstep(1.1, 3.0, t);
@@ -2579,7 +2619,9 @@
       hudAccum = 0;
       const cm = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
       const dprTag = Math.min(window.devicePixelRatio || 1, 2.5).toFixed(1).replace(/\.0$/, "");
-      hudTelemetry.textContent = `${Math.round(fpsSmooth)} FPS · ${dprTag}x HD · ${cm}${paused ? " · PAUSED" : ""}`;
+      const telStr = `${Math.round(fpsSmooth)} FPS · ${dprTag}x HD · ${cm}${paused ? " · PAUSED" : ""}`;
+      hudTelemetry.textContent = telStr;
+      if (brandHud) brandHud.title = `Florist Odyssia — ${telStr}`;
       if (state.giftMode && !state.permanent) updateCountdownBadge();
     }
 

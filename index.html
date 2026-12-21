@@ -25,41 +25,42 @@
 <body>
   <canvas id="scene"></canvas>
 
-  <!-- Minimal Editorial Brand & Live Telemetry -->
-  <header class="brand-hud">
-    <div class="brand-eyebrow">Maison de Sang &middot; Botanical Atelier</div>
+  <!-- Minimal Editorial Brand (Telemetry hidden unless ?admin=odyssia; also exposed as tooltip) -->
+  <header id="brandHud" class="brand-hud" title="Florist Odyssia — Maison de Sang">
+    <div class="brand-eyebrow">Maison de Sang</div>
     <h1 class="brand-title">Florist Odyssia</h1>
     <div id="hudTelemetry" class="brand-telemetry">60 FPS &middot; 0.0s &middot; Orbit 360&deg;</div>
   </header>
 
-  <!-- Top-Right Action Strip -->
+  <!-- Unified Top-Right Glassmorphism Control Capsule -->
   <div class="top-actions" role="toolbar" aria-label="Canvas controls">
     <button id="btnCamMode" type="button" class="icon-pill" title="Ganti Mode Kamera 360°">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span id="camModeLabel">Orbit 360&deg;</span>
     </button>
     <button id="btnRecord" type="button" class="icon-pill icon-pill-rec" title="Rekam Video HD (10s)">
       <span class="rec-dot"></span>
-      <span id="recordLabel">Rekam 10s</span>
+      <span id="recordLabel">Rekam</span>
     </button>
     <button id="btnSave" type="button" class="icon-pill" title="Unduh PNG HD (S)">
-      <span>PNG HD</span>
-      <kbd>S</kbd>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      <span>PNG</span>
     </button>
     <button id="btnMute" type="button" class="icon-pill" title="Mute / Unmute (M)">
-      <span id="muteLabel">Audio</span>
-      <kbd>M</kbd>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+      <span id="muteLabel" class="hide-xs">Audio</span>
     </button>
     <button id="btnPause" type="button" class="icon-pill hide-sm" title="Pause / Resume (Space)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
       <span id="pauseLabel">Pause</span>
-      <kbd>SPC</kbd>
     </button>
     <button id="btnReset" type="button" class="icon-pill hide-sm" title="Replay Intro (R)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
       <span>Replay</span>
-      <kbd>R</kbd>
     </button>
     <button id="btnToggleUI" type="button" class="icon-pill icon-pill-primary" title="Hide / Show UI (H)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
       <span id="toggleUILabel">Hide UI</span>
-      <kbd>H</kbd>
     </button>
   </div>
 
@@ -74,7 +75,7 @@
   <aside id="dedicationCard" class="dedication-card hidden" aria-live="polite">
     <div class="dedication-top">
       <div id="giftBadge" class="gift-badge hidden"></div>
-      <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Pesan">Lipat</button>
+      <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Pesan">Lipat Kartu</button>
     </div>
     <div id="dedicationBody" class="dedication-body">
       <figure id="polaroidFrame" class="polaroid-frame hidden">
@@ -103,14 +104,17 @@
   <!-- Minimal Maroon Audio Visualizer -->
   <canvas id="miniViz" class="mini-viz" width="168" height="32" aria-hidden="true"></canvas>
 
-  <!-- Floating Side Drawer (Desktop) / Collapsible Bottom Sheet (Mobile) -->
-  <section id="studioDrawer" class="studio-drawer" aria-label="Botanical Studio Controls">
-    <div class="drawer-handle" id="drawerHandle" aria-label="Tarik atau ketuk untuk melipat panel"><span></span></div>
+  <!-- Floating Side Drawer (Desktop) / 3-State Bottom Sheet (Mobile < 600px) -->
+  <section id="studioDrawer" class="studio-drawer sheet-half" aria-label="Botanical Studio Controls">
+    <div class="sheet-bar">
+      <div class="drawer-handle" id="drawerHandle" aria-label="Geser untuk mengubah tinggi panel"><span></span></div>
+      <button id="btnSheetCycle" type="button" class="sheet-cycle-btn" aria-label="Ubah ukuran panel">Perluas &#9652;</button>
+    </div>
 
     <div class="drawer-head">
       <div>
         <div class="drawer-kicker">Studio Kustomisasi</div>
-        <div class="drawer-subtitle">HD 3D &middot; 100% gratis &middot; 12 bunga &amp; 10 tema</div>
+        <div class="drawer-subtitle">100% gratis &middot; 12 bunga &amp; 10 tema</div>
       </div>
       <div class="drawer-head-actions">
         <button id="btnResetZero" type="button" class="reset-zero-btn" title="Reset semua pengaturan ke awal (0)">Reset (0)</button>
@@ -118,119 +122,146 @@
       </div>
     </div>
 
-    <!-- One-Click Curated Presets Carousel -->
-    <div class="h-scroll-wrap h-scroll-inset">
-      <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-      <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Inspirasi Cepat"></div>
-      <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-    </div>
-
-    <!-- Segmented Tabs -->
+    <!-- Underline Editorial Tabs -->
     <nav class="segmented-tabs" role="tablist">
       <button type="button" class="seg-tab active" data-tab="flower" role="tab" aria-selected="true">1. Bunga</button>
       <button type="button" class="seg-tab" data-tab="theme" role="tab" aria-selected="false">2. Tema</button>
-      <button type="button" class="seg-tab" data-tab="message" role="tab" aria-selected="false">3. Pesan</button>
+      <button type="button" class="seg-tab" data-tab="message" role="tab" aria-selected="false">3. Pesan &amp; Lagu</button>
       <button type="button" class="seg-tab" data-tab="share" role="tab" aria-selected="false">4. Kirim</button>
     </nav>
 
     <div class="drawer-body">
-      <!-- TAB 1: BUNGA, WADAH, & ADD-ON -->
+      <!-- TAB 1: BUNGA, WADAH, ADD-ON, WARNA & EFEK (Accordion Groups) -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
-        <div class="section-label">Koleksi Bunga 3D (12 Jenis)</div>
-        <div class="h-scroll-wrap">
-          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-          <div id="flowerGrid" class="h-scroll-track flower-track"></div>
-          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-        </div>
-
-        <div class="section-label mt">Wadah &amp; Rangkaian</div>
-        <div class="h-scroll-wrap">
-          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-          <div id="arrangementGrid" class="h-scroll-track pill-track"></div>
-          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-        </div>
-
-        <div id="addonSection" class="hidden">
-          <div class="section-label mt">Isi Kotak Kado 3D (Add-On)</div>
-          <div class="h-scroll-wrap">
-            <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-            <div id="addonGrid" class="h-scroll-track pill-track"></div>
-            <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        <details class="studio-acc" open>
+          <summary class="acc-head">Inspirasi Cepat</summary>
+          <div class="acc-body">
+            <div class="h-scroll-wrap">
+              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+              <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Inspirasi Cepat"></div>
+              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
           </div>
-        </div>
+        </details>
 
-        <div class="section-label mt">Palet Warna Kelopak (11 Tint)</div>
-        <div class="h-scroll-wrap">
-          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-          <div id="colorGrid" class="h-scroll-track color-track"></div>
-          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-        </div>
+        <details class="studio-acc" open>
+          <summary class="acc-head">Jenis Bunga 3D (12)</summary>
+          <div class="acc-body">
+            <div class="h-scroll-wrap">
+              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+              <div id="flowerGrid" class="h-scroll-track flower-track"></div>
+              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
+          </div>
+        </details>
 
-        <div class="section-label mt">Efek Tetesan &amp; Partikel</div>
-        <div id="effectGrid" class="pill-grid"></div>
+        <details class="studio-acc" open>
+          <summary class="acc-head">Wadah &amp; Add-On</summary>
+          <div class="acc-body">
+            <div class="h-scroll-wrap">
+              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+              <div id="arrangementGrid" class="h-scroll-track pill-track"></div>
+              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
+            <div id="addonSection" class="hidden acc-sub">
+              <div class="section-label">Isi Kotak Kado 3D (Add-On)</div>
+              <div class="h-scroll-wrap">
+                <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+                <div id="addonGrid" class="h-scroll-track pill-track"></div>
+                <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <details class="studio-acc">
+          <summary class="acc-head">Warna &amp; Efek</summary>
+          <div class="acc-body">
+            <div class="section-label">Palet Warna Kelopak (11 Tint)</div>
+            <div class="h-scroll-wrap">
+              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+              <div id="colorGrid" class="h-scroll-track color-track"></div>
+              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
+            <div class="section-label mt">Efek Tetesan &amp; Partikel</div>
+            <div id="effectGrid" class="pill-grid"></div>
+          </div>
+        </details>
       </div>
 
       <!-- TAB 2: TEMA -->
       <div class="tab-panel" data-panel="theme" role="tabpanel">
-        <div class="section-label">Atmosfer Sinematik (10 Tema)</div>
-        <div class="h-scroll-wrap">
-          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-          <div id="themeList" class="h-scroll-track theme-track"></div>
-          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-        </div>
-        <p class="field-hint mt-sm">Geser (klik-seret mouse / panah kiri-kanan / scroll wheel) untuk memilih atmosfer langit 3D.</p>
+        <details class="studio-acc" open>
+          <summary class="acc-head">Atmosfer Sinematik (10 Tema)</summary>
+          <div class="acc-body">
+            <div class="h-scroll-wrap">
+              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+              <div id="themeList" class="h-scroll-track theme-track"></div>
+              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+            </div>
+            <p class="field-hint mt-sm">Geser (klik-seret mouse / panah / wheel) untuk memilih atmosfer langit 3D.</p>
+          </div>
+        </details>
       </div>
 
       <!-- TAB 3: PESAN & LAGU -->
       <div class="tab-panel" data-panel="message" role="tabpanel">
-        <div class="field">
-          <label for="inputRecipient">Nama Penerima</label>
-          <input id="inputRecipient" type="text" maxlength="48" placeholder="Misal: Untuk Kamu" />
-        </div>
-        <div class="field">
-          <label for="inputMessage">Kartu Pesan / Kutipan</label>
-          <textarea id="inputMessage" rows="3" maxlength="220" placeholder="Tulis pesan hangat atau puisi singkat..."></textarea>
-        </div>
-        <div class="field">
-          <label for="inputWord">Teks Mikro Pembentuk Kelopak 3D</label>
-          <input id="inputWord" type="text" maxlength="16" placeholder="Misal: CRIMSON / NAMAMU" />
-          <span class="field-hint">Seluruh permukaan kelopak 3D tersusun dari teks ini.</span>
-        </div>
-
-        <div class="divider"></div>
-
-        <div class="section-label">Kenangan &amp; Voice Note (Opsional)</div>
-        <div class="field">
-          <label for="inputPhotoUrl">Link Foto Kenangan (Polaroid URL)</label>
-          <input id="inputPhotoUrl" type="url" placeholder="https://... (JPG / PNG / WebP)" />
-        </div>
-        <div class="field">
-          <label for="inputVoiceUrl">Link Voice Note / Audio URL</label>
-          <div class="upload-row no-mb">
-            <input id="inputVoiceUrl" type="url" placeholder="https://... (.mp3 / .ogg / .wav)" />
-            <button id="btnTestVoice" type="button" class="btn-outline btn-compact">Putar</button>
+        <details class="studio-acc" open>
+          <summary class="acc-head">Ucapan &amp; Teks Kelopak</summary>
+          <div class="acc-body">
+            <div class="field">
+              <label for="inputRecipient">Nama Penerima</label>
+              <input id="inputRecipient" type="text" maxlength="48" placeholder="Misal: Untuk Kamu" />
+            </div>
+            <div class="field">
+              <label for="inputMessage">Kartu Pesan / Kutipan</label>
+              <textarea id="inputMessage" rows="3" maxlength="220" placeholder="Tulis pesan hangat atau puisi singkat..."></textarea>
+            </div>
+            <div class="field no-mb">
+              <label for="inputWord">Teks Mikro Pembentuk Kelopak 3D</label>
+              <input id="inputWord" type="text" maxlength="16" placeholder="Misal: CRIMSON / NAMAMU" />
+              <span class="field-hint">Seluruh permukaan kelopak 3D tersusun dari teks ini.</span>
+            </div>
           </div>
-          <span class="field-hint">Otomatis diputar saat penerima memecahkan segel lilin maroon.</span>
-        </div>
+        </details>
 
-        <div class="divider"></div>
+        <details class="studio-acc">
+          <summary class="acc-head">Foto Polaroid &amp; Voice Note</summary>
+          <div class="acc-body">
+            <div class="field">
+              <label for="inputPhotoUrl">Link Foto Kenangan (Polaroid URL)</label>
+              <input id="inputPhotoUrl" type="url" placeholder="https://... (JPG / PNG / WebP)" />
+            </div>
+            <div class="field no-mb">
+              <label for="inputVoiceUrl">Link Voice Note / Audio URL</label>
+              <div class="upload-row no-mb">
+                <input id="inputVoiceUrl" type="url" placeholder="https://... (.mp3 / .ogg / .wav)" />
+                <button id="btnTestVoice" type="button" class="btn-outline btn-compact">Putar</button>
+              </div>
+              <span class="field-hint">Otomatis diputar saat penerima memecahkan segel lilin maroon.</span>
+            </div>
+          </div>
+        </details>
 
-        <div class="section-label">Lagu Latar &amp; Visualizer</div>
-        <div id="trackList" class="track-list"></div>
-
-        <div class="upload-row">
-          <button id="btnUploadAudio" type="button" class="btn-outline">Upload Lagu Sendiri</button>
-          <button id="btnMuteDrawer" type="button" class="btn-outline btn-compact">Mute</button>
-          <input id="audioInput" type="file" accept="audio/*" hidden />
-        </div>
-        <canvas id="drawerViz" class="drawer-viz" width="320" height="44"></canvas>
+        <details class="studio-acc" open>
+          <summary class="acc-head">Musik Latar &amp; Visualizer</summary>
+          <div class="acc-body">
+            <div id="trackList" class="track-list"></div>
+            <div class="upload-row">
+              <button id="btnUploadAudio" type="button" class="btn-outline">Upload Lagu Sendiri</button>
+              <button id="btnMuteDrawer" type="button" class="btn-outline btn-compact">Mute</button>
+              <input id="audioInput" type="file" accept="audio/*" hidden />
+            </div>
+            <canvas id="drawerViz" class="drawer-viz" width="320" height="44"></canvas>
+          </div>
+        </details>
       </div>
 
-      <!-- TAB 4: KIRIM, QR, & CUSTOM WHATSAPP -->
+      <!-- TAB 4: KIRIM, QR, & PAKET PERMANEN -->
       <div class="tab-panel" data-panel="share" role="tabpanel">
         <div class="free-banner">
           <span class="free-dot"></span>
-          <span><strong>100% Gratis</strong> &mdash; Semua fitur terbuka &amp; setiap tautan hadiah otomatis aktif <strong>7 Hari (1 Minggu)</strong>.</span>
+          <span><strong>100% Gratis</strong> &mdash; Semua fitur terbuka &amp; tautan hadiah aktif <strong>7 Hari (1 Minggu)</strong>.</span>
         </div>
 
         <div class="share-box">
@@ -240,56 +271,70 @@
             <button id="btnShareWA" type="button" class="btn-outline">Bagikan WhatsApp</button>
             <button id="btnPreviewGift" type="button" class="btn-outline">Pratinjau Hadiah</button>
           </div>
-          <a class="btn-outline btn-demo-link" href="?to=demo" target="_blank" rel="noopener noreferrer">👁 Lihat Contoh Link Permanen</a>
+          <a class="btn-outline btn-demo-link" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Lihat Contoh Link Permanen</a>
         </div>
 
-        <!-- Optional Surprise Locks: PIN / Riddle & Time-Capsule -->
-        <div class="surprise-box">
-          <div class="section-label no-mb">Kejutan Rahasia (Opsional)</div>
-          <div class="field compact-field">
-            <label for="inputPinQuestion">Pertanyaan Teka-Teki / Label PIN</label>
-            <input id="inputPinQuestion" type="text" maxlength="80" placeholder="Misal: Tanggal jadian kita?" />
+        <details class="studio-acc acc-spaced">
+          <summary class="acc-head">Kejutan Rahasia (PIN &amp; Time-Capsule)</summary>
+          <div class="acc-body">
+            <div class="field compact-field">
+              <label for="inputPinQuestion">Pertanyaan Teka-Teki / Label PIN</label>
+              <input id="inputPinQuestion" type="text" maxlength="80" placeholder="Misal: Tanggal jadian kita?" />
+            </div>
+            <div class="field compact-field">
+              <label for="inputPinAnswer">Jawaban / PIN Rahasia</label>
+              <input id="inputPinAnswer" type="text" maxlength="32" placeholder="Misal: 1402" />
+            </div>
+            <div class="field compact-field no-mb">
+              <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
+              <input id="inputUnlockAt" type="datetime-local" />
+              <span class="field-hint">Jika diisi, segel lilin terkunci dengan hitung mundur hingga jam tersebut.</span>
+            </div>
           </div>
-          <div class="field compact-field">
-            <label for="inputPinAnswer">Jawaban / PIN Rahasia</label>
-            <input id="inputPinAnswer" type="text" maxlength="32" placeholder="Misal: 1402" />
-          </div>
-          <div class="field compact-field no-mb">
-            <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
-            <input id="inputUnlockAt" type="datetime-local" />
-            <span class="field-hint">Jika diisi, segel lilin terkunci dengan hitung mundur hingga jam tersebut.</span>
-          </div>
-        </div>
+        </details>
 
-        <!-- Maroon QR Code Card -->
-        <div class="qr-card">
-          <canvas id="qrCanvas" width="184" height="184" aria-label="QR Code tautan hadiah"></canvas>
-          <div class="qr-meta">
-            <div class="qr-title">QR Code Hadiah</div>
-            <div class="qr-sub">Pindai langsung dengan kamera HP untuk membuka bunga 3D &amp; musik.</div>
-            <button id="btnDownloadQR" type="button" class="btn-outline btn-qr">Unduh QR PNG</button>
+        <details class="studio-acc" open>
+          <summary class="acc-head">QR Code Hadiah</summary>
+          <div class="acc-body">
+            <div class="qr-card no-mt">
+              <canvas id="qrCanvas" width="184" height="184" aria-label="QR Code tautan hadiah"></canvas>
+              <div class="qr-meta">
+                <div class="qr-title">QR Code Hadiah</div>
+                <div class="qr-sub">Pindai langsung dengan kamera HP untuk membuka bunga 3D &amp; musik.</div>
+                <button id="btnDownloadQR" type="button" class="btn-outline btn-qr">Unduh QR PNG</button>
+              </div>
+            </div>
           </div>
-        </div>
+        </details>
 
-        <!-- Transparent 3-Tier Permanent Package Catalog -->
+        <!-- Transparent 3-Row Aligned Permanent Package Catalog -->
         <div class="vip-card">
           <div class="vip-eyebrow">Link Permanen &amp; Custom &middot; Florist Odyssia</div>
-          <h3 class="vip-title">Pilih Paket Permanen (Rp2.000 &ndash; Rp10.000)</h3>
+          <h3 class="vip-title">Paket Permanen (Rp2.000 &ndash; Rp10.000)</h3>
           <p class="vip-copy">
-            Semua fitur studio &amp; link 7 hari tetap <strong>100% gratis</strong>. Untuk tautan aktif selamanya (<code>?to=nama</code>) atau request khusus, klik paket di bawah untuk chat WhatsApp <strong>081211713200</strong>.
+            Fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Pilih paket di bawah untuk chat WhatsApp <strong>081211713200</strong>.
           </p>
           <div class="pkg-catalog">
             <a id="pkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-head"><span class="pkg-name">Permanen Basic</span><span class="pkg-price">Rp2.000</span></div>
-              <div class="pkg-desc">Tautan aktif selamanya (?to=nama) tanpa batas 7 hari + seluruh template studio.</div>
+              <div class="pkg-info">
+                <div class="pkg-name">Permanen Basic</div>
+                <div class="pkg-desc">Link selamanya (?to=nama) + semua template.</div>
+              </div>
+              <div class="pkg-side"><span class="pkg-price">Rp2.000</span><span class="pkg-cta">Pesan WA</span></div>
             </a>
             <a id="pkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-head"><span class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></span><span class="pkg-price">Rp5.000</span></div>
-              <div class="pkg-desc">Tautan selamanya + hosting file MP3 pilihan sendiri + foto kenangan &amp; pesan panjang.</div>
+              <div class="pkg-info">
+                <div class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div>
+                <div class="pkg-desc">Link selamanya + hosting MP3 + foto kenangan.</div>
+              </div>
+              <div class="pkg-side"><span class="pkg-price">Rp5.000</span><span class="pkg-cta">Pesan WA</span></div>
             </a>
             <a id="pkgCustomWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-head"><span class="pkg-name">Full Custom Eksklusif</span><span class="pkg-price">Rp10.000</span></div>
-              <div class="pkg-desc">Request bentuk bunga/tema/warna khusus + hosting MP3 + PIN rahasia + tautan selamanya.</div>
+              <div class="pkg-info">
+                <div class="pkg-name">Full Custom Eksklusif</div>
+                <div class="pkg-desc">Custom bunga/tema + MP3 + PIN + selamanya.</div>
+              </div>
+              <div class="pkg-side"><span class="pkg-price">Rp10.000</span><span class="pkg-cta">Pesan WA</span></div>
             </a>
           </div>
         </div>
@@ -347,13 +392,16 @@
       <p class="curtain-sub">Buat bunga balasan <strong>gratis 100%</strong>, atau pilih paket link permanen via WhatsApp <strong>081211713200</strong>.</p>
       <div class="pkg-catalog exp-catalog">
         <a id="expPkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          <div class="pkg-head"><span class="pkg-name">Permanen Basic</span><span class="pkg-price">Rp2.000</span></div>
+          <div class="pkg-info"><div class="pkg-name">Permanen Basic</div><div class="pkg-desc">Link selamanya (?to=nama)</div></div>
+          <div class="pkg-side"><span class="pkg-price">Rp2.000</span><span class="pkg-cta">Pesan WA</span></div>
         </a>
         <a id="expPkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          <div class="pkg-head"><span class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></span><span class="pkg-price">Rp5.000</span></div>
+          <div class="pkg-info"><div class="pkg-name">Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div><div class="pkg-desc">Link selamanya + MP3 + foto</div></div>
+          <div class="pkg-side"><span class="pkg-price">Rp5.000</span><span class="pkg-cta">Pesan WA</span></div>
         </a>
         <a id="expPkgCustomWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-          <div class="pkg-head"><span class="pkg-name">Full Custom Eksklusif</span><span class="pkg-price">Rp10.000</span></div>
+          <div class="pkg-info"><div class="pkg-name">Full Custom Eksklusif</div><div class="pkg-desc">Custom penuh + PIN + selamanya</div></div>
+          <div class="pkg-side"><span class="pkg-price">Rp10.000</span><span class="pkg-cta">Pesan WA</span></div>
         </a>
       </div>
       <div class="curtain-actions mt-sm">

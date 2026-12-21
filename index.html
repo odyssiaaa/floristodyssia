@@ -38,6 +38,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span id="camModeLabel">Orbit 360&deg;</span>
     </button>
+    <button id="btnLantern" type="button" class="icon-pill hide-mobile-dock" title="Lepas Lentera Harapan &amp; Hujan Kelopak (L)" aria-label="Lepas Lentera Harapan">
+      <span aria-hidden="true">🏮</span>
+      <span>Lentera</span>
+    </button>
     <button id="btnRecord" type="button" class="icon-pill icon-pill-rec hide-mobile-dock" title="Rekam Video HD" aria-label="Rekam Video HD">
       <span class="rec-dot"></span>
       <span id="recordLabel">Rekam</span>
@@ -99,6 +103,7 @@
         <div class="cert-foot">Masa berlaku: <span id="certValidity"></span></div>
       </div>
       <div class="gift-action-row gift-only">
+        <button id="btnGiftLantern" type="button" class="btn-lantern-gift">🏮 Lepas Lentera Harapan</button>
         <button id="btnMakeOwnCard" type="button" class="btn-make-own">✨ Balas dengan Bunga Baru</button>
         <button id="btnShareMoment" type="button" class="btn-moment">📸 Simpan / Bagikan Momen</button>
       </div>
@@ -112,7 +117,7 @@
 
   <!-- Subtle Hint Bar (Desktop Bottom Left) -->
   <div class="canvas-hint">
-    Drag: Putar 360&deg; &middot; Ketuk Langit: Bintang Jatuh &middot; Tahan 1.5d / 3&times; Ketuk Bunga: Kirim Harapan &middot; H: Hide UI
+    Drag: Putar 360&deg; &middot; 2&times; Ketuk Langit: Lepas Lentera &middot; Tahan 1.5d / 3&times; Ketuk Bunga: Kirim Harapan &middot; L: Lentera &middot; H: Hide UI
   </div>
 
   <!-- Minimal Maroon Audio Visualizer -->
@@ -161,11 +166,12 @@
       <!-- TAB 1: BUNGA, WADAH, & ADD-ON (Accordion Groups) -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
         <details class="studio-acc" open>
-          <summary class="acc-head">Inspirasi Cepat (8)</summary>
+          <summary class="acc-head">Koleksi Terlaris &middot; Hall of Fame</summary>
           <div class="acc-body">
+            <p class="field-hint hof-sub">Paling sering dikirim &mdash; 1 klik lengkap dengan musik.</p>
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-              <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Inspirasi Cepat"></div>
+              <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Koleksi Terlaris"></div>
               <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
             </div>
           </div>
@@ -363,15 +369,19 @@
           <a class="btn-outline btn-demo-link" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Lihat Contoh Link Permanen</a>
         </div>
 
-        <details class="studio-acc acc-spaced">
-          <summary class="acc-head">QR Code Hadiah</summary>
+        <details id="qrAccordion" class="studio-acc acc-spaced" open>
+          <summary class="acc-head">QR Code Hadiah &amp; Kartu Kado</summary>
           <div class="acc-body">
             <div class="qr-card no-mt">
-              <canvas id="qrCanvas" width="184" height="184" aria-label="QR Code tautan hadiah"></canvas>
+              <canvas id="qrCanvas" width="256" height="256" aria-label="QR Code tautan hadiah"></canvas>
               <div class="qr-meta">
                 <div class="qr-title">QR Code Hadiah</div>
                 <div class="qr-sub">Pindai langsung dengan kamera HP untuk membuka bunga 3D &amp; musik.</div>
-                <button id="btnDownloadQR" type="button" class="btn-outline btn-qr">Unduh QR PNG</button>
+                <div id="qrNote" class="qr-note hidden"></div>
+                <div class="qr-actions">
+                  <button id="btnDownloadQR" type="button" class="btn-outline btn-qr">Unduh QR PNG</button>
+                  <button id="btnDownloadGiftCard" type="button" class="btn-primary btn-qr btn-giftcard">🪪 Unduh Kartu Kado (QR + Ucapan)</button>
+                </div>
               </div>
             </div>
           </div>
@@ -422,6 +432,8 @@
   <!-- Mobile Quick-Action Pill (< 768px only) -->
   <div id="mobileQuickPill" class="mobile-quick-pill" role="group" aria-label="Aksi cepat mobile">
     <button id="btnMobileCamMode" type="button" class="quick-pill-btn">🔄 <span id="mobileCamModeLabel">Orbit</span></button>
+    <span class="quick-pill-sep" aria-hidden="true"></span>
+    <button id="btnMobileLantern" type="button" class="quick-pill-btn">🏮 <span>Lentera</span></button>
     <span class="quick-pill-sep" aria-hidden="true"></span>
     <button id="btnMobileMute" type="button" class="quick-pill-btn">🔊 <span id="mobileMuteLabel">Musik</span></button>
   </div>

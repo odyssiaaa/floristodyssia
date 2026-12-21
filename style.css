@@ -884,13 +884,42 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 /* QR Card */
 .qr-card {
   margin-top: 14px; display: flex; align-items: center; gap: 13px; padding: 12px;
-  border-radius: 14px; border: 1px solid var(--border); background: rgba(14, 3, 7, 0.62);
+  border-radius: 14px; border: 1px solid rgba(236, 186, 112, 0.34); background: rgba(14, 3, 7, 0.68);
 }
-#qrCanvas { width: 104px; height: 104px; border-radius: 9px; flex-shrink: 0; background: #fbf3f4; }
-.qr-meta { display: flex; flex-direction: column; gap: 5px; }
+#qrCanvas {
+  width: 112px; height: 112px; border-radius: 10px; flex-shrink: 0;
+  background: #f8ecee; border: 1.5px solid rgba(236, 186, 112, 0.62);
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+.qr-meta { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
 .qr-title { font-family: var(--font-serif); font-size: 18px; font-weight: 500; color: var(--ivory); line-height: 1.1; }
 .qr-sub { font-size: 10px; line-height: 1.4; color: var(--mauve); }
-.btn-qr { padding: 7px 10px; font-size: 11px; margin-top: 2px; }
+.qr-note {
+  font-size: 9.5px; line-height: 1.35; color: #f6d5a4;
+  padding: 4px 7px; border-radius: 7px;
+  background: rgba(122, 72, 18, 0.24); border: 1px solid rgba(243, 201, 139, 0.28);
+}
+.qr-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.btn-qr { padding: 7px 10px; font-size: 10.5px; width: 100%; }
+.btn-giftcard { font-weight: 600; }
+.hof-sub { margin: 0 2px 6px; color: rgba(243, 201, 139, 0.80); }
+.btn-lantern-gift {
+  appearance: none;
+  grid-column: 1 / -1;
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.45);
+  background: linear-gradient(135deg, rgba(138, 56, 18, 0.62), rgba(92, 16, 30, 0.78));
+  color: #fff2d8;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s var(--ease);
+}
+.btn-lantern-gift:hover { border-color: #f3c98b; filter: brightness(1.12); box-shadow: 0 4px 16px rgba(242, 166, 72, 0.28); }
 
 /* VIP Custom Card */
 .vip-card {
@@ -1456,11 +1485,12 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     left: 50%;
     transform: translateX(-50%);
     bottom: calc(76px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
     z-index: 38;
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    padding: 3px 6px;
+    padding: 3px 5px;
     border-radius: 999px;
     border: 1px solid rgba(255, 77, 109, 0.24);
     background: rgba(24, 5, 11, 0.78);
@@ -1475,9 +1505,9 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
     background: transparent;
     color: var(--ivory);
     font-family: var(--font-sans);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 500;
-    padding: 6px 12px;
+    padding: 6px 9px;
     min-height: 34px;
     border-radius: 999px;
     cursor: pointer;

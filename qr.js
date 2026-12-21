@@ -1,5 +1,5 @@
 /**
- * MiniQR — Zero-Dependency Byte-Mode QR Code Generator (ISO/IEC 18004, Level L, V1–V20)
+ * MiniQR — Zero-Dependency Byte-Mode QR Code Generator (ISO/IEC 18004, Level L, V1–V40)
  * Styled renderer for Florist Odyssia — Maison de Sang (Velvet Maroon & Ivory Luxury).
  */
 (() => {
@@ -28,6 +28,26 @@
     [30, 5, 120, 1, 121],// V18
     [28, 3, 113, 4, 114],// V19
     [28, 3, 107, 5, 108],// V20
+    [28, 4, 116, 4, 117],// V21
+    [28, 2, 111, 7, 112],// V22
+    [30, 4, 121, 5, 122],// V23
+    [30, 6, 117, 4, 118],// V24
+    [26, 8, 106, 4, 107],// V25
+    [28, 10, 114, 2, 115],// V26
+    [30, 8, 122, 4, 123],// V27
+    [30, 3, 117, 10, 118],// V28
+    [30, 7, 116, 7, 117],// V29
+    [30, 5, 115, 10, 116],// V30
+    [30, 13, 115, 3, 116],// V31
+    [30, 17, 115],        // V32
+    [30, 17, 115, 1, 116],// V33
+    [30, 13, 115, 6, 116],// V34
+    [30, 12, 121, 7, 122],// V35
+    [30, 6, 121, 14, 122],// V36
+    [30, 17, 122, 4, 123],// V37
+    [30, 4, 122, 18, 123],// V38
+    [30, 20, 117, 4, 118],// V39
+    [30, 19, 118, 6, 119],// V40
   ];
 
   const ALIGN_POS = [
@@ -36,6 +56,14 @@
     [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54],
     [6, 32, 58], [6, 34, 62], [6, 26, 46, 66], [6, 26, 48, 70],
     [6, 26, 50, 74], [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90],
+    [6, 28, 50, 72, 94], [6, 26, 50, 74, 98], [6, 30, 54, 78, 102],
+    [6, 28, 54, 80, 106], [6, 32, 58, 84, 110], [6, 30, 58, 86, 114],
+    [6, 34, 62, 90, 118], [6, 26, 50, 74, 98, 122], [6, 30, 54, 78, 102, 126],
+    [6, 26, 52, 78, 104, 130], [6, 30, 56, 82, 108, 134], [6, 34, 60, 86, 112, 138],
+    [6, 30, 58, 86, 114, 142], [6, 34, 62, 90, 118, 146],
+    [6, 30, 54, 78, 102, 126, 150], [6, 24, 50, 76, 102, 128, 154],
+    [6, 28, 54, 80, 106, 132, 158], [6, 32, 58, 84, 110, 136, 162],
+    [6, 26, 54, 82, 110, 138, 166], [6, 30, 58, 86, 114, 142, 170],
   ];
 
   // GF(256) tables with primitive polynomial 0x11d
@@ -272,13 +300,16 @@
 
   function applyFormat(m, size, mask) {
     const bits = bchFormat(mask);
-    for (let i = 0; i <= 5; i++) m.set(8, i, (bits >>> i) & 1, true);
-    m.set(8, 7, (bits >>> 6) & 1, true);
+    // Copy 1: around top-left finder (bit 14 MSB at (8,0) -> bit 0 LSB at (0,8))
+    for (let i = 0; i <= 5; i++) m.set(8, i, (bits >>> (14 - i)) & 1, true);
+    m.set(8, 7, (bits >>> 8) & 1, true);
     m.set(8, 8, (bits >>> 7) & 1, true);
-    m.set(7, 8, (bits >>> 8) & 1, true);
-    for (let i = 9; i < 15; i++) m.set(14 - i, 8, (bits >>> i) & 1, true);
-    for (let i = 0; i < 8; i++) m.set(size - 1 - i, 8, (bits >>> i) & 1, true);
-    for (let i = 8; i < 15; i++) m.set(8, size - 15 + i, (bits >>> i) & 1, true);
+    m.set(7, 8, (bits >>> 6) & 1, true);
+    for (let i = 0; i <= 5; i++) m.set(5 - i, 8, (bits >>> (5 - i)) & 1, true);
+    // Copy 2: bottom-left vertical (bits 14..8; never overwrite dark module at (size-8, 8))
+    for (let i = 0; i < 7; i++) m.set(size - 1 - i, 8, (bits >>> (14 - i)) & 1, true);
+    // Copy 2: top-right horizontal (bits 7..0)
+    for (let i = 0; i < 8; i++) m.set(8, size - 8 + i, (bits >>> (7 - i)) & 1, true);
   }
 
   function penaltyScore(mod, size) {
@@ -320,12 +351,12 @@
   function generate(text) {
     const bytes = encodeBytes(String(text));
     let ver = 1;
-    while (ver <= 20) {
+    while (ver <= 40) {
       const cap = totalDataBytes(ver) - (ver <= 9 ? 2 : 3);
       if (bytes.length <= cap) break;
       ver++;
     }
-    if (ver > 20) throw new Error(`QR payload too long (${bytes.length} bytes, max ~858)`);
+    if (ver > 40) throw new Error(`QR payload too long (${bytes.length} bytes, max 2953)`);
 
     const data = buildDataCodewords(bytes, ver);
     const full = interleaveBlocks(data, ver);
@@ -381,21 +412,23 @@
     return { version: ver, size, mask: bestMask, modules: bestMod };
   }
 
-  function renderToCanvas(canvas, text, opts = {}) {
-    const fg = opts.fg || "#4A0A1A";
-    const bg = opts.bg || "#FBF3F4";
-    const accent = opts.accent || "#8A122C";
-    const qr = generate(text);
-    const quiet = 3;
+  function drawToContext(ctx, text, x, y, pxSize, opts = {}) {
+    const fg = opts.fg || "#3B0612";
+    const bg = opts.bg || "#F8ECEE";
+    const accent = opts.accent || "#6A0E24";
+    const quiet = opts.quiet !== undefined ? opts.quiet : 4;
+    const qr = opts.qr || generate(text);
     const totalMods = qr.size + quiet * 2;
-    const pxSize = opts.size || canvas.width || 220;
-    canvas.width = pxSize;
-    canvas.height = pxSize;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, pxSize, pxSize);
+    const modPx = Math.max(1, Math.floor(pxSize / totalMods));
+    const drawSize = modPx * totalMods;
+    const ox = Math.floor(x + (pxSize - drawSize) * 0.5);
+    const oy = Math.floor(y + (pxSize - drawSize) * 0.5);
 
-    const cell = pxSize / totalMods;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = bg;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(pxSize), Math.ceil(pxSize));
+
     const inFinder = (r, c) =>
       (r < 7 && c < 7) ||
       (r < 7 && c >= qr.size - 7) ||
@@ -404,14 +437,27 @@
     for (let r = 0; r < qr.size; r++) {
       for (let c = 0; c < qr.size; c++) {
         if (!qr.modules[r * qr.size + c]) continue;
-        const x = (c + quiet) * cell;
-        const y = (r + quiet) * cell;
         ctx.fillStyle = inFinder(r, c) ? accent : fg;
-        ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(cell), Math.ceil(cell));
+        ctx.fillRect(ox + (c + quiet) * modPx, oy + (r + quiet) * modPx, modPx, modPx);
       }
     }
+    ctx.restore();
+    return { qr, modPx, drawSize, ox, oy };
+  }
+
+  function renderToCanvas(canvas, text, opts = {}) {
+    const qr = generate(text);
+    const quiet = opts.quiet !== undefined ? opts.quiet : 4;
+    const totalMods = qr.size + quiet * 2;
+    const targetPx = opts.size || canvas.width || 256;
+    const modPx = Math.max(2, Math.ceil(targetPx / totalMods));
+    const exactSize = modPx * totalMods;
+    canvas.width = exactSize;
+    canvas.height = exactSize;
+    const ctx = canvas.getContext("2d");
+    drawToContext(ctx, text, 0, 0, exactSize, { ...opts, quiet, qr });
     return qr;
   }
 
-  window.MiniQR = { generate, renderToCanvas };
+  window.MiniQR = { generate, renderToCanvas, drawToContext };
 })();

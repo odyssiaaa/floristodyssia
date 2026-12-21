@@ -434,6 +434,12 @@
   const btnShareWA = document.getElementById("btnShareWA");
   const btnPreviewGift = document.getElementById("btnPreviewGift");
   const btnDownloadQR = document.getElementById("btnDownloadQR");
+  const btnDownloadGiftCard = document.getElementById("btnDownloadGiftCard");
+  const qrNote = document.getElementById("qrNote");
+  const qrAccordion = document.getElementById("qrAccordion");
+  const btnLantern = document.getElementById("btnLantern");
+  const btnMobileLantern = document.getElementById("btnMobileLantern");
+  const btnGiftLantern = document.getElementById("btnGiftLantern");
 
   const pkgCustomBungaWA = document.getElementById("pkgCustomBungaWA");
   const pkgBasicWA = document.getElementById("pkgBasicWA");
@@ -821,14 +827,15 @@
     };
   });
   const shootingStars = [];
+  const lanterns = [];
   const magicPetals = [];
   const shockwaves = [];
   const wishTexts = [];
   let bloomPulse = 0;
 
-  // Long-Press Wish & Triple-Tap state
+  // Long-Press Wish, Triple-Tap Flower & Double-Tap Sky Lantern state
   let holdActive = false, holdElapsed = 0, holdTriggered = false, holdX = 0, holdY = 0;
-  let flowerTapCount = 0, lastFlowerTapTime = 0;
+  let flowerTapCount = 0, lastFlowerTapTime = 0, lastSkyTapTime = 0;
 
   const ambient = Array.from({ length: 48 }, (_, i) => {
     const fg = i >= 28;
@@ -863,8 +870,31 @@
 
   function resetEffects() {
     drips = []; ripples = []; petalDrops = []; magicPetals.length = 0;
-    shockwaves.length = 0; wishTexts.length = 0;
+    shockwaves.length = 0; wishTexts.length = 0; lanterns.length = 0;
     dripCooldown = 0; poolBonus = 0; bloomPulse = 0;
+  }
+
+  function spawnLanternBurst(originX = null, originY = null, count = 7) {
+    const baseX = originX !== null ? originX : curCx;
+    const baseY = originY !== null ? originY : Math.min(viewH * 0.72, curCy + 40);
+    for (let i = 0; i < count; i++) {
+      const sc = 0.65 + Math.random() * 0.60;
+      const spreadX = (Math.random() - 0.5) * Math.min(viewW * 0.72, 340);
+      lanterns.push({
+        x: clamp(baseX + spreadX, 24, viewW - 24),
+        y: clamp(baseY + Math.random() * 80, viewH * 0.28, viewH + 30),
+        vx: (Math.random() - 0.5) * 14,
+        vy: (32 + Math.random() * 28) * sc,
+        scale: sc,
+        phase: Math.random() * TAU,
+        life: 1.0,
+        flicker: Math.random() * TAU,
+      });
+    }
+    if (lanterns.length > 28) lanterns.splice(0, lanterns.length - 28);
+    spawnFlowerMagic();
+    bloomPulse = Math.max(bloomPulse, 0.85);
+    showToast("🏮 Lentera harapan dilepaskan ke langit malam");
   }
 
   function spawnShootingStar(sx, sy) {
@@ -942,6 +972,15 @@
       const s = shootingStars[i];
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.35;
       if (s.life <= 0) shootingStars.splice(i, 1);
+    }
+    for (let i = lanterns.length - 1; i >= 0; i--) {
+      const ln = lanterns[i];
+      ln.phase += dt * 1.35;
+      ln.flicker += dt * 7.5;
+      ln.y -= ln.vy * dt;
+      ln.x += (ln.vx + Math.sin(ln.phase) * 16) * dt;
+      ln.life -= dt * 0.11;
+      if (ln.life <= 0 || ln.y < -80) lanterns.splice(i, 1);
     }
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       shockwaves[i].age += dt;
@@ -1622,6 +1661,41 @@
         tCtx.beginPath(); tCtx.arc(sw.x, sw.y, 8 + p * Math.min(w, h) * 0.42, 0, TAU); tCtx.stroke();
         tCtx.restore();
       }
+      // Floating warm sky lanterns & trailing crimson fireflies
+      for (let i = 0; i < lanterns.length; i++) {
+        const ln = lanterns[i];
+        const alpha = clamp(ln.life * 1.25, 0, 1);
+        const s = ln.scale;
+        const flick = 0.85 + 0.15 * Math.sin(ln.flicker);
+        const lw = 15 * s, lh = 21 * s;
+        const gx = ln.x, gy = ln.y;
+        tCtx.save();
+        tCtx.globalAlpha = alpha;
+        // Soft warm outer halo
+        const halo = tCtx.createRadialGradient(gx, gy, 1, gx, gy, lh * 2.2);
+        halo.addColorStop(0.0, `rgba(255, 206, 118, ${(0.52 * flick).toFixed(3)})`);
+        halo.addColorStop(0.42, `rgba(232, 92, 54, ${(0.22 * flick).toFixed(3)})`);
+        halo.addColorStop(1.0, "rgba(184, 29, 58, 0)");
+        tCtx.fillStyle = halo;
+        tCtx.beginPath(); tCtx.arc(gx, gy, lh * 2.2, 0, TAU); tCtx.fill();
+        // Paper lantern body
+        const body = tCtx.createLinearGradient(gx, gy - lh * 0.5, gx, gy + lh * 0.5);
+        body.addColorStop(0.0, "#ffd9a0");
+        body.addColorStop(0.55, "#f09042");
+        body.addColorStop(1.0, "#9e1c2e");
+        tCtx.fillStyle = body;
+        tCtx.beginPath();
+        if (tCtx.roundRect) tCtx.roundRect(gx - lw * 0.5, gy - lh * 0.5, lw, lh, 5 * s);
+        else tCtx.rect(gx - lw * 0.5, gy - lh * 0.5, lw, lh);
+        tCtx.fill();
+        // Inner candle flame core
+        tCtx.fillStyle = `rgba(255, 248, 214, ${flick.toFixed(2)})`;
+        tCtx.beginPath(); tCtx.arc(gx, gy + lh * 0.16, 3.2 * s, 0, TAU); tCtx.fill();
+        // Trailing crimson firefly spark beneath lantern
+        tCtx.fillStyle = "rgba(255, 77, 109, 0.78)";
+        tCtx.beginPath(); tCtx.arc(gx + Math.sin(ln.phase * 2.4) * 5 * s, gy + lh * 0.85, 1.8 * s, 0, TAU); tCtx.fill();
+        tCtx.restore();
+      }
       // Floating glowing wish text
       for (let i = 0; i < wishTexts.length; i++) {
         const wt = wishTexts[i];
@@ -2021,7 +2095,19 @@
     }
   }
 
+  function updateDocumentTitle() {
+    const rec = state.recipient.trim();
+    if (state.giftMode) {
+      document.title = `Untuk ${rec || "Kamu"} — Florist Odyssia`;
+    } else {
+      document.title = rec
+        ? `Untuk ${rec} — Florist Odyssia Studio`
+        : "Florist Odyssia — Maison de Sang HD 3D Botanical Atelier";
+    }
+  }
+
   function updateDedicationCard() {
+    updateDocumentTitle();
     const hasRec = state.recipient.trim().length > 0;
     const hasMsg = state.message.trim().length > 0;
     const hasSig = Boolean(parseSignature(state.signature));
@@ -2140,6 +2226,54 @@
     wrapCanvasText(qctx, msg, qrCanvas.width * 0.5, 68, qrCanvas.width - 28, 18, 4);
   }
 
+  function buildQrPayloadUrl() {
+    const fullUrl = buildShareUrl();
+    const byteLen = new TextEncoder().encode(fullUrl).length;
+    if (byteLen <= 2940) return { url: fullUrl, strippedMedia: false };
+
+    const compact = {
+      f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
+      c: state.color, e: state.effect, cam: state.camMode,
+      r: state.recipient.trim(), m: state.message.trim(),
+      w: (state.word || "CRIMSON").trim().toUpperCase(),
+      a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
+      x: Date.now() + FREE_LINK_MS,
+      dt: /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate(),
+    };
+    if (state.pinAnswer.trim()) {
+      compact.pa = state.pinAnswer.trim();
+      if (state.pinQuestion.trim()) compact.pq = state.pinQuestion.trim();
+    }
+    if (state.unlockAt && Number.isFinite(state.unlockAt)) compact.ul = state.unlockAt;
+    if (state.signature) compact.sg = state.signature;
+    const base = window.location.origin === "null"
+      ? window.location.href.split("#")[0].split("?")[0]
+      : `${window.location.origin}${window.location.pathname}`;
+    return { url: `${base}#g=${encodeGiftPayload(compact)}`, strippedMedia: true };
+  }
+
+  function renderGiftQRCode() {
+    if (!window.MiniQR || !qrCanvas) return null;
+    const { url, strippedMedia } = buildQrPayloadUrl();
+    try {
+      const qr = window.MiniQR.renderToCanvas(qrCanvas, url, {
+        size: 256, quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24",
+      });
+      if (qrNote) {
+        if (strippedMedia) {
+          qrNote.textContent = "QR memuat bunga, pesan & tanda tangan (foto/VN via Salin Tautan).";
+          qrNote.classList.remove("hidden");
+        } else {
+          qrNote.classList.add("hidden");
+        }
+      }
+      return { qr, url, strippedMedia };
+    } catch (_) {
+      drawQrFallback("Gagal membuat QR — coba perpendek pesan");
+      return null;
+    }
+  }
+
   function updateShareOutputs() {
     const url = buildShareUrl();
     shareUrlInput.value = url;
@@ -2153,13 +2287,7 @@
     [pkgMelodiWA, expPkgMelodiWA].forEach((el) => { if (el) el.href = uMelodi; });
     [pkgVipWA, expPkgVipWA].forEach((el) => { if (el) el.href = uVip; });
 
-    if (window.MiniQR && qrCanvas) {
-      try {
-        window.MiniQR.renderToCanvas(qrCanvas, url, { size: 220, fg: "#4A0A1A", bg: "#FBF3F4", accent: "#8A122C" });
-      } catch (_) {
-        drawQrFallback("Tautan dengan media — gunakan Salin Tautan / Bagikan");
-      }
-    }
+    renderGiftQRCode();
     if (isAdminMode) updateAdminPanel();
   }
 
@@ -2332,7 +2460,12 @@
 
   // Refresh horizontal carousel arrows whenever an accordion opens
   document.querySelectorAll("details.studio-acc").forEach((det) => {
-    det.addEventListener("toggle", () => { if (det.open) setTimeout(refreshAllScrollArrows, 50); });
+    det.addEventListener("toggle", () => {
+      if (det.open) {
+        setTimeout(refreshAllScrollArrows, 50);
+        if (det === qrAccordion) renderGiftQRCode();
+      }
+    });
   });
 
   btnCollapseMsg.addEventListener("click", () => {
@@ -2835,13 +2968,142 @@
     const text = `Florist Odyssia — Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨\nBuka di sini (aktif 7 hari): ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   });
-  btnDownloadQR.addEventListener("click", () => {
+  function downloadStyledQrPng() {
+    if (!window.MiniQR) { showToast("Generator QR belum siap"); return; }
+    const res = renderGiftQRCode();
+    if (!res) { showToast("Gagal membuat QR PNG"); return; }
+    const out = document.createElement("canvas");
+    out.width = 720; out.height = 840;
+    const g = out.getContext("2d");
+    g.fillStyle = "#F8ECEE";
+    g.fillRect(0, 0, 720, 840);
+    // Double ornamental crimson-gold border
+    g.strokeStyle = "#B81D3A"; g.lineWidth = 4;
+    g.strokeRect(20, 20, 680, 800);
+    g.strokeStyle = "#D8A866"; g.lineWidth = 2;
+    g.strokeRect(32, 32, 656, 776);
+
+    window.MiniQR.drawToContext(g, res.url, 60, 68, 600, {
+      quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24", qr: res.qr,
+    });
+
+    g.textAlign = "center";
+    g.fillStyle = "#3B0612";
+    g.font = '600 28px "Cormorant Garamond", Georgia, serif';
+    g.fillText("Florist Odyssia — Scan untuk Membuka", 360, 728);
+    g.fillStyle = "#7A1026";
+    g.font = '500 16px "Plus Jakarta Sans", sans-serif';
+    const sub = state.recipient.trim() ? `Untuk ${state.recipient.trim()} · ${getFlowerMeta(state.flower).name}` : getFlowerMeta(state.flower).name;
+    g.fillText(sub, 360, 764);
+
     const a = document.createElement("a");
-    a.href = qrCanvas.toDataURL("image/png");
-    a.download = `florist_odyssia_qr_${state.flower}.png`;
+    a.href = out.toDataURL("image/png");
+    a.download = `florist-odyssia-qr-${slugifyAdmin(state.recipient || state.flower)}.png`;
     a.click();
-    showToast("QR Code diunduh");
-  });
+    showToast("QR Code PNG berbingkai diunduh!");
+  }
+
+  function downloadPrintableGiftCard() {
+    if (!window.MiniQR) { showToast("Generator QR belum siap"); return; }
+    const res = renderGiftQRCode();
+    if (!res) { showToast("Gagal membuat Kartu Kado"); return; }
+
+    const W = 1080, H = 1440;
+    const out = document.createElement("canvas");
+    out.width = W; out.height = H;
+    const g = out.getContext("2d");
+
+    // Rich Velvet Maroon editorial background
+    const bg = g.createRadialGradient(W * 0.5, H * 0.28, 60, W * 0.5, H * 0.5, H * 0.78);
+    bg.addColorStop(0.0, "#3A0A18");
+    bg.addColorStop(0.55, "#19040B");
+    bg.addColorStop(1.0, "#090204");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+    // Subtle double gold-crimson luxury border + corner diamonds
+    g.strokeStyle = "rgba(243, 201, 139, 0.62)"; g.lineWidth = 3;
+    g.strokeRect(42, 42, W - 84, H - 84);
+    g.strokeStyle = "rgba(255, 77, 109, 0.36)"; g.lineWidth = 1.5;
+    g.strokeRect(58, 58, W - 116, H - 116);
+    [[58, 58], [W - 58, 58], [58, H - 58], [W - 58, H - 58]].forEach(([dx, dy]) => {
+      g.fillStyle = "#F3C98B";
+      g.beginPath();
+      g.moveTo(dx, dy - 8); g.lineTo(dx + 8, dy); g.lineTo(dx, dy + 8); g.lineTo(dx - 8, dy);
+      g.closePath(); g.fill();
+    });
+
+    const fm = getFlowerMeta(state.flower);
+    const crafted = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
+    const serial = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
+
+    g.textAlign = "center";
+    g.fillStyle = "#FF6B86";
+    g.font = '500 20px "JetBrains Mono", Consolas, monospace';
+    g.fillText("MAISON DE SANG · FLORIST ODYSSIA", W * 0.5, 138);
+
+    g.fillStyle = "#F8ECEE";
+    g.font = 'italic 600 78px "Cormorant Garamond", Georgia, serif';
+    g.fillText(`Untuk ${state.recipient.trim() || "Kamu"}`, W * 0.5, 240);
+
+    g.fillStyle = "rgba(243, 201, 139, 0.88)";
+    g.font = '500 20px "Plus Jakarta Sans", sans-serif';
+    g.fillText(`${fm.name}  ·  ${getArrangementMeta(state.arrangement).name}  ·  ${serial}`, W * 0.5, 294);
+
+    // Subtle divider rule
+    g.strokeStyle = "rgba(243, 201, 139, 0.34)"; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(W * 0.28, 330); g.lineTo(W * 0.72, 330); g.stroke();
+
+    // Message quote
+    const msgText = state.message.trim() || fm.meaning || "Sebuah bunga 3D abadi yang dirangkai khusus untukmu.";
+    g.fillStyle = "rgba(248, 236, 238, 0.92)";
+    g.font = 'italic 400 34px "Cormorant Garamond", Georgia, serif';
+    wrapCanvasText(g, `"${msgText}"`, W * 0.5, 398, W - 220, 48, 4);
+
+    // Digital handwritten signature if drawn
+    const parsedSig = parseSignature(state.signature);
+    let qrTop = 626;
+    if (parsedSig) {
+      drawSignatureVector(g, parsedSig, (W - 300) * 0.5, 578, 300, 74, 1.0);
+      qrTop = 678;
+    }
+
+    // Soft Ivory rounded container hosting crisp integer-module QR
+    const boxSize = 516, boxX = (W - boxSize) * 0.5;
+    g.fillStyle = "#F8ECEE";
+    g.strokeStyle = "#E8BC78"; g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(boxX, qrTop, boxSize, boxSize, 26);
+    else g.rect(boxX, qrTop, boxSize, boxSize);
+    g.fill(); g.stroke();
+
+    window.MiniQR.drawToContext(g, res.url, boxX + 28, qrTop + 28, 460, {
+      quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24", qr: res.qr,
+    });
+
+    g.fillStyle = "#F3C98B";
+    g.font = '500 22px "Plus Jakarta Sans", sans-serif';
+    g.fillText("Scan QR untuk membuka bunga 3D & musik", W * 0.5, qrTop + boxSize + 54);
+
+    g.fillStyle = "#F8ECEE";
+    g.font = 'italic 500 40px "Cormorant Garamond", Georgia, serif';
+    g.fillText("Florist Odyssia", W * 0.5, H - 122);
+    g.fillStyle = "rgba(196, 155, 163, 0.80)";
+    g.font = '500 18px "JetBrains Mono", Consolas, monospace';
+    const validLabel = state.permanent ? "EDISI PERMANEN" : "AKTIF 7 HARI";
+    g.fillText(`${validLabel} · ${crafted}`, W * 0.5, H - 84);
+
+    const a = document.createElement("a");
+    a.href = out.toDataURL("image/png");
+    a.download = `florist-odyssia-kartu-kado-${slugifyAdmin(state.recipient || state.flower)}.png`;
+    a.click();
+    showToast("🪪 Kartu Kado Luxury PNG diunduh!");
+  }
+
+  btnDownloadQR.addEventListener("click", downloadStyledQrPng);
+  if (btnDownloadGiftCard) btnDownloadGiftCard.addEventListener("click", downloadPrintableGiftCard);
+  if (btnLantern) btnLantern.addEventListener("click", () => spawnLanternBurst());
+  if (btnMobileLantern) btnMobileLantern.addEventListener("click", () => spawnLanternBurst());
+  if (btnGiftLantern) btnGiftLantern.addEventListener("click", () => spawnLanternBurst());
   btnPreviewGift.addEventListener("click", () => {
     state.giftMode = true; state.permanent = false; state.expiresAt = Date.now() + FREE_LINK_MS;
     pinUnlocked = false;
@@ -3343,6 +3605,7 @@
     else if (e.key === "s" || e.key === "S") openExportModal("png");
     else if (e.key === "m" || e.key === "M") toggleMute();
     else if (e.key === "h" || e.key === "H") toggleUI();
+    else if (e.key === "l" || e.key === "L") spawnLanternBurst();
     else if (e.key === "o" || e.key === "O") audioInput.click();
     else if (e.key === "Escape") { exportModal.classList.add("hidden"); resetModal.classList.add("hidden"); }
   });
@@ -3367,7 +3630,14 @@
       }
     } else {
       flowerTapCount = 0;
-      spawnShootingStar(x, y);
+      const nowMs = performance.now();
+      if (nowMs - lastSkyTapTime <= 380) {
+        lastSkyTapTime = 0;
+        spawnLanternBurst(x, y, 7);
+      } else {
+        lastSkyTapTime = nowMs;
+        spawnShootingStar(x, y);
+      }
     }
   }
 

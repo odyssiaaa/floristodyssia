@@ -281,7 +281,7 @@
     };
   }
 
-  function drawSignatureVector(tCtx, parsed, x, y, w, h, progress = 1.0) {
+  function drawSignatureVector(tCtx, parsed, x, y, w, h, progress = 1.0, colorOverride = "") {
     if (!parsed || !parsed.strokes || parsed.strokes.length === 0) return;
     const p = clamp(progress, 0, 1);
     if (p <= 0.001) return;
@@ -292,12 +292,12 @@
     let remaining = maxSegs * p;
 
     tCtx.save();
-    tCtx.strokeStyle = parsed.color;
+    tCtx.strokeStyle = colorOverride || parsed.color;
     tCtx.lineWidth = Math.max(1.6, h * 0.048);
     tCtx.lineCap = "round";
     tCtx.lineJoin = "round";
-    tCtx.shadowColor = parsed.ink === "crimson" ? "rgba(255,77,109,0.55)" : "rgba(243,201,139,0.48)";
-    tCtx.shadowBlur = Math.max(4, h * 0.14);
+    tCtx.shadowColor = colorOverride ? "rgba(0,0,0,0)" : (parsed.ink === "crimson" ? "rgba(255,77,109,0.55)" : "rgba(243,201,139,0.48)");
+    tCtx.shadowBlur = colorOverride ? 0 : Math.max(4, h * 0.14);
 
     for (let i = 0; i < parsed.strokes.length && remaining > 0; i++) {
       const s = parsed.strokes[i];
@@ -553,6 +553,8 @@
   const btnPreviewGift = document.getElementById("btnPreviewGift");
   const btnDownloadQR = document.getElementById("btnDownloadQR");
   const btnDownloadGiftCard = document.getElementById("btnDownloadGiftCard");
+  const giftCardStyleRow = document.getElementById("giftCardStyleRow");
+  const chkMysteryCard = document.getElementById("chkMysteryCard");
   const qrNote = document.getElementById("qrNote");
   const qrAccordion = document.getElementById("qrAccordion");
   const btnLantern = document.getElementById("btnLantern");
@@ -2650,13 +2652,20 @@
     if (slipRecipient) slipRecipient.textContent = state.recipient.trim() || "Kamu";
   }
 
+  function formatRecipientHeading(raw) {
+    const cleaned = clampText(raw, 48);
+    if (!cleaned) return "Untuk Kamu";
+    if (/^(untuk|for)\b/i.test(cleaned)) return cleaned;
+    return `Untuk ${cleaned}`;
+  }
+
   function updateDocumentTitle() {
     const rec = state.recipient.trim();
     if (state.giftMode) {
-      document.title = `Untuk ${rec || "Kamu"} — Florist Odyssia`;
+      document.title = `${formatRecipientHeading(rec)} — Florist Odyssia`;
     } else {
       document.title = rec
-        ? `Untuk ${rec} — Florist Odyssia Studio`
+        ? `${formatRecipientHeading(rec)} — Florist Odyssia Studio`
         : "Florist Odyssia — Maison de Sang HD 3D Botanical Atelier";
     }
   }
@@ -2670,7 +2679,7 @@
 
     if (safePhoto) {
       if (polaroidImg.getAttribute("src") !== safePhoto) polaroidImg.src = safePhoto;
-      polaroidCaption.textContent = hasRec ? `Untuk ${state.recipient.trim()}` : "Kenangan Abadi";
+      polaroidCaption.textContent = hasRec ? formatRecipientHeading(state.recipient) : "Kenangan Abadi";
       polaroidFrame.classList.remove("hidden");
     } else {
       polaroidFrame.classList.add("hidden");
@@ -3561,6 +3570,95 @@
     const text = `Florist Odyssia — Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨\nBuka di sini (aktif 7 hari): ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   });
+  const GIFT_CARD_THEMES = {
+    maroon: {
+      label: "Velvet Maroon Noir",
+      bgStops: ["#3A0A18", "#19040B", "#090204"],
+      outerBorder: "rgba(243, 201, 139, 0.62)",
+      innerBorder: "rgba(255, 77, 109, 0.36)",
+      diamond: "#F3C98B",
+      eyebrow: "#FF6B86",
+      title: "#F8ECEE",
+      sub: "rgba(243, 201, 139, 0.90)",
+      poetic: "rgba(248, 224, 212, 0.86)",
+      body: "rgba(248, 236, 238, 0.92)",
+      divider: "rgba(243, 201, 139, 0.34)",
+      qrBg: "#F8ECEE",
+      qrBorder: "#E8BC78",
+      qrFg: "#3B0612",
+      qrAccent: "#6A0E24",
+      footerTitle: "#F8ECEE",
+      footerMeta: "rgba(196, 155, 163, 0.82)",
+      aura: "rgba(184, 29, 58, 0.38)",
+      ring: "rgba(243, 201, 139, 0.72)",
+      sigLightBg: false,
+    },
+    ivory: {
+      label: "Ivory & Crimson Print",
+      bgStops: ["#FDF9F6", "#F8F0EB", "#F2E6DF"],
+      outerBorder: "#7A1026",
+      innerBorder: "rgba(196, 147, 74, 0.65)",
+      diamond: "#7A1026",
+      eyebrow: "#9B1633",
+      title: "#2A0610",
+      sub: "#7A1026",
+      poetic: "rgba(92, 22, 38, 0.84)",
+      body: "#3D101C",
+      divider: "rgba(122, 16, 38, 0.28)",
+      qrBg: "#FFFFFF",
+      qrBorder: "#7A1026",
+      qrFg: "#2A050E",
+      qrAccent: "#8B122C",
+      footerTitle: "#2A0610",
+      footerMeta: "rgba(102, 24, 44, 0.80)",
+      aura: "rgba(122, 16, 38, 0.14)",
+      ring: "#B88446",
+      sigLightBg: true,
+    },
+    obsidian: {
+      label: "Obsidian & Gold",
+      bgStops: ["#181316", "#0B090C", "#040305"],
+      outerBorder: "rgba(229, 188, 116, 0.72)",
+      innerBorder: "rgba(229, 188, 116, 0.30)",
+      diamond: "#E5BC74",
+      eyebrow: "#E5BC74",
+      title: "#FAF2E6",
+      sub: "rgba(229, 188, 116, 0.92)",
+      poetic: "rgba(238, 218, 186, 0.84)",
+      body: "rgba(246, 236, 222, 0.92)",
+      divider: "rgba(229, 188, 116, 0.32)",
+      qrBg: "#FAF5EC",
+      qrBorder: "#E5BC74",
+      qrFg: "#141013",
+      qrAccent: "#7A5520",
+      footerTitle: "#FAF2E6",
+      footerMeta: "rgba(216, 188, 142, 0.78)",
+      aura: "rgba(229, 188, 116, 0.22)",
+      ring: "rgba(229, 188, 116, 0.80)",
+      sigLightBg: false,
+    },
+  };
+
+  let selectedGiftCardStyle = "maroon";
+  let mysteryCardMode = true;
+
+  if (giftCardStyleRow) {
+    giftCardStyleRow.querySelectorAll("[data-card-style]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedGiftCardStyle = btn.dataset.cardStyle in GIFT_CARD_THEMES ? btn.dataset.cardStyle : "maroon";
+        giftCardStyleRow.querySelectorAll("[data-card-style]").forEach((el) => {
+          el.classList.toggle("active", el.dataset.cardStyle === selectedGiftCardStyle);
+        });
+      });
+    });
+  }
+  if (chkMysteryCard) {
+    mysteryCardMode = Boolean(chkMysteryCard.checked);
+    chkMysteryCard.addEventListener("change", () => {
+      mysteryCardMode = Boolean(chkMysteryCard.checked);
+    });
+  }
+
   function downloadStyledQrPng() {
     if (!window.MiniQR) { showToast("Generator QR belum siap"); return; }
     const res = renderGiftQRCode();
@@ -3588,7 +3686,10 @@
     g.fillText("Florist Odyssia — Scan untuk Membuka", 360, 724);
     g.fillStyle = "#7A1026";
     g.font = '500 16px "Plus Jakarta Sans", sans-serif';
-    const sub = state.recipient.trim() ? `Untuk ${state.recipient.trim()} · ${getFlowerMeta(state.flower).name}` : getFlowerMeta(state.flower).name;
+    const recHeading = formatRecipientHeading(state.recipient);
+    const sub = mysteryCardMode
+      ? `${recHeading} · Curated 3D Botanical Gift`
+      : `${recHeading} · ${getFlowerMeta(state.flower).name}`;
     g.fillText(sub, 360, 756);
     g.fillStyle = "rgba(122, 16, 38, 0.72)";
     g.font = '500 12px "JetBrains Mono", Consolas, monospace';
@@ -3598,7 +3699,7 @@
     if (!dataUrl) { showToast("Gagal mengekspor QR PNG (keamanan kanvas)"); return; }
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `florist-odyssia-qr-${slugifyAdmin(state.recipient || state.flower)}.png`;
+    a.download = `florist-odyssia-qr-${slugifyAdmin(state.recipient || "mystery")}.png`;
     a.click();
     showToast("QR Code PNG berbingkai diunduh!");
   }
@@ -3608,25 +3709,26 @@
     const res = renderGiftQRCode();
     if (!res) { showToast("Gagal membuat Kartu Kado"); return; }
 
+    const th = GIFT_CARD_THEMES[selectedGiftCardStyle] || GIFT_CARD_THEMES.maroon;
     const W = 1080, H = 1600;
     const out = document.createElement("canvas");
     out.width = W; out.height = H;
     const g = out.getContext("2d");
 
-    // Rich Velvet Maroon editorial background
-    const bg = g.createRadialGradient(W * 0.5, H * 0.24, 60, W * 0.5, H * 0.5, H * 0.78);
-    bg.addColorStop(0.0, "#3A0A18");
-    bg.addColorStop(0.52, "#19040B");
-    bg.addColorStop(1.0, "#090204");
+    // Selected Card Paper Style Background
+    const bg = g.createRadialGradient(W * 0.5, H * 0.22, 60, W * 0.5, H * 0.5, H * 0.80);
+    bg.addColorStop(0.0, th.bgStops[0]);
+    bg.addColorStop(0.52, th.bgStops[1]);
+    bg.addColorStop(1.0, th.bgStops[2]);
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-    // Subtle double gold-crimson luxury border + corner diamonds
-    g.strokeStyle = "rgba(243, 201, 139, 0.62)"; g.lineWidth = 3;
+    // Double ornamental luxury border + corner diamonds
+    g.strokeStyle = th.outerBorder; g.lineWidth = 3;
     g.strokeRect(42, 42, W - 84, H - 84);
-    g.strokeStyle = "rgba(255, 77, 109, 0.36)"; g.lineWidth = 1.5;
+    g.strokeStyle = th.innerBorder; g.lineWidth = 1.5;
     g.strokeRect(58, 58, W - 116, H - 116);
     [[58, 58], [W - 58, 58], [58, H - 58], [W - 58, H - 58]].forEach(([dx, dy]) => {
-      g.fillStyle = "#F3C98B";
+      g.fillStyle = th.diamond;
       g.beginPath();
       g.moveTo(dx, dy - 8); g.lineTo(dx + 8, dy); g.lineTo(dx, dy + 8); g.lineTo(dx - 8, dy);
       g.closePath(); g.fill();
@@ -3637,86 +3739,86 @@
     const serial = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
 
     g.textAlign = "center";
-    g.fillStyle = "#FF6B86";
+    g.fillStyle = th.eyebrow;
     g.font = '500 19px "JetBrains Mono", Consolas, monospace';
     g.fillText("MAISON DE SANG · FLORIST ODYSSIA", W * 0.5, 114);
-    drawBrandEmblem(g, W - 118, 108, 30);
 
-    // Live 3D Flower Portrait Cameo (400x400 arched portrait)
-    const camSize = 390, camX = (W - camSize) * 0.5, camY = 144;
-    const pCanvas = document.createElement("canvas");
-    pCanvas.width = camSize; pCanvas.height = camSize;
-    const pCtx = pCanvas.getContext("2d", { alpha: false });
-    const pZb = createZBuffer(Math.floor(camSize / 4), Math.floor(camSize / 4));
-    const pState = flower.update(Math.max(simTime, 3.6));
-    const pRot = new Float32Array(9), pSky = new Float32Array(9);
-    buildRotMatrix(DEFAULT_PITCH, autoYaw + userYaw, 0, pRot);
-    pSky.set(pRot);
-    renderSceneToTarget(pCtx, camSize, camSize, pZb, {
-      t: Math.max(simTime, 3.6), fState: pState, cellW: 4, cellH: 4,
-      fontSpec: '6px "JetBrains Mono", Consolas, monospace',
-      cx: camSize * 0.5, cy: camSize * 0.52, fov: 360 * flower.camScale,
-      camDistOverride: DEFAULT_CAM_DIST, curRotM: pRot, curSkyRotM: pSky,
-      starCap: 80, ambMax: 16, stride: 1,
-      bakeWatermark: false, centerWatermark: false, watermarkScale: 1, showRecipientCaption: false,
+    // Spoiler-Free Centered Luxury F✦O Emblem Medallion (no flower preview)
+    const medX = W * 0.5, medY = 286, medR = 128;
+    const aura = g.createRadialGradient(medX, medY, medR * 0.55, medX, medY, medR * 1.65);
+    aura.addColorStop(0.0, th.aura);
+    aura.addColorStop(1.0, "rgba(0, 0, 0, 0)");
+    g.fillStyle = aura;
+    g.beginPath(); g.arc(medX, medY, medR * 1.65, 0, TAU); g.fill();
+
+    // Ornamental outer gold ring with 4 cardinal diamonds
+    g.strokeStyle = th.ring; g.lineWidth = 2;
+    g.beginPath(); g.arc(medX, medY, medR + 16, 0, TAU); g.stroke();
+    [[medX, medY - medR - 16], [medX + medR + 16, medY], [medX, medY + medR + 16], [medX - medR - 16, medY]].forEach(([dx, dy]) => {
+      g.fillStyle = th.diamond;
+      g.beginPath();
+      g.moveTo(dx, dy - 7); g.lineTo(dx + 7, dy); g.lineTo(dx, dy + 7); g.lineTo(dx - 7, dy);
+      g.closePath(); g.fill();
     });
-    g.save();
-    g.beginPath();
-    if (g.roundRect) g.roundRect(camX, camY, camSize, camSize, 28);
-    else g.rect(camX, camY, camSize, camSize);
-    g.clip();
-    g.drawImage(pCanvas, camX, camY);
-    g.restore();
-    g.strokeStyle = "rgba(243, 201, 139, 0.72)"; g.lineWidth = 3;
-    g.beginPath();
-    if (g.roundRect) g.roundRect(camX, camY, camSize, camSize, 28);
-    else g.rect(camX, camY, camSize, camSize);
-    g.stroke();
 
-    g.fillStyle = "#F8ECEE";
+    drawBrandEmblem(g, medX, medY, medR);
+
+    g.fillStyle = th.poetic;
+    g.font = 'italic 400 26px "Cormorant Garamond", Georgia, serif';
+    g.fillText("Scan QR untuk memecahkan segel & melihat bunga 3D milikmu", W * 0.5, 474);
+
+    // Duplicate-prefix-safe Recipient Heading
+    g.fillStyle = th.title;
     g.font = 'italic 600 72px "Cormorant Garamond", Georgia, serif';
-    g.fillText(`Untuk ${state.recipient.trim() || "Kamu"}`, W * 0.5, 616);
+    g.fillText(formatRecipientHeading(state.recipient), W * 0.5, 576);
 
-    g.fillStyle = "rgba(243, 201, 139, 0.88)";
+    g.fillStyle = th.sub;
     g.font = '500 19px "Plus Jakarta Sans", sans-serif';
-    g.fillText(`${fm.name}  ·  ${getArrangementMeta(state.arrangement).name}  ·  ${serial}`, W * 0.5, 662);
+    const cardSub = mysteryCardMode
+      ? `Curated 3D Botanical Arrangement  ·  ${serial}`
+      : `${fm.name}  ·  ${getArrangementMeta(state.arrangement).name}  ·  ${serial}`;
+    g.fillText(cardSub, W * 0.5, 624);
 
-    g.strokeStyle = "rgba(243, 201, 139, 0.34)"; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(W * 0.28, 692); g.lineTo(W * 0.72, 692); g.stroke();
+    g.strokeStyle = th.divider; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(W * 0.26, 658); g.lineTo(W * 0.74, 658); g.stroke();
 
-    const msgText = state.message.trim() || fm.meaning || "Sebuah bunga 3D abadi yang dirangkai khusus untukmu.";
-    g.fillStyle = "rgba(248, 236, 238, 0.92)";
-    g.font = 'italic 400 31px "Cormorant Garamond", Georgia, serif';
-    wrapCanvasText(g, `"${msgText}"`, W * 0.5, 742, W - 210, 42, 3);
+    const msgFallback = mysteryCardMode
+      ? "Sebuah bunga 3D abadi menantimu di balik segel lilin ini."
+      : (fm.meaning || "Sebuah bunga 3D abadi yang dirangkai khusus untukmu.");
+    const msgText = state.message.trim() || msgFallback;
+    g.fillStyle = th.body;
+    g.font = 'italic 400 32px "Cormorant Garamond", Georgia, serif';
+    wrapCanvasText(g, `"${msgText}"`, W * 0.5, 712, W - 210, 44, 3);
 
     const parsedSig = parseSignature(state.signature);
-    let qrTop = 900;
+    let qrTop = 876;
     if (parsedSig) {
-      drawSignatureVector(g, parsedSig, (W - 260) * 0.5, 868, 260, 64, 1.0);
-      qrTop = 948;
+      const sigColor = th.sigLightBg ? (parsedSig.ink === "crimson" ? "#7A1026" : "#8B5E20") : "";
+      drawSignatureVector(g, parsedSig, (W - 260) * 0.5, 846, 260, 64, 1.0, sigColor);
+      qrTop = 928;
     }
 
-    // Soft Ivory rounded container hosting crisp integer-module QR
+    // Crisp integer-module QR Container matched to theme
     const boxSize = 446, boxX = (W - boxSize) * 0.5;
-    g.fillStyle = "#F8ECEE";
-    g.strokeStyle = "#E8BC78"; g.lineWidth = 3;
+    g.fillStyle = th.qrBg;
+    g.strokeStyle = th.qrBorder; g.lineWidth = 3;
     g.beginPath();
     if (g.roundRect) g.roundRect(boxX, qrTop, boxSize, boxSize, 24);
     else g.rect(boxX, qrTop, boxSize, boxSize);
     g.fill(); g.stroke();
 
     window.MiniQR.drawToContext(g, res.url, boxX + 24, qrTop + 24, 398, {
-      quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24", qr: res.qr,
+      quiet: 4, fg: th.qrFg, bg: th.qrBg, accent: th.qrAccent, qr: res.qr,
     });
 
-    g.fillStyle = "#F3C98B";
+    g.fillStyle = th.sub;
     g.font = '500 21px "Plus Jakarta Sans", sans-serif';
-    g.fillText("Scan QR untuk membuka bunga 3D & musik", W * 0.5, qrTop + boxSize + 44);
+    g.fillText("Pindai QR dengan kamera HP untuk membuka hadiah", W * 0.5, qrTop + boxSize + 44);
 
-    g.fillStyle = "#F8ECEE";
+    g.fillStyle = th.footerTitle;
     g.font = 'italic 500 38px "Cormorant Garamond", Georgia, serif';
     g.fillText("Florist Odyssia", W * 0.5, H - 96);
-    g.fillStyle = "rgba(196, 155, 163, 0.80)";
+    g.fillStyle = th.footerMeta;
     g.font = '500 17px "JetBrains Mono", Consolas, monospace';
     const validLabel = state.permanent ? "EDISI PERMANEN" : "AKTIF 7 HARI";
     g.fillText(`${validLabel} · ${crafted} · floristodyssia.vercel.app`, W * 0.5, H - 62);
@@ -3725,9 +3827,9 @@
     if (!dataUrl) { showToast("Gagal mengekspor Kartu Kado PNG (keamanan kanvas)"); return; }
     const a = document.createElement("a");
     a.href = dataUrl;
-    a.download = `florist-odyssia-kartu-kado-${slugifyAdmin(state.recipient || state.flower)}.png`;
+    a.download = `florist-odyssia-kartu-kado-${selectedGiftCardStyle}-${slugifyAdmin(state.recipient || "mystery")}.png`;
     a.click();
-    showToast("🪪 Kartu Kado Luxury PNG (dengan bunga 3D & QR) diunduh!");
+    showToast(`🪪 Kartu Kado ${th.label}${mysteryCardMode ? " (Kejutan)" : ""} diunduh!`);
   }
 
   btnDownloadQR.addEventListener("click", downloadStyledQrPng);

@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222" />
+  <link rel="stylesheet" href="style.css?v=20261222b" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -477,6 +477,18 @@
                 </div>
               </div>
             </div>
+            <div class="giftcard-opts">
+              <div class="section-label compact-label no-mt">Gaya Kertas Kartu Kado</div>
+              <div id="giftCardStyleRow" class="giftcard-style-row" role="group" aria-label="Pilih gaya warna kartu kado">
+                <button type="button" class="gc-style-pill active" data-card-style="maroon"><span class="gc-swatch gc-sw-maroon"></span>Maroon</button>
+                <button type="button" class="gc-style-pill" data-card-style="ivory"><span class="gc-swatch gc-sw-ivory"></span>Ivory Print</button>
+                <button type="button" class="gc-style-pill" data-card-style="obsidian"><span class="gc-swatch gc-sw-obsidian"></span>Obsidian</button>
+              </div>
+              <label class="toggle-check gc-mystery-check">
+                <input id="chkMysteryCard" type="checkbox" checked />
+                <span>Mode Kejutan (sembunyikan nama bunga)</span>
+              </label>
+            </div>
           </div>
         </details>
 
@@ -746,9 +758,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261222"></script>
-  <script src="qr.js?v=20261222"></script>
-  <script src="audio.js?v=20261222"></script>
-  <script src="app.js?v=20261222"></script>
+  <script src="flowers.js?v=20261222b"></script>
+  <script src="qr.js?v=20261222b"></script>
+  <script src="audio.js?v=20261222b"></script>
+  <script src="app.js?v=20261222b"></script>
 </body>
 </html>

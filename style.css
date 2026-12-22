@@ -1895,8 +1895,61 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .btn-media-remove, .btn-media-upload, .btn-voice-rec, .btn-voice-file { min-height: 40px; }
 }
 
+/* Mystery QR Gift Card Paper Style Selector */
+.giftcard-opts {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(190, 45, 75, 0.22);
+  background: rgba(14, 3, 7, 0.56);
+}
+.giftcard-style-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.gc-style-pill {
+  appearance: none;
+  min-height: 36px;
+  padding: 6px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(190, 45, 75, 0.24);
+  background: rgba(10, 2, 5, 0.72);
+  color: var(--mauve);
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s var(--ease);
+}
+.gc-style-pill:hover { border-color: var(--border-strong); color: var(--ivory); }
+.gc-style-pill.active {
+  border-color: var(--rose);
+  color: var(--ivory);
+  background: rgba(122, 16, 38, 0.62);
+  box-shadow: 0 0 0 1px rgba(255, 77, 109, 0.22);
+}
+.gc-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.gc-sw-maroon { background: #7a1026; border: 1px solid rgba(255, 168, 186, 0.55); }
+.gc-sw-ivory { background: #faf4f0; border: 1px solid #7a1026; }
+.gc-sw-obsidian { background: #0b090c; border: 1px solid #e5bc74; }
+.gc-mystery-check { font-size: 11px; color: var(--mauve); }
+
 /* Secret Admin Quick-Publish Panel (?admin=odyssia) */
 .admin-panel {
+  display: none !important;
   position: fixed;
   left: max(18px, env(safe-area-inset-left));
   bottom: max(54px, calc(env(safe-area-inset-bottom) + 40px));
@@ -1911,6 +1964,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   -webkit-backdrop-filter: blur(22px);
   box-shadow: 0 20px 54px rgba(0, 0, 0, 0.72);
 }
+body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
 .admin-panel.collapsed .admin-body { display: none; }
 .admin-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .admin-eyebrow { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffcb8a; }

@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222b" />
+  <link rel="stylesheet" href="style.css?v=20261222c" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -166,7 +166,7 @@
         <span id="sheetOpenFlowerName" class="sheet-open-label">Peony &times; Lily</span>
         <div class="sheet-open-btns">
           <button id="btnSheetCycle" type="button" class="sheet-cycle-btn" aria-label="Perluas atau lipat panel">Penuh &#9652;</button>
-          <button id="btnSheetCollapse" type="button" class="sheet-cycle-btn" aria-label="Lipat panel">Lipat &#9662;</button>
+          <button id="btnSheetCollapse" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup panel">&#10005; Tutup</button>
         </div>
       </div>
     </div>
@@ -202,7 +202,10 @@
           <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
         </div>
 
-        <div class="section-label compact-label">Jenis Bunga 3D (18)</div>
+        <div class="section-head-row">
+          <div class="section-label compact-label">Jenis Bunga 3D (18)</div>
+          <button id="btnAllFlowers" type="button" class="mobile-see-all-btn">Lihat Semua (18) &rsaquo;</button>
+        </div>
         <div id="flowerGrid" class="flower-grid"></div>
         <div id="floriographyCard" class="floriography-card" aria-live="polite">
           <div class="florio-top">
@@ -299,6 +302,7 @@
             </div>
           </div>
         </details>
+        <button type="button" class="btn-primary mobile-next-btn" data-next-tab="theme">Lanjut Pilih Tema &rarr;</button>
       </div>
 
       <!-- TAB 2: TEMA, WARNA & EFEK -->
@@ -306,6 +310,10 @@
         <details class="studio-acc" open>
           <summary class="acc-head">Atmosfer Sinematik (14 Tema)</summary>
           <div class="acc-body">
+            <div class="section-head-row theme-head-row">
+              <span class="section-label compact-label no-mt">Pilih Suasana Langit</span>
+              <button id="btnAllThemes" type="button" class="mobile-see-all-btn">Lihat Semua (14) &rsaquo;</button>
+            </div>
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
               <div id="themeList" class="h-scroll-track theme-track"></div>
@@ -328,6 +336,7 @@
             <div id="effectGrid" class="pill-grid"></div>
           </div>
         </details>
+        <button type="button" class="btn-primary mobile-next-btn" data-next-tab="message">Lanjut Tulis Pesan &rarr;</button>
       </div>
 
       <!-- TAB 3: PESAN & LAGU -->
@@ -441,6 +450,7 @@
             <canvas id="drawerViz" class="drawer-viz" width="320" height="44"></canvas>
           </div>
         </details>
+        <button type="button" class="btn-primary mobile-next-btn" data-next-tab="share">Selesai &amp; Kirim Hadiah &rarr;</button>
       </div>
 
       <!-- TAB 4: KIRIM, QR, & PAKET PERMANEN -->
@@ -571,6 +581,12 @@
     <button id="btnMobileLantern" type="button" class="quick-pill-btn">🏮 <span>Lentera</span></button>
     <span class="quick-pill-sep" aria-hidden="true"></span>
     <button id="btnMobileMute" type="button" class="quick-pill-btn">🔊 <span id="mobileMuteLabel">Musik</span></button>
+  </div>
+
+  <!-- One-Time Mobile Onboarding Tooltip (< 768px only) -->
+  <div id="mobileOnboardTip" class="mobile-onboard-tip hidden" role="status" aria-live="polite">
+    <span>Ketuk <strong>🌸 Bunga</strong> untuk mulai merangkai</span>
+    <i class="onboard-arrow" aria-hidden="true"></i>
   </div>
 
   <!-- Mobile Floating Glass Bottom Navbar (< 768px only) -->
@@ -719,6 +735,20 @@
     </div>
   </div>
 
+  <!-- Mobile "Lihat Semua" Catalog Modal (Flowers / Themes) -->
+  <div id="catalogModal" class="curtain hidden" role="dialog" aria-modal="true" aria-labelledby="catalogModalTitle">
+    <div class="curtain-card modal-compact catalog-modal-card">
+      <div class="catalog-modal-head">
+        <div>
+          <div class="curtain-eyebrow no-mb">Katalog Lengkap &middot; Florist Odyssia</div>
+          <h2 id="catalogModalTitle" class="curtain-title modal-title">Pilih Bunga 3D</h2>
+        </div>
+        <button id="btnCatalogClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup katalog">&#10005; Tutup</button>
+      </div>
+      <div id="catalogModalGrid" class="catalog-modal-grid"></div>
+    </div>
+  </div>
+
   <!-- Cinematic Velvet Maroon Render Progress Overlay -->
   <div id="renderOverlay" class="curtain render-overlay hidden" role="status" aria-live="polite">
     <div class="curtain-card modal-compact render-card">
@@ -758,9 +788,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261222b"></script>
-  <script src="qr.js?v=20261222b"></script>
-  <script src="audio.js?v=20261222b"></script>
-  <script src="app.js?v=20261222b"></script>
+  <script src="flowers.js?v=20261222c"></script>
+  <script src="qr.js?v=20261222c"></script>
+  <script src="audio.js?v=20261222c"></script>
+  <script src="app.js?v=20261222c"></script>
 </body>
 </html>

@@ -487,6 +487,14 @@
   const btnShowUI = document.getElementById("btnShowUI");
 
   const mobileDock = document.getElementById("mobileDock");
+  const mobileOnboardTip = document.getElementById("mobileOnboardTip");
+  const btnAllFlowers = document.getElementById("btnAllFlowers");
+  const btnAllThemes = document.getElementById("btnAllThemes");
+  const catalogModal = document.getElementById("catalogModal");
+  const catalogModalTitle = document.getElementById("catalogModalTitle");
+  const catalogModalGrid = document.getElementById("catalogModalGrid");
+  const btnCatalogClose = document.getElementById("btnCatalogClose");
+  const drawerBodyEl = studioDrawer ? studioDrawer.querySelector(".drawer-body") : null;
   const btnMobileCamMode = document.getElementById("btnMobileCamMode");
   const mobileCamModeLabel = document.getElementById("mobileCamModeLabel");
   const btnMobileMute = document.getElementById("btnMobileMute");
@@ -3012,9 +3020,37 @@
   });
 
   // Mobile Floating Glass Bottom Dock Navbar Wiring
+  const ONBOARD_KEY = "fo_mobile_onboard_v1";
+  let onboardActive = false;
+  function dismissMobileOnboard() {
+    if (!onboardActive) return;
+    onboardActive = false;
+    document.body.classList.remove("mobile-onboard");
+    if (mobileOnboardTip) mobileOnboardTip.classList.add("hidden");
+    try { localStorage.setItem(ONBOARD_KEY, "1"); } catch (_) {}
+  }
+  function maybeShowMobileOnboard() {
+    if (!isMobile() || !mobileOnboardTip || state.giftMode) return;
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("to") || (window.location.hash || "").startsWith("#g=")) return;
+    try { if (localStorage.getItem(ONBOARD_KEY) === "1") return; } catch (_) {}
+    onboardActive = true;
+    document.body.classList.add("mobile-onboard");
+    mobileOnboardTip.classList.remove("hidden");
+    const onFirstTouch = () => {
+      dismissMobileOnboard();
+      window.removeEventListener("pointerdown", onFirstTouch);
+      window.removeEventListener("touchstart", onFirstTouch);
+    };
+    window.addEventListener("pointerdown", onFirstTouch, { passive: true });
+    window.addEventListener("touchstart", onFirstTouch, { passive: true });
+  }
+  maybeShowMobileOnboard();
+
   if (mobileDock) {
     mobileDock.querySelectorAll(".dock-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
+        dismissMobileOnboard();
         const dock = btn.dataset.dock;
         if (dock === "record") {
           openExportModal("video");
@@ -3027,6 +3063,71 @@
           setSheetState("half");
         }
       });
+    });
+  }
+
+  // Guided Next-Step Buttons (Bunga -> Tema -> Pesan -> Kirim)
+  document.querySelectorAll(".mobile-next-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.nextTab;
+      if (!next) return;
+      switchTab(next);
+      if (sheetState === "minimized") setSheetState("half");
+      if (drawerBodyEl) drawerBodyEl.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+
+  // Mobile "Lihat Semua" Full Catalog Modal (Flowers / Themes)
+  function closeCatalogModal() {
+    if (catalogModal) catalogModal.classList.add("hidden");
+  }
+  function openCatalogModal(kind) {
+    if (!catalogModal || !catalogModalGrid || !catalogModalTitle) return;
+    catalogModalGrid.innerHTML = "";
+    if (kind === "flower") {
+      catalogModalTitle.textContent = `Semua Bunga 3D (${FLOWER_META.length})`;
+      FLOWER_META.forEach((f) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "flower-card" + (f.id === state.flower ? " active" : "");
+        b.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${escapeHTML(f.short)}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
+        b.addEventListener("click", () => {
+          state.flower = f.id;
+          if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
+          rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+          simTime = Math.max(simTime, 2.2);
+          syncActiveUI(); updateShareOutputs();
+          closeCatalogModal();
+          const activeEl = document.querySelector(`#flowerGrid [data-flower="${f.id}"]`);
+          if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        });
+        catalogModalGrid.appendChild(b);
+      });
+    } else {
+      catalogModalTitle.textContent = `Semua Tema Atmosfer (${THEME_META.length})`;
+      THEME_META.forEach((th) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "theme-card" + (th.id === state.theme ? " active" : "");
+        b.innerHTML = `<span class="theme-swatch" style="background:${th.swatch}"></span><span class="theme-name">${escapeHTML(th.name)}</span>`;
+        b.addEventListener("click", () => {
+          state.theme = th.id;
+          rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
+          closeCatalogModal();
+          const activeEl = document.querySelector(`#themeList [data-theme="${th.id}"]`);
+          if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        });
+        catalogModalGrid.appendChild(b);
+      });
+    }
+    catalogModal.classList.remove("hidden");
+  }
+  if (btnAllFlowers) btnAllFlowers.addEventListener("click", () => openCatalogModal("flower"));
+  if (btnAllThemes) btnAllThemes.addEventListener("click", () => openCatalogModal("theme"));
+  if (btnCatalogClose) btnCatalogClose.addEventListener("click", closeCatalogModal);
+  if (catalogModal) {
+    catalogModal.addEventListener("click", (e) => {
+      if (e.target === catalogModal) closeCatalogModal();
     });
   }
   if (btnMobileCamMode) btnMobileCamMode.addEventListener("click", toggleCamMode);
@@ -3924,6 +4025,7 @@
 
   function openGiftCurtain() {
     clearDispatchTimers();
+    dismissMobileOnboard();
     document.body.classList.add("gift-mode");
     btnWaxSeal.classList.remove("breaking");
     giftCurtain.classList.remove("curtain-closing");
@@ -3960,6 +4062,7 @@
   function showExpiredScreen() {
     clearDispatchTimers();
     clearCapsuleTimer();
+    dismissMobileOnboard();
     document.body.classList.add("gift-mode");
     giftCurtain.classList.add("hidden");
     expiredCurtain.classList.remove("hidden");
@@ -4379,7 +4482,7 @@
     else if (e.key === "h" || e.key === "H") toggleUI();
     else if (e.key === "l" || e.key === "L") spawnLanternBurst();
     else if (e.key === "o" || e.key === "O") audioInput.click();
-    else if (e.key === "Escape") { exportModal.classList.add("hidden"); resetModal.classList.add("hidden"); }
+    else if (e.key === "Escape") { exportModal.classList.add("hidden"); resetModal.classList.add("hidden"); closeCatalogModal(); }
   });
 
   // -------------------------------------------------------------------------

@@ -650,14 +650,50 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .acc-head::-webkit-details-marker { display: none; }
 .acc-head:hover { color: var(--ivory); }
 .acc-head::after {
-  content: "\203A";
-  font-size: 15px;
+  content: "+";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 118, 142, 0.30);
+  background: rgba(122, 16, 38, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1;
   color: var(--rose);
-  transform: rotate(0deg);
-  transition: transform 0.24s var(--ease);
+  flex-shrink: 0;
+  transition: background 0.22s var(--ease), border-color 0.22s var(--ease), color 0.22s var(--ease);
 }
-.studio-acc[open] > .acc-head::after { transform: rotate(90deg); }
+.studio-acc[open] > .acc-head::after {
+  content: "\2212";
+  border-color: rgba(243, 201, 139, 0.44);
+  background: rgba(154, 24, 48, 0.44);
+  color: #f6d5a4;
+}
+.no-mb { margin-bottom: 0 !important; }
+.mobile-next-btn, .mobile-see-all-btn, .mobile-onboard-tip { display: none; }
+.section-head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.theme-head-row { margin-bottom: 6px; }
+.catalog-modal-card { max-width: 460px; padding: 20px 16px 18px; text-align: left; }
+.catalog-modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.catalog-modal-head .modal-title { font-size: 22px; margin-top: 2px; }
+.catalog-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+  max-height: 62dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+.catalog-modal-grid .flower-card { width: 100%; min-width: 0; height: 60px; }
+.catalog-modal-grid .theme-card { width: 100%; min-width: 0; height: 86px; }
+.catalog-modal-grid .theme-swatch { height: 42px; }
 .acc-body { padding: 2px 0 12px; }
 .acc-sub { margin-top: 12px; }
 .no-mt { margin-top: 0 !important; }
@@ -2034,12 +2070,12 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     font-size: 11px;
   }
 
-  /* Mini Quick-Action Pill floating cleanly above Bottom Dock */
+  /* Mini Quick-Action Pill floating cleanly above taller Bottom Dock */
   .mobile-quick-pill {
     position: fixed;
     left: 50%;
     transform: translateX(-50%);
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    bottom: calc(82px + env(safe-area-inset-bottom));
     max-width: calc(100vw - 24px);
     z-index: 38;
     display: inline-flex;
@@ -2053,6 +2089,49 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     -webkit-backdrop-filter: blur(18px) saturate(135%);
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.50);
     transition: opacity 0.28s var(--ease), transform 0.28s var(--ease);
+  }
+  body.mobile-onboard .mobile-quick-pill {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* One-Time Floating Onboarding Tooltip pointing at Bunga button */
+  .mobile-onboard-tip {
+    position: fixed;
+    left: 14px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    z-index: 42;
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(243, 201, 139, 0.56);
+    background: rgba(34, 6, 14, 0.94);
+    color: var(--ivory);
+    font-size: 12px;
+    line-height: 1.3;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    animation: tipFloat 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .mobile-onboard-tip.hidden { display: none !important; }
+  .mobile-onboard-tip strong { color: #ffd4dc; font-weight: 600; }
+  .onboard-arrow {
+    position: absolute;
+    left: 28px;
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    background: rgba(34, 6, 14, 0.94);
+    border-right: 1px solid rgba(243, 201, 139, 0.56);
+    border-bottom: 1px solid rgba(243, 201, 139, 0.56);
+    transform: rotate(45deg);
+  }
+  @keyframes tipFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
   }
   .quick-pill-btn {
     appearance: none;
@@ -2108,28 +2187,29 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     appearance: none;
     border: 1px solid transparent;
     background: transparent;
-    color: var(--mauve);
-    min-height: 48px;
-    padding: 5px 2px;
+    color: rgba(248, 236, 238, 0.78);
+    min-height: 54px;
+    padding: 6px 2px;
     border-radius: 18px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     cursor: pointer;
     transition: background 0.22s var(--ease), color 0.22s var(--ease), border-color 0.22s var(--ease), transform 0.16s var(--ease);
   }
   .dock-btn:active { transform: scale(0.94); }
   .dock-btn.active {
-    background: rgba(154, 20, 46, 0.54);
-    border-color: rgba(255, 102, 130, 0.42);
-    color: var(--ivory);
-    box-shadow: inset 0 1px 0 rgba(255, 220, 228, 0.16), 0 4px 14px rgba(184, 29, 58, 0.34);
+    background: linear-gradient(135deg, rgba(168, 22, 50, 0.78), rgba(108, 12, 32, 0.84));
+    border-color: rgba(255, 118, 142, 0.62);
+    color: #ffffff;
+    box-shadow: 0 4px 16px rgba(212, 38, 74, 0.42), inset 0 1px 0 rgba(255, 224, 230, 0.22);
   }
+  .dock-btn.active .dock-lbl { font-weight: 600; }
   .dock-btn-rec .dock-ico { filter: drop-shadow(0 0 6px rgba(255, 77, 109, 0.55)); }
-  .dock-ico { font-size: 17px; line-height: 1; }
-  .dock-lbl { font-family: var(--font-sans); font-size: 10px; font-weight: 500; letter-spacing: 0.01em; line-height: 1.1; white-space: nowrap; }
+  .dock-ico { font-size: 19px; line-height: 1; }
+  .dock-lbl { font-family: var(--font-sans); font-size: 10.5px; font-weight: 500; letter-spacing: 0.01em; line-height: 1.1; white-space: nowrap; }
   body.gift-mode .mobile-dock,
   body.ui-hidden .mobile-dock {
     opacity: 0;
@@ -2147,7 +2227,7 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     width: auto;
     max-width: calc(100vw - 20px);
     max-height: 82dvh;
-    bottom: calc(78px + env(safe-area-inset-bottom));
+    bottom: calc(84px + env(safe-area-inset-bottom));
     overflow: hidden;
     border-radius: 22px;
     border-bottom: 1px solid rgba(190, 45, 75, 0.28);
@@ -2213,6 +2293,16 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     cursor: pointer;
     white-space: nowrap;
   }
+  .sheet-close-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    border-color: rgba(255, 118, 142, 0.46);
+    background: rgba(122, 16, 38, 0.56);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
 
   /* State 1: Minimized (hidden behind Mobile Dock + Quick Pill for maximum 3D view) */
   .studio-drawer.sheet-minimized {
@@ -2274,43 +2364,83 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
   .h-arrow { display: none !important; }
   .h-scroll-wrap { max-width: 100%; }
 
-  /* Clean 2-Column Grids for Flowers, Arrangements, Add-Ons & Themes */
+  /* Single-Row Horizontal Snap-Scroll Carousels on Mobile (anti-long-scroll) */
   #flowerGrid,
   #arrangementGrid,
   #addonGrid,
   #themeList {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    overflow-x: visible;
-    touch-action: pan-y !important;
-    padding: 2px 0;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    touch-action: pan-x pan-y !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 9px;
+    padding: 3px 0 6px;
   }
-  .flower-card {
-    width: 100%;
-    min-width: 0;
-    height: 52px;
-    padding: 7px 9px;
+  #flowerGrid::-webkit-scrollbar,
+  #arrangementGrid::-webkit-scrollbar,
+  #addonGrid::-webkit-scrollbar,
+  #themeList::-webkit-scrollbar { display: none; }
+  #flowerGrid .flower-card {
+    flex: 0 0 138px;
+    width: 138px;
+    min-width: 138px;
+    height: 62px;
+    padding: 8px 10px;
+    scroll-snap-align: start;
   }
-  .flower-card .f-name { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flower-card .f-name { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .flower-card .f-desc { font-size: 9px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .theme-card {
-    width: 100%;
-    min-width: 0;
-    height: 80px;
+  #themeList .theme-card {
+    flex: 0 0 136px;
+    width: 136px;
+    min-width: 136px;
+    height: 90px;
     padding: 8px;
+    scroll-snap-align: start;
   }
-  .theme-swatch { height: 38px; }
+  #themeList .theme-swatch { height: 46px; }
   .theme-name { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
-  .pill-track .choice-pill {
-    width: 100%;
-    min-width: 0;
+  #arrangementGrid .choice-pill,
+  #addonGrid .choice-pill {
+    flex: 0 0 auto;
+    min-width: 112px;
+    width: auto;
     min-height: 44px;
-    white-space: normal;
+    white-space: nowrap;
     text-align: center;
-    line-height: 1.22;
-    padding: 8px 6px;
+    padding: 8px 12px;
+    scroll-snap-align: start;
   }
+  .mobile-see-all-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: 28px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(243, 201, 139, 0.36);
+    background: rgba(68, 12, 26, 0.50);
+    color: #f6d5a4;
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mobile-next-btn {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 16px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .floriography-card { padding: 8px 10px; margin-top: 6px; }
 
   /* Horizontal Snap-Scroll for Quick Presets & Color Orbs (allow both X & Y pan so vertical sheet scroll never locks!) */
   #presetStrip,
@@ -2330,7 +2460,7 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     flex-shrink: 0;
   }
 
-  /* Anti-Auto-Zoom Inputs (16px) & Full-Width Touch Targets (>= 44px) */
+  /* Anti-Auto-Zoom Inputs (16px, >= 46px height) & Full-Width Touch Targets */
   .field input,
   .field textarea,
   .share-box input,
@@ -2338,10 +2468,11 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
   .boutique-select,
   .save-catalog-row input {
     font-size: 16px;
-    min-height: 44px;
+    min-height: 46px;
     width: 100%;
     max-width: 100%;
   }
+  .field textarea { min-height: 88px; }
   .save-catalog-row { grid-template-columns: 1fr; }
   #stemCountGrid, #fillerGrid, #wrapPaperGrid, #ribbonStyleGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2365,13 +2496,7 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
   body.mobile-sheet-open .mini-viz { display: none !important; }
   body.mobile-sheet-open:not(.gift-mode) .dedication-card { display: none !important; }
 
-  .mini-viz {
-    right: 12px;
-    bottom: calc(118px + env(safe-area-inset-bottom));
-    width: 88px;
-    height: 20px;
-    opacity: 0.48;
-  }
+  .mini-viz { display: none !important; }
 
   /* Dedication Card in Studio (minimized) & Gift Viewer Mode (<= 34dvh) */
   .dedication-card {

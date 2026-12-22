@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261222" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -32,7 +32,7 @@
   <header id="brandHud" class="brand-hud" title="Florist Odyssia — Maison de Sang">
     <div class="brand-row">
       <span class="brand-logo-wrap" aria-hidden="true">
-        <img src="./Logo%20floristodyssia.png" alt="Florist Odyssia" class="brand-logo-img" width="34" height="34" />
+        <img src="./Logo%20floristodyssia.png" alt="Florist Odyssia" class="brand-logo-img" width="32" height="32" />
       </span>
       <div class="brand-text">
         <div class="brand-eyebrow">Maison de Sang</div>
@@ -191,72 +191,43 @@
     </nav>
 
     <div class="drawer-body">
-      <!-- TAB 1: BUNGA, WADAH, & ADD-ON (Accordion Groups) -->
+      <!-- TAB 1: BUNGA, WADAH, & ADD-ON (Compact & Scannable) -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
-        <details class="studio-acc" open>
-          <summary class="acc-head">Koleksi Terlaris &middot; Hall of Fame</summary>
-          <div class="acc-body">
-            <div class="hof-brand-banner">
-              <img src="./Logo%20floristodyssia.png" alt="Florist Odyssia — Maison de Sang" class="hof-banner-img" loading="lazy" />
-              <div class="hof-banner-overlay">
-                <span class="hof-banner-eyebrow">Maison de Sang</span>
-                <span class="hof-banner-title">Florist Odyssia &middot; 3D Atelier</span>
-              </div>
-            </div>
-            <p class="field-hint hof-sub">Paling sering dikirim &mdash; 1 klik lengkap dengan musik.</p>
-            <div class="h-scroll-wrap">
-              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-              <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Koleksi Terlaris"></div>
-              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-            </div>
-            <div id="myPresetsWrap" class="my-presets-wrap hidden">
-              <div class="section-label my-presets-label">Racikanku (Tersimpan)</div>
-              <div id="myPresetStrip" class="my-preset-strip"></div>
-            </div>
-          </div>
-        </details>
+        <div id="occasionStrip" class="occasion-strip" role="group" aria-label="Filter momen pengiriman"></div>
 
-        <details class="studio-acc" open>
-          <summary class="acc-head">Jenis Bunga 3D (18)</summary>
-          <div class="acc-body">
-            <div id="occasionStrip" class="occasion-strip" role="group" aria-label="Filter momen pengiriman"></div>
-            <div class="h-scroll-wrap">
-              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-              <div id="flowerGrid" class="h-scroll-track flower-track"></div>
-              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-            </div>
-            <div id="floriographyCard" class="floriography-card" aria-live="polite">
-              <div class="florio-top">
-                <span class="florio-kicker">Kamus Bahasa Bunga</span>
-                <em id="florioLatin" class="florio-latin"></em>
-              </div>
-              <div id="florioName" class="florio-name"></div>
-              <p id="florioMeaning" class="florio-meaning"></p>
-              <div class="florio-rec">
-                <span id="florioRecText">Rekomendasi wadah: Crystal Vase</span>
-                <button id="btnApplyRecVessel" type="button" class="florio-rec-btn">Pasangkan</button>
-              </div>
-            </div>
-          </div>
-        </details>
+        <div class="section-label compact-label">Koleksi Terlaris &middot; 1 Klik + Musik</div>
+        <div class="h-scroll-wrap">
+          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+          <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Koleksi Terlaris"></div>
+          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        </div>
 
-        <details class="studio-acc">
-          <summary class="acc-head">Wadah &amp; Add-On (6 Wadah &middot; 8 Add-On)</summary>
+        <div class="section-label compact-label">Jenis Bunga 3D (18)</div>
+        <div id="flowerGrid" class="flower-grid"></div>
+        <div id="floriographyCard" class="floriography-card" aria-live="polite">
+          <div class="florio-top">
+            <span class="florio-kicker">Kamus Bahasa Bunga</span>
+            <em id="florioLatin" class="florio-latin"></em>
+          </div>
+          <div id="florioName" class="florio-name"></div>
+          <p id="florioMeaning" class="florio-meaning"></p>
+          <div class="florio-rec">
+            <span id="florioRecText">Rekomendasi wadah: Crystal Vase</span>
+            <button id="btnApplyRecVessel" type="button" class="florio-rec-btn">Pasangkan</button>
+          </div>
+        </div>
+
+        <div class="section-label compact-label">Wadah &amp; Rangkaian (6)</div>
+        <div id="arrangementGrid" class="pill-grid"></div>
+        <div id="addonSection" class="hidden acc-sub">
+          <div class="section-label compact-label">Isi Kotak Kado 3D (8 Add-On)</div>
+          <div id="addonGrid" class="pill-grid"></div>
+        </div>
+
+        <details id="wrapAccordion" class="studio-acc acc-spaced">
+          <summary class="acc-head">Buket Campuran, Kemasan &amp; Pita</summary>
           <div class="acc-body">
-            <div class="h-scroll-wrap">
-              <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-              <div id="arrangementGrid" class="h-scroll-track pill-track"></div>
-              <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-            </div>
-            <div id="addonSection" class="hidden acc-sub">
-              <div class="section-label">Isi Kotak Kado 3D (8 Add-On)</div>
-              <div class="h-scroll-wrap">
-                <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-                <div id="addonGrid" class="h-scroll-track pill-track"></div>
-                <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-              </div>
-            </div>
-            <div id="bouquetStudioSection" class="acc-sub">
+            <div id="bouquetStudioSection">
               <div class="section-label">Jumlah Kuntum (Buket Campuran)</div>
               <div id="stemCountGrid" class="pill-grid"></div>
               <div class="field compact-field mt-sm">
@@ -266,13 +237,7 @@
               <div class="section-label">Bunga Pengisi / Filler</div>
               <div id="fillerGrid" class="pill-grid"></div>
             </div>
-          </div>
-        </details>
-
-        <details id="wrapAccordion" class="studio-acc">
-          <summary class="acc-head">Kemasan &amp; Pita Buket</summary>
-          <div class="acc-body">
-            <div class="section-label">Kertas Pembungkus (6 Pilihan)</div>
+            <div class="section-label mt">Kertas Pembungkus (6 Pilihan)</div>
             <div id="wrapPaperGrid" class="pill-grid"></div>
             <div class="section-label mt">Warna Pita Sutra</div>
             <div id="ribbonColorGrid" class="color-track ribbon-color-row"></div>
@@ -322,10 +287,18 @@
           </div>
         </details>
 
-        <div class="save-catalog-row">
-          <input id="inputPresetName" type="text" maxlength="28" placeholder="Nama racikanmu (opsional)" />
-          <button id="btnSaveMyPreset" type="button" class="btn-outline btn-save-catalog">💾 Simpan ke Katalogku</button>
-        </div>
+        <details id="catalogAccordion" class="studio-acc">
+          <summary class="acc-head">Racikanku (Katalog Pribadi)</summary>
+          <div class="acc-body">
+            <div id="myPresetsWrap" class="my-presets-wrap hidden no-mt">
+              <div id="myPresetStrip" class="my-preset-strip"></div>
+            </div>
+            <div class="save-catalog-row">
+              <input id="inputPresetName" type="text" maxlength="28" placeholder="Nama racikanmu (opsional)" />
+              <button id="btnSaveMyPreset" type="button" class="btn-outline btn-save-catalog">💾 Simpan</button>
+            </div>
+          </div>
+        </details>
       </div>
 
       <!-- TAB 2: TEMA, WARNA & EFEK -->
@@ -773,9 +746,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js"></script>
-  <script src="qr.js"></script>
-  <script src="audio.js"></script>
-  <script src="app.js"></script>
+  <script src="flowers.js?v=20261222"></script>
+  <script src="qr.js?v=20261222"></script>
+  <script src="audio.js?v=20261222"></script>
+  <script src="app.js?v=20261222"></script>
 </body>
 </html>

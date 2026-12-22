@@ -18,13 +18,13 @@
       ]
     },
     {
-      "source": "/(presets\\.json|index\\.html)",
+      "source": "/(presets\\.json|index\\.html|.*\\.(?:js|css))",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, must-revalidate" }
       ]
     },
     {
-      "source": "/(.*\\.(?:js|css|svg|png|mp3))",
+      "source": "/(.*\\.(?:svg|png|mp3))",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
       ]

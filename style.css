@@ -67,6 +67,29 @@ body.gift-mode .gift-only { display: inline-flex; }
   cursor: default;
   transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
 }
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.brand-logo-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(243, 201, 139, 0.56);
+  background: #0c0206;
+  box-shadow: 0 0 18px rgba(184, 29, 58, 0.52), 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(8, 2, 5, 0.72);
+}
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.16);
+  display: block;
+}
+.brand-text { min-width: 0; }
 .brand-eyebrow {
   font-size: 9px;
   font-weight: 500;
@@ -1397,39 +1420,64 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 .ep-res { font-family: var(--font-mono); font-size: 9.5px; color: var(--muted); }
 .modal-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; }
 
-/* Perfected Center F O Monogram Wax Seal with Rose-Gold Sheen */
+/* Luxury F✦O Emblem 3D Wax Seal Stamp */
 .wax-seal-wrap { display: flex; justify-content: center; align-items: center; margin: 14px auto 10px; }
 .wax-seal {
-  position: relative; width: 96px; height: 96px; border: none; background: transparent; cursor: pointer;
+  position: relative; width: 112px; height: 112px; border: none; background: transparent; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%;
-  transition: transform 0.25s var(--ease);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.72), 0 0 28px rgba(184, 29, 58, 0.42);
+  transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease);
 }
-.wax-seal:hover { transform: scale(1.06); }
+.wax-seal:hover {
+  transform: scale(1.06);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.78), 0 0 36px rgba(255, 77, 109, 0.56);
+}
 .seal-half {
-  position: absolute; top: 0; width: 48px; height: 96px;
-  background: radial-gradient(circle at 32% 28%, #d22346, #740d22 72%, #3a0410);
-  display: flex; align-items: center; color: #fae0c8;
-  font-family: var(--font-serif); font-size: 31px; font-weight: 600; line-height: 1;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.48);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 206, 214, 0.40);
-  transition: transform 0.65s var(--ease), opacity 0.65s var(--ease);
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  background: #0d0206;
+  transition: transform 0.68s var(--ease), opacity 0.68s var(--ease), filter 0.35s ease;
 }
-.seal-left { left: 0; border-radius: 48px 0 0 48px; justify-content: flex-end; padding-right: 4px; }
-.seal-right { right: 0; border-radius: 0 48px 48px 0; justify-content: flex-start; padding-left: 4px; }
+.seal-left { clip-path: inset(0 50% 0 0); }
+.seal-right { clip-path: inset(0 0 0 50%); }
+.seal-emblem-img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scale(1.18);
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.seal-inner-shadow {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.76), inset 0 2px 4px rgba(255, 214, 192, 0.34);
+  transition: opacity 0.45s var(--ease);
+}
+.seal-sheen {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 224, 196, 0.28) 38deg, transparent 78deg, transparent 360deg);
+  mix-blend-mode: screen;
+  animation: sealOrbitSheen 5.5s linear infinite;
+  transition: opacity 0.4s var(--ease);
+}
+@keyframes sealOrbitSheen { to { transform: rotate(360deg); } }
 .seal-ring {
   position: absolute; inset: -3px; border-radius: 50%;
-  border: 1.5px solid rgba(255, 200, 174, 0.44); pointer-events: none;
+  border: 1.5px solid rgba(243, 201, 139, 0.56); pointer-events: none;
   animation: sealShimmer 2.8s ease-in-out infinite;
-  transition: transform 0.55s var(--ease), opacity 0.55s var(--ease);
+  transition: transform 0.58s var(--ease), opacity 0.58s var(--ease), box-shadow 0.45s ease;
 }
 @keyframes sealShimmer {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 168, 186, 0.08), inset 0 0 10px rgba(255, 212, 180, 0.14); border-color: rgba(255, 200, 174, 0.36); }
-  50% { box-shadow: 0 0 20px 2px rgba(255, 118, 142, 0.32), inset 0 0 16px rgba(255, 224, 196, 0.28); border-color: rgba(255, 228, 200, 0.72); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 168, 186, 0.08), inset 0 0 10px rgba(255, 212, 180, 0.14); border-color: rgba(243, 201, 139, 0.42); }
+  50% { box-shadow: 0 0 22px 3px rgba(255, 77, 109, 0.38), inset 0 0 16px rgba(255, 224, 196, 0.28); border-color: rgba(255, 228, 200, 0.84); }
 }
-.wax-seal.breaking .seal-left { transform: translate(-42px, 18px) rotate(-26deg); opacity: 0; }
-.wax-seal.breaking .seal-right { transform: translate(42px, 18px) rotate(26deg); opacity: 0; }
-.wax-seal.breaking .seal-ring { transform: scale(1.55); opacity: 0; }
+.wax-seal.breaking { box-shadow: none; }
+.wax-seal.breaking .seal-left { transform: translate(-44px, 16px) rotate(-22deg) scale(1.04); opacity: 0; filter: brightness(1.65); }
+.wax-seal.breaking .seal-right { transform: translate(44px, 16px) rotate(22deg) scale(1.04); opacity: 0; filter: brightness(1.65); }
+.wax-seal.breaking .seal-inner-shadow,
+.wax-seal.breaking .seal-sheen { opacity: 0; }
+.wax-seal.breaking .seal-ring { transform: scale(1.65); opacity: 0; box-shadow: 0 0 36px 8px rgba(255, 118, 142, 0.72); }
 .wax-caption { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ivory); opacity: 0.85; }
 .curtain-meta { margin-top: 14px; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
 .curtain-actions { display: flex; flex-direction: column; gap: 10px; }
@@ -1558,6 +1606,80 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   background: linear-gradient(155deg, rgba(46, 10, 20, 0.72), rgba(14, 3, 7, 0.90));
   text-align: left;
 }
+.cert-head, .slip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.cert-head .cert-eyebrow,
+.slip-head .slip-eyebrow {
+  margin-bottom: 0;
+}
+.cert-emblem-wrap {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid rgba(243, 201, 139, 0.52);
+  box-shadow: 0 0 10px rgba(184, 29, 58, 0.44);
+  background: #0c0206;
+}
+.slip-emblem-wrap { width: 22px; height: 22px; }
+.cert-emblem-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.18);
+  display: block;
+}
+
+/* Hall of Fame Brand Banner Thumbnail */
+.hof-brand-banner {
+  position: relative;
+  height: 68px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(243, 201, 139, 0.28);
+  margin-bottom: 9px;
+  background: #090205;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+.hof-banner-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+  display: block;
+}
+.hof-banner-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 6px 10px;
+  background: linear-gradient(90deg, rgba(8, 2, 5, 0.88) 0%, rgba(18, 4, 9, 0.44) 55%, rgba(8, 2, 5, 0.24) 100%);
+  pointer-events: none;
+}
+.hof-banner-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f3c98b;
+  line-height: 1.1;
+}
+.hof-banner-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ivory);
+  line-height: 1.15;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
 .cert-eyebrow {
   font-family: var(--font-mono);
   font-size: 8.5px;
@@ -1831,9 +1953,12 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .brand-hud {
     top: max(12px, env(safe-area-inset-top));
     left: max(14px, env(safe-area-inset-left));
-    max-width: calc(100vw - 120px);
+    max-width: calc(100vw - 118px);
     overflow: hidden;
   }
+  .brand-row { gap: 8px; }
+  .brand-logo-wrap { width: 34px; height: 34px; }
+  .brand-text { min-width: 0; overflow: hidden; }
   .brand-eyebrow {
     font-size: 7.5px;
     letter-spacing: 0.16em;
@@ -2259,6 +2384,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .curtain-title { font-size: 24px; }
   .modal-title { font-size: 22px; }
   .wax-seal-wrap { margin: 14px auto 10px; }
+  .wax-seal { width: 98px; height: 98px; }
 }
 
 /* Compact adjustments (< 640px) */

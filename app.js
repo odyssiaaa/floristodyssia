@@ -16,6 +16,34 @@
   "use strict";
 
   const WHATSAPP_NUMBER = "6281211713200";
+  const CANONICAL_ORIGIN = "https://floristodyssia.vercel.app";
+  const brandLogoImg = new Image();
+  brandLogoImg.src = "./logo-fo.png";
+
+  function getShareBaseUrl() {
+    if (window.location.origin === "null" || window.location.protocol === "file:") {
+      return `${CANONICAL_ORIGIN}/`;
+    }
+    return `${window.location.origin}${window.location.pathname}`;
+  }
+
+  function drawBrandEmblem(g, cx, cy, r) {
+    if (!brandLogoImg.complete || brandLogoImg.naturalWidth <= 0) return;
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r, 0, TAU);
+    g.clip();
+    const d = r * 2 * 1.18;
+    g.drawImage(brandLogoImg, cx - d * 0.5, cy - d * 0.5, d, d);
+    g.restore();
+    g.save();
+    g.strokeStyle = "rgba(243, 201, 139, 0.78)";
+    g.lineWidth = Math.max(1.5, r * 0.07);
+    g.beginPath();
+    g.arc(cx, cy, r, 0, TAU);
+    g.stroke();
+    g.restore();
+  }
   const FREE_LINK_DAYS = 7;
   const FREE_LINK_MS = FREE_LINK_DAYS * 24 * 60 * 60 * 1000;
   const ASCII_RAMP = ".,:;+*#%@";
@@ -2684,10 +2712,7 @@
     if (state.dualTone) payload.dt2 = `${state.coreColor.replace("#", "")},${state.tipColor.replace("#", "")}`;
     payload.dt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
 
-    const base = window.location.origin === "null"
-      ? window.location.href.split("#")[0].split("?")[0]
-      : `${window.location.origin}${window.location.pathname}`;
-    return `${base}#g=${encodeGiftPayload(payload)}`;
+    return `${getShareBaseUrl()}#g=${encodeGiftPayload(payload)}`;
   }
 
   function buildPackageWhatsAppUrl(pkgId) {
@@ -2758,10 +2783,7 @@
       compact.dn = `${Math.round(state.dnaOpen * 100)},${Math.round(state.dnaDroop * 100)},${Math.round(state.dnaDensity * 100)},${Math.round(state.dnaScale * 100)}`;
     }
     if (state.dualTone) compact.dt2 = `${state.coreColor.replace("#", "")},${state.tipColor.replace("#", "")}`;
-    const base = window.location.origin === "null"
-      ? window.location.href.split("#")[0].split("?")[0]
-      : `${window.location.origin}${window.location.pathname}`;
-    return { url: `${base}#g=${encodeGiftPayload(compact)}`, strippedMedia: true };
+    return { url: `${getShareBaseUrl()}#g=${encodeGiftPayload(compact)}`, strippedMedia: true };
   }
 
   function renderGiftQRCode() {
@@ -2870,7 +2892,7 @@
   function updateAdminPanel() {
     if (!adminPanel || !isAdminMode) return;
     const slug = slugifyAdmin(adminSlugInput.value || state.recipient || "pesanan-baru");
-    const url = `https://floweee1.vercel.app/?to=${slug}`;
+    const url = `${CANONICAL_ORIGIN}/?to=${slug}`;
     adminUrlPreview.textContent = url;
     const snippet = `"${slug}": ${JSON.stringify(buildAdminPresetObj(), null, 2).replace(/\n/g, "\n  ")}`;
     adminJsonOutput.value = snippet;
@@ -3516,18 +3538,23 @@
     g.strokeStyle = "#D8A866"; g.lineWidth = 2;
     g.strokeRect(32, 32, 656, 776);
 
-    window.MiniQR.drawToContext(g, res.url, 60, 68, 600, {
+    drawBrandEmblem(g, 360, 72, 26);
+
+    window.MiniQR.drawToContext(g, res.url, 80, 112, 560, {
       quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24", qr: res.qr,
     });
 
     g.textAlign = "center";
     g.fillStyle = "#3B0612";
     g.font = '600 28px "Cormorant Garamond", Georgia, serif';
-    g.fillText("Florist Odyssia — Scan untuk Membuka", 360, 728);
+    g.fillText("Florist Odyssia — Scan untuk Membuka", 360, 724);
     g.fillStyle = "#7A1026";
     g.font = '500 16px "Plus Jakarta Sans", sans-serif';
     const sub = state.recipient.trim() ? `Untuk ${state.recipient.trim()} · ${getFlowerMeta(state.flower).name}` : getFlowerMeta(state.flower).name;
-    g.fillText(sub, 360, 764);
+    g.fillText(sub, 360, 756);
+    g.fillStyle = "rgba(122, 16, 38, 0.72)";
+    g.font = '500 12px "JetBrains Mono", Consolas, monospace';
+    g.fillText("floristodyssia.vercel.app", 360, 786);
 
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png");
@@ -3573,6 +3600,7 @@
     g.fillStyle = "#FF6B86";
     g.font = '500 19px "JetBrains Mono", Consolas, monospace';
     g.fillText("MAISON DE SANG · FLORIST ODYSSIA", W * 0.5, 114);
+    drawBrandEmblem(g, W - 118, 108, 30);
 
     // Live 3D Flower Portrait Cameo (400x400 arched portrait)
     const camSize = 390, camX = (W - camSize) * 0.5, camY = 144;
@@ -3651,7 +3679,7 @@
     g.fillStyle = "rgba(196, 155, 163, 0.80)";
     g.font = '500 17px "JetBrains Mono", Consolas, monospace';
     const validLabel = state.permanent ? "EDISI PERMANEN" : "AKTIF 7 HARI";
-    g.fillText(`${validLabel} · ${crafted}`, W * 0.5, H - 62);
+    g.fillText(`${validLabel} · ${crafted} · floristodyssia.vercel.app`, W * 0.5, H - 62);
 
     const a = document.createElement("a");
     a.href = out.toDataURL("image/png");

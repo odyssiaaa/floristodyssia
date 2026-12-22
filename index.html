@@ -5,20 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="description" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif. 18 bunga 3D, buket campuran modular, DNA lab kelopak, 14 tema sinematik, 6 wadah, kotak kado 3D, rasi bintang nama, 100% gratis." />
   <meta name="theme-color" content="#080305" />
-  <link rel="canonical" href="https://floweee1.vercel.app/" />
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="apple-touch-icon" href="./og-preview.png" />
+  <link rel="canonical" href="https://floristodyssia.vercel.app/" />
+  <link rel="icon" type="image/png" href="./logo-fo.png" />
+  <link rel="apple-touch-icon" href="./logo-fo.png" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://floweee1.vercel.app/" />
+  <meta property="og:url" content="https://floristodyssia.vercel.app/" />
   <meta property="og:title" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif" />
   <meta property="og:description" content="Kirim hadiah bunga 3D interaktif lengkap dengan musik, rasi bintang nama penerima, Polaroid kenangan, dan kotak kado mewah — 100% gratis." />
-  <meta property="og:image" content="https://floweee1.vercel.app/og-preview.png" />
+  <meta property="og:image" content="https://floristodyssia.vercel.app/og-preview.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif" />
   <meta name="twitter:description" content="Kirim hadiah bunga 3D interaktif lengkap dengan musik, rasi bintang nama penerima, dan kotak kado mewah." />
-  <meta name="twitter:image" content="https://floweee1.vercel.app/og-preview.png" />
+  <meta name="twitter:image" content="https://floristodyssia.vercel.app/og-preview.png" />
   <title>Florist Odyssia — Maison de Sang HD 3D Botanical Atelier</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,9 +30,16 @@
 
   <!-- Minimal Editorial Brand (Telemetry hidden unless ?admin=odyssia; also exposed as tooltip) -->
   <header id="brandHud" class="brand-hud" title="Florist Odyssia — Maison de Sang">
-    <div class="brand-eyebrow">Maison de Sang</div>
-    <h1 class="brand-title">Florist Odyssia</h1>
-    <div id="hudTelemetry" class="brand-telemetry">60 FPS &middot; 0.0s &middot; Orbit 360&deg;</div>
+    <div class="brand-row">
+      <span class="brand-logo-wrap" aria-hidden="true">
+        <img src="./logo-fo.png" alt="Florist Odyssia" class="brand-logo-img" width="44" height="44" />
+      </span>
+      <div class="brand-text">
+        <div class="brand-eyebrow">Maison de Sang</div>
+        <h1 class="brand-title">Florist Odyssia</h1>
+        <div id="hudTelemetry" class="brand-telemetry">60 FPS &middot; 0.0s &middot; Orbit 360&deg;</div>
+      </div>
+    </div>
   </header>
 
   <!-- Unified Top-Right Glassmorphism Control Capsule -->
@@ -95,7 +102,10 @@
       <canvas id="dedicationSigCanvas" class="dedication-sig hidden" width="260" height="72" aria-label="Tanda tangan pengirim"></canvas>
       <button id="btnReplayVoiceGift" type="button" class="btn-replay-voice gift-only hidden">🔊 Putar Ulang Voice Note</button>
       <div id="certCard" class="cert-card hidden" aria-live="polite">
-        <div class="cert-eyebrow">Digital Botanical Certificate</div>
+        <div class="cert-head">
+          <span class="cert-emblem-wrap" aria-hidden="true"><img src="./logo-fo.png" alt="" class="cert-emblem-img" width="26" height="26" /></span>
+          <div class="cert-eyebrow">Digital Botanical Certificate</div>
+        </div>
         <div class="cert-grid">
           <div><span class="cert-k">Spesies 3D</span><strong id="certSpecies" class="cert-v"></strong></div>
           <div><span class="cert-k">No. Seri</span><strong id="certSerial" class="cert-v cert-mono"></strong></div>
@@ -105,7 +115,10 @@
         <p id="certMeaning" class="cert-meaning"></p>
         <div class="cert-foot">Masa berlaku: <span id="certValidity"></span></div>
         <div class="order-slip">
-          <div class="slip-eyebrow">Nota Pesanan Resmi &middot; Florist Odyssia</div>
+          <div class="slip-head">
+            <span class="cert-emblem-wrap slip-emblem-wrap" aria-hidden="true"><img src="./logo-fo.png" alt="" class="cert-emblem-img" width="22" height="22" /></span>
+            <div class="slip-eyebrow">Nota Pesanan Resmi &middot; Florist Odyssia</div>
+          </div>
           <div class="slip-row"><span>No. Pesanan</span><strong id="slipOrderNo"></strong></div>
           <div class="slip-row"><span>Spesies Utama</span><strong id="slipSpecies"></strong></div>
           <div class="slip-row"><span>Kemasan / Wadah</span><strong id="slipVessel"></strong></div>
@@ -183,6 +196,13 @@
         <details class="studio-acc" open>
           <summary class="acc-head">Koleksi Terlaris &middot; Hall of Fame</summary>
           <div class="acc-body">
+            <div class="hof-brand-banner">
+              <img src="./og-preview.png" alt="Florist Odyssia — Maison de Sang" class="hof-banner-img" loading="lazy" />
+              <div class="hof-banner-overlay">
+                <span class="hof-banner-eyebrow">Maison de Sang</span>
+                <span class="hof-banner-title">Florist Odyssia &middot; 3D Atelier</span>
+              </div>
+            </div>
             <p class="field-hint hof-sub">Paling sering dikirim &mdash; 1 klik lengkap dengan musik.</p>
             <div class="h-scroll-wrap">
               <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
@@ -628,9 +648,11 @@
 
         <div class="wax-seal-wrap">
           <button id="btnWaxSeal" type="button" class="wax-seal" aria-label="Ketuk untuk memecahkan segel dan membuka hadiah">
-            <span class="seal-half seal-left"><span>F</span></span>
-            <span class="seal-half seal-right"><span>O</span></span>
-            <span class="seal-ring"></span>
+            <span class="seal-half seal-left"><img src="./logo-fo.png" alt="" class="seal-emblem-img" draggable="false" /></span>
+            <span class="seal-half seal-right"><img src="./logo-fo.png" alt="" class="seal-emblem-img" draggable="false" /></span>
+            <span class="seal-inner-shadow" aria-hidden="true"></span>
+            <span class="seal-sheen" aria-hidden="true"></span>
+            <span class="seal-ring" aria-hidden="true"></span>
           </button>
         </div>
         <div id="waxCaption" class="wax-caption">Ketuk untuk Membuka</div>
@@ -739,7 +761,7 @@
       <div class="field compact-field">
         <label for="adminSlugInput">Nama Slug URL (<code>?to=slug</code>)</label>
         <input id="adminSlugInput" type="text" maxlength="42" placeholder="Misal: nadia-abadi" />
-        <div id="adminUrlPreview" class="admin-url-preview">https://floweee1.vercel.app/?to=pesanan-baru</div>
+        <div id="adminUrlPreview" class="admin-url-preview">https://floristodyssia.vercel.app/?to=pesanan-baru</div>
       </div>
       <textarea id="adminJsonOutput" class="admin-json-box" rows="6" readonly aria-label="Kode JSON permanen"></textarea>
       <div class="admin-actions">

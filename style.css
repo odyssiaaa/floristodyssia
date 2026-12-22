@@ -86,7 +86,8 @@ body.gift-mode .gift-only { display: inline-flex; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.16);
+  object-position: center 22%;
+  transform: scale(1.06);
   display: block;
 }
 .brand-text { min-width: 0; }
@@ -1443,7 +1444,8 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 .seal-emblem-img {
   width: 100%; height: 100%;
   object-fit: cover;
-  transform: scale(1.18);
+  object-position: center;
+  transform: scale(1.24);
   display: block;
   pointer-events: none;
   user-select: none;
@@ -1451,7 +1453,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 }
 .seal-inner-shadow {
   position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.76), inset 0 2px 4px rgba(255, 214, 192, 0.34);
+  box-shadow: inset 0 0 22px 4px rgba(8, 2, 5, 0.88), inset 0 2px 5px rgba(255, 196, 176, 0.34);
   transition: opacity 0.45s var(--ease);
 }
 .seal-sheen {
@@ -1631,14 +1633,15 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.18);
+  object-position: center;
+  transform: scale(1.26);
   display: block;
 }
 
 /* Hall of Fame Brand Banner Thumbnail */
 .hof-brand-banner {
   position: relative;
-  height: 68px;
+  height: 76px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid rgba(243, 201, 139, 0.28);
@@ -1650,7 +1653,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 40%;
+  object-position: center 34%;
   display: block;
 }
 .hof-banner-overlay {

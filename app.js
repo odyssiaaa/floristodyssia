@@ -18,7 +18,7 @@
   const WHATSAPP_NUMBER = "6281211713200";
   const CANONICAL_ORIGIN = "https://floristodyssia.vercel.app";
   const brandLogoImg = new Image();
-  brandLogoImg.src = "./logo-fo.png";
+  brandLogoImg.src = "./stemp%20floristodyssia.png";
 
   function getShareBaseUrl() {
     if (window.location.origin === "null" || window.location.protocol === "file:") {
@@ -29,12 +29,20 @@
 
   function drawBrandEmblem(g, cx, cy, r) {
     if (!brandLogoImg.complete || brandLogoImg.naturalWidth <= 0) return;
+    const nw = brandLogoImg.naturalWidth, nh = brandLogoImg.naturalHeight;
+    const sq = Math.min(nw, nh);
+    const sx = (nw - sq) * 0.5, sy = (nh - sq) * 0.5;
     g.save();
     g.beginPath();
     g.arc(cx, cy, r, 0, TAU);
     g.clip();
-    const d = r * 2 * 1.18;
-    g.drawImage(brandLogoImg, cx - d * 0.5, cy - d * 0.5, d, d);
+    const d = r * 2 * 1.24;
+    g.drawImage(brandLogoImg, sx, sy, sq, sq, cx - d * 0.5, cy - d * 0.5, d, d);
+    const vig = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
+    vig.addColorStop(0, "rgba(8, 2, 5, 0)");
+    vig.addColorStop(1, "rgba(8, 2, 5, 0.85)");
+    g.fillStyle = vig;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
     g.restore();
     g.save();
     g.strokeStyle = "rgba(243, 201, 139, 0.78)";

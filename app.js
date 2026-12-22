@@ -18,6 +18,7 @@
   const WHATSAPP_NUMBER = "6281211713200";
   const CANONICAL_ORIGIN = "https://floristodyssia.vercel.app";
   const brandLogoImg = new Image();
+  brandLogoImg.crossOrigin = "anonymous";
   brandLogoImg.src = "./stemp%20floristodyssia.png";
 
   function getShareBaseUrl() {
@@ -27,8 +28,37 @@
     return `${window.location.origin}${window.location.pathname}`;
   }
 
+  function safeCanvasToDataUrl(c) {
+    try { return c.toDataURL("image/png"); }
+    catch (_) { return ""; }
+  }
+
+  function drawVectorFallbackEmblem(g, cx, cy, r) {
+    g.save();
+    const grad = g.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
+    grad.addColorStop(0, "#b81d3a");
+    grad.addColorStop(0.65, "#6b0d22");
+    grad.addColorStop(1, "#2a050d");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(cx, cy, r, 0, TAU);
+    g.fill();
+    g.strokeStyle = "rgba(243, 201, 139, 0.85)";
+    g.lineWidth = Math.max(1.5, r * 0.08);
+    g.stroke();
+    g.fillStyle = "#f8ecee";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = `600 ${Math.round(r * 0.72)}px "Cormorant Garamond", Georgia, serif`;
+    g.fillText("F✦O", cx, cy + r * 0.04);
+    g.restore();
+  }
+
   function drawBrandEmblem(g, cx, cy, r) {
-    if (!brandLogoImg.complete || brandLogoImg.naturalWidth <= 0) return;
+    if (window.location.protocol === "file:" || !brandLogoImg.complete || brandLogoImg.naturalWidth <= 0) {
+      drawVectorFallbackEmblem(g, cx, cy, r);
+      return;
+    }
     const nw = brandLogoImg.naturalWidth, nh = brandLogoImg.naturalHeight;
     const sq = Math.min(nw, nh);
     const sx = (nw - sq) * 0.5, sy = (nh - sq) * 0.5;
@@ -36,11 +66,11 @@
     g.beginPath();
     g.arc(cx, cy, r, 0, TAU);
     g.clip();
-    const d = r * 2 * 1.24;
+    const d = r * 2 * 1.22;
     g.drawImage(brandLogoImg, sx, sy, sq, sq, cx - d * 0.5, cy - d * 0.5, d, d);
     const vig = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
     vig.addColorStop(0, "rgba(8, 2, 5, 0)");
-    vig.addColorStop(1, "rgba(8, 2, 5, 0.85)");
+    vig.addColorStop(1, "rgba(8, 2, 5, 0.86)");
     g.fillStyle = vig;
     g.fillRect(cx - r, cy - r, r * 2, r * 2);
     g.restore();
@@ -3564,8 +3594,10 @@
     g.font = '500 12px "JetBrains Mono", Consolas, monospace';
     g.fillText("floristodyssia.vercel.app", 360, 786);
 
+    const dataUrl = safeCanvasToDataUrl(out);
+    if (!dataUrl) { showToast("Gagal mengekspor QR PNG (keamanan kanvas)"); return; }
     const a = document.createElement("a");
-    a.href = out.toDataURL("image/png");
+    a.href = dataUrl;
     a.download = `florist-odyssia-qr-${slugifyAdmin(state.recipient || state.flower)}.png`;
     a.click();
     showToast("QR Code PNG berbingkai diunduh!");
@@ -3689,8 +3721,10 @@
     const validLabel = state.permanent ? "EDISI PERMANEN" : "AKTIF 7 HARI";
     g.fillText(`${validLabel} · ${crafted} · floristodyssia.vercel.app`, W * 0.5, H - 62);
 
+    const dataUrl = safeCanvasToDataUrl(out);
+    if (!dataUrl) { showToast("Gagal mengekspor Kartu Kado PNG (keamanan kanvas)"); return; }
     const a = document.createElement("a");
-    a.href = out.toDataURL("image/png");
+    a.href = dataUrl;
     a.download = `florist-odyssia-kartu-kado-${slugifyAdmin(state.recipient || state.flower)}.png`;
     a.click();
     showToast("🪪 Kartu Kado Luxury PNG (dengan bunga 3D & QR) diunduh!");
@@ -3790,6 +3824,7 @@
     clearDispatchTimers();
     document.body.classList.add("gift-mode");
     btnWaxSeal.classList.remove("breaking");
+    giftCurtain.classList.remove("curtain-closing");
     const recName = state.recipient.trim() || "Kamu";
     giftRecipientSpan.textContent = recName;
     giftCurtainMeta.textContent = state.permanent ? "✦ Tautan Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
@@ -3859,7 +3894,11 @@
       });
     }
     setTimeout(() => {
+      giftCurtain.classList.add("curtain-closing");
+    }, 180);
+    setTimeout(() => {
       giftCurtain.classList.add("hidden");
+      giftCurtain.classList.remove("curtain-closing");
       clearCapsuleTimer();
       resetScene();
       if (parseSignature(state.signature)) animateDedicationSignature();

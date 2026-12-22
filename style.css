@@ -21,6 +21,7 @@
   margin: 0;
   padding: 0;
 }
+img { max-width: 100%; }
 
 html, body {
   position: fixed;
@@ -62,6 +63,7 @@ body.gift-mode .gift-only { display: inline-flex; }
   position: fixed;
   top: max(18px, env(safe-area-inset-top));
   left: max(22px, env(safe-area-inset-left));
+  max-width: min(360px, calc(100vw - 140px));
   z-index: 20;
   pointer-events: none;
   cursor: default;
@@ -70,17 +72,19 @@ body.gift-mode .gift-only { display: inline-flex; }
 .brand-row {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
+  pointer-events: none;
 }
 .brand-logo-wrap {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
+  pointer-events: none;
   border: 1.5px solid rgba(243, 201, 139, 0.56);
   background: #0c0206;
-  box-shadow: 0 0 18px rgba(184, 29, 58, 0.52), 0 4px 14px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(8, 2, 5, 0.72);
+  box-shadow: 0 0 16px rgba(184, 29, 58, 0.50), 0 4px 12px rgba(0, 0, 0, 0.65), inset 0 0 8px rgba(8, 2, 5, 0.72);
 }
 .brand-logo-img {
   width: 100%;
@@ -89,6 +93,7 @@ body.gift-mode .gift-only { display: inline-flex; }
   object-position: center 22%;
   transform: scale(1.06);
   display: block;
+  pointer-events: none;
 }
 .brand-text { min-width: 0; }
 .brand-eyebrow {
@@ -1373,6 +1378,16 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   display: flex; align-items: center; justify-content: center; padding: 20px;
   background: radial-gradient(circle at 50% 42%, rgba(56, 8, 22, 0.88), rgba(8, 3, 5, 0.96));
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  transition: opacity 0.42s var(--ease);
+}
+.curtain.curtain-closing {
+  opacity: 0;
+  pointer-events: none !important;
+}
+.curtain.hidden {
+  display: none !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
 }
 .curtain-card {
   max-width: 480px; width: 100%; text-align: center; padding: 38px 30px; border-radius: 24px;
@@ -1424,9 +1439,10 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 /* Luxury F✦O Emblem 3D Wax Seal Stamp */
 .wax-seal-wrap { display: flex; justify-content: center; align-items: center; margin: 14px auto 10px; }
 .wax-seal {
-  position: relative; width: 112px; height: 112px; border: none; background: transparent; cursor: pointer;
+  position: relative; width: 128px; height: 128px; border: none; background: transparent; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%;
+  overflow: hidden;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.72), 0 0 28px rgba(184, 29, 58, 0.42);
   transition: transform 0.28s var(--ease), box-shadow 0.28s var(--ease);
 }
@@ -1445,7 +1461,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   width: 100%; height: 100%;
   object-fit: cover;
   object-position: center;
-  transform: scale(1.24);
+  transform: scale(1.22);
   display: block;
   pointer-events: none;
   user-select: none;
@@ -1474,7 +1490,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   0%, 100% { box-shadow: 0 0 0 0 rgba(255, 168, 186, 0.08), inset 0 0 10px rgba(255, 212, 180, 0.14); border-color: rgba(243, 201, 139, 0.42); }
   50% { box-shadow: 0 0 22px 3px rgba(255, 77, 109, 0.38), inset 0 0 16px rgba(255, 224, 196, 0.28); border-color: rgba(255, 228, 200, 0.84); }
 }
-.wax-seal.breaking { box-shadow: none; }
+.wax-seal.breaking { overflow: visible; box-shadow: none; pointer-events: none; }
 .wax-seal.breaking .seal-left { transform: translate(-44px, 16px) rotate(-22deg) scale(1.04); opacity: 0; filter: brightness(1.65); }
 .wax-seal.breaking .seal-right { transform: translate(44px, 16px) rotate(22deg) scale(1.04); opacity: 0; filter: brightness(1.65); }
 .wax-seal.breaking .seal-inner-shadow,
@@ -1619,31 +1635,36 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   margin-bottom: 0;
 }
 .cert-emblem-wrap {
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   overflow: hidden;
   flex-shrink: 0;
+  pointer-events: none;
   border: 1px solid rgba(243, 201, 139, 0.52);
   box-shadow: 0 0 10px rgba(184, 29, 58, 0.44);
   background: #0c0206;
 }
-.slip-emblem-wrap { width: 22px; height: 22px; }
+.slip-emblem-wrap { width: 36px; height: 36px; }
 .cert-emblem-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transform: scale(1.26);
+  transform: scale(1.2);
   display: block;
+  pointer-events: none;
 }
 
 /* Hall of Fame Brand Banner Thumbnail */
 .hof-brand-banner {
   position: relative;
-  height: 76px;
+  width: 100%;
+  height: 120px;
+  max-height: 130px;
   border-radius: 12px;
   overflow: hidden;
+  pointer-events: none;
   border: 1px solid rgba(243, 201, 139, 0.28);
   margin-bottom: 9px;
   background: #090205;
@@ -1652,9 +1673,11 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
 .hof-banner-img {
   width: 100%;
   height: 100%;
+  max-height: 130px;
   object-fit: cover;
-  object-position: center 34%;
+  object-position: center 35%;
   display: block;
+  pointer-events: none;
 }
 .hof-banner-overlay {
   position: absolute;
@@ -2387,7 +2410,7 @@ body.gift-mode .studio-drawer, body.gift-mode #btnToggleUI, body.gift-mode .canv
   .curtain-title { font-size: 24px; }
   .modal-title { font-size: 22px; }
   .wax-seal-wrap { margin: 14px auto 10px; }
-  .wax-seal { width: 98px; height: 98px; }
+  .wax-seal { width: 108px; height: 108px; }
 }
 
 /* Compact adjustments (< 640px) */

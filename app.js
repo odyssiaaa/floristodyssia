@@ -497,6 +497,8 @@
   const btnGiftMakeOwnFooter = document.getElementById("btnGiftMakeOwnFooter");
   const btnSwitchAsciiView = document.getElementById("btnSwitchAsciiView");
   const recipientAsciiMount = document.getElementById("recipientAsciiMount");
+  const btnRenderEngine = document.getElementById("btnRenderEngine");
+  const renderEngineLabel = document.getElementById("renderEngineLabel");
   const inputSender = document.getElementById("inputSender");
   const pngOptionsBlock = document.getElementById("pngOptionsBlock");
   const chkPngCard = document.getElementById("chkPngCard");
@@ -2296,8 +2298,41 @@
     showToast(`Preset "${pr.label}" diterapkan`);
   }
 
+  // Live Micro-ASCII High-Density Studio Engine (default ON for bouquet/single)
+  let studioRenderMode = window.AsciiBouquetEngine ? "ascii" : "classic";
+  const studioAsciiEngine = window.AsciiBouquetEngine
+    ? window.AsciiBouquetEngine.create(null, {
+        presetId: state.flower,
+        recipient: state.recipient,
+        sender: state.sender,
+        message: state.message,
+        autoOrbit: false,
+      })
+    : null;
+
+  function syncStudioAsciiEngine() {
+    if (!studioAsciiEngine) return;
+    studioAsciiEngine.setPreset(state.flower);
+    studioAsciiEngine.setWrapStyle(state.arrangement === "single" ? "none" : state.wrapPaper);
+    studioAsciiEngine.setPersonalText({
+      recipient: state.recipient,
+      sender: state.sender,
+      message: state.message || state.word,
+    });
+    if (renderEngineLabel) renderEngineLabel.textContent = studioRenderMode === "ascii" ? "Micro-ASCII" : "3D Klasik";
+    if (btnRenderEngine) btnRenderEngine.classList.toggle("active", studioRenderMode === "ascii");
+  }
+  if (btnRenderEngine) {
+    btnRenderEngine.addEventListener("click", () => {
+      studioRenderMode = studioRenderMode === "ascii" ? "classic" : "ascii";
+      syncStudioAsciiEngine();
+      showToast(studioRenderMode === "ascii" ? "✦ Mode Micro-ASCII High-Density aktif" : "🌸 Mode 3D Klasik aktif");
+    });
+  }
+
   function rebuildGeometry() {
     flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
+    syncStudioAsciiEngine();
   }
 
   // Personal Catalog (localStorage)
@@ -2436,6 +2471,11 @@
       b.type = "button"; b.className = "choice-pill"; b.dataset.arr = ar.id; b.textContent = ar.name;
       b.addEventListener("click", () => {
         state.arrangement = ar.id;
+        if (ar.id === "vase" || ar.id === "gift_box" || ar.id === "envelope_bouquet" || ar.id === "lantern_dome") {
+          studioRenderMode = "classic";
+        } else if (studioAsciiEngine) {
+          studioRenderMode = "ascii";
+        }
         rebuildGeometry(); rebuildThemeAssets(); resetEffects();
         simTime = Math.max(simTime, 1.2);
         syncActiveUI(); updateShareOutputs();
@@ -2623,6 +2663,7 @@
       const pct = Number(el.value);
       state[key] = pct / 100;
       if (labelEl) labelEl.textContent = `${pct}%`;
+      studioRenderMode = "classic";
       rebuildGeometry();
       simTime = Math.max(simTime, 5.25);
       updateShareOutputs();
@@ -4557,19 +4598,39 @@
     const fState = flower.update(Math.max(simTime, 5.4));
     const expCam = computeExportCamera(preset.w, preset.h);
 
-    renderSceneToTarget(ectx, preset.w, preset.h, expZbuf, {
-      t: Math.max(simTime, 5.4), fState,
-      cellW: cw, cellH: ch,
-      fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: preset.w * 0.5, cy: bakeCard ? preset.h * 0.42 : preset.h * 0.50, fov: expCam.fov, camDistOverride: expCam.camDist,
-      curRotM: rotM, curSkyRotM: skyRotM,
-      starCap: skyStars.length, ambMax: ambient.length,
-      stride: 1,
-      bakeWatermark: true, centerWatermark: true,
-      watermarkScale: clamp(preset.h / 800, 1.0, 2.2),
-      showRecipientCaption: !bakeCard,
-      showFullStoryCard: bakeCard,
-    });
+    if (studioRenderMode === "ascii" && studioAsciiEngine) {
+      syncStudioAsciiEngine();
+      studioAsciiEngine.renderFrame(ectx, preset.w, preset.h, {
+        time: Math.max(simTime, 5.4),
+        yaw: autoYaw + userYaw,
+        pitch,
+        zoom: clamp(DEFAULT_CAM_DIST / expCam.camDist, 0.72, 1.5),
+        isMobile: false,
+        cellScale: preset.w >= 1000 ? 1.5 : 1.15,
+        cx: preset.w * 0.5,
+        cy: bakeCard ? preset.h * 0.41 : preset.h * 0.49,
+        overlayCard: {
+          includeCard: bakeCard,
+          recipient: state.recipient,
+          sender: state.sender,
+          message: state.message,
+        },
+      });
+    } else {
+      renderSceneToTarget(ectx, preset.w, preset.h, expZbuf, {
+        t: Math.max(simTime, 5.4), fState,
+        cellW: cw, cellH: ch,
+        fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
+        cx: preset.w * 0.5, cy: bakeCard ? preset.h * 0.42 : preset.h * 0.50, fov: expCam.fov, camDistOverride: expCam.camDist,
+        curRotM: rotM, curSkyRotM: skyRotM,
+        starCap: skyStars.length, ambMax: ambient.length,
+        stride: 1,
+        bakeWatermark: true, centerWatermark: true,
+        watermarkScale: clamp(preset.h / 800, 1.0, 2.2),
+        showRecipientCaption: !bakeCard,
+        showFullStoryCard: bakeCard,
+      });
+    }
     updateRenderOverlay(95, "Mengunduh PNG HD...");
 
     const a = document.createElement("a");
@@ -5114,21 +5175,52 @@
         const recElapsed = Math.max(0, (now - recStartMs) / 1000);
         const hasCaptionData = Boolean(state.recipient.trim() || state.message.trim() || state.signature);
         const useVideoOverlay = videoShowCaption && hasCaptionData;
-        renderSceneToTarget(recCtx, rw, rh, recZbuf, {
-          t, fState, cellW: 7, cellH: 9,
-          fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-          cx: rw * 0.5, cy: useVideoOverlay ? rh * 0.43 : rh * 0.50,
-          fov: recPreset.fov,
-          camDistOverride: Math.max(MIN_CAM_DIST - 0.15, recPreset.camDist - audio.beatPulse * 0.14),
-          curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
-          bakeWatermark: true, centerWatermark: true,
-          watermarkScale: clamp(rh / 800, 1.0, 2.0),
-          showRecipientCaption: !useVideoOverlay,
-          showVideoOverlay: useVideoOverlay,
-          videoOverlayAlpha: smoothstep(0.5, 1.7, recElapsed),
-          videoSigProgress: smoothstep(1.2, 2.8, recElapsed),
-        });
+        if (studioRenderMode === "ascii" && studioAsciiEngine) {
+          studioAsciiEngine.renderFrame(recCtx, rw, rh, {
+            time: Math.max(t, 3.2),
+            yaw: totalYaw,
+            pitch,
+            zoom: clamp(DEFAULT_CAM_DIST / recPreset.camDist, 0.72, 1.5),
+            isMobile: false,
+            cellScale: rw >= 1000 ? 1.5 : 1.15,
+            cx: rw * 0.5,
+            cy: useVideoOverlay ? rh * 0.42 : rh * 0.49,
+            overlayCard: {
+              includeCard: useVideoOverlay,
+              recipient: state.recipient,
+              sender: state.sender,
+              message: state.message,
+            },
+          });
+        } else {
+          renderSceneToTarget(recCtx, rw, rh, recZbuf, {
+            t, fState, cellW: 7, cellH: 9,
+            fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
+            cx: rw * 0.5, cy: useVideoOverlay ? rh * 0.43 : rh * 0.50,
+            fov: recPreset.fov,
+            camDistOverride: Math.max(MIN_CAM_DIST - 0.15, recPreset.camDist - audio.beatPulse * 0.14),
+            curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
+            bakeWatermark: true, centerWatermark: true,
+            watermarkScale: clamp(rh / 800, 1.0, 2.0),
+            showRecipientCaption: !useVideoOverlay,
+            showVideoOverlay: useVideoOverlay,
+            videoOverlayAlpha: smoothstep(0.5, 1.7, recElapsed),
+            videoSigProgress: smoothstep(1.2, 2.8, recElapsed),
+          });
+        }
       }
+    } else if (studioRenderMode === "ascii" && studioAsciiEngine) {
+      const liveDpr = Math.min(window.devicePixelRatio || 1, mob ? 2.0 : 2.5);
+      studioAsciiEngine.renderFrame(ctx, viewW, viewH, {
+        time: t,
+        yaw: totalYaw,
+        pitch,
+        zoom: clamp(DEFAULT_CAM_DIST / Math.max(MIN_CAM_DIST - 0.15, camDist - audio.beatPulse * 0.14), 0.62, 1.85),
+        dpr: liveDpr,
+        isMobile: mob,
+        cx: curCx,
+        cy: curCy,
+      });
     } else {
       renderSceneToTarget(ctx, viewW, viewH, liveZbuf, {
         t, fState, cellW: liveCellW, cellH: liveCellH, fontSpec: liveFontSpec,

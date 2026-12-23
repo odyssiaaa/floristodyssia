@@ -123,6 +123,7 @@
         const nextP = engine.setPreset(p.id);
         syncAccent(nextP);
         presetBtns.forEach((btn) => btn.classList.toggle("active", btn.dataset.preset === p.id));
+        if (b.scrollIntoView) b.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
         cardSub.textContent = nextP.subtitle;
         notify(`✦ Preset beralih ke ${nextP.name}`);
       });

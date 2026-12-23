@@ -368,6 +368,54 @@
       tipStops: [[0.0, [198, 168, 72]], [1.0, [255, 244, 178]]],
       svg: '<path d="M12 21V9c0-4 3-6 7-5M12 11c-2.5 0-3.5 2-3.5 4h7c0-2-1-4-3.5-4zM15.5 7.5c-1.8 0-2.5 1.5-2.5 3h5c0-1.5-.7-3-2.5-3zM8 14c-1.5 0-2.2 1.2-2.2 2.5h4.4C10.2 15.2 9.5 14 8 14z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
     },
+    {
+      id: "butterfly_blossoms", name: "Butterfly Blossoms", short: "Butterfly",
+      latin: "Prunus × papilio",
+      meaning: "Transformasi indah, kebebasan jiwa, dan kebahagiaan ringan yang selalu menghampirimu.",
+      occasions: ["birthday", "romantic", "graduation"], recommendedVessel: "bouquet",
+      desc: "Kubah peach & kupu-kupu ASCII", defaultWord: "BUTTERFLY",
+      petalStops: [[0.0, [168, 92, 56]], [0.45, [242, 168, 122]], [0.80, [255, 214, 178]], [1.0, [255, 244, 232]]],
+      altStops: [[0.0, [178, 138, 96]], [0.55, [244, 212, 178]], [1.0, [255, 250, 244]]],
+      filStops: [[0.0, [84, 104, 54]], [1.0, [148, 160, 96]]],
+      tipStops: [[0.0, [238, 172, 64]], [1.0, [255, 224, 132]]],
+      svg: '<path d="M12 12c-3-4-7-5-7-1 0 2 2 3 4 3-2 1-3 3-1 5 2 1 3-1 4-3 1 2 2 4 4 3 2-2 1-4-1-5 2 0 4-1 4-3 0-4-4-3-7 1z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/>',
+    },
+    {
+      id: "daisy_bouquet", name: "Sunlit Daisy", short: "Daisy",
+      latin: "Bellis perennis",
+      meaning: "Ketulusan hati yang murni, awal baru yang cerah, dan cinta yang setia tanpa pamrih.",
+      occasions: ["birthday", "apology", "graduation"], recommendedVessel: "bouquet",
+      desc: "12 daisy putih & inti emas", defaultWord: "SUNLIGHT",
+      petalStops: [[0.0, [186, 176, 118]], [0.35, [236, 232, 214]], [0.78, [252, 250, 244]], [1.0, [255, 255, 252]]],
+      altStops: [[0.0, [156, 98, 22]], [0.55, [244, 158, 24]], [1.0, [255, 212, 74]]],
+      filStops: [[0.0, [82, 118, 42]], [1.0, [148, 186, 86]]],
+      tipStops: [[0.0, [244, 172, 32]], [1.0, [255, 228, 112]]],
+      svg: '<circle cx="12" cy="9" r="2.6" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M12 21v-7M12 3.8v2.2M7.8 5.2l1.6 1.5M16.2 5.2l-1.6 1.5M6.2 9h2.2M15.6 9h2.2M7.8 12.8l1.6-1.5M16.2 12.8l-1.6-1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>',
+    },
+    {
+      id: "kokina_bouquet", name: "Winter Kokina", short: "Kokina",
+      latin: "Ruscus aculeatus",
+      meaning: "Harapan keberuntungan, kehangatan di musim dingin, dan kebahagiaan yang bertahan lama.",
+      occasions: ["birthday", "romantic", "gothic"], recommendedVessel: "bouquet",
+      desc: "Beri crimson & salju musim dingin", defaultWord: "KOKINA",
+      petalStops: [[0.0, [82, 6, 14]], [0.42, [192, 18, 34]], [0.80, [246, 56, 68]], [1.0, [255, 168, 162]]],
+      altStops: [[0.0, [22, 48, 28]], [0.55, [58, 108, 62]], [1.0, [148, 198, 142]]],
+      filStops: [[0.0, [68, 86, 54]], [1.0, [132, 162, 106]]],
+      tipStops: [[0.0, [255, 166, 64]], [1.0, [255, 232, 168]]],
+      svg: '<circle cx="10" cy="8" r="2.2" fill="currentColor"/><circle cx="14" cy="8.5" r="2" fill="currentColor"/><circle cx="12" cy="11.5" r="2.2" fill="currentColor"/><path d="M12 21v-7M12 14l-5-3m5 3l5-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>',
+    },
+    {
+      id: "ribbon_heart", name: "Neon Ribbon Heart", short: "Ribbon Heart",
+      latin: "Cor sericum",
+      meaning: "Cinta yang menyala terang, ikatan abadi yang lembut, dan detak rindu untuk seseorang.",
+      occasions: ["romantic", "birthday"], recommendedVessel: "bouquet",
+      desc: "Hati pita neon & 7 mawar", defaultWord: "LOVE",
+      petalStops: [[0.0, [84, 8, 44]], [0.44, [212, 26, 108]], [0.80, [252, 92, 168]], [1.0, [255, 204, 232]]],
+      altStops: [[0.0, [104, 10, 52]], [0.55, [242, 48, 138]], [1.0, [255, 186, 224]]],
+      filStops: [[0.0, [164, 24, 92]], [1.0, [255, 148, 208]]],
+      tipStops: [[0.0, [250, 128, 202]], [1.0, [255, 236, 250]]],
+      svg: '<path d="M12 20s-7-4.5-7-9.5A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7 3c0 5-7 9.5-7 9.5z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" fill="none"/>',
+    },
   ];
 
   // 6 Vessels / Arrangements + 8 Luxury Gift Box Add-Ons
@@ -589,6 +637,11 @@
     { id: "opal_tulips", label: "Opal Tulips", badge: "Luminous", flower: "midnight_tulip", arrangement: "bouquet", addon: "tiara", stemCount: 7, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "classic_bow", theme: "celestial_nebula", color: "default", dualTone: { enabled: true, core: "#6C4DFF", tip: "#FFB8E0" }, effect: "dew", camMode: "orbit", word: "OPAL", audio: "music_box" },
     { id: "moonlit_sakura", label: "Moonlit Sakura", badge: "Luminous", flower: "sakura", arrangement: "bouquet", addon: "scroll", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "midnight", ribbonStyle: "flowing_tails", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
     { id: "sunflower_bouquet", label: "Sunflower Bouquet", badge: "Luminous", flower: "golden_sunflower", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "vintage_kraft", ribbonColor: "gold", ribbonStyle: "classic_bow", theme: "golden_hour", color: "default", effect: "petals", camMode: "orbit", word: "SUNFLOWER", audio: "rain_piano" },
+    { id: "butterfly_blossoms", label: "Butterfly Blossoms", badge: "Luminous", flower: "butterfly_blossoms", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "frosted", ribbonColor: "ivory", ribbonStyle: "flowing_tails", theme: "rose_gold_dawn", color: "default", effect: "petals", camMode: "orbit", word: "BUTTERFLY", audio: "music_box" },
+    { id: "daisy_bouquet", label: "Sunlit Daisy", badge: "Luminous", flower: "daisy_bouquet", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "eucalyptus", wrapPaper: "ivory_silk", ribbonColor: "gold", ribbonStyle: "classic_bow", theme: "golden_hour", color: "default", effect: "dew", camMode: "orbit", word: "SUNLIGHT", audio: "rain_piano" },
+    { id: "kokina_bouquet", label: "Winter Kokina", badge: "Luminous", flower: "kokina_bouquet", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "eucalyptus", wrapPaper: "ivory_silk", ribbonColor: "crimson", ribbonStyle: "flowing_tails", theme: "crimson_eclipse", color: "default", effect: "dew", camMode: "orbit", word: "KOKINA", audio: "music_box" },
+    { id: "glowing_lilies", label: "Glowing Lilies", badge: "Luminous", flower: "stargazer_lily", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blush_pink", effect: "dew", camMode: "orbit", word: "GLOW", audio: "unethical" },
+    { id: "ribbon_heart", label: "Neon Ribbon Heart", badge: "Luminous", flower: "ribbon_heart", arrangement: "bouquet", addon: "ring", stemCount: 1, secondaryFlower: "none", filler: "none", wrapPaper: "obsidian_gold", ribbonColor: "crimson", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "default", effect: "petals", camMode: "orbit", word: "LOVE", audio: "unethical" },
     { id: "gerhana", label: "Edisi Malam Gerhana", badge: "Terlaris", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "unethical" },
     { id: "mawar_hitam", label: "Kotak Cincin Mawar Hitam", badge: "Terlaris", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "obsidian_black", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
     { id: "sakura_kenangan", label: "Sakura Kenangan", badge: "Terlaris", flower: "sakura", arrangement: "bouquet", addon: "scroll", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
@@ -2213,6 +2266,44 @@
         out[k + 2] = pf.oz + lz;
       }, 17);
       stamenStart = 2.55;
+    } else if (flowerId === "butterfly_blossoms" || flowerId === "daisy_bouquet" || flowerId === "kokina_bouquet" || flowerId === "ribbon_heart") {
+      stemTip = addCurvedStem(col, stemBase({
+        baseRad: 0.056, swell: 0.05,
+        leaves: [[0.30, -0.35, 1.38, 0.24, 0.24, 0.56], [0.55, 2.25, 1.32, 0.22, 0.22, 0.52]],
+      }));
+      const petals = [];
+      if (flowerId === "ribbon_heart") {
+        // Parametric glowing 3D heart ribbon contour + 5 nested rose petals
+        const count = 24;
+        for (let i = 0; i < count; i++) {
+          const t = (TAU * i) / count;
+          const hx = 0.88 * Math.pow(Math.sin(t), 3);
+          const hy = (0.68 * Math.cos(t) - 0.26 * Math.cos(2 * t) - 0.10 * Math.cos(3 * t) - 0.05 * Math.cos(4 * t)) + 0.52;
+          petals.push({ ang: t, lf: 0.5 + 0.5 * Math.sin(t), outerOrder: 0.2, ox: hx, oy: hy, oz: Math.sin(t * 2) * 0.16, mat: i % 2 === 0 ? MAT_PETAL : MAT_PETAL_ALT });
+        }
+        petalPool = makePetalPool(petals, 8, 6, (pf, u, v, bloom, bud, out, k) => {
+          const s = (0.35 + 0.65 * bloom) * (0.4 + 0.6 * bud);
+          out[k] = pf.ox * s + Math.cos(pf.ang) * (u - 0.5) * 0.24;
+          out[k + 1] = pf.oy * s + v * 0.16;
+          out[k + 2] = pf.oz * s + Math.sin(pf.ang) * (u - 0.5) * 0.18;
+        }, 12);
+      } else {
+        const cnt = flowerId === "daisy_bouquet" ? 19 : flowerId === "kokina_bouquet" ? 18 : 16;
+        for (let i = 0; i < cnt; i++) {
+          const a = (TAU * i) / cnt;
+          petals.push({ ang: a, lf: i / cnt, outerOrder: 0.15 + (i % 3) * 0.2, mat: i % 3 === 0 ? MAT_PETAL_ALT : MAT_PETAL });
+        }
+        petalPool = makePetalPool(petals, 14, 10, (pf, u, v, bloom, bud, out, k) => {
+          const sc = (0.38 + 0.62 * bloom) * (0.35 + 0.65 * bud);
+          const rad = (0.14 + u * (flowerId === "kokina_bouquet" ? 0.62 : 1.18)) * sc;
+          const wid = Math.sin(Math.PI * Math.pow(u, 0.66)) * (flowerId === "daisy_bouquet" ? 0.16 : 0.28) * sc;
+          const ly = (flowerId === "kokina_bouquet" ? Math.sin(u * Math.PI) * 0.36 + 0.15 : u * 0.52 - 0.28 * u * u) * sc;
+          out[k] = Math.cos(pf.ang) * rad - Math.sin(pf.ang) * v * wid;
+          out[k + 1] = ly;
+          out[k + 2] = Math.sin(pf.ang) * rad + Math.cos(pf.ang) * v * wid;
+        }, 21);
+      }
+      addStamenArcs(stData, { rng, count: 14, samples: 12, reachMin: 0.22, reachMax: 0.38, archMin: 0.24, archMax: 0.36, droopMin: 0.04, droopMax: 0.10, baseR: 0.04, baseY: 0.16, tipPts: 3, tipStep: 0.03 });
     } else {
       // Default: Crimson Peony x Weeping Higanbana (HD 22x15 petals + 32-sample stamens)
       stemTip = addCurvedStem(col, stemBase({

@@ -705,7 +705,7 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .no-mt { margin-top: 0 !important; }
 
 .tab-panel { display: none; animation: panelFade 0.3s var(--ease); width: 100%; min-width: 0; }
-.tab-panel.active { display: flex; flex-direction: column; gap: 12px; }
+.tab-panel.active { display: flex; flex-direction: column; gap: 14px; }
 @keyframes panelFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 .section-label {
@@ -1065,7 +1065,7 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   width: 100%;
   box-sizing: border-box;
   margin-top: 2px;
-  padding: 14px 16px;
+  padding: 16px;
   border-radius: 12px;
   border: 1px solid rgba(243, 201, 139, 0.26);
   background: linear-gradient(155deg, rgba(44, 9, 19, 0.62), rgba(14, 3, 7, 0.86));
@@ -2961,6 +2961,16 @@ body.ascii-view-active #btnShowUI {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
+.ascii-preset-row {
+  max-width: min(640px, calc(100vw - 24px));
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+}
+.ascii-preset-row::-webkit-scrollbar { display: none; }
+.ascii-preset-row > * { flex: 0 0 auto; }
 .ascii-preset-chip, .ascii-cam-btn {
   appearance: none;
   border: 1px solid transparent;

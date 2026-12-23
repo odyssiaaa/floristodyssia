@@ -495,6 +495,8 @@
   const btnGiftVideo = document.getElementById("btnGiftVideo");
   const btnGiftShare = document.getElementById("btnGiftShare");
   const btnGiftMakeOwnFooter = document.getElementById("btnGiftMakeOwnFooter");
+  const btnSwitchAsciiView = document.getElementById("btnSwitchAsciiView");
+  const recipientAsciiMount = document.getElementById("recipientAsciiMount");
   const inputSender = document.getElementById("inputSender");
   const pngOptionsBlock = document.getElementById("pngOptionsBlock");
   const chkPngCard = document.getElementById("chkPngCard");
@@ -4178,7 +4180,54 @@
     expiredCurtain.classList.remove("hidden");
     updateShareOutputs();
   }
+  // -------------------------------------------------------------------------
+  // 3D Semantic ASCII Neon-Bloom Recipient View Integration
+  // -------------------------------------------------------------------------
+  let asciiViewActive = false;
+  let asciiViewCtrl = null;
+  let forcedAsciiPreset = null;
+
+  function unmountRecipientAsciiView() {
+    if (asciiViewCtrl) {
+      asciiViewCtrl.unmount();
+      asciiViewCtrl = null;
+    }
+    asciiViewActive = false;
+  }
+
+  function mountRecipientAsciiView(overridePreset) {
+    if (!recipientAsciiMount || !window.RecipientBouquetView || !window.AsciiBouquetEngine) return false;
+    unmountRecipientAsciiView();
+    const resolvedPreset = window.AsciiBouquetEngine.mapFlowerToAsciiPreset(overridePreset || forcedAsciiPreset || state.flower);
+    asciiViewActive = true;
+    asciiViewCtrl = window.RecipientBouquetView.mount(recipientAsciiMount, {
+      flowerId: state.flower,
+      presetId: resolvedPreset,
+      recipient: state.recipient,
+      sender: state.sender,
+      message: state.message,
+      audioMuted: audio.muted,
+      getAudioStream: () => audio.getAudioStream(),
+      onToggleAudio: () => {
+        toggleMute();
+        return audio.muted;
+      },
+      onSwitchToClassic3D: () => {
+        unmountRecipientAsciiView();
+        resetScene();
+        showToast("🌸 Beralih ke tampilan 3D Klasik");
+      },
+      onCreateOwn: () => {
+        unmountRecipientAsciiView();
+        enterStudioFromGift();
+      },
+      onToast: showToast,
+    });
+    return Boolean(asciiViewCtrl);
+  }
+
   function enterStudioFromGift() {
+    unmountRecipientAsciiView();
     clearDispatchTimers();
     clearCapsuleTimer();
     expiredCurtain.classList.add("hidden");
@@ -4187,6 +4236,7 @@
     document.body.classList.remove("gift-opened");
     uiHidden = false; document.body.classList.remove("ui-hidden");
     state.giftMode = false; state.permanent = false; state.expiresAt = null;
+    forcedAsciiPreset = null;
     pinUnlocked = false;
     if (window.history && window.history.replaceState) window.history.replaceState({}, "", window.location.pathname);
     switchTab("flower");
@@ -4220,12 +4270,16 @@
       clearCapsuleTimer();
       resetScene();
       if (parseSignature(state.signature)) animateDedicationSignature();
+      if (!mountRecipientAsciiView()) {
+        // Fallback smoothly to classic 3D view if module unavailable
+      }
     }, 560);
   }
   btnWaxSeal.addEventListener("click", openBouquetFromCurtain);
   if (btnOpenBouquet) btnOpenBouquet.addEventListener("click", openBouquetFromCurtain);
   if (btnGiftReplay) btnGiftReplay.addEventListener("click", resetScene);
   if (btnGiftMakeOwnFooter) btnGiftMakeOwnFooter.addEventListener("click", enterStudioFromGift);
+  if (btnSwitchAsciiView) btnSwitchAsciiView.addEventListener("click", () => mountRecipientAsciiView());
   if (btnGiftPhoto) btnGiftPhoto.addEventListener("click", () => {
     selectedExportPreset = EXPORT_PRESETS[0];
     if (chkPngCard) chkPngCard.checked = true;
@@ -4395,7 +4449,9 @@
     if (!audio.started) {
       audio.selectTrack(state.audio, true);
     } else audio.toggleMute();
-    syncActiveUI(); showToast(audio.muted ? "Audio dimatikan" : "Audio aktif");
+    syncActiveUI();
+    if (asciiViewCtrl && typeof asciiViewCtrl.setAudioMuted === "function") asciiViewCtrl.setAudioMuted(audio.muted);
+    showToast(audio.muted ? "Audio dimatikan" : "Audio aktif");
   }
   function togglePause() {
     paused = !paused; audio.setPaused(paused);
@@ -4877,8 +4933,37 @@
       const hash = window.location.hash || "";
       if (hash.startsWith("#g=")) {
         const dec = decodeGiftPayload(hash.slice(3));
-        if (dec) applyGiftConfig(dec, false, dec.x || null);
-        else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
+        if (dec) {
+          if (params.get("preset")) forcedAsciiPreset = params.get("preset");
+          applyGiftConfig(dec, false, dec.x || null);
+          if (params.get("direct") === "1") {
+            giftCurtain.classList.add("hidden");
+            document.body.classList.add("gift-opened");
+            mountRecipientAsciiView(params.get("preset"));
+          }
+        } else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
+        return;
+      }
+
+      // Direct query parameter route (?view=ascii, ?preset=rose|lavender|lily|tulip, ?flower=, ?recipient=, ?sender=, ?message=)
+      const qPreset = params.get("preset");
+      const qView = params.get("view");
+      if (qView === "ascii" || qPreset) {
+        const presetToFlower = { rose: "velvet_rose", lavender: "lavender_sprigs", lily: "lily_of_the_valley", tulip: "midnight_tulip" };
+        const qFlower = params.get("flower") || presetToFlower[String(qPreset || "").toLowerCase()] || "velvet_rose";
+        forcedAsciiPreset = qPreset || null;
+        applyGiftConfig({
+          flower: qFlower,
+          arrangement: "bouquet",
+          recipient: params.get("recipient") || params.get("toName") || "",
+          sender: params.get("sender") || params.get("from") || "",
+          message: params.get("message") || params.get("msg") || "",
+        }, true, null);
+        if (params.get("direct") === "1") {
+          giftCurtain.classList.add("hidden");
+          document.body.classList.add("gift-opened");
+          mountRecipientAsciiView(forcedAsciiPreset);
+        }
       }
     } catch (err) {
       console.error("Route init error:", err);
@@ -4967,6 +5052,12 @@
 
     audio.update(dt);
     if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.classList.remove("visible"); }
+
+    // Skip heavy classic #scene 3D rendering while Semantic ASCII view is active
+    if (asciiViewActive) {
+      requestAnimationFrame(frame);
+      return;
+    }
 
     const t = simTime;
     const fState = flower.update(t);

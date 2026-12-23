@@ -409,11 +409,14 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 /* Floating Side Drawer (Desktop) */
 .studio-drawer {
   position: fixed;
-  top: 68px;
-  right: max(22px, env(safe-area-inset-right));
-  bottom: 20px;
-  height: calc(100vh - 88px);
-  width: 392px;
+  top: 66px;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: 18px;
+  height: calc(100dvh - 84px);
+  max-height: calc(100dvh - 84px);
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  flex-shrink: 0;
   z-index: 25;
   display: flex;
   flex-direction: column;
@@ -425,6 +428,9 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   box-shadow: 0 28px 68px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 210, 220, 0.08);
   transition: transform 0.42s var(--ease), height 0.42s var(--ease), opacity 0.35s var(--ease), border-radius 0.3s var(--ease);
   overflow: hidden;
+}
+@media (min-width: 1280px) {
+  .studio-drawer { width: 460px; }
 }
 .sheet-bar { display: none; }
 .drawer-handle { display: none; }
@@ -608,12 +614,12 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 
 /* Drawer Body + Custom Thin Maroon Scrollbar (4px) */
 .drawer-body {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  padding: 14px;
+  padding: 14px 12px 24px 14px;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   user-select: text;
@@ -698,8 +704,8 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .acc-sub { margin-top: 12px; }
 .no-mt { margin-top: 0 !important; }
 
-.tab-panel { display: none; animation: panelFade 0.3s var(--ease); }
-.tab-panel.active { display: block; }
+.tab-panel { display: none; animation: panelFade 0.3s var(--ease); width: 100%; min-width: 0; }
+.tab-panel.active { display: flex; flex-direction: column; gap: 12px; }
 @keyframes panelFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 .section-label {
@@ -719,18 +725,21 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .flower-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 .flower-card {
   appearance: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   width: 100%;
   min-width: 0;
-  height: 52px;
+  min-height: 56px;
+  height: auto;
   text-align: left;
-  padding: 7px 9px;
+  padding: 9px 11px;
   border-radius: 11px;
   border: 1px solid rgba(190, 45, 75, 0.18);
   background: rgba(14, 3, 7, 0.56);
@@ -738,10 +747,10 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   cursor: pointer;
   transition: all 0.24s var(--ease);
 }
-.flower-card > div { min-width: 0; overflow: hidden; }
+.flower-card > div { min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .flower-card svg { width: 19px; height: 19px; flex-shrink: 0; color: var(--mauve); transition: color 0.24s var(--ease); }
-.flower-card .f-name { font-size: 11px; font-weight: 500; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.flower-card .f-desc { font-size: 9px; color: var(--muted); margin-top: 1px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flower-card .f-name { font-size: 11.5px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flower-card .f-desc { font-size: 9.5px; color: var(--muted); margin-top: 2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flower-card:hover { border-color: var(--border-strong); background: rgba(48, 10, 20, 0.66); }
 .flower-card.active {
   border-color: var(--rose);
@@ -775,8 +784,21 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .color-orb.active .orb-dot { border-color: var(--rose); transform: scale(1.1); box-shadow: 0 0 14px rgba(255, 77, 109, 0.45); }
 
 /* Pills */
-.pill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.pill-grid .choice-pill { padding: 8px 8px; text-align: center; font-size: 11px; white-space: normal; line-height: 1.2; }
+.pill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; }
+#arrangementGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pill-grid .choice-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 8px;
+  text-align: center;
+  font-size: 11px;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
 .pill-track .choice-pill { min-width: 112px; }
 .choice-pill {
   appearance: none;
@@ -1040,8 +1062,10 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 }
 
 .floriography-card {
-  margin-top: 9px;
-  padding: 10px 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 2px;
+  padding: 14px 16px;
   border-radius: 12px;
   border: 1px solid rgba(243, 201, 139, 0.26);
   background: linear-gradient(155deg, rgba(44, 9, 19, 0.62), rgba(14, 3, 7, 0.86));
@@ -1062,32 +1086,37 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 }
 .florio-latin {
   font-family: var(--font-serif);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--mauve);
 }
 .florio-name {
   font-family: var(--font-serif);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 500;
   color: var(--ivory);
-  margin-top: 2px;
+  margin-top: 3px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .florio-meaning {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 12.5px;
-  line-height: 1.38;
-  color: rgba(248, 236, 238, 0.86);
-  margin: 3px 0 8px;
+  font-size: 13px;
+  line-height: 1.44;
+  color: rgba(248, 236, 238, 0.88);
+  margin: 4px 0 10px;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .florio-rec {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid rgba(243, 201, 139, 0.16);
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--mauve);
 }
 .florio-rec-btn {
@@ -2584,7 +2613,7 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     font-weight: 600;
     letter-spacing: 0.02em;
   }
-  .floriography-card { padding: 8px 10px; margin-top: 6px; }
+  .floriography-card { padding: 12px 14px; margin-top: 2px; }
 
   /* Horizontal Snap-Scroll for Quick Presets & Color Orbs (allow both X & Y pan so vertical sheet scroll never locks!) */
   #presetStrip,

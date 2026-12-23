@@ -5064,7 +5064,12 @@
     if (!paused) updateEffects(t, dt, flower.dripWorld);
 
     const centered = uiHidden || state.giftMode || mob;
-    const targetFrac = centered ? 0.50 : 0.36;
+    let targetFrac = 0.50;
+    if (!centered && studioDrawer) {
+      const dRect = studioDrawer.getBoundingClientRect();
+      const leftAreaW = dRect.width > 0 && dRect.left > 120 ? dRect.left : viewW;
+      targetFrac = clamp((leftAreaW * 0.5) / Math.max(1, viewW), 0.28, 0.50);
+    }
     curCxFrac += (targetFrac - curCxFrac) * Math.min(1, dt * 7);
     const scaleFit = Math.min(viewW / 1280, viewH / 800) * flower.camScale;
     let mobFovMul = 0.88;

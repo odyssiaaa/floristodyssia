@@ -1096,9 +1096,9 @@
         for (let j = 0; j < segs; j++) {
           if (isTulle && (i + j) % 2 === 1 && s > 0.14 && s < 0.92) continue;
           const a = (TAU * j) / segs;
-          const backLift = Math.max(0, Math.sin(a)) * 0.52 * Math.pow(s, 1.35);
-          const y = -2.22 + s * 2.30 + backLift;
-          const baseR = bouquetOuterRadius(-2.22 + s * 2.30);
+          const backLift = Math.max(0, Math.sin(a)) * 0.46 * Math.pow(s, 1.35);
+          const y = -2.18 + s * 2.46 + backLift;
+          const baseR = bouquetOuterRadius(-2.18 + s * 2.46);
           const pleat = Math.sin(a * (isTulle ? 12.0 : 9.0)) * 0.048 * Math.pow(s, 1.1);
           const r = baseR + pleat + backLift * 0.22;
           const isTrim = s > 0.90;
@@ -1164,7 +1164,7 @@
           }
         }
       }
-      if (stemCount <= 1) addCompanionBuds(col, crownRest[0], 0.0, crownRest[2]);
+      if (stemCount <= 1) addCompanionBuds(col, crownRest[0], 0.14, crownRest[2]);
       return;
     }
 
@@ -1568,17 +1568,17 @@
     const multiScale = stemCount === 12 ? 0.58 : stemCount === 7 ? 0.68 : stemCount === 3 ? 0.80 : 1.0;
     const stemOx = isBox ? -0.44 : 0;
     const stemOz = isBox ? -0.16 : 0;
-    const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.02 : isEnvelope ? -1.96 : POOL_Y;
-    const stemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.56 : isEnvelope ? 0.42 : STEM_TOP_Y;
-    const stemCurveX = isSingle ? 0.20 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
-    const stemCurveZ = isSingle ? 0.09 : 0.02;
+    const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.08 : isEnvelope ? -1.96 : POOL_Y;
+    const stemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
+    const stemCurveX = isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
+    const stemCurveZ = isSingle ? 0.09 : isBouquet ? 0.0 : 0.02;
     const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
     const swayMult = isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0;
 
     // Restrict leaves/thorns so zero geometry ever clips wrapper, envelope, dome, glass vase, or gift box walls
     const pickLeaves = (defaultLeaves) => {
       if (isSingle) return defaultLeaves;
-      if (isBouquet || isEnvelope) return [[0.82, -0.5, 0.80, 0.21, 0.24, 0.34], [0.87, 2.5, 0.76, 0.19, 0.22, 0.32]];
+      if (isBouquet || isEnvelope) return [[0.78, -0.5, 0.80, 0.21, 0.24, 0.34], [0.86, 2.5, 0.76, 0.19, 0.22, 0.32]];
       if (isVase) return [[0.84, -0.35, 0.92, 0.22, 0.26, 0.36], [0.89, 2.65, 0.86, 0.20, 0.24, 0.34]];
       if (isDome) return [[0.62, -0.7, 0.62, 0.16, 0.20, 0.26], [0.70, 2.4, 0.58, 0.15, 0.18, 0.24]];
       return [[0.78, -0.9, 0.56, 0.16, 0.18, 0.26], [0.84, 2.2, 0.52, 0.15, 0.16, 0.24]];
@@ -1675,7 +1675,7 @@
         { ox: 1.08, oy: 0.78, oz: -0.22, nx: 0.48, ny: 0.78, nz: -0.38, sc: 0.82 },
         { ox: 0.14, oy: -0.22, oz: 0.44, nx: 0.08, ny: 0.72, nz: 0.68, sc: 0.80 },
       ];
-      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.066, swell: 0.02, curveX: isSingle ? 0.38 : 0.04, curveZ: isSingle ? -0.10 : 0.02, tipY: isBox ? 0.12 : 0.34, leaves: null }));
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.066, swell: 0.02, curveX: isSingle ? 0.38 : isBouquet ? 0.0 : 0.04, curveZ: isSingle ? -0.10 : isBouquet ? 0.0 : 0.02, tipY: isBox ? 0.12 : 0.34, leaves: null }));
       // Thicker 3D arched cherry branch (36 x 10) scaled compactly inside bouquet/vase/box
       const brScale = isBox ? 0.62 : isSingle ? 1.0 : 0.74;
       for (let i = 0; i < 36; i++) {
@@ -1768,7 +1768,7 @@
       }, 5);
       addStamenArcs(stData, { rng, count: 6, samples: 24, reachMin: 0.92, reachMax: 1.08, archMin: 0.68, archMax: 0.84, droopMin: 0.14, droopMax: 0.22, baseR: 0.04, baseY: 0.06, swirlAmp: 0.06, tipPts: 4, tipStep: 0.04 });
     } else if (flowerId === "moonlight_orchid") {
-      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.056, curveX: isSingle ? 0.28 : 0.04, curveZ: isSingle ? -0.06 : 0.02, leaves: [[0.14, 0.35, 1.38, 0.42, 0.16, 0.58], [0.16, 3.25, 1.32, 0.40, 0.14, 0.54]] }));
+      stemTip = addCurvedStem(col, stemBase({ baseRad: 0.056, curveX: isSingle ? 0.28 : isBouquet ? 0.0 : 0.04, curveZ: isSingle ? -0.06 : isBouquet ? 0.0 : 0.02, leaves: [[0.14, 0.35, 1.38, 0.42, 0.16, 0.58], [0.16, 3.25, 1.32, 0.40, 0.14, 0.54]] }));
       const petals = [];
       // Spaced around 360° so side, front, back, and top-down views all show sculptural orchids
       const heads = [

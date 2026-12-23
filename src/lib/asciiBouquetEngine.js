@@ -393,7 +393,33 @@
     }
   }
 
-  function addWrapCone(C, knotY, topY, skirtY, rBase, rTop, tilts, creases, cDark, cEdge, glowBase, cols, rows, seed) {
+  function applyBouquetPose(cloud, pivotY, tiltX, tiltZ) {
+    const cx = Math.cos(tiltX), sx = Math.sin(tiltX);
+    const cz = Math.cos(tiltZ), sz = Math.sin(tiltZ);
+    const pts = cloud.pts, nrm = cloud.nrm;
+    for (let i = 0; i < cloud.count; i++) {
+      const k = i * 3;
+      const x = pts[k], y = pts[k + 1] - pivotY, z = pts[k + 2];
+      // Uniform tilt around shared bouquet waist pivot (0, pivotY, 0)
+      const x1 = x * cz - y * sz;
+      const y1 = x * sz + y * cz;
+      const y2 = y1 * cx - z * sx;
+      const z2 = y1 * sx + z * cx;
+      pts[k] = x1;
+      pts[k + 1] = y2 + pivotY;
+      pts[k + 2] = z2;
+
+      const nx = nrm[k], ny = nrm[k + 1], nz = nrm[k + 2];
+      const nx1 = nx * cz - ny * sz;
+      const ny1 = nx * sz + ny * cz;
+      nrm[k] = nx1;
+      nrm[k + 1] = ny1 * cx - nz * sx;
+      nrm[k + 2] = ny1 * sx + nz * cx;
+    }
+    return cloud;
+  }
+
+  function addWrapCone(C, knotY, topY, skirtY, rBase, rTop, rimPhase, creases, cDark, cEdge, glowBase, cols, rows, seed) {
     const rng = mulberry32(seed);
     const cr = [];
     for (let k = 0; k < creases; k++) cr.push({ f: 4 + Math.floor(rng() * 8), s: (rng() - 0.5) * 3.0, o: rng(), a: 0.45 + rng() * 0.55 });
@@ -405,8 +431,8 @@
       const baseR = isSkirt ? rBase * (1 + 2.2 * (-u / 0.32)) : lerp(rBase, rTop, Math.pow(u, 0.88));
       for (let ix = 0; ix < cols; ix++) {
         const ang = (TAU * ix) / cols;
-        // Asymmetrical corner peaks reminiscent of folded cellophane/bouquet paper
-        const corners = 0.22 * Math.cos(ang * 5 + tilts) + 0.12 * Math.sin(ang * 3 - tilts);
+        // Asymmetrical corner peaks reminiscent of folded cellophane/bouquet paper, concentric around (0, y, 0)
+        const corners = 0.22 * Math.cos(ang * 5 + rimPhase) + 0.12 * Math.sin(ang * 3 - rimPhase);
         if (!isSkirt && u > 0.72 - 0.22 * (1 - corners)) continue;
         let fold = 0;
         for (let k = 0; k < cr.length; k++) {
@@ -415,7 +441,7 @@
         }
         const rad = baseR * (1 + 0.085 * fold * Math.min(1, Math.abs(u) * 4));
         const px = Math.cos(ang) * rad;
-        const pz = Math.sin(ang) * rad * 0.88 + tilts * u * 0.18;
+        const pz = Math.sin(ang) * rad * 0.88;
         const nx = Math.cos(ang) + fold * 0.28;
         const ny = isSkirt ? 0.35 : -0.22;
         const nz = Math.sin(ang) * 0.88;
@@ -432,7 +458,7 @@
   function buildRoseBouquet(isMobile) {
     const C = createCollector();
     const rng = mulberry32(47);
-    const knot = [0, 0.82, 0.12];
+    const knot = [0, 0.82, 0.0];
 
     const palettes = [
       [[0.46, 0.07, 0.18], [0.92, 0.24, 0.40], [1.0, 0.72, 0.78]], // crimson rose
@@ -518,11 +544,11 @@
       addLeafBlade(C, L[0], L[1], L[2], L[3], isMobile ? 8 : 11, isMobile ? 3 : 4, [0.06, 0.16, 0.12], [0.46, 0.68, 0.36], 0.35, 0.28 + i * 0.04);
     }
 
-    // Folded wrapping paper cone + skirt (MAT.PAPER)
-    addWrapCone(C, knot[1], -0.28, 1.56, 0.28, 1.62, 0.24, 7, [0.40, 0.24, 0.30], [0.96, 0.78, 0.76], 0.14, isMobile ? 42 : 62, isMobile ? 16 : 24, 4701);
+    // Folded wrapping paper cone + skirt (MAT.PAPER) seated snugly under lower roses
+    addWrapCone(C, knot[1], -0.44, 1.56, 0.28, 1.58, 0.24, 7, [0.40, 0.24, 0.30], [0.96, 0.78, 0.76], 0.14, isMobile ? 42 : 62, isMobile ? 16 : 24, 4701);
 
     // Satin bow & flowing tails (MAT.RIBBON)
-    addSatinBow(C, [knot[0], knot[1] - 0.02, knot[2] + 0.28], 1.0, [0.46, 0.18, 0.22], [0.94, 0.58, 0.56], [1.0, 0.88, 0.76], 0.24);
+    addSatinBow(C, [knot[0], knot[1] - 0.02, 0.28], 1.0, [0.46, 0.18, 0.22], [0.94, 0.58, 0.56], [1.0, 0.88, 0.76], 0.24);
 
     // Floating starlight petals & sparkles
     const sparkles = [];
@@ -538,7 +564,7 @@
         speed: 1.8 + rng() * 2.4,
       });
     }
-    return { cloud: C.finalize(), sparkles, scentCount: isMobile ? 26 : 44 };
+    return { cloud: applyBouquetPose(C.finalize(), knot[1], 0.02, -0.024), sparkles, scentCount: isMobile ? 26 : 44 };
   }
 
   // -------------------------------------------------------------------------
@@ -587,10 +613,10 @@
     }
 
     // Translucent creased cellophane cone wrapper (Fresnel highlight edges)
-    addWrapCone(C, knot[1], -0.22, 1.78, 0.22, 1.38, 0.20, 12, [0.34, 0.34, 0.84], [0.88, 0.88, 1.0], 0.26, isMobile ? 44 : 68, isMobile ? 16 : 24, 1702);
+    addWrapCone(C, knot[1], -0.18, 1.78, 0.22, 1.38, 0.20, 12, [0.34, 0.34, 0.84], [0.88, 0.88, 1.0], 0.26, isMobile ? 44 : 68, isMobile ? 16 : 24, 1702);
 
     // Twine band & bow + tag
-    addSatinBow(C, [knot[0], knot[1], knot[2] + 0.22], 0.82, [0.36, 0.36, 0.84], [0.58, 0.60, 0.98], [0.86, 0.88, 1.0], 0.28);
+    addSatinBow(C, [knot[0], knot[1], 0.22], 0.82, [0.36, 0.36, 0.84], [0.58, 0.60, 0.98], [0.86, 0.88, 1.0], 0.28);
 
     const sparkles = [];
     for (let i = 0; i < (isMobile ? 24 : 36); i++) {
@@ -605,7 +631,7 @@
         speed: 1.6 + rng() * 2.5,
       });
     }
-    return { cloud: C.finalize(), sparkles, scentCount: isMobile ? 32 : 56 };
+    return { cloud: applyBouquetPose(C.finalize(), knot[1], 0.02, -0.018), sparkles, scentCount: isMobile ? 32 : 56 };
   }
 
   // -------------------------------------------------------------------------
@@ -614,7 +640,7 @@
   function buildLilyBouquet(isMobile) {
     const C = createCollector();
     const rng = mulberry32(11);
-    const knot = [0, 0.98, 0.08];
+    const knot = [0, 0.98, 0.0];
     const racemes = isMobile ? 7 : 9;
     const cStemDark = [0.24, 0.42, 0.20];
     const cStemLight = [0.64, 0.78, 0.34];
@@ -690,7 +716,7 @@
     }
 
     // Ivory-gold satin bow & tails
-    addSatinBow(C, [knot[0], knot[1], knot[2] + 0.18], 0.92, [0.56, 0.50, 0.42], [0.88, 0.82, 0.72], [1.0, 0.94, 0.82], 0.26);
+    addSatinBow(C, [knot[0], knot[1], 0.18], 0.92, [0.56, 0.50, 0.42], [0.88, 0.82, 0.72], [1.0, 0.94, 0.82], 0.26);
 
     const sparkles = [];
     for (let i = 0; i < (isMobile ? 22 : 34); i++) {
@@ -705,7 +731,7 @@
         speed: 1.5 + rng() * 2.2,
       });
     }
-    return { cloud: C.finalize(), sparkles, scentCount: isMobile ? 30 : 52 };
+    return { cloud: applyBouquetPose(C.finalize(), knot[1], 0.02, -0.015), sparkles, scentCount: isMobile ? 30 : 52 };
   }
 
   // -------------------------------------------------------------------------
@@ -788,9 +814,9 @@
       addLeafBlade(C, L[0], L[1], L[2], L[3], isMobile ? 10 : 12, isMobile ? 3 : 4, [0.08, 0.24, 0.20], [0.34, 0.72, 0.62], 0.48, 0.22 + i * 0.05);
     }
 
-    // Frosted opal paper cone & pearl ribbon bow
-    addWrapCone(C, knot[1], -0.12, 1.66, 0.24, 1.44, -0.16, 9, [0.34, 0.28, 0.44], [0.92, 0.86, 1.0], 0.20, isMobile ? 42 : 62, isMobile ? 16 : 22, 3104);
-    addSatinBow(C, [knot[0], knot[1], knot[2] + 0.22], 0.90, [0.56, 0.48, 0.68], [0.94, 0.74, 0.88], [1.0, 0.94, 0.98], 0.28);
+    // Frosted opal paper cone & pearl ribbon bow seated cleanly around tulip stems
+    addWrapCone(C, knot[1], -0.34, 1.66, 0.24, 1.44, -0.16, 9, [0.34, 0.28, 0.44], [0.92, 0.86, 1.0], 0.20, isMobile ? 42 : 62, isMobile ? 16 : 22, 3104);
+    addSatinBow(C, [knot[0], knot[1], 0.22], 0.90, [0.56, 0.48, 0.68], [0.94, 0.74, 0.88], [1.0, 0.94, 0.98], 0.28);
 
     const sparkles = [];
     for (let i = 0; i < (isMobile ? 24 : 36); i++) {
@@ -805,7 +831,7 @@
         speed: 1.7 + rng() * 2.3,
       });
     }
-    return { cloud: C.finalize(), sparkles, scentCount: isMobile ? 28 : 48 };
+    return { cloud: applyBouquetPose(C.finalize(), knot[1], 0.02, -0.02), sparkles, scentCount: isMobile ? 28 : 48 };
   }
 
   function buildPresetGeometry(presetId, isMobile) {

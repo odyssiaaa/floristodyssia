@@ -173,6 +173,7 @@
     effect: "blood",
     camMode: "orbit",
     recipient: "",
+    sender: "",
     message: "",
     word: "CRIMSON",
     audio: "unethical",
@@ -485,6 +486,18 @@
   const btnSaveMobile = document.getElementById("btnSaveMobile");
   const btnToggleUI = document.getElementById("btnToggleUI");
   const btnShowUI = document.getElementById("btnShowUI");
+  const btnGiftReplay = document.getElementById("btnGiftReplay");
+  const btnOpenBouquet = document.getElementById("btnOpenBouquet");
+  const giftSenderLine = document.getElementById("giftSenderLine");
+  const dedicationSender = document.getElementById("dedicationSender");
+  const dedicationMeaning = document.getElementById("dedicationMeaning");
+  const btnGiftPhoto = document.getElementById("btnGiftPhoto");
+  const btnGiftVideo = document.getElementById("btnGiftVideo");
+  const btnGiftShare = document.getElementById("btnGiftShare");
+  const btnGiftMakeOwnFooter = document.getElementById("btnGiftMakeOwnFooter");
+  const inputSender = document.getElementById("inputSender");
+  const pngOptionsBlock = document.getElementById("pngOptionsBlock");
+  const chkPngCard = document.getElementById("chkPngCard");
 
   const mobileDock = document.getElementById("mobileDock");
   const mobileOnboardTip = document.getElementById("mobileOnboardTip");
@@ -1025,6 +1038,17 @@
   const shockwaves = [];
   const wishTexts = [];
   let bloomPulse = 0;
+
+  // Rising Luminous Pollen / Scent Dust (Halil Çolak-inspired organic breath)
+  const pollenDust = Array.from({ length: 32 }, (_, i) => ({
+    xOff: (rngAtmos() - 0.5) * 0.52,
+    yFrac: rngAtmos(),
+    speed: 0.032 + rngAtmos() * 0.055,
+    amp: 12 + rngAtmos() * 28,
+    phase: rngAtmos() * TAU,
+    size: 1.4 + rngAtmos() * 2.4,
+    warm: (i & 1) === 0,
+  }));
 
   // Long-Press Wish, Triple-Tap Flower & Double-Tap Sky Lantern state
   let holdActive = false, holdElapsed = 0, holdTriggered = false, holdX = 0, holdY = 0;
@@ -1737,6 +1761,24 @@
 
     drawAmbientTo(tCtx, w, h, false, ambMax, w / Math.max(800, viewW));
 
+    // Soft Breathing Bouquet Aura Halo behind silhouette (Halil Çolak-inspired luminous glow)
+    {
+      const breath = 0.5 + 0.5 * Math.sin(t * 1.35);
+      const auraR = Math.min(w, h) * (0.34 + 0.04 * breath);
+      const auraRgb = currentTheme.haloColor || [184, 29, 58];
+      const auraA = (0.11 + 0.06 * breath + audio.beatPulse * 0.09) * smoothstep(0.5, 2.8, t);
+      if (auraA > 0.01) {
+        const ag = tCtx.createRadialGradient(cx, cy - h * 0.04, auraR * 0.08, cx, cy - h * 0.04, auraR);
+        ag.addColorStop(0.0, `rgba(${auraRgb[0]},${auraRgb[1]},${auraRgb[2]},${auraA.toFixed(3)})`);
+        ag.addColorStop(0.55, `rgba(${auraRgb[0]},${auraRgb[1]},${auraRgb[2]},${(auraA * 0.36).toFixed(3)})`);
+        ag.addColorStop(1.0, `rgba(${auraRgb[0]},${auraRgb[1]},${auraRgb[2]},0)`);
+        tCtx.save();
+        tCtx.fillStyle = ag;
+        tCtx.fillRect(cx - auraR, cy - h * 0.04 - auraR, auraR * 2, auraR * 2);
+        tCtx.restore();
+      }
+    }
+
     // ---- PASS 2: Solid 3D Silhouette Occlusion ----
     tCtx.save();
     tCtx.fillStyle = currentTheme.bgMid;
@@ -1777,7 +1819,9 @@
         ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + (0.78 + beatRim) * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
         : isGlassBack
           ? clamp((0.12 + 0.34 * fresnel + 0.38 * rim) * depthCue, 0, 0.72)
-          : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + (0.30 + (isStamen ? beatRim : 0)) * rim) * ao * depthCue, 0, 1);
+          : mat === MAT_VESSEL
+            ? clamp(((0.20 + 0.54 * diff + 0.26 * rim) * ao + Math.pow(fresnel, 1.7) * 0.34 + Math.pow(Math.max(0, Math.sin(nx * 3.8 + ny * 2.0 + t * 0.85)), 6) * 0.28) * depthCue, 0, 1)
+            : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + (0.30 + (isStamen ? beatRim : 0)) * rim + (mat === MAT_STEM || isStamen ? Math.pow(Math.max(0, Math.sin(t * 1.65 + (((idx / cols) | 0) / Math.max(1, rows)) * 7.5)), 8) * 0.34 : 0)) * ao * depthCue, 0, 1);
 
       const sIdx = clamp(Math.round(lum * palMax[mat]), 0, palMax[mat]);
       const col = palettes[mat][sIdx];
@@ -1840,6 +1884,33 @@
     tCtx.drawImage(mistFloorCanvas, fx - w, h - fh - 4, w, fh);
     tCtx.drawImage(mistFloorCanvas, fx, h - fh - 4, w, fh);
     drawAmbientTo(tCtx, w, h, true, ambMax, w / Math.max(800, viewW));
+
+    // Rising Luminous Pollen / Scent Dust Particles (capped for crisp 60fps on mobile)
+    {
+      const pCap = isLiveMobile ? 18 : pollenDust.length;
+      const pEase = smoothstep(1.2, 3.6, t);
+      if (pEase > 0.02) {
+        const starC = currentTheme.starTint || [255, 224, 198];
+        tCtx.save();
+        tCtx.globalCompositeOperation = "screen";
+        for (let i = 0; i < pCap; i++) {
+          const pd = pollenDust[i];
+          const px = cx + pd.xOff * Math.min(w, h) * 0.92 + Math.sin(pd.phase + i) * pd.amp * (w / 1000);
+          const py = h * pd.yFrac;
+          const fade = Math.sin(clamp(pd.yFrac / 0.88, 0, 1) * Math.PI);
+          const tw = (0.32 + 0.68 * (0.5 + 0.5 * Math.sin(pd.phase * 2.1))) * fade * pEase;
+          if (tw < 0.06) continue;
+          const rad = pd.size * clamp(w / 900, 0.75, 1.45);
+          tCtx.fillStyle = pd.warm
+            ? `rgba(255, 226, 176, ${(tw * 0.72).toFixed(2)})`
+            : `rgba(${starC[0]}, ${starC[1]}, ${starC[2]}, ${(tw * 0.68).toFixed(2)})`;
+          tCtx.beginPath();
+          tCtx.arc(px, py, rad, 0, TAU);
+          tCtx.fill();
+        }
+        tCtx.restore();
+      }
+    }
 
     if (showLiveFX) {
       // Expanding bloom shockwaves
@@ -1921,52 +1992,67 @@
       }
     }
 
-    if (showFullStoryCard && (state.recipient.trim() || state.message.trim() || state.signature)) {
+    if (showFullStoryCard && (state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature)) {
       const parsedSig = parseSignature(state.signature);
       const hasMsg = Boolean(state.message.trim());
+      const hasSender = Boolean(state.sender.trim());
       const hasSig = Boolean(parsedSig);
-      const cardW = Math.round(w * 0.80);
-      const cardH = (hasMsg ? 236 : 132) + (hasSig ? 76 : 0);
-      const cardX = Math.round((w - cardW) * 0.5), cardY = h - cardH - 170;
+      const sc = clamp(Math.min(w / 1080, h / 1350), 0.72, 1.15);
+      const cardW = Math.round(Math.min(w * 0.84, 880 * sc));
+      const padV = Math.round(32 * sc);
+      const headH = Math.round(92 * sc);
+      const senderH = hasSender ? Math.round(36 * sc) : 0;
+      const msgH = hasMsg ? Math.round(132 * sc) : 0;
+      const sigH = hasSig ? Math.round(74 * sc) : 0;
+      const cardH = padV * 2 + headH + senderH + msgH + sigH;
+      const cardX = Math.round((w - cardW) * 0.5);
+      const cardY = h - cardH - Math.round((h > w * 1.4 ? 150 : 96) * sc);
       tCtx.save();
       tCtx.fillStyle = "rgba(22, 5, 11, 0.80)";
-      tCtx.strokeStyle = "rgba(255, 77, 109, 0.42)";
-      tCtx.lineWidth = 2;
+      tCtx.strokeStyle = "rgba(243, 201, 139, 0.44)";
+      tCtx.lineWidth = Math.max(1.5, 2 * sc);
       tCtx.beginPath();
-      if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, 28);
+      if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, Math.round(28 * sc));
       else tCtx.rect(cardX, cardY, cardW, cardH);
       tCtx.fill(); tCtx.stroke();
       tCtx.textAlign = "center";
-      tCtx.fillStyle = "#ff4d6d";
-      tCtx.font = '500 20px "JetBrains Mono", Consolas, monospace';
-      tCtx.fillText("FLORIST ODYSSIA · SPECIAL GIFT", w * 0.5, cardY + 46);
+      tCtx.fillStyle = "#ff6b86";
+      tCtx.font = `500 ${Math.round(19 * sc)}px "JetBrains Mono", Consolas, monospace`;
+      tCtx.fillText("FLORIST ODYSSIA · SPECIAL BOUQUET", w * 0.5, cardY + padV + Math.round(12 * sc));
       tCtx.fillStyle = "#f8ecee";
-      tCtx.font = 'italic 500 52px "Cormorant Garamond", Georgia, serif';
-      tCtx.fillText(state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "Untuk Kamu", w * 0.5, cardY + 104);
-      let cursorY = cardY + 150;
+      tCtx.font = `italic 500 ${Math.round(52 * sc)}px "Cormorant Garamond", Georgia, serif`;
+      tCtx.fillText(formatRecipientHeading(state.recipient), w * 0.5, cardY + padV + Math.round(68 * sc));
+      let cursorY = cardY + padV + headH;
+      if (hasSender) {
+        tCtx.fillStyle = "rgba(243, 201, 139, 0.90)";
+        tCtx.font = `500 ${Math.round(22 * sc)}px "Plus Jakarta Sans", sans-serif`;
+        tCtx.fillText(`Dari ${state.sender.trim()}`, w * 0.5, cursorY + Math.round(12 * sc));
+        cursorY += senderH;
+      }
       if (hasMsg) {
-        tCtx.fillStyle = "rgba(248, 236, 238, 0.88)";
-        tCtx.font = 'italic 400 28px "Cormorant Garamond", Georgia, serif';
-        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cursorY, cardW - 72, 38, 3);
-        cursorY += 108;
+        tCtx.fillStyle = "rgba(248, 236, 238, 0.90)";
+        tCtx.font = `italic 400 ${Math.round(28 * sc)}px "Cormorant Garamond", Georgia, serif`;
+        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cursorY + Math.round(22 * sc), cardW - Math.round(72 * sc), Math.round(37 * sc), 3);
       }
       if (hasSig) {
-        const sigW = Math.min(260, cardW * 0.46), sigH = 62;
-        drawSignatureVector(tCtx, parsedSig, (w - sigW) * 0.5, cardY + cardH - sigH - 18, sigW, sigH, 1.0);
+        const sigW = Math.min(Math.round(250 * sc), cardW * 0.46), sH = Math.round(58 * sc);
+        drawSignatureVector(tCtx, parsedSig, (w - sigW) * 0.5, cardY + cardH - sH - Math.round(20 * sc), sigW, sH, 1.0);
       }
       tCtx.restore();
-    } else if (showVideoOverlay && videoOverlayAlpha > 0.01 && (state.recipient.trim() || state.message.trim() || state.signature)) {
+    } else if (showVideoOverlay && videoOverlayAlpha > 0.01 && (state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature)) {
       const parsedSig = parseSignature(state.signature);
       const hasMsg = Boolean(state.message.trim());
+      const hasSender = Boolean(state.sender.trim());
       const hasSig = Boolean(parsedSig);
       const u = clamp(Math.min(w, h) / 1080, 0.55, 1.25);
       const wmReserve = Math.round(92 * clamp(h / 800, 1.0, 2.0) * 0.72);
       const cardW = Math.round(Math.min(w * 0.86, 860 * u));
       const padV = Math.round(24 * u);
       const titleH = Math.round(54 * u);
+      const senderH = hasSender ? Math.round(32 * u) : 0;
       const msgH = hasMsg ? Math.round(98 * u) : 0;
       const sigH = hasSig ? Math.round(56 * u) : 0;
-      const cardH = padV * 2 + titleH + msgH + sigH;
+      const cardH = padV * 2 + titleH + senderH + msgH + sigH;
       const cardX = Math.round((w - cardW) * 0.5);
       const cardY = h - wmReserve - cardH - Math.round(26 * u);
 
@@ -1984,15 +2070,18 @@
       tCtx.textBaseline = "middle";
       tCtx.fillStyle = "#f8ecee";
       tCtx.font = `italic 500 ${Math.round(44 * u)}px "Cormorant Garamond", Georgia, serif`;
-      tCtx.fillText(
-        state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "Untuk Kamu",
-        w * 0.5,
-        cardY + padV + titleH * 0.44
-      );
+      tCtx.fillText(formatRecipientHeading(state.recipient), w * 0.5, cardY + padV + titleH * 0.44);
+      let cyTxt = cardY + padV + titleH;
+      if (hasSender) {
+        tCtx.fillStyle = "rgba(243, 201, 139, 0.88)";
+        tCtx.font = `500 ${Math.round(20 * u)}px "Plus Jakarta Sans", sans-serif`;
+        tCtx.fillText(`Dari ${state.sender.trim()}`, w * 0.5, cyTxt + Math.round(8 * u));
+        cyTxt += senderH;
+      }
       if (hasMsg) {
         tCtx.fillStyle = "rgba(248, 236, 238, 0.90)";
         tCtx.font = `italic 400 ${Math.round(24 * u)}px "Cormorant Garamond", Georgia, serif`;
-        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cardY + padV + titleH + Math.round(14 * u), cardW - Math.round(56 * u), Math.round(31 * u), 3);
+        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cyTxt + Math.round(14 * u), cardW - Math.round(56 * u), Math.round(31 * u), 3);
       }
       if (hasSig) {
         const sigW = Math.min(cardW * 0.52, Math.round(240 * u));
@@ -2010,7 +2099,7 @@
       tCtx.textAlign = "center";
       tCtx.fillStyle = "rgba(248,236,238,0.88)";
       tCtx.font = `italic 500 ${Math.round(Math.min(w, h) * 0.044)}px "Cormorant Garamond", Georgia, serif`;
-      tCtx.fillText(`Untuk ${state.recipient.trim()}`, w * 0.5, Math.round(h * 0.09));
+      tCtx.fillText(formatRecipientHeading(state.recipient), w * 0.5, Math.round(h * 0.09));
       tCtx.restore();
     }
 
@@ -2191,8 +2280,9 @@
     state.dnaDroop = Number.isFinite(pr.dnaDroop) ? pr.dnaDroop : 0.5;
     state.dnaDensity = Number.isFinite(pr.dnaDensity) ? pr.dnaDensity : 1.0;
     state.dnaScale = Number.isFinite(pr.dnaScale) ? pr.dnaScale : 1.0;
-    state.dualTone = Boolean(pr.dualTone);
-    state.coreColor = pr.coreColor || "#1E0308";
+    state.dualTone = Boolean(pr.dualTone && (typeof pr.dualTone === "boolean" ? pr.dualTone : pr.dualTone.enabled));
+    state.coreColor = (pr.dualTone && pr.dualTone.core) || pr.coreColor || "#1E0308";
+    state.tipColor = (pr.dualTone && pr.dualTone.tip) || pr.tipColor || "#FF2A55";
     state.tipColor = pr.tipColor || "#FF2A55";
     state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
     state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || "unethical";
@@ -2299,7 +2389,8 @@
     CURATED_PRESETS.forEach((pr) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "preset-chip";
-      const badgeHtml = pr.badge ? `<span class="bestseller-tag">${escapeHTML(pr.badge)}</span>` : "";
+      const badgeCls = pr.badge === "Luminous" ? "bestseller-tag luminous-tag" : "bestseller-tag";
+      const badgeHtml = pr.badge ? `<span class="${badgeCls}">${escapeHTML(pr.badge)}</span>` : "";
       b.innerHTML = `<span>${escapeHTML(pr.label)}</span>${badgeHtml}`;
       b.addEventListener("click", () => applyPreset(pr));
       presetStrip.appendChild(b);
@@ -2701,7 +2792,16 @@
       return;
     }
     dedicationCard.classList.remove("hidden");
-    dedicationName.textContent = hasRec ? state.recipient : "";
+    const fm = getFlowerMeta(state.flower);
+    dedicationName.textContent = hasRec ? formatRecipientHeading(state.recipient) : (state.giftMode ? "Untuk Kamu" : "");
+    if (dedicationSender) {
+      const sName = state.sender.trim();
+      dedicationSender.textContent = sName ? `Dari ${sName}` : "";
+      dedicationSender.classList.toggle("hidden", !sName);
+    }
+    if (dedicationMeaning) {
+      dedicationMeaning.textContent = `${fm.name} — "${fm.meaning || ""}"`;
+    }
     dedicationMsg.textContent = hasMsg ? state.message : "";
     if (!sigRevealRaf) renderDedicationSignature(1.0);
     updateCertificateCard();
@@ -2740,7 +2840,7 @@
     const payload = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
-      r: state.recipient.trim(), m: state.message.trim(),
+      r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
       w: (state.word || "CRIMSON").trim().toUpperCase(),
       a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
       x: Date.now() + FREE_LINK_MS,
@@ -2816,7 +2916,7 @@
     const compact = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
-      r: state.recipient.trim(), m: state.message.trim(),
+      r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
       w: (state.word || "CRIMSON").trim().toUpperCase(),
       a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
       x: Date.now() + FREE_LINK_MS,
@@ -2915,6 +3015,7 @@
       effect: state.effect,
       camMode: state.camMode,
       recipient: state.recipient.trim(),
+      sender: state.sender.trim(),
       message: state.message.trim(),
       word: (state.word || "CRIMSON").trim().toUpperCase(),
       audio: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
@@ -3292,6 +3393,7 @@
   }
 
   inputRecipient.addEventListener("input", () => { state.recipient = inputRecipient.value; updateDedicationCard(); updateShareOutputs(); });
+  if (inputSender) inputSender.addEventListener("input", () => { state.sender = inputSender.value; updateDedicationCard(); updateShareOutputs(); });
   inputMessage.addEventListener("input", () => { state.message = inputMessage.value; updateDedicationCard(); updateShareOutputs(); });
   inputWord.addEventListener("input", () => {
     inputWord.dataset.dirty = "1";
@@ -3989,6 +4091,7 @@
       inputPinGuess.value = "";
       btnWaxSeal.classList.add("locked");
       btnWaxSeal.disabled = true;
+      if (btnOpenBouquet) { btnOpenBouquet.disabled = true; btnOpenBouquet.textContent = "Terkunci"; }
       waxCaption.textContent = "Jawab teka-teki / PIN di atas";
       return;
     }
@@ -3996,6 +4099,7 @@
     pinGate.classList.add("hidden");
     btnWaxSeal.classList.remove("locked");
     btnWaxSeal.disabled = false;
+    if (btnOpenBouquet) { btnOpenBouquet.disabled = false; btnOpenBouquet.textContent = "Buka Buket ✨"; }
     waxCaption.textContent = "Ketuk untuk Membuka";
   }
 
@@ -4027,10 +4131,16 @@
     clearDispatchTimers();
     dismissMobileOnboard();
     document.body.classList.add("gift-mode");
+    document.body.classList.remove("gift-opened");
     btnWaxSeal.classList.remove("breaking");
     giftCurtain.classList.remove("curtain-closing");
     const recName = state.recipient.trim() || "Kamu";
+    const sName = state.sender.trim();
     giftRecipientSpan.textContent = recName;
+    if (giftSenderLine) {
+      giftSenderLine.textContent = sName ? ` · Dari ${sName}` : "";
+      giftSenderLine.classList.toggle("hidden", !sName);
+    }
     giftCurtainMeta.textContent = state.permanent ? "✦ Tautan Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
     giftCurtain.classList.remove("hidden");
     updateDedicationCard();
@@ -4074,6 +4184,7 @@
     expiredCurtain.classList.add("hidden");
     giftCurtain.classList.add("hidden");
     document.body.classList.remove("gift-mode");
+    document.body.classList.remove("gift-opened");
     uiHidden = false; document.body.classList.remove("ui-hidden");
     state.giftMode = false; state.permanent = false; state.expiresAt = null;
     pinUnlocked = false;
@@ -4083,12 +4194,13 @@
     showToast("Selamat datang di Studio Florist Odyssia — gratis 100%!");
   }
 
-  btnWaxSeal.addEventListener("click", () => {
+  function openBouquetFromCurtain() {
     if (btnWaxSeal.disabled || btnWaxSeal.classList.contains("breaking")) return;
     if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
       try { DeviceMotionEvent.requestPermission().catch(() => {}); } catch (_) {}
     }
     btnWaxSeal.classList.add("breaking");
+    if (btnOpenBouquet) btnOpenBouquet.disabled = true;
     audio.selectTrack(state.audio, true);
     const safeVoice = sanitizeVoiceSource(state.voiceUrl);
     if (safeVoice) {
@@ -4104,10 +4216,44 @@
     setTimeout(() => {
       giftCurtain.classList.add("hidden");
       giftCurtain.classList.remove("curtain-closing");
+      document.body.classList.add("gift-opened");
       clearCapsuleTimer();
       resetScene();
       if (parseSignature(state.signature)) animateDedicationSignature();
     }, 560);
+  }
+  btnWaxSeal.addEventListener("click", openBouquetFromCurtain);
+  if (btnOpenBouquet) btnOpenBouquet.addEventListener("click", openBouquetFromCurtain);
+  if (btnGiftReplay) btnGiftReplay.addEventListener("click", resetScene);
+  if (btnGiftMakeOwnFooter) btnGiftMakeOwnFooter.addEventListener("click", enterStudioFromGift);
+  if (btnGiftPhoto) btnGiftPhoto.addEventListener("click", () => {
+    selectedExportPreset = EXPORT_PRESETS[0];
+    if (chkPngCard) chkPngCard.checked = true;
+    openExportModal("png");
+  });
+  if (btnGiftVideo) btnGiftVideo.addEventListener("click", () => {
+    selectedExportPreset = EXPORT_PRESETS[0];
+    selectedRecDuration = 10;
+    document.querySelectorAll("[data-rec-dur]").forEach((el) => el.classList.toggle("active", Number(el.dataset.recDur) === 10));
+    openExportModal("video");
+  });
+  if (btnGiftShare) btnGiftShare.addEventListener("click", async () => {
+    const url = window.location.hash.startsWith("#g=") || new URLSearchParams(window.location.search).get("to")
+      ? window.location.href
+      : buildShareUrl();
+    const title = "Florist Odyssia — Maison de Sang";
+    const text = `Sebuah buket bunga cahaya 3D untuk ${state.recipient.trim() || "Kamu"} ✨`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url });
+        showToast("Buket berhasil dibagikan!");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    try { await navigator.clipboard.writeText(url); showToast("Tautan buket disalin — siap dibagikan ulang!"); }
+    catch (_) { showToast("Salin tautan dari bilah alamat browser"); }
   });
   btnCreateNew.addEventListener("click", enterStudioFromGift);
   btnMakeOwnCard.addEventListener("click", enterStudioFromGift);
@@ -4205,6 +4351,7 @@
     Object.assign(state, DEFAULT_STATE);
     pinUnlocked = false;
     inputRecipient.value = "";
+    if (inputSender) inputSender.value = "";
     inputMessage.value = "";
     inputWord.value = DEFAULT_STATE.word;
     inputWord.dataset.dirty = "";
@@ -4328,6 +4475,7 @@
     if (btnExportModeVideo) btnExportModeVideo.classList.toggle("active", mode === "video");
     if (btnExportModePng) btnExportModePng.classList.toggle("active", mode === "png");
     if (videoOptionsBlock) videoOptionsBlock.classList.toggle("hidden", mode !== "video");
+    if (pngOptionsBlock) pngOptionsBlock.classList.toggle("hidden", mode !== "png");
     exportModalTitle.textContent = mode === "png" ? "Unduh Gambar PNG HD" : `Rekam Video HD (${selectedRecDuration} Detik)`;
     exportModalSub.textContent = mode === "png"
       ? "Dirender ulang pada kanvas offscreen resolusi tinggi lengkap dengan watermark Florist Odyssia."
@@ -4347,20 +4495,24 @@
     const ectx = expCanvas.getContext("2d", { alpha: false });
     const cw = 6, ch = 8;
     const expZbuf = createZBuffer(Math.max(40, Math.floor(preset.w / cw)), Math.max(40, Math.floor(preset.h / ch)));
-    const fState = flower.update(Math.max(simTime, 3.2));
+    const includeCard = chkPngCard ? Boolean(chkPngCard.checked) : true;
+    const hasCardData = Boolean(state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature);
+    const bakeCard = includeCard && hasCardData;
+    const fState = flower.update(Math.max(simTime, 5.4));
     const expCam = computeExportCamera(preset.w, preset.h);
 
     renderSceneToTarget(ectx, preset.w, preset.h, expZbuf, {
-      t: Math.max(simTime, 3.2), fState,
+      t: Math.max(simTime, 5.4), fState,
       cellW: cw, cellH: ch,
       fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: preset.w * 0.5, cy: preset.h * 0.50, fov: expCam.fov, camDistOverride: expCam.camDist,
+      cx: preset.w * 0.5, cy: bakeCard ? preset.h * 0.42 : preset.h * 0.50, fov: expCam.fov, camDistOverride: expCam.camDist,
       curRotM: rotM, curSkyRotM: skyRotM,
       starCap: skyStars.length, ambMax: ambient.length,
       stride: 1,
       bakeWatermark: true, centerWatermark: true,
       watermarkScale: clamp(preset.h / 800, 1.0, 2.2),
-      showRecipientCaption: true,
+      showRecipientCaption: !bakeCard,
+      showFullStoryCard: bakeCard,
     });
     updateRenderOverlay(95, "Mengunduh PNG HD...");
 
@@ -4388,7 +4540,8 @@
 
   function startHdRecording(preset) {
     if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
-      showToast("Browser belum mendukung perekaman video");
+      showToast("Browser belum mendukung rekam video — otomatis menyimpan Foto HD...");
+      exportHdPng(preset);
       return;
     }
     const mobileDevice = isMobileUA();
@@ -4424,9 +4577,10 @@
     try {
       mediaRecorder = chosen ? new MediaRecorder(stream, { mimeType: chosen, videoBitsPerSecond: 6000000 }) : new MediaRecorder(stream);
     } catch (_) {
-      showToast("Gagal memulai perekaman");
+      showToast("Format video tidak didukung — otomatis menyimpan Foto HD...");
       if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
       recCanvas = null; recCtx = null; recZbuf = null; recPreset = null;
+      exportHdPng(preset);
       return;
     }
     mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
@@ -4618,6 +4772,7 @@
     const rawCam = cfg.camMode || cfg.cam;
     state.camMode = rawCam === "spin" ? "spin" : "orbit";
     state.recipient = clampText(cfg.recipient ?? cfg.r, 48);
+    state.sender = clampText(cfg.sender ?? cfg.fr, 40);
     state.message = clampText(cfg.message ?? cfg.m, 220);
     state.word = clampText(cfg.word || cfg.w, 16).toUpperCase() || "CRIMSON";
     state.audio = validId(cfg.audio || cfg.a, window.AudioStudio.TRACKS, "unethical");
@@ -4665,6 +4820,7 @@
     if (btnCertToggle) btnCertToggle.classList.remove("active");
 
     inputRecipient.value = state.recipient;
+    if (inputSender) inputSender.value = state.sender;
     inputMessage.value = state.message;
     inputWord.value = state.word;
     inputPinQuestion.value = state.pinQuestion;
@@ -4798,6 +4954,15 @@
         if (p.y > 1.03) { p.y = -0.03; p.x = Math.random() * 1.06; }
         if (p.x < -0.03) p.x = 1.03; else if (p.x > 1.04) p.x = -0.02;
       }
+      for (let i = 0; i < pollenDust.length; i++) {
+        const pd = pollenDust[i];
+        pd.phase += dt * 1.15;
+        pd.yFrac -= pd.speed * dt;
+        if (pd.yFrac < -0.08) {
+          pd.yFrac = 0.72 + Math.random() * 0.16;
+          pd.xOff = (Math.random() - 0.5) * 0.52;
+        }
+      }
     }
 
     audio.update(dt);
@@ -4827,9 +4992,12 @@
         }
       } else if (state.giftMode) {
         const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
-        targetCy = cardOpen ? viewH * 0.36 : viewH * 0.49;
-        mobFovMul = cardOpen ? 0.82 : 0.90;
+        targetCy = cardOpen ? viewH * 0.30 : viewH * 0.42;
+        mobFovMul = cardOpen ? 0.76 : 0.86;
       }
+    } else if (state.giftMode) {
+      const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
+      targetCy = cardOpen ? viewH * 0.36 : viewH * 0.47;
     }
     const targetFov = 860 * Math.max(0.46, scaleFit * (mob ? mobFovMul : 1.02));
     curFov += (targetFov - curFov) * Math.min(1, dt * 8);

@@ -356,6 +356,18 @@
       tipStops: [[0.0, [168, 32, 48]], [1.0, [255, 168, 142]]],
       svg: '<path d="M12 21v-6M12 4l1.6 3.2 3.4-.6-1.2 3.2 2.4 2.4-3.4.8-.2 3.4-2.6-2.2-2.6 2.2-.2-3.4-3.4-.8 2.4-2.4L7 6.6l3.4.6L12 4z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" fill="none"/>',
     },
+    {
+      id: "lily_of_the_valley", name: "Lily of the Valley", short: "Müge / Lily Bell",
+      latin: "Convallaria majalis",
+      meaning: "Kembalinya kebahagiaan, ketulusan hati yang murni, dan kelembutan yang menerangi malam.",
+      occasions: ["romantic", "apology", "birthday", "graduation"], recommendedVessel: "bouquet",
+      desc: "14 lonceng cahaya menggantung", defaultWord: "LILY",
+      petalStops: [[0.0, [148, 142, 134]], [0.42, [218, 214, 206]], [0.78, [246, 244, 236]], [1.0, [255, 252, 228]]],
+      altStops: [[0.0, [118, 134, 112]], [0.55, [198, 216, 194]], [1.0, [242, 252, 236]]],
+      filStops: [[0.0, [42, 86, 56]], [1.0, [166, 218, 174]]],
+      tipStops: [[0.0, [198, 168, 72]], [1.0, [255, 244, 178]]],
+      svg: '<path d="M12 21V9c0-4 3-6 7-5M12 11c-2.5 0-3.5 2-3.5 4h7c0-2-1-4-3.5-4zM15.5 7.5c-1.8 0-2.5 1.5-2.5 3h5c0-1.5-.7-3-2.5-3zM8 14c-1.5 0-2.2 1.2-2.2 2.5h4.4C10.2 15.2 9.5 14 8 14z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+    },
   ];
 
   // 6 Vessels / Arrangements + 8 Luxury Gift Box Add-Ons
@@ -568,8 +580,15 @@
     { id: "emer_mint", label: "Emerald → Mint", core: "#062E20", tip: "#6FFFD2" },
   ];
 
-  // 11 Hall of Fame Showcase Presets (1-click with paired music)
+  // 18 Hall of Fame Showcase Presets (7 Luminous Bouquet Icons + 11 Classic Editions)
   const CURATED_PRESETS = [
+    { id: "lavender_bouquet", label: "Lavender Bouquet", badge: "Luminous", flower: "lavender_sprigs", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "frosted", ribbonColor: "ivory", ribbonStyle: "classic_bow", theme: "violet_dusk", color: "pastel_lavender", effect: "dew", camMode: "orbit", word: "LAVENDER", audio: "music_box" },
+    { id: "starlit_roses", label: "Starlit Roses", badge: "Luminous", flower: "velvet_rose", arrangement: "bouquet", addon: "ring", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "obsidian_gold", ribbonColor: "gold", ribbonStyle: "flowing_tails", theme: "midnight_starlight", color: "blood_maroon", effect: "dew", camMode: "orbit", word: "STARLIT", audio: "unethical" },
+    { id: "luminous_peonies", label: "Luminous Peonies", badge: "Luminous", flower: "peony_higanbana", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blush_pink", effect: "petals", camMode: "orbit", word: "LUMINOUS", audio: "rain_piano" },
+    { id: "lily_of_the_valley", label: "Lily of the Valley", badge: "Luminous", flower: "lily_of_the_valley", arrangement: "bouquet", addon: "scroll", stemCount: 3, secondaryFlower: "none", filler: "eucalyptus", wrapPaper: "ivory_silk", ribbonColor: "ivory", ribbonStyle: "classic_bow", theme: "misty_pine", color: "ivory_white", effect: "dew", camMode: "orbit", word: "LILY", audio: "music_box" },
+    { id: "opal_tulips", label: "Opal Tulips", badge: "Luminous", flower: "midnight_tulip", arrangement: "bouquet", addon: "tiara", stemCount: 7, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "classic_bow", theme: "celestial_nebula", color: "default", dualTone: { enabled: true, core: "#6C4DFF", tip: "#FFB8E0" }, effect: "dew", camMode: "orbit", word: "OPAL", audio: "music_box" },
+    { id: "moonlit_sakura", label: "Moonlit Sakura", badge: "Luminous", flower: "sakura", arrangement: "bouquet", addon: "scroll", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "midnight", ribbonStyle: "flowing_tails", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
+    { id: "sunflower_bouquet", label: "Sunflower Bouquet", badge: "Luminous", flower: "golden_sunflower", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "vintage_kraft", ribbonColor: "gold", ribbonStyle: "classic_bow", theme: "golden_hour", color: "default", effect: "petals", camMode: "orbit", word: "SUNFLOWER", audio: "rain_piano" },
     { id: "gerhana", label: "Edisi Malam Gerhana", badge: "Terlaris", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "unethical" },
     { id: "mawar_hitam", label: "Kotak Cincin Mawar Hitam", badge: "Terlaris", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "obsidian_black", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
     { id: "sakura_kenangan", label: "Sakura Kenangan", badge: "Terlaris", flower: "sakura", arrangement: "bouquet", addon: "scroll", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
@@ -2133,6 +2152,67 @@
         out[k + 2] = Math.sin(pf.ang) * lr + Math.cos(pf.ang) * lw;
       }, 55);
       addStamenArcs(stData, { rng, count: 10, samples: 10, reachMin: 0.08, reachMax: 0.14, archMin: 0.18, archMax: 0.26, droopMin: 0.02, droopMax: 0.04, baseR: 0.02, baseY: 0.24, tipPts: 2, tipStep: 0.02 });
+    } else if (flowerId === "lily_of_the_valley") {
+      // Twin arching slender stalks with broad basal leaves & 14 nodding glowing bell-cup lanterns
+      stemTip = addCurvedStem(col, stemBase({
+        baseRad: 0.044, swell: 0.02, tipY: isBox ? 0.06 : 0.20,
+        leaves: [[0.14, -0.5, 1.95, 0.42, 0.56, 0.24], [0.18, 2.55, 1.88, 0.40, 0.52, 0.26]],
+      }));
+      const bellSpec = [];
+      const stalkConfigs = [
+        { ox: -0.14, oz: 0.06, dirX: -1.18, dirZ: 0.34, archH: 1.18, count: 8 },
+        { ox: 0.12, oz: -0.05, dirX: 1.08, dirZ: -0.32, archH: 1.02, count: 6 },
+      ];
+      stalkConfigs.forEach((sc, si) => {
+        for (let i = 0; i < 28; i++) {
+          const s = i / 27;
+          const ax = stemTip[0] + sc.ox + sc.dirX * Math.pow(s, 1.12);
+          const ay = stemTip[1] - 0.12 + Math.sin(s * Math.PI * 0.78) * sc.archH - Math.pow(s, 2.3) * 0.42;
+          const az = stemTip[2] + sc.oz + sc.dirZ * s;
+          const r = 0.032 * (1 - 0.52 * s);
+          for (let j = 0; j < 6; j++) {
+            const a = (TAU * j) / 6;
+            col.push(ax + Math.cos(a) * r, ay, az + Math.sin(a) * r, Math.cos(a), 0.15, Math.sin(a), MAT_STEM, 0.26 + 0.32 * s, 0.92, s, stemTip[0], stemTip[1] - 0.1, stemTip[2], 0.8 + s * 1.4, 1.3 + s * 1.4);
+          }
+        }
+        for (let bi = 0; bi < sc.count; bi++) {
+          const s = 0.24 + (bi / Math.max(1, sc.count - 1)) * 0.74;
+          const ax = sc.ox + sc.dirX * Math.pow(s, 1.12);
+          const ay = -0.12 + Math.sin(s * Math.PI * 0.78) * sc.archH - Math.pow(s, 2.3) * 0.42;
+          const az = sc.oz + sc.dirZ * s;
+          const size = (0.34 - 0.11 * (bi / sc.count)) * (isBox ? 0.82 : 1.0);
+          for (let pi = 0; pi < 5; pi++) {
+            const pu = pi / 4;
+            col.push(stemTip[0] + ax, stemTip[1] + ay - pu * 0.16, stemTip[2] + az, 0, 0.5, 0.86, MAT_STEM, 0.45, 0.9, 0.7, stemTip[0], stemTip[1], stemTip[2], 1.6, 2.6);
+          }
+          bellSpec.push({
+            ang: si * 0.8 + bi * 0.4, lf: bi / Math.max(1, sc.count - 1), outerOrder: 0.25 + (bi / sc.count) * 0.65,
+            ox: ax, oy: ay - 0.14, oz: az, size,
+            mat: bi % 3 === 0 ? MAT_PETAL_ALT : MAT_PETAL,
+            rimStartU: 0.72, rimStartV: 0.96, aoBase: 0.42,
+          });
+          stData.tipPts.push(ax, ay - 0.14 - size * 0.62, az);
+          stData.tipNrm.push(0, -1, 0);
+          stData.filPts.push(ax, ay - 0.14 - size * 0.28, az);
+          stData.filNrm.push(0, -1, 0);
+          stData.filRim.push(0.95);
+          stData.filS.push(s);
+        }
+      });
+      petalPool = makePetalPool(bellSpec, 14, 18, (pf, u, v, bloom, bud, out, k, isDrip) => {
+        const theta = (v + 1) * Math.PI;
+        const flare = Math.sin(u * Math.PI * 0.62) * 0.76 + Math.pow(u, 2.4) * 0.34 * bloom;
+        const scallops = Math.cos(theta * 6.0) * 0.08 * Math.pow(u, 2.0) * bloom;
+        const rad = Math.max(0.02, pf.size * (0.14 + flare * (0.42 + 0.58 * bloom)) * (0.35 + 0.65 * bud));
+        const lr = Math.cos(theta) * rad;
+        let ly = -u * pf.size * 1.15 * (0.55 + 0.45 * bud) + scallops * pf.size;
+        const lz = Math.sin(theta) * rad;
+        if (isDrip) ly -= Math.pow(u, 2.0) * 0.06 * bloom;
+        out[k] = pf.ox + lr;
+        out[k + 1] = pf.oy + ly;
+        out[k + 2] = pf.oz + lz;
+      }, 17);
+      stamenStart = 2.55;
     } else {
       // Default: Crimson Peony x Weeping Higanbana (HD 22x15 petals + 32-sample stamens)
       stemTip = addCurvedStem(col, stemBase({

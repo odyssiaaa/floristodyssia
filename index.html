@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261222c" />
+  <link rel="stylesheet" href="style.css?v=20261223" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -44,31 +44,35 @@
 
   <!-- Unified Top-Right Glassmorphism Control Capsule -->
   <div class="top-actions" role="toolbar" aria-label="Canvas controls">
-    <button id="btnCamMode" type="button" class="icon-pill hide-mobile-dock" title="Ganti Mode Kamera 360°" aria-label="Ganti Mode Kamera 360 derajat">
+    <button id="btnCamMode" type="button" class="icon-pill hide-mobile-dock hide-gift" title="Ganti Mode Kamera 360°" aria-label="Ganti Mode Kamera 360 derajat">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
       <span id="camModeLabel">Orbit 360&deg;</span>
     </button>
-    <button id="btnLantern" type="button" class="icon-pill hide-mobile-dock" title="Lepas Lentera Harapan &amp; Hujan Kelopak (L)" aria-label="Lepas Lentera Harapan">
+    <button id="btnLantern" type="button" class="icon-pill hide-mobile-dock hide-gift" title="Lepas Lentera Harapan &amp; Hujan Kelopak (L)" aria-label="Lepas Lentera Harapan">
       <span aria-hidden="true">🏮</span>
       <span>Lentera</span>
     </button>
-    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec hide-mobile-dock" title="Rekam Video HD" aria-label="Rekam Video HD">
+    <button id="btnRecord" type="button" class="icon-pill icon-pill-rec hide-mobile-dock hide-gift" title="Rekam Video HD" aria-label="Rekam Video HD">
       <span class="rec-dot"></span>
       <span id="recordLabel">Rekam</span>
     </button>
-    <button id="btnSave" type="button" class="icon-pill hide-mobile hide-mobile-dock" title="Unduh PNG HD (S)" aria-label="Unduh PNG HD">
+    <button id="btnSave" type="button" class="icon-pill hide-mobile hide-mobile-dock hide-gift" title="Unduh PNG HD (S)" aria-label="Unduh PNG HD">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
       <span>PNG</span>
     </button>
-    <button id="btnMute" type="button" class="icon-pill hide-mobile-dock" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
+    <button id="btnMute" type="button" class="icon-pill hide-mobile-dock gift-keep" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
       <span id="muteLabel" class="hide-xs">Audio</span>
     </button>
-    <button id="btnPause" type="button" class="icon-pill hide-sm hide-mobile hide-mobile-dock" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
+    <button id="btnGiftReplay" type="button" class="icon-pill gift-only gift-keep" title="Putar Ulang Animasi Mekar" aria-label="Putar Ulang Animasi Mekar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+      <span>Ulang</span>
+    </button>
+    <button id="btnPause" type="button" class="icon-pill hide-sm hide-mobile hide-mobile-dock hide-gift" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
       <span id="pauseLabel">Pause</span>
     </button>
-    <button id="btnReset" type="button" class="icon-pill hide-sm hide-mobile hide-mobile-dock" title="Replay Intro (R)" aria-label="Replay Intro">
+    <button id="btnReset" type="button" class="icon-pill hide-sm hide-mobile hide-mobile-dock hide-gift" title="Replay Intro (R)" aria-label="Replay Intro">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
       <span>Replay</span>
     </button>
@@ -98,6 +102,8 @@
         <figcaption id="polaroidCaption" class="polaroid-caption"></figcaption>
       </figure>
       <div id="dedicationName" class="dedication-name"></div>
+      <div id="dedicationSender" class="dedication-sender hidden"></div>
+      <div id="dedicationMeaning" class="dedication-meaning gift-only"></div>
       <p id="dedicationMsg" class="dedication-msg"></p>
       <canvas id="dedicationSigCanvas" class="dedication-sig hidden" width="260" height="72" aria-label="Tanda tangan pengirim"></canvas>
       <button id="btnReplayVoiceGift" type="button" class="btn-replay-voice gift-only hidden">🔊 Putar Ulang Voice Note</button>
@@ -132,11 +138,30 @@
       </div>
       <div class="gift-action-row gift-only">
         <button id="btnGiftLantern" type="button" class="btn-lantern-gift">🏮 Lepas Lentera Harapan</button>
-        <button id="btnMakeOwnCard" type="button" class="btn-make-own">✨ Balas dengan Bunga Baru</button>
-        <button id="btnShareMoment" type="button" class="btn-moment">📸 Simpan / Bagikan Momen</button>
+        <button id="btnMakeOwnCard" type="button" class="btn-make-own studio-dup-hide">✨ Balas dengan Bunga Baru</button>
+        <button id="btnShareMoment" type="button" class="btn-moment studio-dup-hide">📸 Simpan / Bagikan Momen</button>
       </div>
     </div>
   </aside>
+
+  <!-- Dedicated Recipient Floating Action Bar & Footer (Gift Viewer Mode) -->
+  <div id="recipientDock" class="recipient-dock" role="region" aria-label="Aksi penerima hadiah">
+    <div class="recipient-bar">
+      <button id="btnGiftPhoto" type="button" class="rec-act-btn">
+        <span class="rec-act-ico" aria-hidden="true">📸</span>
+        <span>Foto HD</span>
+      </button>
+      <button id="btnGiftVideo" type="button" class="rec-act-btn rec-act-primary">
+        <span class="rec-act-ico" aria-hidden="true">🎬</span>
+        <span>Video HD</span>
+      </button>
+      <button id="btnGiftShare" type="button" class="rec-act-btn">
+        <span class="rec-act-ico" aria-hidden="true">📤</span>
+        <span>Bagikan</span>
+      </button>
+    </div>
+    <button id="btnGiftMakeOwnFooter" type="button" class="recipient-footer-cta">✨ Buat Buketmu Sendiri (Gratis)</button>
+  </div>
 
   <!-- Floating Corner CTA in Gift Viewer Mode -->
   <button id="btnMakeOwnCorner" type="button" class="make-own-corner gift-only">
@@ -203,8 +228,9 @@
         </div>
 
         <div class="section-head-row">
-          <div class="section-label compact-label">Jenis Bunga 3D (18)</div>
-          <button id="btnAllFlowers" type="button" class="mobile-see-all-btn">Lihat Semua (18) &rsaquo;</button>
+          <div class="section-head-row">
+          <div class="section-label compact-label">Jenis Bunga 3D (19)</div>
+          <button id="btnAllFlowers" type="button" class="mobile-see-all-btn">Lihat Semua (19) &rsaquo;</button>
         </div>
         <div id="flowerGrid" class="flower-grid"></div>
         <div id="floriographyCard" class="floriography-card" aria-live="polite">
@@ -347,6 +373,10 @@
             <div class="field">
               <label for="inputRecipient">Nama Penerima</label>
               <input id="inputRecipient" type="text" maxlength="48" placeholder="Misal: Untuk Kamu" />
+            </div>
+            <div class="field">
+              <label for="inputSender">Nama Pengirim (Opsional)</label>
+              <input id="inputSender" type="text" maxlength="40" placeholder="Misal: Farrel / Pengagum Rahasia" />
             </div>
             <div class="field">
               <label for="inputMessage">Kartu Pesan / Kutipan</label>
@@ -626,8 +656,9 @@
       </div>
 
       <div id="curtainReadyBody">
-        <h2 id="giftCurtainTitle" class="curtain-title">Sebuah hadiah 3D khusus telah dikirim untuk <span id="giftRecipientSpan">Kamu</span></h2>
-        <p class="curtain-sub">Pecahkan segel lilin maroon untuk membuka kelopak &amp; memutar musik.</p>
+        <h2 id="giftCurtainTitle" class="curtain-title">Sebuah buket spesial dikirim untukmu</h2>
+        <div id="giftCurtainToFrom" class="curtain-to-from">Untuk <span id="giftRecipientSpan">Kamu</span><span id="giftSenderLine" class="curtain-sender hidden"></span></div>
+        <p class="curtain-sub">Tekan segel lilin atau tombol di bawah untuk membuka buket cahaya &amp; memutar musik.</p>
 
         <!-- Time-Capsule Locked Countdown -->
         <div id="timeCapsuleBox" class="capsule-box hidden">
@@ -656,6 +687,7 @@
             <span class="seal-ring" aria-hidden="true"></span>
           </button>
         </div>
+        <button id="btnOpenBouquet" type="button" class="btn-primary curtain-open-btn">Buka Buket ✨</button>
         <div id="waxCaption" class="wax-caption">Ketuk untuk Membuka</div>
         <div id="giftCurtainMeta" class="curtain-meta"></div>
       </div>
@@ -703,6 +735,12 @@
       <h2 id="exportModalTitle" class="curtain-title modal-title">Unduh Gambar PNG HD</h2>
       <p id="exportModalSub" class="curtain-sub modal-sub">Pilih template rasio &amp; resolusi sebelum mengunduh.</p>
       <div id="exportPresetGrid" class="export-preset-grid"></div>
+      <div id="pngOptionsBlock" class="video-opts-block hidden">
+        <label class="toggle-check">
+          <input id="chkPngCard" type="checkbox" checked />
+          <span>Sertakan Kartu Ucapan &amp; Watermark Elegan</span>
+        </label>
+      </div>
       <div id="videoOptionsBlock" class="video-opts-block hidden">
         <div class="video-opts-label">Durasi Video HD</div>
         <div class="dur-pills" role="group" aria-label="Pilih durasi video">
@@ -788,9 +826,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261222c"></script>
-  <script src="qr.js?v=20261222c"></script>
-  <script src="audio.js?v=20261222c"></script>
-  <script src="app.js?v=20261222c"></script>
+  <script src="flowers.js?v=20261223"></script>
+  <script src="qr.js?v=20261223"></script>
+  <script src="audio.js?v=20261223"></script>
+  <script src="app.js?v=20261223"></script>
 </body>
 </html>

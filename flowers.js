@@ -509,6 +509,18 @@
       tipStops: [[0.0, [250, 128, 202]], [1.0, [255, 236, 250]]],
       svg: '<path d="M12 20s-7-4.5-7-9.5A4.2 4.2 0 0 1 12 7.5a4.2 4.2 0 0 1 7 3c0 5-7 9.5-7 9.5z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" fill="none"/>',
     },
+    {
+      id: "silk_peonies", name: "Silk Peonies", short: "Silk Peony",
+      latin: "Paeonia lactiflora 'Sericum'",
+      meaning: "Keanggunan sutra yang bercahaya, kelembutan jiwa, dan kehangatan cinta yang menenangkan.",
+      occasions: ["romantic", "birthday", "graduation"], recommendedVessel: "bouquet",
+      desc: "3 peoni sutra & benang cahaya", defaultWord: "SILK",
+      petalStops: [[0.0, [74, 12, 46]], [0.38, [196, 48, 104]], [0.74, [250, 108, 150]], [1.0, [255, 212, 226]]],
+      altStops: [[0.0, [142, 44, 62]], [0.55, [255, 158, 128]], [1.0, [255, 220, 188]]],
+      filStops: [[0.0, [96, 118, 92]], [1.0, [172, 206, 162]]],
+      tipStops: [[0.0, [255, 150, 96]], [1.0, [255, 228, 186]]],
+      svg: '<circle cx="12" cy="10" r="3.6" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M12 21v-7M12 6.4c0-2 2-3.2 3.6-2M12 6.4c0-2-2-3.2-3.6-2M8.4 10c-2 0-3.2 2-2 3.6M15.6 10c2 0 3.2 2 2 3.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>',
+    },
   ];
 
   // 6 Vessels / Arrangements + 8 Luxury Gift Box Add-Ons
@@ -725,7 +737,8 @@
   const CURATED_PRESETS = [
     { id: "lavender_bouquet", label: "Lavender Bouquet", badge: "Luminous", flower: "lavender_sprigs", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "frosted", ribbonColor: "ivory", ribbonStyle: "classic_bow", theme: "violet_dusk", color: "pastel_lavender", effect: "dew", camMode: "orbit", word: "LAVENDER", audio: "music_box" },
     { id: "starlit_roses", label: "Starlit Roses", badge: "Luminous", flower: "velvet_rose", arrangement: "bouquet", addon: "ring", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "obsidian_gold", ribbonColor: "gold", ribbonStyle: "flowing_tails", theme: "midnight_starlight", color: "blood_maroon", effect: "dew", camMode: "orbit", word: "STARLIT", audio: "unethical" },
-    { id: "luminous_peonies", label: "Luminous Peonies", badge: "Luminous", flower: "peony_higanbana", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blush_pink", effect: "petals", camMode: "orbit", word: "LUMINOUS", audio: "rain_piano" },
+    { id: "luminous_peonies", label: "Peony Bouquet", badge: "Luminous", flower: "peony_higanbana", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blush_pink", effect: "petals", camMode: "orbit", word: "PEONY", audio: "rain_piano" },
+    { id: "silk_peonies", label: "Silk Peonies", badge: "Luminous", flower: "silk_peonies", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "default", effect: "petals", camMode: "orbit", word: "SILK", audio: "rain_piano" },
     { id: "lily_of_the_valley", label: "Lily of the Valley", badge: "Luminous", flower: "lily_of_the_valley", arrangement: "bouquet", addon: "scroll", stemCount: 3, secondaryFlower: "none", filler: "eucalyptus", wrapPaper: "ivory_silk", ribbonColor: "ivory", ribbonStyle: "classic_bow", theme: "misty_pine", color: "ivory_white", effect: "dew", camMode: "orbit", word: "LILY", audio: "music_box" },
     { id: "opal_tulips", label: "Opal Tulips", badge: "Luminous", flower: "midnight_tulip", arrangement: "bouquet", addon: "tiara", stemCount: 7, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "classic_bow", theme: "celestial_nebula", color: "default", dualTone: { enabled: true, core: "#6C4DFF", tip: "#FFB8E0" }, effect: "dew", camMode: "orbit", word: "OPAL", audio: "music_box" },
     { id: "moonlit_sakura", label: "Moonlit Sakura", badge: "Luminous", flower: "sakura", arrangement: "bouquet", addon: "scroll", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "midnight", ribbonStyle: "flowing_tails", theme: "sakura_night", color: "blush_pink", effect: "petals", camMode: "orbit", word: "SAKURA", audio: "music_box" },
@@ -733,7 +746,7 @@
     { id: "butterfly_blossoms", label: "Butterfly Blossoms", badge: "Luminous", flower: "butterfly_blossoms", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "babys_breath", wrapPaper: "frosted", ribbonColor: "ivory", ribbonStyle: "flowing_tails", theme: "rose_gold_dawn", color: "default", effect: "petals", camMode: "orbit", word: "BUTTERFLY", audio: "music_box" },
     { id: "daisy_bouquet", label: "Sunlit Daisy", badge: "Luminous", flower: "daisy_bouquet", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "eucalyptus", wrapPaper: "ivory_silk", ribbonColor: "gold", ribbonStyle: "classic_bow", theme: "golden_hour", color: "default", effect: "dew", camMode: "orbit", word: "SUNLIGHT", audio: "rain_piano" },
     { id: "kokina_bouquet", label: "Winter Kokina", badge: "Luminous", flower: "kokina_bouquet", arrangement: "bouquet", addon: "scroll", stemCount: 7, secondaryFlower: "none", filler: "eucalyptus", wrapPaper: "ivory_silk", ribbonColor: "crimson", ribbonStyle: "flowing_tails", theme: "crimson_eclipse", color: "default", effect: "dew", camMode: "orbit", word: "KOKINA", audio: "music_box" },
-    { id: "glowing_lilies", label: "Glowing Lilies", badge: "Luminous", flower: "stargazer_lily", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blush_pink", effect: "dew", camMode: "orbit", word: "GLOW", audio: "unethical" },
+    { id: "glowing_lilies", label: "Lily Copper", badge: "Luminous", flower: "stargazer_lily", arrangement: "bouquet", addon: "necklace", stemCount: 3, secondaryFlower: "none", filler: "none", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "blush_pink", effect: "dew", camMode: "orbit", word: "COPPER", audio: "unethical" },
     { id: "ribbon_heart", label: "Neon Ribbon Heart", badge: "Luminous", flower: "ribbon_heart", arrangement: "bouquet", addon: "ring", stemCount: 1, secondaryFlower: "none", filler: "none", wrapPaper: "obsidian_gold", ribbonColor: "crimson", ribbonStyle: "flowing_tails", theme: "velvet_noir", color: "default", effect: "petals", camMode: "orbit", word: "LOVE", audio: "unethical" },
     { id: "gerhana", label: "Edisi Malam Gerhana", badge: "Terlaris", flower: "peony_higanbana", arrangement: "single", addon: "ring", theme: "crimson_eclipse", color: "blood_maroon", effect: "blood", camMode: "orbit", word: "ECLIPSE", audio: "unethical" },
     { id: "mawar_hitam", label: "Kotak Cincin Mawar Hitam", badge: "Terlaris", flower: "velvet_rose", arrangement: "gift_box", addon: "ring", theme: "velvet_noir", color: "obsidian_black", effect: "dew", camMode: "orbit", word: "FOREVER", audio: "rain_piano" },
@@ -2359,7 +2372,7 @@
         out[k + 2] = pf.oz + lz;
       }, 17);
       stamenStart = 2.55;
-    } else if (flowerId === "butterfly_blossoms" || flowerId === "daisy_bouquet" || flowerId === "kokina_bouquet" || flowerId === "ribbon_heart") {
+    } else if (flowerId === "butterfly_blossoms" || flowerId === "daisy_bouquet" || flowerId === "kokina_bouquet" || flowerId === "ribbon_heart" || flowerId === "silk_peonies") {
       stemTip = addCurvedStem(col, stemBase({
         baseRad: 0.056, swell: 0.05,
         leaves: [[0.30, -0.35, 1.38, 0.24, 0.24, 0.56], [0.55, 2.25, 1.32, 0.22, 0.22, 0.52]],
@@ -2380,6 +2393,29 @@
           out[k + 1] = pf.oy * s + v * 0.16;
           out[k + 2] = pf.oz * s + Math.sin(pf.ang) * (u - 0.5) * 0.18;
         }, 12);
+      } else if (flowerId === "silk_peonies") {
+        // Layered silk peonies centered cleanly on bouquet axis
+        for (let l = 0; l < 5; l++) {
+          const lf = l / 4;
+          const cnt = 6 + (l % 2);
+          for (let k = 0; k < cnt; k++) {
+            petals.push({
+              ang: (TAU * k) / cnt + l * GOLDEN_ANGLE * 0.68, lf, outerOrder: 1 - lf,
+              mat: l < 2 ? MAT_PETAL_ALT : MAT_PETAL, phase: l * 0.9 + k * 0.7,
+            });
+          }
+        }
+        petalPool = makePetalPool(petals, 16, 12, (pf, u, v, bloom, bud, out, k) => {
+          const sc = (0.38 + 0.62 * bloom) * (0.35 + 0.65 * bud);
+          const tilt = (0.28 + pf.lf * 0.86) * (0.55 + 0.45 * bloom);
+          const rad = (0.12 + pf.lf * 0.14 + u * (0.64 + pf.lf * 0.44) * Math.sin(tilt)) * sc;
+          const ruffle = Math.sin(v * 9 + pf.phase) * 0.058 * u * u * bloom;
+          const wid = Math.sin(Math.PI * Math.pow(u, 0.58)) * (0.34 + pf.lf * 0.14) * sc;
+          const ly = (u * (0.68 + 0.18 * (1 - pf.lf)) * Math.cos(tilt) + ruffle * 0.45) * sc;
+          out[k] = Math.cos(pf.ang) * rad - Math.sin(pf.ang) * v * wid;
+          out[k + 1] = ly;
+          out[k + 2] = Math.sin(pf.ang) * rad + Math.cos(pf.ang) * v * wid;
+        }, 28);
       } else {
         const cnt = flowerId === "daisy_bouquet" ? 19 : flowerId === "kokina_bouquet" ? 18 : 16;
         for (let i = 0; i < cnt; i++) {

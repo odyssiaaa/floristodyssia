@@ -1,25 +1,27 @@
 /**
- * Florist Odyssia — Micro-ASCII High-Density 3D Semantic Bouquet Engine
- * Ported mathematically from ALL 14 reference Python assets in aset/:
- *  1. starlit_roses.py       -> rose         (7 layered roses + 4 buds, pleated wrap, bow, comets)
- *  2. lavender_bouquet (1).py-> lavender     (44-58 golden-angle spikes, cellophane cone, tag)
- *  3. sunflower_bouquet.py   -> sunflower    (9 sunflowers, Fibonacci disc, newsprint wrap)
- *  4. butterfly_blossoms.py  -> butterfly    (15-bloom dome, organza bow, flapping ASCII butterflies)
- *  5. luminous_peonies.py +
- *     peony_bouquet.py       -> peony        (7 multi-layer silk peonies, light threads, blush wrap)
- *  6. lily_of_the_valley.py  -> lily         (10 racemes, 28-36 6-lobe glowing bell lanterns)
- *  7. opal_tulips.py +
- *     tulip_bouquet.py       -> tulip        (9 cupped 6-petal iridescent opal tulips)
- *  8. daisy_bouquet.py       -> daisy        (12 sunlit daisies, amber Fibonacci disc, satin bow)
- *  9. moonlit_sakura.py      -> sakura       (11 notched 5-petal sakura blossoms, moonlight petals)
- * 10. kokina_bouquet.py      -> kokina       (12 crimson berry clusters, ruscus leaves, winter wrap)
- * 11. glowing_lilies.py      -> glowing_lily (7 wide recurved luminous lilies, ruby-gold anthers)
- * 12. ribbon_heart.py        -> ribbon_heart (glowing 3D silk ribbon heart framing 7 crimson roses)
+ * Florist Odyssia — Micro-ASCII 2-Stage Sub-Cell 3x5 Painter Engine
+ * Mirrors the exact 2-stage `Painter` pipeline from ALL 14 reference Python scripts in aset/:
+ *   Stage 1: High-res 3x5 sub-cell shading buffer (cols*3 x rows*5) with depth buffer,
+ *            fold/nook ambient occlusion, Fresnel rim light, pleated cone wrap, satin bow,
+ *            plus 3-Radius Multi-Scale Separable Box Bloom (BLOOM_SCALE=4, r=1/3/8, t=0.40).
+ *   Stage 2: Smart ASCII cell conversion — Edge Contour Matching (42 directional EDGE_CHARS
+ *            against 3x5 luminance vectors), Semantic Word Fill per material (plus custom
+ *            recipient/message text), and Dual-Tone Cell Fill (CELL_FILL = 0.65).
  *
- * Micro-ASCII High-Density grid:
- *   Desktop: cellW = 4.5, cellH = 6.0  (font 6.6px bold monospace)
- *   Mobile : cellW = 5.0, cellH = 6.5  (font 7.0px bold monospace)
- * Full devicePixelRatio · Multi-pass additive bloom (6px & 14px) · Zero dependencies.
+ * 13 complete presets covering all 10 named collections + 3 botanical favorites:
+ *   1. starlit_roses.py        -> rose         (Starlit Roses)
+ *   2. peony_bouquet.py        -> peony        (Peony Bouquet)
+ *   3. moonlit_sakura.py       -> sakura       (Sakura Moon)
+ *   4. opal_tulips.py          -> tulip        (Opal Tulips)
+ *   5. lily_of_the_valley.py   -> lily         (Lily of the Valley)
+ *   6. lavender_bouquet (1).py -> lavender     (Lavender Mist)
+ *   7. luminous_peonies.py     -> silk_peony   (Silk Peonies)
+ *   8. glowing_lilies.py       -> glowing_lily (Lily Copper)
+ *   9. ribbon_heart.py         -> ribbon_heart (Neon Heart)
+ *  10. kokina_bouquet.py       -> kokina       (Winter Kokina)
+ *  11. sunflower_bouquet.py    -> sunflower    (Golden Sunflower)
+ *  12. butterfly_blossoms.py   -> butterfly    (Butterfly Blossoms)
+ *  13. daisy_bouquet.py        -> daisy        (Sunlit Daisy)
  */
 (function (root, factory) {
   "use strict";
@@ -38,8 +40,34 @@
   const MAX_DPR_DESKTOP = 2.5;
   const MAX_DPR_MOBILE = 2.0;
 
-  const GRID_DESKTOP = { cellW: 5.0, cellH: 7.0, fontSize: 6.6 };
-  const GRID_MOBILE = { cellW: 5.5, cellH: 7.5, fontSize: 7.0 };
+  // Painter 3x5 Sub-Cell Constants (mirrored from aset/*.py)
+  const CELL_SAMPLES_X = 3;
+  const CELL_SAMPLES_Y = 5;
+  const SUB_COUNT = CELL_SAMPLES_X * CELL_SAMPLES_Y; // 15
+  const CELL_FILL = 0.65;
+  const LINE_HEIGHT = 0.90;
+  const DARKEST_LETTER = 0.032;
+
+  const EDGE_CHARS = "/\\|_-=()[]<>^v~'`\",.:;+*LJTYV7rjilcoxzbdpq"; // 42 glyphs
+  const EDGE_CONTRAST = 0.08;
+  const EDGE_SHARE = 0.28;
+  const EDGE_FILL = 0.35;
+  const EDGE_LIGHT = 1.12;
+
+  const BLOOM_SCALE = 4;
+  const BLOOM_RADII = [1, 3, 8];
+  const BLOOM_GAINS = [0.22, 0.18, 0.14];
+  const BLOOM_THRESHOLD = 0.40;
+  const BLOOM_CEILING = 1.0;
+  const GLOW_TINT = 0.25;
+
+  const LUMA_R = 0.30;
+  const LUMA_G = 0.59;
+  const LUMA_B = 0.11;
+
+  // Calibrated ~7px monospace grid with ~0.90 line rhythm
+  const GRID_DESKTOP = { cellW: 5.6, cellH: 7.2, fontSize: 7.2 };
+  const GRID_MOBILE = { cellW: 6.2, cellH: 8.0, fontSize: 7.6 };
 
   const MAT = {
     NONE: 0,
@@ -54,7 +82,9 @@
     WING: 9,
   };
 
-  // 12 complete presets covering all 14 Python reference files in aset/
+  // -------------------------------------------------------------------------
+  // 13 Complete Botanical Presets (all 10 named collections + 3 favorites)
+  // -------------------------------------------------------------------------
   const PRESETS = [
     {
       id: "rose",
@@ -81,8 +111,130 @@
       fx: { comets: true, petals: true, petalCol: [244, 128, 146] },
     },
     {
+      id: "peony",
+      name: "Peony Bouquet",
+      shortName: "Peony",
+      emoji: "🌸",
+      subtitle: "Ruffled Crimson, Coral & Blush Peonies",
+      petalWord: "peonypetalbloomblush",
+      paperWord: "blushpaper[]wrap=",
+      ribbonWord: "ribbonsatinbow{}",
+      leafWord: "blossomleaf;",
+      discWord: "blossom",
+      wrapStyle: "pleated",
+      wrapColors: [[0.52, 0.28, 0.32], [0.98, 0.78, 0.76]],
+      ribbonColors: [[0.47, 0.15, 0.28], [0.89, 0.43, 0.60], [1.0, 0.67, 0.78]],
+      accentHex: "#ff7a8a",
+      accentSoft: "rgba(255, 122, 138, 0.24)",
+      bloomTint: [1.0, 0.68, 0.72],
+      auraColor: [238, 92, 112],
+      bgInner: "#1d070e",
+      bgOuter: "#050205",
+      light: [-0.42, -0.76, 0.50],
+      sparkColor: [255, 236, 230],
+      scentColor: [255, 184, 194],
+      fx: { petals: true, petalCol: [255, 164, 160], comets: true },
+    },
+    {
+      id: "silk_peony",
+      name: "Silk Peonies",
+      shortName: "Silk Peony",
+      emoji: "🌺",
+      subtitle: "3 Luminous Silk Peonies & Light Threads",
+      petalWord: "peonylightsilk",
+      paperWord: "silkveilmist",
+      ribbonWord: "lightthread~",
+      leafWord: "mistleaf;stem()",
+      discWord: "corelight",
+      wrapStyle: "none",
+      wrapColors: [[0.46, 0.18, 0.32], [1.0, 0.80, 0.88]],
+      ribbonColors: [[0.58, 0.20, 0.42], [0.98, 0.54, 0.74], [1.0, 0.86, 0.92]],
+      accentHex: "#ff86b8",
+      accentSoft: "rgba(255, 134, 184, 0.24)",
+      bloomTint: [1.0, 0.66, 0.86],
+      auraColor: [250, 108, 150],
+      bgInner: "#1f0614",
+      bgOuter: "#040104",
+      light: [-0.38, -0.68, 0.62],
+      sparkColor: [255, 224, 238],
+      scentColor: [255, 178, 200],
+      fx: { petals: true, petalCol: [255, 178, 200], scent: true, comets: true },
+    },
+    {
+      id: "sakura",
+      name: "Sakura Moon",
+      shortName: "Sakura",
+      emoji: "🌸",
+      subtitle: "Moonlit Cherry Blossoms & Falling Petals",
+      petalWord: "sakurapetalbloompink",
+      paperWord: "moonlightwrap=",
+      ribbonWord: "ribbonbowtie",
+      leafWord: "branchstemleaf;",
+      wrapStyle: "pleated",
+      wrapColors: [[0.46, 0.28, 0.36], [0.96, 0.82, 0.86]],
+      ribbonColors: [[0.52, 0.24, 0.36], [0.92, 0.60, 0.68], [1.0, 0.90, 0.92]],
+      accentHex: "#ff9bb5",
+      accentSoft: "rgba(255, 155, 181, 0.24)",
+      bloomTint: [1.0, 0.72, 0.68],
+      auraColor: [255, 148, 178],
+      bgInner: "#170b18",
+      bgOuter: "#040308",
+      light: [-0.46, -0.74, 0.49],
+      sparkColor: [255, 236, 240],
+      scentColor: [255, 194, 210],
+      fx: { petals: true, petalCol: [255, 188, 204], stars: true },
+    },
+    {
+      id: "tulip",
+      name: "Opal Tulips",
+      shortName: "Tulip",
+      emoji: "🌷",
+      subtitle: "Iridescent Opal & Peach Tulips",
+      petalWord: "opaltulippetalbloom",
+      paperWord: "frostedwrap=opal",
+      ribbonWord: "pearlribbon()",
+      leafWord: "leaf;~;stem()",
+      wrapStyle: "cellophane",
+      wrapColors: [[0.42, 0.34, 0.58], [0.92, 0.86, 1.0]],
+      ribbonColors: [[0.54, 0.44, 0.68], [0.94, 0.74, 0.88], [1.0, 0.94, 0.98]],
+      accentHex: "#ff9ed2",
+      accentSoft: "rgba(255, 158, 210, 0.24)",
+      bloomTint: [0.94, 0.80, 1.0],
+      auraColor: [188, 156, 255],
+      bgInner: "#150a1c",
+      bgOuter: "#040207",
+      light: [-0.44, -0.64, 0.62],
+      sparkColor: [248, 242, 255],
+      scentColor: [164, 224, 240],
+      fx: { stars: true, comets: true },
+    },
+    {
+      id: "lily",
+      name: "Lily of the Valley",
+      shortName: "Lily",
+      emoji: "🔔",
+      subtitle: "Luminous White & Gold Bell Lanterns",
+      petalWord: "lilyofthevalleybell",
+      paperWord: "lightfalls",
+      ribbonWord: "satinribbon",
+      leafWord: "leaf;grow{}",
+      wrapStyle: "none",
+      wrapColors: [[0.58, 0.52, 0.42], [0.96, 0.92, 0.82]],
+      ribbonColors: [[0.58, 0.52, 0.42], [0.88, 0.82, 0.70], [1.0, 0.94, 0.82]],
+      accentHex: "#ffd98a",
+      accentSoft: "rgba(255, 217, 138, 0.22)",
+      bloomTint: [1.0, 0.84, 0.58],
+      auraColor: [255, 206, 112],
+      bgInner: "#161108",
+      bgOuter: "#040403",
+      light: [-0.56, -0.70, 0.56],
+      sparkColor: [255, 240, 206],
+      scentColor: [255, 204, 108],
+      fx: { scent: true, stars: true },
+    },
+    {
       id: "lavender",
-      name: "Glowing Lavender",
+      name: "Lavender Mist",
       shortName: "Lavender",
       emoji: "💜",
       subtitle: "Glowing Violet & Indigo Lavender",
@@ -103,6 +255,79 @@
       sparkColor: [240, 232, 255],
       scentColor: [204, 172, 255],
       fx: { scent: true, stars: true },
+    },
+    {
+      id: "glowing_lily",
+      name: "Lily Copper",
+      shortName: "Lily Copper",
+      emoji: "✨",
+      subtitle: "Radiant Rose-Copper Lilies & Fibers",
+      petalWord: "lilycopperpetal",
+      paperWord: "cellophanewrap=",
+      ribbonWord: "ribbonsatin",
+      leafWord: "leaf;fiber~",
+      discWord: "anther",
+      wrapStyle: "cellophane",
+      wrapColors: [[0.46, 0.24, 0.42], [0.98, 0.80, 0.88]],
+      ribbonColors: [[0.58, 0.20, 0.38], [0.94, 0.50, 0.68], [1.0, 0.88, 0.92]],
+      accentHex: "#f088b6",
+      accentSoft: "rgba(240, 136, 182, 0.24)",
+      bloomTint: [1.0, 0.72, 0.84],
+      auraColor: [240, 136, 182],
+      bgInner: "#1a0814",
+      bgOuter: "#040203",
+      light: [-0.48, -0.62, 0.62],
+      sparkColor: [255, 250, 255],
+      scentColor: [218, 110, 132],
+      fx: { comets: true, scent: true },
+    },
+    {
+      id: "ribbon_heart",
+      name: "Neon Heart",
+      shortName: "Heart",
+      emoji: "💖",
+      subtitle: "Glowing Silk Heart & Crimson Roses",
+      petalWord: "love",
+      paperWord: "light",
+      ribbonWord: "love",
+      leafWord: "lightstem()",
+      wrapStyle: "none",
+      wrapColors: [[0.52, 0.12, 0.34], [0.98, 0.52, 0.82]],
+      ribbonColors: [[0.54, 0.10, 0.36], [0.96, 0.24, 0.58], [1.0, 0.80, 0.92]],
+      accentHex: "#ff4db8",
+      accentSoft: "rgba(255, 77, 184, 0.24)",
+      bloomTint: [0.94, 0.50, 1.0],
+      auraColor: [232, 48, 148],
+      bgInner: "#1c0516",
+      bgOuter: "#040106",
+      light: [-0.36, -0.60, 0.70],
+      sparkColor: [255, 228, 248],
+      scentColor: [255, 128, 206],
+      fx: { comets: true, petals: true, petalCol: [255, 92, 168] },
+    },
+    {
+      id: "kokina",
+      name: "Winter Kokina",
+      shortName: "Kokina",
+      emoji: "🍒",
+      subtitle: "Crimson Berry Clusters & Winter Frost",
+      petalWord: "kokina",
+      paperWord: "winterbouquet",
+      ribbonWord: "happynewyear",
+      leafWord: "ruscusleaf",
+      wrapStyle: "winter",
+      wrapColors: [[0.50, 0.46, 0.44], [0.96, 0.86, 0.74]],
+      ribbonColors: [[0.48, 0.08, 0.14], [0.86, 0.18, 0.24], [1.0, 0.76, 0.68]],
+      accentHex: "#ff4f5e",
+      accentSoft: "rgba(255, 79, 94, 0.24)",
+      bloomTint: [1.0, 0.68, 0.60],
+      auraColor: [228, 72, 78],
+      bgInner: "#180a0d",
+      bgOuter: "#040306",
+      light: [0.08, -0.62, 0.56],
+      sparkColor: [232, 242, 255],
+      scentColor: [255, 182, 92],
+      fx: { snow: true, stars: true },
     },
     {
       id: "sunflower",
@@ -154,78 +379,6 @@
       fx: { butterflies: true, petals: true, petalCol: [255, 206, 168] },
     },
     {
-      id: "peony",
-      name: "Luminous Peonies",
-      shortName: "Peony",
-      emoji: "🌸",
-      subtitle: "Silk Ruffled Peonies & Light Threads",
-      petalWord: "peonylightsilk",
-      paperWord: "paper[]blushwrap=",
-      ribbonWord: "ribbonsatin",
-      leafWord: "leaf;blossom",
-      wrapStyle: "pleated",
-      wrapColors: [[0.54, 0.24, 0.38], [1.0, 0.78, 0.86]],
-      ribbonColors: [[0.58, 0.20, 0.38], [0.96, 0.54, 0.72], [1.0, 0.88, 0.94]],
-      accentHex: "#ff7eb3",
-      accentSoft: "rgba(255, 126, 179, 0.24)",
-      bloomTint: [1.0, 0.64, 0.84],
-      auraColor: [255, 108, 162],
-      bgInner: "#1d0714",
-      bgOuter: "#050205",
-      light: [-0.42, -0.76, 0.50],
-      sparkColor: [255, 238, 246],
-      scentColor: [255, 174, 206],
-      fx: { petals: true, petalCol: [255, 152, 188], comets: true },
-    },
-    {
-      id: "lily",
-      name: "Lily of the Valley",
-      shortName: "Lily",
-      emoji: "🔔",
-      subtitle: "Luminous White & Gold Bell Lanterns",
-      petalWord: "lilyofthevalleybell",
-      paperWord: "lightfalls",
-      ribbonWord: "satinribbon",
-      leafWord: "leaf;grow{}",
-      wrapStyle: "none",
-      wrapColors: [[0.58, 0.52, 0.42], [0.96, 0.92, 0.82]],
-      ribbonColors: [[0.58, 0.52, 0.42], [0.88, 0.82, 0.70], [1.0, 0.94, 0.82]],
-      accentHex: "#ffd98a",
-      accentSoft: "rgba(255, 217, 138, 0.22)",
-      bloomTint: [1.0, 0.84, 0.58],
-      auraColor: [255, 206, 112],
-      bgInner: "#161108",
-      bgOuter: "#040403",
-      light: [-0.56, -0.70, 0.56],
-      sparkColor: [255, 240, 206],
-      scentColor: [255, 204, 108],
-      fx: { scent: true, stars: true },
-    },
-    {
-      id: "tulip",
-      name: "Opal Tulips",
-      shortName: "Tulip",
-      emoji: "🌷",
-      subtitle: "Iridescent Opal & Peach Tulips",
-      petalWord: "opaltulippetalbloom",
-      paperWord: "frostedwrap=opal",
-      ribbonWord: "pearlribbon()",
-      leafWord: "leaf;~;stem()",
-      wrapStyle: "cellophane",
-      wrapColors: [[0.42, 0.34, 0.58], [0.92, 0.86, 1.0]],
-      ribbonColors: [[0.54, 0.44, 0.68], [0.94, 0.74, 0.88], [1.0, 0.94, 0.98]],
-      accentHex: "#ff9ed2",
-      accentSoft: "rgba(255, 158, 210, 0.24)",
-      bloomTint: [0.94, 0.80, 1.0],
-      auraColor: [188, 156, 255],
-      bgInner: "#150a1c",
-      bgOuter: "#040207",
-      light: [-0.44, -0.64, 0.62],
-      sparkColor: [248, 242, 255],
-      scentColor: [164, 224, 240],
-      fx: { stars: true, comets: true },
-    },
-    {
       id: "daisy",
       name: "Sunlit Daisy",
       shortName: "Daisy",
@@ -250,102 +403,6 @@
       scentColor: [255, 212, 124],
       fx: { petals: true, petalCol: [252, 248, 236], stars: true },
     },
-    {
-      id: "sakura",
-      name: "Moonlit Sakura",
-      shortName: "Sakura",
-      emoji: "🌺",
-      subtitle: "Moonlit Cherry Blossoms & Falling Petals",
-      petalWord: "sakurapetalbloompink",
-      paperWord: "moonlightwrap=",
-      ribbonWord: "ribbonbowtie",
-      leafWord: "branchstemleaf;",
-      wrapStyle: "pleated",
-      wrapColors: [[0.46, 0.28, 0.36], [0.96, 0.82, 0.86]],
-      ribbonColors: [[0.52, 0.24, 0.36], [0.92, 0.60, 0.68], [1.0, 0.90, 0.92]],
-      accentHex: "#ff9bb5",
-      accentSoft: "rgba(255, 155, 181, 0.24)",
-      bloomTint: [1.0, 0.72, 0.68],
-      auraColor: [255, 148, 178],
-      bgInner: "#170b18",
-      bgOuter: "#040308",
-      light: [-0.46, -0.74, 0.49],
-      sparkColor: [255, 236, 240],
-      scentColor: [255, 194, 210],
-      fx: { petals: true, petalCol: [255, 188, 204], stars: true },
-    },
-    {
-      id: "kokina",
-      name: "Winter Kokina",
-      shortName: "Kokina",
-      emoji: "🍒",
-      subtitle: "Crimson Berry Clusters & Winter Frost",
-      petalWord: "kokina",
-      paperWord: "winterbouquet",
-      ribbonWord: "happynewyear",
-      leafWord: "ruscusleaf",
-      wrapStyle: "winter",
-      wrapColors: [[0.50, 0.46, 0.44], [0.96, 0.86, 0.74]],
-      ribbonColors: [[0.48, 0.08, 0.14], [0.86, 0.18, 0.24], [1.0, 0.76, 0.68]],
-      accentHex: "#ff4f5e",
-      accentSoft: "rgba(255, 79, 94, 0.24)",
-      bloomTint: [1.0, 0.68, 0.60],
-      auraColor: [228, 72, 78],
-      bgInner: "#180a0d",
-      bgOuter: "#040306",
-      light: [0.08, -0.62, 0.56],
-      sparkColor: [232, 242, 255],
-      scentColor: [255, 182, 92],
-      fx: { snow: true, stars: true },
-    },
-    {
-      id: "glowing_lily",
-      name: "Glowing Lilies",
-      shortName: "Glow Lily",
-      emoji: "✨",
-      subtitle: "Radiant Recurved Lilies & Ruby Anthers",
-      petalWord: "glowinglilypetal",
-      paperWord: "cellophanewrap=",
-      ribbonWord: "ribbonsatin",
-      leafWord: "leaf;grow{}",
-      wrapStyle: "cellophane",
-      wrapColors: [[0.44, 0.26, 0.52], [0.98, 0.82, 0.94]],
-      ribbonColors: [[0.56, 0.22, 0.42], [0.94, 0.52, 0.72], [1.0, 0.88, 0.92]],
-      accentHex: "#ff85c8",
-      accentSoft: "rgba(255, 133, 200, 0.24)",
-      bloomTint: [1.0, 0.72, 0.92],
-      auraColor: [242, 118, 198],
-      bgInner: "#19071a",
-      bgOuter: "#050208",
-      light: [-0.48, -0.62, 0.62],
-      sparkColor: [255, 248, 255],
-      scentColor: [255, 192, 224],
-      fx: { comets: true, scent: true },
-    },
-    {
-      id: "ribbon_heart",
-      name: "Neon Ribbon Heart",
-      shortName: "Heart",
-      emoji: "💖",
-      subtitle: "Glowing Silk Heart & Crimson Roses",
-      petalWord: "love",
-      paperWord: "light",
-      ribbonWord: "love",
-      leafWord: "lightstem()",
-      wrapStyle: "none",
-      wrapColors: [[0.52, 0.12, 0.34], [0.98, 0.52, 0.82]],
-      ribbonColors: [[0.54, 0.10, 0.36], [0.96, 0.24, 0.58], [1.0, 0.80, 0.92]],
-      accentHex: "#ff4db8",
-      accentSoft: "rgba(255, 77, 184, 0.24)",
-      bloomTint: [0.94, 0.50, 1.0],
-      auraColor: [232, 48, 148],
-      bgInner: "#1c0516",
-      bgOuter: "#040106",
-      light: [-0.36, -0.60, 0.70],
-      sparkColor: [255, 228, 248],
-      scentColor: [255, 128, 206],
-      fx: { comets: true, petals: true, petalCol: [255, 92, 168] },
-    },
   ];
 
   const PRESET_MAP = Object.create(null);
@@ -360,6 +417,7 @@
     if (PRESET_MAP[id]) return id;
     const table = {
       peony_higanbana: "peony",
+      silk_peonies: "silk_peony",
       velvet_rose: "rose",
       spider_lily: "rose",
       camellia: "peony",
@@ -372,7 +430,7 @@
       babys_breath: "butterfly",
       blue_dandelion: "lavender",
       lily_of_the_valley: "lily",
-      sacred_lotus: "peony",
+      sacred_lotus: "silk_peony",
       moonlight_orchid: "glowing_lily",
       calla_lily: "glowing_lily",
       stargazer_lily: "glowing_lily",
@@ -388,7 +446,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Math & Deterministic RNG
+  // Math, Color Exposure, & Deterministic RNG
   // -------------------------------------------------------------------------
   function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
@@ -487,24 +545,154 @@
   function buildSemanticTokens(preset, personal) {
     const rec = sanitizePersonalToken(personal && personal.recipient, 24);
     const msg = sanitizePersonalToken(personal && personal.message, 28);
-    const pParts = ["bloom{}", "rose()", "petal;", "mekar()", preset.petalWord];
+    const pParts = [preset.petalWord, "bloom", "petal"];
     if (rec) pParts.splice(1, 0, rec);
-    if (msg && msg.length <= 22) pParts.splice(4, 0, msg.replace(/\s+/g, "_"));
+    if (msg && msg.length <= 22) pParts.push(msg.replace(/\s+/g, "_"));
     else if (rec) pParts.push(rec);
 
-    const petalStream = pParts.join("·") + "·";
+    const petalStream = pParts.join("·");
     return {
       [MAT.NONE]: " ",
       [MAT.PETAL]: petalStream,
-      [MAT.STEM]: "stem()~;grow{}stem()~;",
-      [MAT.LEAF]: preset.leafWord + "leaf;~;grow{}",
-      [MAT.PAPER]: preset.paperWord + "paper[]wrap=",
-      [MAT.RIBBON]: preset.ribbonWord + "ribbon()bow{}",
-      [MAT.SPARK]: "*+··*✦*+·",
-      [MAT.SCENT]: "scent~·*scent~",
-      [MAT.DISC]: preset.discWord || "fibonacci*o:",
-      [MAT.WING]: "butterfly✦wing~",
+      [MAT.STEM]: "stem~grow",
+      [MAT.LEAF]: preset.leafWord || "leaf~stem",
+      [MAT.PAPER]: preset.paperWord || "paper[]wrap",
+      [MAT.RIBBON]: preset.ribbonWord || "ribbon()",
+      [MAT.SPARK]: "*+·✦",
+      [MAT.SCENT]: "mist~·",
+      [MAT.DISC]: preset.discWord || "core*o:",
+      [MAT.WING]: "wing✦~",
     };
+  }
+
+  // -------------------------------------------------------------------------
+  // Edge Contour Matching Templates (3x5 mean-centered normalized vectors)
+  // -------------------------------------------------------------------------
+  // Deterministic 3x5 fallback glyph masks for headless Node VM / non-canvas envs
+  const EDGE_GLYPH_MASKS = {
+    "/":  "001001010100100",
+    "\\": "100100010001001",
+    "|":  "010010010010010",
+    "_":  "000000000000111",
+    "-":  "000000111000000",
+    "=":  "000111000111000",
+    "(":  "001010100010001",
+    ")":  "100010001010100",
+    "[":  "011010010010011",
+    "]":  "110010010010110",
+    "<":  "001010100010001",
+    ">":  "100010001010100",
+    "^":  "010101000000000",
+    "v":  "000000000101010",
+    "~":  "000010101000000",
+    "'":  "010010000000000",
+    "`":  "100010000000000",
+    "\"": "101101000000000",
+    ",":  "000000000010100",
+    ".":  "000000000000010",
+    ":":  "000010000010000",
+    ";":  "000010000010100",
+    "+":  "000010111010000",
+    "*":  "000101010101000",
+    "L":  "100100100100111",
+    "J":  "001001001101010",
+    "T":  "111010010010010",
+    "Y":  "101101010010010",
+    "V":  "101101101010010",
+    "7":  "111001010010100",
+    "r":  "000011010010010",
+    "j":  "001000001001010",
+    "i":  "010000010010010",
+    "l":  "010010010010011",
+    "c":  "000011100100011",
+    "o":  "000010101101010",
+    "x":  "000101010101000",
+    "z":  "000111001100111",
+    "b":  "100100110101110",
+    "d":  "001001011101011",
+    "p":  "000110101110100",
+    "q":  "000011101011001",
+  };
+
+  let cachedEdgeShapes = null;
+  function getEdgeShapes() {
+    if (cachedEdgeShapes) return cachedEdgeShapes;
+    const count = EDGE_CHARS.length;
+    const shapes = new Float32Array(count * SUB_COUNT);
+
+    let rasterized = false;
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+      try {
+        const cw = 12, ch = 20; // 4x4 per sub-cell => 3x5
+        const gc = document.createElement("canvas");
+        gc.width = cw; gc.height = ch;
+        const gctx = gc.getContext && gc.getContext("2d", { willReadFrequently: true });
+        if (gctx && typeof gctx.getImageData === "function") {
+          gctx.font = 'bold 17px "JetBrains Mono", Consolas, monospace';
+          gctx.textBaseline = "middle";
+          gctx.textAlign = "center";
+          for (let ci = 0; ci < count; ci++) {
+            gctx.fillStyle = "#000";
+            gctx.fillRect(0, 0, cw, ch);
+            gctx.fillStyle = "#fff";
+            gctx.fillText(EDGE_CHARS[ci], cw * 0.5, ch * 0.52);
+            const data = gctx.getImageData(0, 0, cw, ch).data;
+            let mean = 0;
+            const base = ci * SUB_COUNT;
+            for (let sy = 0; sy < 5; sy++) {
+              for (let sx = 0; sx < 3; sx++) {
+                let acc = 0;
+                for (let py = 0; py < 4; py++) {
+                  for (let px = 0; px < 4; px++) {
+                    acc += data[((sy * 4 + py) * cw + (sx * 4 + px)) * 4];
+                  }
+                }
+                const v = acc / (16 * 255);
+                shapes[base + sy * 3 + sx] = v;
+                mean += v;
+              }
+            }
+            mean /= SUB_COUNT;
+            let norm = 0;
+            for (let k = 0; k < SUB_COUNT; k++) {
+              const d = shapes[base + k] - mean;
+              shapes[base + k] = d;
+              norm += d * d;
+            }
+            norm = Math.sqrt(norm) || 1;
+            for (let k = 0; k < SUB_COUNT; k++) shapes[base + k] /= norm;
+          }
+          rasterized = true;
+        }
+      } catch (_) {
+        rasterized = false;
+      }
+    }
+
+    if (!rasterized) {
+      for (let ci = 0; ci < count; ci++) {
+        const mask = EDGE_GLYPH_MASKS[EDGE_CHARS[ci]] || "000000010000000";
+        const base = ci * SUB_COUNT;
+        let mean = 0;
+        for (let k = 0; k < SUB_COUNT; k++) {
+          const v = mask.charCodeAt(k) === 49 ? 1 : 0;
+          shapes[base + k] = v;
+          mean += v;
+        }
+        mean /= SUB_COUNT;
+        let norm = 0;
+        for (let k = 0; k < SUB_COUNT; k++) {
+          const d = shapes[base + k] - mean;
+          shapes[base + k] = d;
+          norm += d * d;
+        }
+        norm = Math.sqrt(norm) || 1;
+        for (let k = 0; k < SUB_COUNT; k++) shapes[base + k] /= norm;
+      }
+    }
+
+    cachedEdgeShapes = shapes;
+    return shapes;
   }
 
   // -------------------------------------------------------------------------
@@ -522,8 +710,15 @@
         rim.push(rm);
         glow.push(gl);
         phase.push(ph);
-        // Nook occlusion: darker at inner petal bases & wrap creases, bright on outer ridges
-        nook.push(nk !== undefined ? clamp(nk, 0.18, 1.0) : (m === MAT.PETAL ? clamp(0.32 + rm * 0.68, 0.24, 1.0) : m === MAT.PAPER ? clamp(0.36 + rm * 0.64, 0.28, 1.0) : 0.85));
+        nook.push(
+          nk !== undefined
+            ? clamp(nk, 0.18, 1.0)
+            : m === MAT.PETAL
+              ? clamp(0.30 + rm * 0.70, 0.22, 1.0)
+              : m === MAT.PAPER
+                ? clamp(0.34 + rm * 0.66, 0.26, 1.0)
+                : 0.86
+        );
       },
       finalize() {
         return {
@@ -628,14 +823,13 @@
       const baseR = isSkirt ? rBase * (1 + 2.35 * (-u / 0.34)) : lerp(rBase, rTop, Math.pow(u, 0.88));
       for (let ix = 0; ix < cols; ix++) {
         const ang = (TAU * ix) / cols;
-        // Back-raised pleated collar concentric around (0, y, 0)
         const corners = 0.24 * Math.cos(ang * 5 + rimPhase) + 0.14 * Math.sin(ang * 3 - rimPhase);
         const backLift = Math.max(0, Math.sin(ang)) * 0.18;
         if (!isSkirt && u > 0.72 + backLift - 0.20 * (1 - corners)) continue;
 
         let fold = 0;
         for (let k = 0; k < cr.length; k++) {
-          const tri = 1 - Math.abs(2 * (((cr[k].f * ang) / TAU + cr[k].s * u + cr[k].o) % 1 + 1) % 1 - 1);
+          const tri = 1 - Math.abs(2 * ((((cr[k].f * ang) / TAU + cr[k].s * u + cr[k].o) % 1) + 1) % 1 - 1);
           fold += cr[k].a * (tri - 0.5);
         }
         const pleat = Math.sin(ang * (isCello ? 12 : 11)) * 0.055 * Math.min(1, Math.abs(u) * 3.2);
@@ -645,21 +839,19 @@
         const nx = Math.cos(ang) + fold * 0.30;
         const ny = isSkirt ? 0.34 : -0.22;
         const nz = Math.sin(ang) * 0.90;
-        const creaseLit = smoothstep(0.45, 0.96, Math.abs(fold + pleat * 3));
+        const creaseLit = smoothstep(0.42, 0.95, Math.abs(fold + pleat * 3));
         const rimTop = smoothstep(0.66, 0.96, Math.abs(u));
-        let cc = mix3(cDark, cEdge, clamp(0.22 + creaseLit * 0.58 + rimTop * 0.42, 0, 1));
-        let gl = glowBase + creaseLit * 0.16 + rimTop * 0.20;
-        let rm = 0.38 + rimTop * 0.52;
+        let cc = mix3(cDark, cEdge, clamp(0.20 + creaseLit * 0.60 + rimTop * 0.42, 0, 1));
+        let gl = glowBase + creaseLit * 0.18 + rimTop * 0.22;
+        let rm = 0.36 + rimTop * 0.54;
 
         if (isNews) {
-          // Newspaper column & ink line texture from sunflower_bouquet.py
           const colStripe = Math.sin(ang * 9.0) > 0.72 ? 0.62 : 1.0;
           const lineInk = Math.sin(u * 58.0) > 0.45 ? 0.76 : 1.0;
           const ink = colStripe * lineInk;
           cc = [cc[0] * ink, cc[1] * ink, cc[2] * ink];
           gl *= 0.85;
         } else if (isCello) {
-          // Translucent glossy cellophane Fresnel highlight
           const spec = Math.pow(Math.abs(Math.cos(ang + 0.6)), 5);
           cc = mix3(cc, [0.95, 0.96, 1.0], spec * 0.58);
           gl += spec * 0.32;
@@ -668,26 +860,25 @@
           cc = mix3(cc, [0.92, 0.96, 1.0], (rimTop - 0.6) * 1.4);
           gl += 0.22;
         }
-        C.push(px, y, pz, nx, ny, nz, cc[0], cc[1], cc[2], MAT.PAPER, rm, gl, 0.20 + (isSkirt ? 0.10 : u * 0.24));
+        const nk = clamp(0.32 + creaseLit * 0.44 + rimTop * 0.28, 0.26, 1.0);
+        C.push(px, y, pz, nx, ny, nz, cc[0], cc[1], cc[2], MAT.PAPER, rm, gl, 0.20 + (isSkirt ? 0.10 : u * 0.24), nk);
       }
     }
   }
 
   function addSatinBow(C, knotY, knotZ, scale, cDark, cBody, cHigh, glowBase) {
-    // Tight waist wrap band around neck of cone
     for (const row of [-0.055, 0, 0.055]) {
-      for (let i = 0; i < 32; i++) {
-        const a = (TAU * i) / 32;
+      for (let i = 0; i < 36; i++) {
+        const a = (TAU * i) / 36;
         const r = Math.max(0.24, knotZ * 0.98);
         const silk = 0.5 + 0.5 * Math.sin(a * 4 + row * 12);
-        const cc = mix3(cBody, cHigh, silk * 0.7);
-        C.push(Math.cos(a) * r, knotY + row, Math.sin(a) * r * 0.90, Math.cos(a), 0.1, Math.sin(a), cc[0], cc[1], cc[2], MAT.RIBBON, 0.60, glowBase + 0.14, 0.30);
+        const cc = mix3(cBody, cHigh, silk * 0.72);
+        C.push(Math.cos(a) * r, knotY + row, Math.sin(a) * r * 0.90, Math.cos(a), 0.1, Math.sin(a), cc[0], cc[1], cc[2], MAT.RIBBON, 0.62, glowBase + 0.16, 0.30);
       }
     }
-    // 2 sculpted bow loops + 2 curved hanging tails
     for (const dir of [-1, 1]) {
-      for (let i = 0; i <= 26; i++) {
-        const t = i / 26;
+      for (let i = 0; i <= 28; i++) {
+        const t = i / 28;
         const a = t * TAU;
         const lx = dir * (0.28 + 0.42 * Math.sin(a * 0.5)) * (1 - Math.cos(a)) * 0.5 * scale;
         const ly = (-0.20 * Math.sin(a) + 0.14 * (1 - Math.cos(a))) * scale;
@@ -699,8 +890,8 @@
           C.push(lx, knotY + ly + v * 0.14 * scale, knotZ + lz, dir * 0.3, -0.3 + v * 0.3, 0.9, cc[0], cc[1], cc[2], MAT.RIBBON, 0.58 + silk * 0.32, glowBase + silk * 0.20, 0.34 + t * 0.14);
         }
       }
-      for (let i = 0; i <= 24; i++) {
-        const t = i / 24;
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26;
         const px = dir * (0.08 + t * 0.68 + Math.sin(t * 4.6 + dir) * 0.14) * scale;
         const py = knotY + (0.04 + t * 1.18) * scale;
         const pz = knotZ + (0.08 + Math.sin(t * 5.0 + dir) * 0.14) * scale;
@@ -712,7 +903,6 @@
         }
       }
     }
-    // Central pearl knot
     for (let i = 0; i < 16; i++) {
       const th = Math.acos(1 - (2 * (i + 0.5)) / 16);
       const ph = i * GOLDEN_ANGLE;
@@ -735,7 +925,6 @@
     }
   }
 
-  // Helper: layered golden-angle rose / peony head
   function addRoseHead(C, spec, pal, petalsCount, uSteps, vSteps, ruffleAmp, rng, glowBoost) {
     const M = facingMatrix(spec.tx, spec.ty, spec.tz ?? 1.0, spec.spin || 0);
     for (let pi = 0; pi < petalsCount; pi++) {
@@ -758,19 +947,20 @@
           const theta = az + halfAng * v * (0.58 + 0.42 * u);
           const wp = matVec(M, r * Math.cos(theta), r * Math.sin(theta), baseH + ruffle * spec.s * 0.7 - 0.12 * spec.s * spec.op * layer * v * v * u * u);
           const wn = matVec(M, Math.cos(theta) * (0.5 + 0.4 * u), Math.sin(theta) * (0.5 + 0.4 * u), 0.72 - 0.35 * layer * u);
-          const edge = Math.max(smoothstep(0.84, 1.0, u), smoothstep(0.78, 1.0, Math.abs(v)));
+          const edge = Math.max(smoothstep(0.82, 1.0, u), smoothstep(0.76, 1.0, Math.abs(v)));
           const heart = (1 - layer) * (1 - u * 0.58);
           let cc = mix3(pal[0], pal[1], clamp(0.18 + layer * 0.52 + u * 0.40, 0, 1));
-          cc = mix3(cc, pal[2], edge * 0.78 + heart * 0.24);
-          C.push(spec.cx + wp[0], spec.cy + wp[1], spec.cz + wp[2], wn[0], wn[1], wn[2], cc[0], cc[1], cc[2], MAT.PETAL, 0.34 + edge * 0.66, (0.18 + edge * 0.52 + heart * 0.16) * (glowBoost || 1), 0.42 + layer * 0.30 + u * 0.16);
+          cc = mix3(cc, pal[2], edge * 0.80 + heart * 0.22);
+          const foldAO = clamp(0.28 + 0.46 * u + 0.32 * edge, 0.24, 1.0);
+          C.push(spec.cx + wp[0], spec.cy + wp[1], spec.cz + wp[2], wn[0], wn[1], wn[2], cc[0], cc[1], cc[2], MAT.PETAL, 0.34 + edge * 0.66, (0.18 + edge * 0.54 + heart * 0.18) * (glowBoost || 1), 0.42 + layer * 0.30 + u * 0.16, foldAO);
         }
       }
     }
-    // Glowing golden-crimson stamen heart
+    const coreCol = spec.coreCol || [1.0, 0.84, 0.44];
     for (let i = 0; i < 8; i++) {
       const a = (TAU * i) / 8;
       const wp = matVec(M, Math.cos(a) * spec.s * 0.11, Math.sin(a) * spec.s * 0.11, spec.s * 0.28);
-      C.push(spec.cx + wp[0], spec.cy + wp[1], spec.cz + wp[2], 0, -0.3, 0.95, 1.0, 0.84, 0.44, MAT.DISC, 0.9, 0.78, 0.56);
+      C.push(spec.cx + wp[0], spec.cy + wp[1], spec.cz + wp[2], 0, -0.3, 0.95, coreCol[0], coreCol[1], coreCol[2], MAT.DISC, 0.9, 0.82, 0.56);
     }
   }
 
@@ -811,7 +1001,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 12 Multi-Bloom Bouquet Builders (7-15+ blooms each)
+  // 13 Multi-Bloom Bouquet Builders
   // -------------------------------------------------------------------------
   function buildPresetGeometry(presetId, isMobile, wrapOverride) {
     const preset = getPreset(presetId);
@@ -821,7 +1011,7 @@
 
     if (presetId === "lavender") {
       const rng = mulberry32(17);
-      const spikes = isMobile ? 40 : 56;
+      const spikes = isMobile ? 42 : 58;
       for (let i = 0; i < spikes; i++) {
         const ord = (i + 0.5) / spikes;
         const theta = 0.94 * Math.sqrt(ord) * (0.94 + rng() * 0.10);
@@ -844,14 +1034,13 @@
           }
         }
       }
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.22, 1.78, 0.24, 1.38, 0.22, 11, preset.wrapColors[0], preset.wrapColors[1], 0.26, isMobile ? 42 : 68, isMobile ? 16 : 24, 1702);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.22, 1.78, 0.24, 1.38, 0.22, 11, preset.wrapColors[0], preset.wrapColors[1], 0.26, isMobile ? 46 : 72, isMobile ? 16 : 26, 1702);
       addSatinBow(C, knotY, 0.24, 0.88, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.28);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.018), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "sunflower") {
       const rng = mulberry32(11);
-      // 9 multi-bloom tilted sunflowers matching sunflower_bouquet.py
       const heads = [
         { cx: 0.0,   cy: -0.78, cz: 0.48, s: 0.64, tx: -0.06, ty: -0.22, tz: 0.97 },
         { cx: -0.44, cy: -1.36, cz: -0.10,s: 0.56, tx: -0.18, ty: -0.58, tz: 0.78 },
@@ -866,8 +1055,7 @@
       for (let i = 0; i < heads.length; i++) {
         const H = heads[i], M = facingMatrix(H.tx, H.ty, H.tz, i * 0.4);
         addTube(C, [H.cx * 0.22, 1.90, H.cz * 0.15], [0, knotY, 0], [H.cx, H.cy + 0.10, H.cz], 0.046, 0.032, 12, 4, [0.22, 0.32, 0.10], [0.38, 0.52, 0.16], MAT.STEM, 0.0, 0.32, 0.24, 0.10);
-        addFibonacciDisc(C, [H.cx, H.cy, H.cz], M, H.s * 0.42, isMobile ? 52 : 84, [0.16, 0.08, 0.03], [0.42, 0.22, 0.06], [0.84, 0.52, 0.12], 0.20);
-        // Dual golden ray petal rows (21 outer + 15 inner)
+        addFibonacciDisc(C, [H.cx, H.cy, H.cz], M, H.s * 0.42, isMobile ? 54 : 88, [0.16, 0.08, 0.03], [0.42, 0.22, 0.06], [0.84, 0.52, 0.12], 0.20);
         const rows = [[isMobile ? 16 : 21, 1.0, 0.06], [isMobile ? 11 : 15, 0.88, 0.26]];
         for (const [cnt, lenMul, tiltOff] of rows) {
           for (let p = 0; p < cnt; p++) {
@@ -889,24 +1077,23 @@
           }
         }
       }
-      // Serrated green leaves
       const lf = [[[-0.3, 0.1, 0.1], [-0.95, -0.35, 0.1], [-1.52, -0.35, -0.08], 0.26], [[0.3, 0.1, 0.1], [0.95, -0.38, 0.1], [1.56, -0.30, -0.10], 0.26], [[-0.2, -0.5, -0.2], [-0.75, -1.25, -0.3], [-1.15, -1.55, -0.4], 0.24], [[0.2, -0.5, -0.2], [0.85, -1.15, -0.3], [1.22, -1.48, -0.4], 0.24]];
       lf.forEach((L, i) => addSerratedLeaf(C, L[0], L[1], L[2], L[3], 9, 3, [0.16, 0.28, 0.08], [0.42, 0.58, 0.18], 0.34, 0.24 + i * 0.04));
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.20, 1.72, 0.26, 1.54, 0.15, 11, preset.wrapColors[0], preset.wrapColors[1], 0.12, isMobile ? 42 : 66, isMobile ? 16 : 24, 1109);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.20, 1.72, 0.26, 1.54, 0.15, 11, preset.wrapColors[0], preset.wrapColors[1], 0.12, isMobile ? 46 : 70, isMobile ? 16 : 26, 1109);
       addSatinBow(C, knotY, 0.28, 0.90, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.18);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.022), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "butterfly") {
       const rng = mulberry32(11);
-      // 15-bloom pastel dome from butterfly_blossoms.py (PEACH, CREAM, WHITE)
       const pals = [
         [[0.88, 0.50, 0.32], [1.0, 0.82, 0.68]],
         [[0.92, 0.64, 0.36], [1.0, 0.88, 0.74]],
         [[0.86, 0.82, 0.70], [0.99, 0.97, 0.95]],
       ];
-      for (let i = 0; i < (isMobile ? 12 : 15); i++) {
-        const ord = (i + 0.5) / (isMobile ? 12 : 15);
+      const count = isMobile ? 12 : 15;
+      for (let i = 0; i < count; i++) {
+        const ord = (i + 0.5) / count;
         const rad = 1.26 * Math.sqrt(ord);
         const th = i * GOLDEN_ANGLE;
         const cx = Math.cos(th) * rad;
@@ -916,9 +1103,8 @@
         const M = facingMatrix(cx * 0.55, -0.78 + ord * 0.35, 0.68 + cz * 0.25, i * 0.6);
         const pal = pals[i % 3];
         addTube(C, [cx * 0.2, 1.88, cz * 0.15], [0, knotY, 0], [cx, cy + 0.08, cz], 0.028, 0.020, 9, 3, [0.30, 0.38, 0.20], [0.54, 0.62, 0.36], MAT.STEM, 0.0, 0.28, 0.24, 0.08);
-        const pCnt = 7;
-        for (let p = 0; p < pCnt; p++) {
-          const ang = (TAU * p) / pCnt + i * 0.3;
+        for (let p = 0; p < 7; p++) {
+          const ang = (TAU * p) / 7 + i * 0.3;
           for (let iu = 1; iu <= 4; iu++) {
             const u = iu / 4;
             const r = sz * u * 0.98;
@@ -931,27 +1117,27 @@
             }
           }
         }
-        // Golden anthers
         for (let a = 0; a < 5; a++) {
           const ang = (TAU * a) / 5;
           const wp = matVec(M, Math.cos(ang) * sz * 0.14, Math.sin(ang) * sz * 0.14, sz * 0.24);
           C.push(cx + wp[0], cy + wp[1], cz + wp[2], 0, -0.2, 0.96, 1.0, 0.82, 0.38, MAT.DISC, 0.92, 0.85, 0.52);
         }
       }
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.26, 1.72, 0.24, 1.48, 0.18, 9, preset.wrapColors[0], preset.wrapColors[1], 0.22, isMobile ? 42 : 64, isMobile ? 16 : 22, 1171);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.26, 1.72, 0.24, 1.48, 0.18, 9, preset.wrapColors[0], preset.wrapColors[1], 0.22, isMobile ? 46 : 68, isMobile ? 16 : 24, 1171);
       addSatinBow(C, knotY, 0.26, 0.96, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.26);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.015), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "peony") {
-      const rng = mulberry32(23);
+      // Exact palette & layered bouquet structure from aset/peony_bouquet.py
+      const rng = mulberry32(31);
       const pals = [
-        [[0.34, 0.06, 0.20], [0.96, 0.40, 0.60], [1.0, 0.80, 0.88]],
-        [[0.44, 0.08, 0.22], [0.98, 0.58, 0.52], [1.0, 0.88, 0.78]],
-        [[0.38, 0.08, 0.26], [0.92, 0.44, 0.68], [1.0, 0.84, 0.92]],
+        [[150 / 255, 26 / 255, 46 / 255], [238 / 255, 92 / 255, 106 / 255], [255 / 255, 226 / 255, 214 / 255]],
+        [[168 / 255, 42 / 255, 38 / 255], [238 / 255, 112 / 255, 66 / 255], [255 / 255, 226 / 255, 214 / 255]],
+        [[150 / 255, 26 / 255, 46 / 255], [255 / 255, 164 / 255, 160 / 255], [255 / 255, 226 / 255, 214 / 255]],
       ];
       const peonies = [
-        { cx: 0.0,   cy: -0.68, cz: 0.42, s: 0.72, tx: 0.0,   ty: -0.35, op: 1.0, p: 0 },
+        { cx: 0.0,   cy: -0.68, cz: 0.42, s: 0.72, tx: 0.0,   ty: -0.35, op: 1.0,  p: 0 },
         { cx: -0.78, cy: -0.92, cz: 0.14, s: 0.64, tx: -0.32, ty: -0.45, op: 0.94, p: 1 },
         { cx: 0.78,  cy: -0.88, cz: 0.12, s: 0.64, tx: 0.34,  ty: -0.42, op: 0.92, p: 2 },
         { cx: -0.48, cy: -1.42, cz: -0.18,s: 0.56, tx: -0.22, ty: -0.68, op: 0.86, p: 2 },
@@ -961,23 +1147,70 @@
       ];
       peonies.forEach((sp, i) => {
         addTube(C, [sp.cx * 0.22, 1.92, sp.cz * 0.15], [0, knotY, 0], [sp.cx, sp.cy + 0.14, sp.cz], 0.044, 0.032, 11, 4, [0.12, 0.20, 0.12], [0.44, 0.56, 0.40], MAT.STEM, 0.0, 0.28, 0.24, 0.10);
-        addRoseHead(C, { ...sp, spin: i * 1.1 }, pals[sp.p], isMobile ? 20 : 30, isMobile ? 4 : 6, isMobile ? 4 : 5, 0.072, rng, 1.18);
+        addRoseHead(C, { ...sp, spin: i * 1.1 }, pals[sp.p], isMobile ? 20 : 30, isMobile ? 5 : 6, isMobile ? 4 : 5, 0.085, rng, 1.15);
       });
-      // Luminous silk light threads curling subtly around peony heads
-      for (let i = 0; i < (isMobile ? 6 : 10); i++) {
-        const a = (TAU * i) / (isMobile ? 6 : 10);
-        for (let s = 0; s < 18; s++) {
-          const u = s / 17;
-          const rad = 0.65 + u * 0.95;
-          const ang = a + u * 1.6;
-          C.push(Math.cos(ang) * rad, -0.78 + Math.sin(u * Math.PI * 1.6) * 0.58 - u * 0.35, Math.sin(ang) * rad * 0.65, Math.cos(ang), 0.3, Math.sin(ang), 1.0, 0.72, 0.88, MAT.SPARK, 0.85, 0.88, 0.52 + u * 0.25);
+      // Delicate violet-blush filler sprigs from peony_bouquet.py FILLER_DARK/LIGHT
+      const fillerN = isMobile ? 16 : 26;
+      for (let i = 0; i < fillerN; i++) {
+        const a = i * GOLDEN_ANGLE, r = 0.72 + (rng() * 0.56);
+        const fx = Math.cos(a) * r, fy = -0.35 - rng() * 0.82, fz = Math.sin(a) * r * 0.65;
+        const cc = mix3([116 / 255, 52 / 255, 92 / 255], [240 / 255, 186 / 255, 214 / 255], 0.35 + rng() * 0.65);
+        for (let b = 0; b < 4; b++) {
+          const ba = (TAU * b) / 4 + i;
+          C.push(fx + Math.cos(ba) * 0.07, fy + Math.sin(ba) * 0.06, fz, Math.cos(ba) * 0.4, Math.sin(ba) * 0.4, 0.86, cc[0], cc[1], cc[2], MAT.DISC, 0.58, 0.46, 0.52);
         }
       }
       addSerratedLeaf(C, [-0.2, 0.2, 0.1], [-0.95, -0.25, 0.1], [-1.52, -0.22, -0.1], 0.28, 9, 3, [0.08, 0.18, 0.12], [0.44, 0.60, 0.40], 0.36, 0.24);
       addSerratedLeaf(C, [0.2, 0.2, 0.1], [0.98, -0.22, 0.1], [1.56, -0.18, -0.1], 0.28, 9, 3, [0.08, 0.18, 0.12], [0.44, 0.60, 0.40], 0.36, 0.28);
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.34, 1.66, 0.28, 1.54, 0.24, 8, preset.wrapColors[0], preset.wrapColors[1], 0.20, isMobile ? 42 : 62, isMobile ? 16 : 22, 2305);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.34, 1.66, 0.28, 1.54, 0.24, 7, preset.wrapColors[0], preset.wrapColors[1], 0.20, isMobile ? 46 : 68, isMobile ? 16 : 24, 2305);
       addSatinBow(C, knotY, 0.28, 0.94, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.26);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.02), fx: makeFxPool(preset, rng, isMobile) };
+    }
+
+    if (presetId === "silk_peony") {
+      // Exact 3-bloom luminous silk peonies & flowing light threads from aset/luminous_peonies.py
+      const rng = mulberry32(23);
+      const pals = [
+        [[74 / 255, 12 / 255, 46 / 255], [250 / 255, 108 / 255, 150 / 255], [255 / 255, 212 / 255, 226 / 255]],
+        [[196 / 255, 48 / 255, 104 / 255], [255 / 255, 158 / 255, 128 / 255], [255 / 255, 220 / 255, 188 / 255]],
+        [[74 / 255, 12 / 255, 46 / 255], [255 / 255, 178 / 255, 200 / 255], [255 / 255, 212 / 255, 226 / 255]],
+      ];
+      const coreGlow = [255 / 255, 150 / 255, 96 / 255];
+      const hero = [
+        { cx: 0.42,  cy: -1.16, cz: 0.14, s: 0.88, tx: -0.10, ty: -0.58, spin: 0.5, op: 1.0,  p: 0, coreCol: coreGlow },
+        { cx: -0.82, cy: -0.34, cz: 0.24, s: 0.82, tx: -0.42, ty: -0.50, spin: 2.1, op: 0.96, p: 1, coreCol: coreGlow },
+        { cx: 0.54,  cy: 0.36,  cz: 0.34, s: 0.94, tx: 0.08,  ty: -0.16, spin: 3.6, op: 1.0,  p: 2, coreCol: coreGlow },
+      ];
+      hero.forEach((sp) => {
+        addTube(C, [sp.cx * 0.20, 2.02, sp.cz * 0.12], [sp.cx * 0.32, 0.95, 0.0], [sp.cx, sp.cy + 0.16, sp.cz], 0.048, 0.036, 14, 4, [0.16, 0.22, 0.18], [0.48, 0.62, 0.46], MAT.STEM, 0.0, 0.28, 0.30, 0.14);
+        addRoseHead(C, sp, pals[sp.p], isMobile ? 28 : 42, isMobile ? 5 : 7, isMobile ? 4 : 6, 0.058, rng, 1.24);
+      });
+      // Flowing pink & cool silk light threads curling gracefully around the 3 blooms
+      const threadCnt = isMobile ? 10 : 18;
+      for (let i = 0; i < threadCnt; i++) {
+        const base = hero[i % 3];
+        const a0 = (TAU * i) / threadCnt;
+        const cool = i % 3 === 1;
+        const cA = cool ? [0.76, 0.88, 1.0] : [1.0, 0.66, 0.84];
+        const cB = cool ? [0.96, 0.92, 1.0] : [1.0, 0.86, 0.78];
+        for (let s = 0; s < 26; s++) {
+          const u = s / 25;
+          const rad = 0.44 + u * 0.98 + Math.sin(u * Math.PI * 2.2) * 0.14;
+          const ang = a0 + u * 2.15;
+          const wx = base.cx + Math.cos(ang) * rad;
+          const wy = base.cy + Math.sin(u * Math.PI * 1.8) * 0.56 - u * 0.22;
+          const wz = base.cz + Math.sin(ang) * rad * 0.62;
+          const cc = mix3(cA, cB, Math.sin(u * Math.PI));
+          C.push(wx, wy, wz, Math.cos(ang), 0.25, Math.sin(ang), cc[0], cc[1], cc[2], MAT.RIBBON, 0.86, 0.90, 0.34 + u * 0.36, 0.92);
+        }
+      }
+      addSerratedLeaf(C, [0.10, 0.75, 0.06], [-0.45, 0.82, 0.10], [-1.18, 0.74, -0.04], 0.30, 10, 4, [0.08, 0.20, 0.14], [0.46, 0.64, 0.44], 0.42, 0.24);
+      addSerratedLeaf(C, [0.16, 1.12, 0.06], [0.68, 0.96, 0.10], [1.16, 0.82, -0.04], 0.26, 10, 4, [0.08, 0.20, 0.14], [0.46, 0.64, 0.44], 0.42, 0.28);
+      if (wrapStyle !== "none") {
+        addPleatedWrapCone(C, wrapStyle, 1.12, -0.18, 1.82, 0.26, 1.48, 0.22, 9, preset.wrapColors[0], preset.wrapColors[1], 0.22, isMobile ? 44 : 66, isMobile ? 16 : 24, 2309);
+        addSatinBow(C, 1.12, 0.26, 0.92, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.26);
+      }
+      return { cloud: applyBouquetPose(C.finalize(), 0.2, 0.02, -0.015), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "lily") {
@@ -1015,7 +1248,7 @@
       const lf = [[[0, knotY, -0.06], [-0.95, -0.1, -0.1], [-1.52, -0.98, -0.16], 0.34], [[0, knotY, -0.06], [0.98, -0.06, -0.1], [1.58, -0.88, -0.18], 0.32], [[0, knotY, 0.08], [1.18, 0.20, 0.14], [1.80, -0.18, 0.06], 0.28], [[0, knotY, 0.08], [-1.14, 0.26, 0.16], [-1.72, -0.08, 0.08], 0.28]];
       lf.forEach((L, i) => addSerratedLeaf(C, L[0], L[1], L[2], L[3], 11, 4, [0.18, 0.34, 0.14], [0.56, 0.72, 0.34], 0.42, 0.20 + i * 0.04));
       if (wrapStyle !== "none") {
-        addPleatedWrapCone(C, wrapStyle, knotY, -0.20, 1.72, 0.24, 1.44, 0.16, 8, preset.wrapColors[0], preset.wrapColors[1], 0.18, isMobile ? 40 : 60, isMobile ? 14 : 22, 1111);
+        addPleatedWrapCone(C, wrapStyle, knotY, -0.20, 1.72, 0.24, 1.44, 0.16, 8, preset.wrapColors[0], preset.wrapColors[1], 0.18, isMobile ? 44 : 66, isMobile ? 16 : 24, 1111);
       }
       addSatinBow(C, knotY, 0.24, 0.92, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.26);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.015), fx: makeFxPool(preset, rng, isMobile) };
@@ -1066,14 +1299,13 @@
       }
       addSerratedLeaf(C, [-0.08, knotY, 0.08], [-0.94, -0.02, 0.20], [-1.36, -0.92, 0.10], 0.28, 10, 3, [0.08, 0.24, 0.20], [0.34, 0.72, 0.62], 0.48, 0.22);
       addSerratedLeaf(C, [0.10, knotY, 0.06], [0.96, 0.04, 0.18], [1.42, -0.84, 0.08], 0.28, 10, 3, [0.08, 0.24, 0.20], [0.34, 0.72, 0.62], 0.48, 0.26);
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.34, 1.66, 0.24, 1.44, -0.16, 9, preset.wrapColors[0], preset.wrapColors[1], 0.22, isMobile ? 42 : 62, isMobile ? 16 : 22, 3104);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.34, 1.66, 0.24, 1.44, -0.16, 9, preset.wrapColors[0], preset.wrapColors[1], 0.22, isMobile ? 46 : 68, isMobile ? 16 : 24, 3104);
       addSatinBow(C, knotY, 0.24, 0.90, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.28);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.02), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "daisy") {
       const rng = mulberry32(7);
-      // 12 sunlit daisies from daisy_bouquet.py
       for (let i = 0; i < 12; i++) {
         const ord = (i + 0.5) / 12;
         const rad = 1.24 * Math.sqrt(ord);
@@ -1101,14 +1333,13 @@
       }
       addSerratedLeaf(C, [-0.2, knotY, 0.05], [-0.95, 0.02, 0.08], [-1.42, -0.34, -0.1], 0.26, 9, 3, [0.18, 0.36, 0.12], [0.42, 0.68, 0.26], 0.36, 0.24);
       addSerratedLeaf(C, [0.2, knotY, 0.05], [0.95, 0.02, 0.08], [1.46, -0.30, -0.1], 0.26, 9, 3, [0.18, 0.36, 0.12], [0.42, 0.68, 0.26], 0.36, 0.28);
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.22, 1.70, 0.26, 1.48, 0.20, 8, preset.wrapColors[0], preset.wrapColors[1], 0.16, isMobile ? 42 : 62, isMobile ? 16 : 22, 7007);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.22, 1.70, 0.26, 1.48, 0.20, 8, preset.wrapColors[0], preset.wrapColors[1], 0.16, isMobile ? 46 : 68, isMobile ? 16 : 24, 7007);
       addSatinBow(C, knotY, 0.26, 0.94, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.24);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.016), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "sakura") {
       const rng = mulberry32(29);
-      // 11 notched 5-petal sakura blossoms on dark curved twigs
       for (let i = 0; i < 11; i++) {
         const ord = (i + 0.5) / 11;
         const rad = 1.24 * Math.sqrt(ord);
@@ -1139,14 +1370,13 @@
           C.push(cx + wp[0], cy + wp[1], cz + wp[2], 0, -0.2, 0.96, 1.0, 0.84, 0.52, MAT.DISC, 0.92, 0.86, 0.58);
         }
       }
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.26, 1.72, 0.26, 1.48, 0.24, 7, preset.wrapColors[0], preset.wrapColors[1], 0.18, isMobile ? 42 : 62, isMobile ? 16 : 22, 2902);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.26, 1.72, 0.26, 1.48, 0.24, 7, preset.wrapColors[0], preset.wrapColors[1], 0.18, isMobile ? 46 : 68, isMobile ? 16 : 24, 2902);
       addSatinBow(C, knotY, 0.26, 0.94, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.26);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.02), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "kokina") {
       const rng = mulberry32(33);
-      // 12 crimson berry clusters + ruscus leaves + warm amber bulbs from kokina_bouquet.py
       for (let i = 0; i < 12; i++) {
         const ord = (i + 0.5) / 12;
         const rad = 1.18 * Math.sqrt(ord);
@@ -1165,30 +1395,41 @@
             C.push(bx + nx * 0.075, by + ny * 0.075, bz + nz * 0.075, nx, ny, nz, cc[0], cc[1], cc[2], MAT.PETAL, 0.65, 0.38 + lit * 0.45, 0.40 + ord * 0.24);
           }
         }
-        // Warm amber fairy bulb tucked between clusters
         if (i % 2 === 0) C.push(cx + 0.16, cy - 0.14, cz + 0.18, 0, -0.3, 0.95, 1.0, 0.68, 0.26, MAT.SPARK, 0.95, 0.95, 0.58);
-        // Pointed ruscus leaves radiating behind berries
         addSerratedLeaf(C, [cx * 0.72, cy + 0.20, cz * 0.7], [cx * 1.08, cy - 0.05, cz * 0.9], [cx * 1.32, cy - 0.28, cz - 0.12], 0.22, 7, 3, [0.10, 0.22, 0.12], [0.28, 0.52, 0.26], 0.34, 0.24 + ord * 0.2);
       }
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.24, 1.72, 0.26, 1.50, 0.18, 9, preset.wrapColors[0], preset.wrapColors[1], 0.16, isMobile ? 42 : 64, isMobile ? 16 : 22, 3309);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.24, 1.72, 0.26, 1.50, 0.18, 9, preset.wrapColors[0], preset.wrapColors[1], 0.16, isMobile ? 46 : 68, isMobile ? 16 : 24, 3309);
       addSatinBow(C, knotY, 0.28, 0.96, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.28);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.018), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "glowing_lily") {
-      const rng = mulberry32(41);
-      // 7 wide-open recurved luminous lilies from glowing_lilies.py
+      // Exact rose-magenta + copper-gold palette & throat fibers from aset/glowing_lilies.py
+      const rng = mulberry32(11);
+      const pDeep = [208 / 255, 46 / 255, 124 / 255];
+      const pPink = [242 / 255, 98 / 255, 162 / 255];
+      const pRim = [255 / 255, 228 / 255, 242 / 255];
+      const pThroat = [255 / 255, 232 / 255, 224 / 255];
+      const fiberCols = [
+        [214 / 255, 240 / 255, 180 / 255],
+        [255 / 255, 238 / 255, 204 / 255],
+        [255 / 255, 214 / 255, 168 / 255],
+        [255 / 255, 192 / 255, 212 / 255],
+      ];
+      const antherRuby = [178 / 255, 52 / 255, 88 / 255];
+      const antherCopper = [232 / 255, 150 / 255, 72 / 255];
+
       const lilies = [
-        { cx: 0.0,   cy: -0.92, cz: 0.36, s: 0.74, tx: 0.0,   ty: -0.32 },
-        { cx: -0.84, cy: -0.78, cz: 0.14, s: 0.64, tx: -0.38, ty: -0.34 },
-        { cx: 0.86,  cy: -0.74, cz: 0.12, s: 0.64, tx: 0.38,  ty: -0.32 },
-        { cx: -0.52, cy: -1.42, cz: -0.18,s: 0.58, tx: -0.26, ty: -0.60 },
-        { cx: 0.54,  cy: -1.36, cz: -0.20,s: 0.58, tx: 0.26,  ty: -0.58 },
-        { cx: -0.64, cy: -0.14, cz: 0.40, s: 0.54, tx: -0.28, ty: -0.14 },
-        { cx: 0.66,  cy: -0.18, cz: 0.36, s: 0.54, tx: 0.28,  ty: -0.16 },
+        { cx: 0.0,   cy: -0.92, cz: 0.36, s: 0.74, tx: 0.0,   ty: -0.32, ac: antherRuby },
+        { cx: -0.84, cy: -0.78, cz: 0.14, s: 0.64, tx: -0.38, ty: -0.34, ac: antherCopper },
+        { cx: 0.86,  cy: -0.74, cz: 0.12, s: 0.64, tx: 0.38,  ty: -0.32, ac: antherRuby },
+        { cx: -0.52, cy: -1.42, cz: -0.18,s: 0.58, tx: -0.26, ty: -0.60, ac: antherCopper },
+        { cx: 0.54,  cy: -1.36, cz: -0.20,s: 0.58, tx: 0.26,  ty: -0.58, ac: antherRuby },
+        { cx: -0.64, cy: -0.14, cz: 0.40, s: 0.54, tx: -0.28, ty: -0.14, ac: antherCopper },
+        { cx: 0.66,  cy: -0.18, cz: 0.36, s: 0.54, tx: 0.28,  ty: -0.16, ac: antherRuby },
       ];
       lilies.forEach((L, li) => {
-        addTube(C, [L.cx * 0.22, 1.94, L.cz * 0.14], [0, knotY, 0], [L.cx, L.cy + 0.12, L.cz], 0.040, 0.028, 11, 4, [0.16, 0.28, 0.18], [0.42, 0.62, 0.38], MAT.STEM, 0.0, 0.28, 0.28, 0.10);
+        addTube(C, [L.cx * 0.22, 1.94, L.cz * 0.14], [0, knotY, 0], [L.cx, L.cy + 0.12, L.cz], 0.040, 0.028, 11, 4, [160 / 255, 214 / 255, 146 / 255], [186 / 255, 228 / 255, 160 / 255], MAT.STEM, 0.0, 0.28, 0.28, 0.10);
         const M = facingMatrix(L.tx, L.ty, 0.90, li * 0.5);
         for (let p = 0; p < 6; p++) {
           const ang = (TAU * p) / 6;
@@ -1201,30 +1442,37 @@
               const v = (iv / (isMobile ? 3 : 4)) * 2 - 1;
               const wp = matVec(M, Math.cos(ang) * r - Math.sin(ang) * v * w, Math.sin(ang) * r + Math.cos(ang) * v * w, zCurve + 0.04 * (1 - v * v));
               const wn = matVec(M, Math.cos(ang) * 0.45, Math.sin(ang) * 0.45, 0.86);
-              const cc = mix3([0.84, 0.94, 0.70], mix3([0.96, 0.42, 0.74], [1.0, 0.94, 0.98], smoothstep(0.65, 1.0, u)), smoothstep(0.12, 0.55, u));
-              C.push(L.cx + wp[0], L.cy + wp[1], L.cz + wp[2], wn[0], wn[1], wn[2], cc[0], cc[1], cc[2], MAT.PETAL, 0.44 + u * 0.56, 0.36 + u * 0.56, 0.42 + u * 0.28);
+              const edge = Math.max(smoothstep(0.76, 1.0, u), smoothstep(0.74, 1.0, Math.abs(v)));
+              let cc = u < 0.28 ? mix3(pThroat, pDeep, u / 0.28) : mix3(pDeep, pPink, (u - 0.28) / 0.72);
+              cc = mix3(cc, pRim, edge * 0.85);
+              C.push(L.cx + wp[0], L.cy + wp[1], L.cz + wp[2], wn[0], wn[1], wn[2], cc[0], cc[1], cc[2], MAT.PETAL, 0.42 + edge * 0.58, 0.34 + edge * 0.56, 0.42 + u * 0.28, clamp(0.32 + u * 0.40 + edge * 0.28, 0.28, 1.0));
             }
           }
         }
-        // Ruby-gold glowing anthers
+        // Ruby & copper stamens + glowing throat fibers
         for (let st = 0; st < 6; st++) {
           const sa = (TAU * st) / 6 + 0.3;
           const wp = matVec(M, Math.cos(sa) * L.s * 0.42, Math.sin(sa) * L.s * 0.42, L.s * 0.54);
-          C.push(L.cx + wp[0], L.cy + wp[1], L.cz + wp[2], 0, -0.2, 0.96, 1.0, 0.52, 0.34, MAT.DISC, 0.95, 0.94, 0.62);
+          C.push(L.cx + wp[0], L.cy + wp[1], L.cz + wp[2], 0, -0.2, 0.96, L.ac[0], L.ac[1], L.ac[2], MAT.DISC, 0.95, 0.92, 0.62);
+          const fc = fiberCols[(li + st) % fiberCols.length];
+          for (let fs = 1; fs <= 3; fs++) {
+            const fu = fs / 3;
+            const fp = matVec(M, Math.cos(sa) * L.s * 0.38 * fu, Math.sin(sa) * L.s * 0.38 * fu, L.s * 0.46 * fu);
+            C.push(L.cx + fp[0], L.cy + fp[1], L.cz + fp[2], 0, -0.1, 0.98, fc[0], fc[1], fc[2], MAT.SPARK, 0.88, 0.78, 0.56);
+          }
         }
       });
-      addSerratedLeaf(C, [-0.15, knotY, 0.05], [-0.95, -0.08, 0.08], [-1.52, -0.45, -0.10], 0.24, 9, 3, [0.10, 0.24, 0.16], [0.42, 0.72, 0.44], 0.40, 0.22);
-      addSerratedLeaf(C, [0.15, knotY, 0.05], [0.98, -0.06, 0.08], [1.54, -0.42, -0.10], 0.24, 9, 3, [0.10, 0.24, 0.16], [0.42, 0.72, 0.44], 0.40, 0.26);
-      addPleatedWrapCone(C, wrapStyle, knotY, -0.28, 1.70, 0.26, 1.48, 0.20, 10, preset.wrapColors[0], preset.wrapColors[1], 0.26, isMobile ? 42 : 64, isMobile ? 16 : 22, 4107);
+      addSerratedLeaf(C, [-0.15, knotY, 0.05], [-0.95, -0.08, 0.08], [-1.52, -0.45, -0.10], 0.24, 9, 3, [0.10, 0.24, 0.16], [236 / 255, 255 / 255, 224 / 255], 0.44, 0.22);
+      addSerratedLeaf(C, [0.15, knotY, 0.05], [0.98, -0.06, 0.08], [1.54, -0.42, -0.10], 0.24, 9, 3, [0.10, 0.24, 0.16], [236 / 255, 255 / 255, 224 / 255], 0.44, 0.26);
+      addPleatedWrapCone(C, wrapStyle, knotY, -0.28, 1.70, 0.26, 1.48, 0.20, 10, preset.wrapColors[0], preset.wrapColors[1], 0.26, isMobile ? 46 : 68, isMobile ? 16 : 24, 4107);
       addSatinBow(C, knotY, 0.26, 0.94, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.28);
       return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.018), fx: makeFxPool(preset, rng, isMobile) };
     }
 
     if (presetId === "ribbon_heart") {
       const rng = mulberry32(55);
-      // 3D glowing neon silk ribbon heart (parametric heart curve) from ribbon_heart.py
       const layers = isMobile ? 4 : 6;
-      const steps = isMobile ? 76 : 112;
+      const steps = isMobile ? 80 : 120;
       for (let li = 0; li < layers; li++) {
         const wOff = (li / (layers - 1) - 0.5) * 0.26;
         for (let i = 0; i < steps; i++) {
@@ -1237,7 +1485,6 @@
           C.push(hx, hy + wOff * 0.2, hz, hx * 0.3, hy * 0.2, 0.92, cc[0], cc[1], cc[2], MAT.RIBBON, 0.65 + wave * 0.35, 0.45 + wave * 0.55, 0.14 + (i / steps) * 0.45);
         }
       }
-      // 7 glowing crimson roses nestled inside the neon heart
       const pal = [[0.44, 0.04, 0.18], [0.94, 0.22, 0.46], [1.0, 0.74, 0.84]];
       const innerRoses = [
         { cx: 0.0,   cy: -0.18, cz: 0.14, s: 0.54, tx: 0.0,   ty: -0.10, op: 0.95 },
@@ -1250,13 +1497,13 @@
       ];
       innerRoses.forEach((sp, i) => addRoseHead(C, { ...sp, spin: i * 1.2 }, pal, isMobile ? 16 : 22, 4, 4, 0.04, rng, 1.16));
       if (wrapStyle !== "none") {
-        addPleatedWrapCone(C, wrapStyle, 1.18, 0.12, 1.88, 0.24, 1.26, 0.20, 7, preset.wrapColors[0], preset.wrapColors[1], 0.20, isMobile ? 38 : 54, isMobile ? 12 : 18, 5501);
+        addPleatedWrapCone(C, wrapStyle, 1.18, 0.12, 1.88, 0.24, 1.26, 0.20, 7, preset.wrapColors[0], preset.wrapColors[1], 0.20, isMobile ? 42 : 58, isMobile ? 14 : 20, 5501);
         addSatinBow(C, 1.18, 0.24, 0.82, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.28);
       }
       return { cloud: applyBouquetPose(C.finalize(), 0.2, 0.0, 0.0), fx: makeFxPool(preset, rng, isMobile) };
     }
 
-    // Default: rose (Starlit Roses — 7 layered roses + 4 buds, pleated wrap, bow, comets)
+    // Default: rose (Starlit Roses)
     const rng = mulberry32(47);
     const pals = [
       [[0.46, 0.06, 0.18], [0.92, 0.24, 0.42], [1.0, 0.72, 0.78]],
@@ -1282,9 +1529,40 @@
     }
     const lf = [[[-0.36, 0.14, 0.12], [-0.95, -0.35, 0.16], [-1.52, -0.25, -0.05], 0.26], [[0.38, 0.12, 0.12], [1.02, -0.38, 0.12], [1.58, -0.22, -0.10], 0.26], [[-0.45, -0.58, -0.12], [-0.98, -1.06, -0.22], [-1.36, -1.28, -0.32], 0.22], [[0.46, -0.52, -0.12], [1.06, -0.92, -0.22], [1.46, -0.82, -0.26], 0.22]];
     lf.forEach((L, i) => addSerratedLeaf(C, L[0], L[1], L[2], L[3], 9, 3, [0.06, 0.16, 0.12], [0.46, 0.68, 0.36], 0.36, 0.26 + i * 0.04));
-    addPleatedWrapCone(C, wrapStyle, knotY, -0.44, 1.66, 0.28, 1.56, 0.24, 7, preset.wrapColors[0], preset.wrapColors[1], 0.16, isMobile ? 42 : 64, isMobile ? 16 : 24, 4701);
+    addPleatedWrapCone(C, wrapStyle, knotY, -0.44, 1.66, 0.28, 1.56, 0.24, 7, preset.wrapColors[0], preset.wrapColors[1], 0.16, isMobile ? 46 : 68, isMobile ? 16 : 24, 4701);
     addSatinBow(C, knotY, 0.28, 0.98, preset.ribbonColors[0], preset.ribbonColors[1], preset.ribbonColors[2], 0.24);
     return { cloud: applyBouquetPose(C.finalize(), knotY, 0.02, -0.024), fx: makeFxPool(preset, rng, isMobile) };
+  }
+
+  // -------------------------------------------------------------------------
+  // Separable Box Blur (for 3-Radius Multi-Scale Bloom)
+  // -------------------------------------------------------------------------
+  function boxBlurSeparable(src, tmp, dst, w, h, radius) {
+    const r = Math.max(1, radius | 0);
+    const inv = 1 / (r * 2 + 1);
+    // O(1) sliding-window horizontal pass
+    for (let y = 0; y < h; y++) {
+      const rowOff = y * w;
+      let sum = src[rowOff] * (r + 1);
+      for (let kx = 1; kx <= r; kx++) sum += src[rowOff + (kx < w ? kx : w - 1)];
+      for (let x = 0; x < w; x++) {
+        tmp[rowOff + x] = sum * inv;
+        const addIdx = x + r + 1;
+        const remIdx = x - r;
+        sum += src[rowOff + (addIdx < w ? addIdx : w - 1)] - src[rowOff + (remIdx > 0 ? remIdx : 0)];
+      }
+    }
+    // O(1) sliding-window vertical pass
+    for (let x = 0; x < w; x++) {
+      let sum = tmp[x] * (r + 1);
+      for (let ky = 1; ky <= r; ky++) sum += tmp[(ky < h ? ky : h - 1) * w + x];
+      for (let y = 0; y < h; y++) {
+        dst[y * w + x] = sum * inv;
+        const addY = y + r + 1;
+        const remY = y - r;
+        sum += tmp[(addY < h ? addY : h - 1) * w + x] - tmp[(remY > 0 ? remY : 0) * w + x];
+      }
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -1318,18 +1596,39 @@
     let zoom = Number.isFinite(opts.zoom) ? clamp(opts.zoom, 0.62, 1.85) : 1.0;
     let velYaw = 0, velPitch = 0;
 
-    let simTime = 0, running = false, rafId = null, lastMs = 0, fpsSmooth = 60, lastCharsLit = 0, destroyed = false;
+    let simTime = 0, running = false, rafId = null, lastMs = 0, fpsSmooth = 60;
+    let lastCharsLit = 0, lastEdgeCells = 0, lastInteriorCells = 0, destroyed = false;
 
     const rotM = new Float32Array(9);
-    let bufCols = 0, bufRows = 0;
-    let zBuf = new Float32Array(0), rBuf = new Float32Array(0), gBuf = new Float32Array(0), bBuf = new Float32Array(0), glBuf = new Float32Array(0), mBuf = new Uint8Array(0);
-    const rgbCache = new Map();
+    const cellLuma = new Float32Array(SUB_COUNT);
+    const cellVec = new Float32Array(SUB_COUNT);
+    const edgeShapes = getEdgeShapes();
+    const edgeLen = EDGE_CHARS.length;
 
+    // Stage 1 sub-pixel buffers (cols*3 x rows*5)
+    let bufCols = 0, bufRows = 0, bufSubW = 0, bufSubH = 0, bufBW = 0, bufBH = 0;
+    let subZ = new Float32Array(0);
+    let subR = new Float32Array(0), subG = new Float32Array(0), subB = new Float32Array(0);
+    let subM = new Uint8Array(0);
+    let cellActive = new Uint8Array(0);
+
+    // 3-radius downscaled bloom buffers
+    let blR = new Float32Array(0), blG = new Float32Array(0), blB = new Float32Array(0);
+    let glR = new Float32Array(0), glG = new Float32Array(0), glB = new Float32Array(0);
+    let tmpBlur = new Float32Array(0), dstBlur = new Float32Array(0);
+
+    // Reusable cell output arrays
+    let drawIdx = new Int32Array(0);
+    let drawChar = [];
+    let drawFront = [];
+
+    const rgbCache = new Map();
     const canOffscreen = typeof document !== "undefined" && typeof document.createElement === "function";
-    const bloomA = canOffscreen ? document.createElement("canvas") : null;
-    const bloomACtx = bloomA ? bloomA.getContext("2d") : null;
-    const bloomB = canOffscreen ? document.createElement("canvas") : null;
-    const bloomBCtx = bloomB ? bloomB.getContext("2d") : null;
+    const bgGridCanvas = canOffscreen ? document.createElement("canvas") : null;
+    const bgGridCtx = bgGridCanvas ? bgGridCanvas.getContext("2d") : null;
+    const bloomCanvas = canOffscreen ? document.createElement("canvas") : null;
+    const bloomCtx = bloomCanvas ? bloomCanvas.getContext("2d") : null;
+    let bgImgData = null, bloomImgData = null;
 
     function getRgbStr(r, g, b) {
       const rq = (r >> 2) << 2, gq = (g >> 2) << 2, bq = (b >> 2) << 2;
@@ -1345,9 +1644,36 @@
     function ensureBuffers(cols, rows) {
       if (cols === bufCols && rows === bufRows) return;
       bufCols = cols; bufRows = rows;
-      const n = cols * rows;
-      zBuf = new Float32Array(n); rBuf = new Float32Array(n); gBuf = new Float32Array(n);
-      bBuf = new Float32Array(n); glBuf = new Float32Array(n); mBuf = new Uint8Array(n);
+      const cells = cols * rows;
+      bufSubW = cols * CELL_SAMPLES_X;
+      bufSubH = rows * CELL_SAMPLES_Y;
+      const subTotal = bufSubW * bufSubH;
+      subZ = new Float32Array(subTotal);
+      subR = new Float32Array(subTotal);
+      subG = new Float32Array(subTotal);
+      subB = new Float32Array(subTotal);
+      subM = new Uint8Array(subTotal);
+      cellActive = new Uint8Array(cells);
+
+      bufBW = Math.max(16, Math.ceil(bufSubW / BLOOM_SCALE));
+      bufBH = Math.max(16, Math.ceil(bufSubH / BLOOM_SCALE));
+      const bTotal = bufBW * bufBH;
+      blR = new Float32Array(bTotal); blG = new Float32Array(bTotal); blB = new Float32Array(bTotal);
+      glR = new Float32Array(bTotal); glG = new Float32Array(bTotal); glB = new Float32Array(bTotal);
+      tmpBlur = new Float32Array(bTotal); dstBlur = new Float32Array(bTotal);
+
+      drawIdx = new Int32Array(cells);
+      drawChar = new Array(cells);
+      drawFront = new Array(cells);
+
+      if (bgGridCanvas && bgGridCtx) {
+        bgGridCanvas.width = cols; bgGridCanvas.height = rows;
+        bgImgData = bgGridCtx.createImageData ? bgGridCtx.createImageData(cols, rows) : null;
+      }
+      if (bloomCanvas && bloomCtx) {
+        bloomCanvas.width = bufBW; bloomCanvas.height = bufBH;
+        bloomImgData = bloomCtx.createImageData ? bloomCtx.createImageData(bufBW, bufBH) : null;
+      }
     }
 
     function syncSize() {
@@ -1384,6 +1710,46 @@
       return stream[(col + row * 5) % stream.length];
     }
 
+    function compute3RadiusBloom() {
+      const bw = bufBW, bh = bufBH, subW = bufSubW, subH = bufSubH;
+      blR.fill(0); blG.fill(0); blB.fill(0);
+      glR.fill(0); glG.fill(0); glB.fill(0);
+
+      const invScaleArea = 1 / (BLOOM_SCALE * BLOOM_SCALE);
+      const tSpan = Math.max(1e-4, BLOOM_CEILING - BLOOM_THRESHOLD);
+      // Downscale sub-pixel buffer & extract highlights above BLOOM_THRESHOLD
+      for (let sy = 0; sy < subH; sy++) {
+        const by = (sy / BLOOM_SCALE) | 0;
+        const sRow = sy * subW;
+        const bRow = by * bw;
+        for (let sx = 0; sx < subW; sx++) {
+          const si = sRow + sx;
+          if (subM[si] === MAT.NONE) continue;
+          const r = subR[si], g = subG[si], b = subB[si];
+          const peak = r > g ? (r > b ? r : b) : (g > b ? g : b);
+          if (peak <= BLOOM_THRESHOLD) continue;
+          const weight = clamp((peak - BLOOM_THRESHOLD) / tSpan, 0, 1) * invScaleArea;
+          const bi = bRow + ((sx / BLOOM_SCALE) | 0);
+          blR[bi] += r * weight;
+          blG[bi] += g * weight;
+          blB[bi] += b * weight;
+        }
+      }
+
+      const [tr, tg, tb] = preset.bloomTint;
+      const bTotal = bw * bh;
+      for (let ri = 0; ri < BLOOM_RADII.length; ri++) {
+        const rad = BLOOM_RADII[ri];
+        const gain = BLOOM_GAINS[ri];
+        boxBlurSeparable(blR, tmpBlur, dstBlur, bw, bh, rad);
+        for (let i = 0; i < bTotal; i++) glR[i] += dstBlur[i] * gain * tr;
+        boxBlurSeparable(blG, tmpBlur, dstBlur, bw, bh, rad);
+        for (let i = 0; i < bTotal; i++) glG[i] += dstBlur[i] * gain * tg;
+        boxBlurSeparable(blB, tmpBlur, dstBlur, bw, bh, rad);
+        for (let i = 0; i < bTotal; i++) glB[i] += dstBlur[i] * gain * tb;
+      }
+    }
+
     function renderFrame(targetCtx, w, h, frameOpts) {
       if (!targetCtx || w <= 0 || h <= 0) return 0;
       const fo = frameOpts || {};
@@ -1392,7 +1758,6 @@
       const mob = fo.isMobile !== undefined ? fo.isMobile : w < 768;
       const gridSpec = mob ? GRID_MOBILE : GRID_DESKTOP;
 
-      // High-Density Micro-ASCII cell pitch: 4.5x6 desktop, 5x6.5 mobile (scaled cleanly for HD exports)
       const exportMul = fo.cellScale || (w > 1600 ? 1.35 : 1.0);
       const cellW = fo.cellW || (gridSpec.cellW * exportMul);
       const cellH = fo.cellH || (gridSpec.cellH * exportMul);
@@ -1401,12 +1766,15 @@
       const cols = Math.max(32, Math.floor(w / cellW));
       const rows = Math.max(32, Math.floor(h / cellH));
       ensureBuffers(cols, rows);
-      zBuf.fill(-1e9); rBuf.fill(0); gBuf.fill(0); bBuf.fill(0); glBuf.fill(0); mBuf.fill(0);
+
+      const subW = bufSubW, subH = bufSubH;
+      subZ.fill(-1e9); subR.fill(0); subG.fill(0); subB.fill(0); subM.fill(0);
+      cellActive.fill(0);
 
       const cx = fo.cx !== undefined ? fo.cx : w * 0.5;
       const cy = fo.cy !== undefined ? fo.cy : (mob ? h * 0.42 : h * 0.48);
 
-      // Background + Radial Ambient Aura Glow centered on bouquet (cx, cy)
+      // Background + Radial Ambient Aura Glow centered on bouquet
       targetCtx.save();
       if (localDpr !== 1 && targetCtx.setTransform) targetCtx.setTransform(localDpr, 0, 0, localDpr, 0, 0);
       targetCtx.globalCompositeOperation = "source-over";
@@ -1424,7 +1792,9 @@
         targetCtx.fillRect(0, 0, w, h);
       }
 
-      // Rotation & Perspective Projection
+      // ---------------------------------------------------------------------
+      // STAGE 1: Offscreen High-Res 3x5 Sub-Cell Shading Buffer
+      // ---------------------------------------------------------------------
       const yaw = fo.yaw !== undefined ? fo.yaw : (autoYaw + userYaw);
       const pit = fo.pitch !== undefined ? fo.pitch : pitch;
       const roll = Math.sin(t * 1.05) * 0.032 * smoothstep(0.9, 2.8, t);
@@ -1436,6 +1806,8 @@
       const camDist = 6.2 / clamp(fo.zoom !== undefined ? fo.zoom : zoom, 0.58, 1.9);
       const fitScale = Math.min(w / 5.2, h / 5.6);
       const fov = fitScale * (camDist * 0.88);
+      const subSX = CELL_SAMPLES_X / cellW;
+      const subSY = CELL_SAMPLES_Y / cellH;
 
       const stemGrow = smoothstep(0.0, 1.2, t);
       const wrapGrow = smoothstep(0.5, 2.0, t);
@@ -1445,9 +1817,32 @@
       const L = norm3(preset.light[0], preset.light[1], preset.light[2]);
       const sapWaveY = 1.9 - ((t * 0.85) % 4.0);
 
-      // Project & Z-buffer static multi-bloom bouquet cloud with per-petal nook shadow & 7-band mid-tone gradation
+      const splatSub = (spx, spy, depth, r, g, b, mt, big) => {
+        const startOff = big ? -1 : 0;
+        const endOff = big ? 1 : 0;
+        for (let dy = startOff; dy <= endOff; dy++) {
+          const yy = spy + dy;
+          if (yy < 0 || yy >= subH) continue;
+          const rowBase = yy * subW;
+          const ciY = (yy / CELL_SAMPLES_Y) | 0;
+          const cellRow = ciY * cols;
+          for (let dx = startOff; dx <= endOff; dx++) {
+            const xx = spx + dx;
+            if (xx < 0 || xx >= subW) continue;
+            const si = rowBase + xx;
+            if (depth <= subZ[si]) continue;
+            subZ[si] = depth;
+            subR[si] = r;
+            subG[si] = g;
+            subB[si] = b;
+            subM[si] = mt;
+            cellActive[cellRow + ((xx / CELL_SAMPLES_X) | 0)] = 1;
+          }
+        }
+      };
+
       const cloud = geo.cloud;
-      const pts = cloud.pts, nrm = cloud.nrm, col = cloud.col, mat = cloud.mat, rimA = cloud.rim, glA = cloud.glow, phA = cloud.phase, nkA = cloud.nook;
+      const pts = cloud.pts, nrm = cloud.nrm, col = cloud.col, mat = cloud.mat, rimA = cloud.rim, phA = cloud.phase, nkA = cloud.nook;
       for (let i = 0; i < cloud.count; i++) {
         const mt = mat[i], ph = phA[i];
         let gate = 1;
@@ -1472,59 +1867,49 @@
         const denom = camDist + rz;
         if (denom <= 0.45) continue;
         const sc = fov / denom;
-        const ci = Math.floor((cx + rx * sc) / cellW);
-        const ri = Math.floor((cy + ry * sc) / cellH);
-        if (ci < 0 || ci >= cols || ri < 0 || ri >= rows) continue;
+        const spx = ((cx + rx * sc) * subSX) | 0;
+        const spy = ((cy + ry * sc) * subSY) | 0;
+        if (spx < 0 || spx >= subW || spy < 0 || spy >= subH) continue;
 
-        const idx = ri * cols + ci;
         const depth = -rz;
-        if (depth <= zBuf[idx]) continue;
-
         const nx = nrm[i3] * m0 + nrm[i3 + 1] * m3 + nrm[i3 + 2] * m6;
         const ny = nrm[i3] * m1 + nrm[i3 + 1] * m4 + nrm[i3 + 2] * m7;
         const nz = nrm[i3] * m2 + nrm[i3 + 1] * m5 + nrm[i3 + 2] * m8;
 
         const ndl = nx * L[0] + ny * L[1] + nz * L[2];
         const wrapDiff = clamp((ndl + 0.30) / 1.30, 0, 1);
-        // 7-step quantized mid-tone gradation prevents muddy blending between overlapping petals
         const toneBand = Math.round(wrapDiff * 6) / 6;
-        const fresnel = Math.pow(1 - Math.abs(nz), 2.35);
-        const sharpRim = smoothstep(0.42, 0.92, rimA[i]) * (0.28 + 0.92 * fresnel);
-        const nook = nkA ? nkA[i] : 0.85;
-        const sap = Math.exp(-Math.pow((y - sapWaveY) / 0.36, 2)) * (mt === MAT.STEM ? 0.44 : mt === MAT.PETAL ? 0.16 : 0.06);
-        const shade = ((0.18 + 0.84 * toneBand) * nook + 0.64 * sharpRim + sap) * breathGlow;
+        const fresnel = Math.pow(1 - Math.abs(nz), 2.3);
+        const sharpRim = smoothstep(0.40, 0.92, rimA[i]) * (0.28 + 0.94 * fresnel);
+        const nook = nkA ? nkA[i] : 0.86;
+        const sap = Math.exp(-Math.pow((y - sapWaveY) / 0.36, 2)) * (mt === MAT.STEM ? 0.42 : mt === MAT.PETAL ? 0.16 : 0.06);
+        const shade = ((0.18 + 0.86 * toneBand) * nook + 0.68 * sharpRim + sap) * breathGlow;
 
-        zBuf[idx] = depth;
-        rBuf[idx] = exposeChannel((col[i3] * shade + sharpRim * preset.bloomTint[0] * 0.28 + sap * preset.bloomTint[0] * 0.18) * 1.22);
-        gBuf[idx] = exposeChannel((col[i3 + 1] * shade + sharpRim * preset.bloomTint[1] * 0.28 + sap * preset.bloomTint[1] * 0.18) * 1.22);
-        bBuf[idx] = exposeChannel((col[i3 + 2] * shade + sharpRim * preset.bloomTint[2] * 0.28 + sap * preset.bloomTint[2] * 0.18) * 1.22);
-        // Restrict neon bloom strictly to bright rims, ridges & glowing cores (anti-blob)
-        glBuf[idx] = (sharpRim * 0.86 + (glA[i] > 0.52 ? glA[i] * 0.72 : 0) + sap * 0.40) * breathGlow;
-        mBuf[idx] = mt;
+        const rOut = clamp((col[i3] * shade + sharpRim * preset.bloomTint[0] * 0.28 + sap * preset.bloomTint[0] * 0.16) * 1.18, 0, 1.35);
+        const gOut = clamp((col[i3 + 1] * shade + sharpRim * preset.bloomTint[1] * 0.28 + sap * preset.bloomTint[1] * 0.16) * 1.18, 0, 1.35);
+        const bOut = clamp((col[i3 + 2] * shade + sharpRim * preset.bloomTint[2] * 0.28 + sap * preset.bloomTint[2] * 0.16) * 1.18, 0, 1.35);
+
+        splatSub(spx, spy, depth, rOut, gOut, bOut, mt, mt === MAT.PETAL || mt === MAT.PAPER || mt === MAT.RIBBON);
       }
 
-      // Live atmospheric elements: flapping symmetrical ASCII butterflies, falling petals, scent & snowfall
+      // Live atmospheric elements into Stage 1 sub-cell buffer
       const fx = geo.fx;
-      const plotWorld = (wx, wy, wz, r, g, b, gl, mt, force) => {
+      const plotSub = (wx, wy, wz, r, g, b, mt, big, force) => {
         const rx = wx * m0 + wy * m3 + wz * m6;
         const ry = wx * m1 + wy * m4 + wz * m7;
         const rz = wx * m2 + wy * m5 + wz * m8;
         const denom = camDist + rz;
         if (denom <= 0.45) return;
         const sc = fov / denom;
-        const ci = Math.floor((cx + rx * sc) / cellW);
-        const ri = Math.floor((cy + ry * sc) / cellH);
-        if (ci < 0 || ci >= cols || ri < 0 || ri >= rows) return;
-        const idx = ri * cols + ci;
-        if (!force && mBuf[idx] !== MAT.NONE && -rz <= zBuf[idx] - 0.15) return;
-        zBuf[idx] = -rz;
-        rBuf[idx] = r; gBuf[idx] = g; bBuf[idx] = b; glBuf[idx] = gl; mBuf[idx] = mt;
+        const spx = ((cx + rx * sc) * subSX) | 0;
+        const spy = ((cy + ry * sc) * subSY) | 0;
+        if (spx < 0 || spx >= subW || spy < 0 || spy >= subH) return;
+        const depth = force ? -rz + 2.0 : -rz;
+        splatSub(spx, spy, depth, r, g, b, mt, big);
       };
 
       const activeFx = fxOverride ? Object.assign({}, preset.fx, fxOverride) : (preset.fx || {});
-
       if (sparkAwake > 0.08) {
-        // Flapping symmetrical 3D ASCII butterflies (butterfly_blossoms.py or Holiday FX override)
         const bList = fx.butterflies.length > 0 ? fx.butterflies : (activeFx.butterflies ? [
           { cx: -0.95, cy: -0.95, cz: 0.4, orbitR: 0.38, orbitSpd: 0.68, flapSpd: 8.2, phase: 0.0, size: 0.95, warm: true },
           { cx: 1.05,  cy: -0.55, cz: 0.2, orbitR: 0.42, orbitSpd: 0.58, flapSpd: 7.4, phase: 2.1, size: 0.88, warm: false },
@@ -1537,17 +1922,13 @@
           const bz = B.cz + Math.sin(t * B.orbitSpd + B.phase) * B.orbitR * 0.7;
           const flap = 0.25 + 0.85 * Math.abs(Math.sin(t * B.flapSpd + B.phase));
           const wc = B.warm ? [1.0, 0.84, 0.62] : [0.84, 0.88, 1.0];
-          plotWorld(bx, by, bz, 0.9, 0.72, 0.45, 0.75, MAT.WING, true);
+          plotSub(bx, by, bz, 0.95, 0.78, 0.48, MAT.WING, true, true);
           for (const side of [-1, 1]) {
             for (const [wu, wv] of [[0.08, -0.06], [0.15, -0.10], [0.22, -0.13], [0.14, -0.02], [0.21, -0.03], [0.09, 0.05], [0.15, 0.08]]) {
-              const wx = bx + side * wu * B.size * flap;
-              const wy = by + wv * B.size;
-              const wz = bz + Math.abs(wu) * B.size * (1 - flap) * 0.8;
-              plotWorld(wx, wy, wz, wc[0], wc[1], wc[2], 0.86, MAT.WING, true);
+              plotSub(bx + side * wu * B.size * flap, by + wv * B.size, bz + Math.abs(wu) * B.size * (1 - flap) * 0.8, wc[0], wc[1], wc[2], MAT.WING, true, true);
             }
           }
         }
-        // Falling drifting petals
         const pCol = activeFx.petalCol || [255, 190, 205];
         if (fx.petals.length > 0 || activeFx.petals) {
           const pCount = fx.petals.length > 0 ? fx.petals.length : (mob ? 10 : 16);
@@ -1557,87 +1938,199 @@
             const px = P.x + Math.sin(t * 0.9 + P.phase) * P.drift;
             const pz = P.z + Math.cos(t * 0.7 + P.phase) * 0.25;
             const a = 0.65 + 0.35 * Math.sin(t * 2.2 + P.phase);
-            plotWorld(px, py, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, 0.62 * a, MAT.PETAL, false);
-            plotWorld(px + 0.04, py + 0.02, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, 0.56 * a, MAT.PETAL, false);
+            plotSub(px, py, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, MAT.PETAL, true, false);
           }
         }
-        // Rising scent motes / snowfall glints
         const isSnow = Boolean(activeFx.snow);
         for (let i = 0; i < fx.scent.length; i++) {
           const S = fx.scent[i];
           const sy = isSnow
             ? (((S.y + t * S.speed * 1.45 + 2.2) % 4.2) - 2.1)
-            : (((S.y - t * S.speed + 2.2) % 3.8 + 3.8) % 3.8 - 2.0);
+            : ((((S.y - t * S.speed + 2.2) % 3.8) + 3.8) % 3.8 - 2.0);
           const sx = S.x + Math.sin(t * 0.9 + S.phase) * S.sway;
-          const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + S.phase))) * sparkAwake;
-          const colS = isSnow ? [0.92, 0.96, 1.0] : [preset.scentColor[0] / 255, preset.scentColor[1] / 255, preset.scentColor[2] / 255];
-          plotWorld(sx, sy, S.z, colS[0] * a, colS[1] * a, colS[2] * a, 0.62 * a, isSnow ? MAT.SPARK : MAT.SCENT, false);
+          const a = (0.38 + 0.62 * (0.5 + 0.5 * Math.sin(t * 2.2 + S.phase))) * sparkAwake;
+          const colS = isSnow ? [0.94, 0.98, 1.0] : [preset.scentColor[0] / 255, preset.scentColor[1] / 255, preset.scentColor[2] / 255];
+          plotSub(sx, sy, S.z, colS[0] * a, colS[1] * a, colS[2] * a, isSnow ? MAT.SPARK : MAT.SCENT, false, false);
         }
       }
 
-      // Crisp Thin Multi-Pass Bloom (anti-blob): blur(5px), globalAlpha = 0.35, high luminance threshold >= 0.48
-      const drawBloomPass = (off, offCtx, scaleDiv, blurPx, alpha) => {
-        if (!off || !offCtx) return;
-        const bw = Math.max(24, Math.floor(w / scaleDiv));
-        const bh = Math.max(24, Math.floor(h / scaleDiv));
-        if (off.width !== bw || off.height !== bh) { off.width = bw; off.height = bh; }
-        offCtx.clearRect(0, 0, bw, bh);
-        const sxR = bw / w, syR = bh / h;
-        const dot = Math.max(1.1, cellW * sxR * 1.08);
-        for (let ri = 0; ri < rows; ri++) {
-          const base = ri * cols, py = (ri + 0.5) * cellH * syR;
-          for (let ci = 0; ci < cols; ci++) {
-            const idx = base + ci;
-            if (mBuf[idx] === MAT.NONE || glBuf[idx] < 0.48) continue;
-            const rr = Math.min(255, Math.round(rBuf[idx] * 255));
-            const gg = Math.min(255, Math.round(gBuf[idx] * 255));
-            const bb = Math.min(255, Math.round(bBuf[idx] * 255));
-            offCtx.fillStyle = `rgba(${rr},${gg},${bb},${clamp(glBuf[idx] * 0.58, 0.08, 0.80).toFixed(2)})`;
-            offCtx.fillRect((ci + 0.5) * cellW * sxR - dot * 0.5, py - dot * 0.5, dot, dot);
+      // 3-Radius Multi-Scale Bloom computed directly from Stage 1 sub-pixel buffer
+      compute3RadiusBloom();
+
+      // ---------------------------------------------------------------------
+      // STAGE 2: Edge-Aware Contour Matching + Semantic Fill + Dual-Tone CELL_FILL
+      // ---------------------------------------------------------------------
+      const bgData = bgImgData ? bgImgData.data : null;
+      if (bgData) bgData.fill(0);
+
+      let drawCount = 0;
+      let edgeCells = 0;
+      let interiorCells = 0;
+      const matHits = new Uint8Array(10);
+      const recordedSamples = fo.collectSamples ? [] : null;
+
+      for (let ri = 0; ri < rows; ri++) {
+        const cellRowOff = ri * cols;
+        const syBase = ri * CELL_SAMPLES_Y;
+        for (let ci = 0; ci < cols; ci++) {
+          const cellIdx = cellRowOff + ci;
+          if (!cellActive[cellIdx]) continue;
+
+          const sxBase = ci * CELL_SAMPLES_X;
+          let sumR = 0, sumG = 0, sumB = 0;
+          let lowL = 1e9, highL = -1e9;
+          let occLowL = 1e9, occHighL = -1e9;
+          let darkR = 0, darkG = 0, darkB = 0;
+          let brightR = 0, brightG = 0, brightB = 0;
+          let domMat = MAT.NONE, domCnt = 0, occCnt = 0;
+          matHits.fill(0);
+
+          for (let py = 0; py < 5; py++) {
+            const sy = syBase + py;
+            const sRowOff = sy * subW;
+            const by = ((sy / BLOOM_SCALE) | 0) * bufBW;
+            for (let px = 0; px < 3; px++) {
+              const sx = sxBase + px;
+              const si = sRowOff + sx;
+              const bi = by + ((sx / BLOOM_SCALE) | 0);
+              const mt = subM[si];
+              const r = subR[si] + GLOW_TINT * glR[bi];
+              const g = subG[si] + GLOW_TINT * glG[bi];
+              const b = subB[si] + GLOW_TINT * glB[bi];
+              sumR += r; sumG += g; sumB += b;
+              const l = r * LUMA_R + g * LUMA_G + b * LUMA_B;
+              cellLuma[py * 3 + px] = l;
+              if (mt !== MAT.NONE) {
+                occCnt++;
+                const c = ++matHits[mt];
+                if (c > domCnt) { domCnt = c; domMat = mt; }
+                if (l < occLowL) occLowL = l;
+                if (l > occHighL) occHighL = l;
+              }
+              if (l < lowL) { lowL = l; darkR = r; darkG = g; darkB = b; }
+              if (l > highL) { highL = l; brightR = r; brightG = g; brightB = b; }
+            }
           }
+
+          if (domMat === MAT.NONE) continue;
+          const invN = 1 / SUB_COUNT;
+          const meanR = sumR * invN, meanG = sumG * invN, meanB = sumB * invN;
+          const peakMean = meanR > meanG ? (meanR > meanB ? meanR : meanB) : (meanG > meanB ? meanG : meanB);
+          if (peakMean < DARKEST_LETTER && highL < DARKEST_LETTER * 2.2) continue;
+
+          // Real contour edge: silhouette boundary (<8/15 covered) OR strong contrast across occupied surface pixels
+          const silhouetteEdge = occCnt < 8 && (highL - lowL) > Math.max(EDGE_CONTRAST, EDGE_SHARE * highL);
+          const internalCrease = occCnt >= 8 && (occHighL - occLowL) > Math.max(0.18, 0.36 * occHighL);
+          const isEdge = domMat !== MAT.SPARK && occCnt >= 2 && (silhouetteEdge || internalCrease);
+          let ch, frR, frG, frB, bkR, bkG, bkB;
+
+          if (isEdge) {
+            let lMean = 0;
+            for (let k = 0; k < SUB_COUNT; k++) lMean += cellLuma[k];
+            lMean *= invN;
+            let norm = 0;
+            for (let k = 0; k < SUB_COUNT; k++) {
+              const d = cellLuma[k] - lMean;
+              cellVec[k] = d;
+              norm += d * d;
+            }
+            norm = Math.sqrt(norm) || 1;
+            for (let k = 0; k < SUB_COUNT; k++) cellVec[k] /= norm;
+
+            let bestIdx = 0, bestScore = -2;
+            for (let ei = 0; ei < edgeLen; ei++) {
+              const eBase = ei * SUB_COUNT;
+              let dot = 0;
+              for (let k = 0; k < SUB_COUNT; k++) dot += cellVec[k] * edgeShapes[eBase + k];
+              if (dot > bestScore) { bestScore = dot; bestIdx = ei; }
+            }
+            ch = EDGE_CHARS[bestIdx];
+            frR = exposeChannel(brightR * EDGE_LIGHT);
+            frG = exposeChannel(brightG * EDGE_LIGHT);
+            frB = exposeChannel(brightB * EDGE_LIGHT);
+            bkR = exposeChannel(darkR + (meanR - darkR) * EDGE_FILL) * CELL_FILL;
+            bkG = exposeChannel(darkG + (meanG - darkG) * EDGE_FILL) * CELL_FILL;
+            bkB = exposeChannel(darkB + (meanB - darkB) * EDGE_FILL) * CELL_FILL;
+            edgeCells++;
+          } else {
+            ch = pickChar(domMat, ci, ri);
+            if (ch === " ") continue;
+            frR = exposeChannel(meanR);
+            frG = exposeChannel(meanG);
+            frB = exposeChannel(meanB);
+            bkR = frR * CELL_FILL;
+            bkG = frG * CELL_FILL;
+            bkB = frB * CELL_FILL;
+            interiorCells++;
+          }
+
+          if (bgData) {
+            const p4 = cellIdx * 4;
+            bgData[p4] = Math.min(255, (bkR * 255) | 0);
+            bgData[p4 + 1] = Math.min(255, (bkG * 255) | 0);
+            bgData[p4 + 2] = Math.min(255, (bkB * 255) | 0);
+            bgData[p4 + 3] = 220;
+          }
+
+          drawIdx[drawCount] = cellIdx;
+          drawChar[drawCount] = ch;
+          drawFront[drawCount] = getRgbStr(
+            Math.min(255, (frR * 255) | 0),
+            Math.min(255, (frG * 255) | 0),
+            Math.min(255, (frB * 255) | 0)
+          );
+          drawCount++;
+          if (recordedSamples && recordedSamples.length < 4000) recordedSamples.push(ch);
         }
+      }
+
+      // Composite Dual-Tone Cell Fill Grid ONCE (crisp, zero per-cell fillRect overhead)
+      if (bgGridCanvas && bgGridCtx && bgImgData && typeof bgGridCtx.putImageData === "function") {
+        bgGridCtx.putImageData(bgImgData, 0, 0);
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = "source-over";
+        targetCtx.imageSmoothingEnabled = false;
+        targetCtx.drawImage(bgGridCanvas, 0, 0, cols * cellW, rows * cellH);
+        targetCtx.restore();
+      }
+
+      // Composite 3-Radius Additive Glow behind crisp foreground characters
+      if (bloomCanvas && bloomCtx && bloomImgData && typeof bloomCtx.putImageData === "function") {
+        const bd = bloomImgData.data;
+        const bTotal = bufBW * bufBH;
+        for (let i = 0; i < bTotal; i++) {
+          const p4 = i * 4;
+          bd[p4] = Math.min(255, (glR[i] * 255) | 0);
+          bd[p4 + 1] = Math.min(255, (glG[i] * 255) | 0);
+          bd[p4 + 2] = Math.min(255, (glB[i] * 255) | 0);
+          bd[p4 + 3] = 255;
+        }
+        bloomCtx.putImageData(bloomImgData, 0, 0);
         targetCtx.save();
         targetCtx.globalCompositeOperation = "lighter";
-        targetCtx.globalAlpha = alpha;
+        targetCtx.globalAlpha = 0.52;
         targetCtx.imageSmoothingEnabled = true;
         if ("imageSmoothingQuality" in targetCtx) targetCtx.imageSmoothingQuality = "high";
-        if ("filter" in targetCtx) { try { targetCtx.filter = `blur(${blurPx}px)`; } catch (_) {} }
-        targetCtx.drawImage(off, 0, 0, w, h);
+        targetCtx.drawImage(bloomCanvas, 0, 0, w, h);
         targetCtx.restore();
-      };
-
-      if (canOffscreen) {
-        drawBloomPass(bloomA, bloomACtx, 2.5, 5, 0.35);
       }
 
-      // 100% Sharp Micro-ASCII Foreground Character Pass (font-weight 500, filter = none)
-      targetCtx.font = `500 ${fontSize.toFixed(1)}px "JetBrains Mono", "Fira Code", Consolas, monospace`;
+      // Crisp 100% Sharp Foreground Micro-ASCII Pass
+      targetCtx.font = `600 ${fontSize.toFixed(1)}px "JetBrains Mono", "Fira Code", Consolas, monospace`;
       targetCtx.textBaseline = "middle";
       targetCtx.textAlign = "center";
       targetCtx.globalCompositeOperation = "source-over";
       if ("filter" in targetCtx) { try { targetCtx.filter = "none"; } catch (_) {} }
 
-      let lit = 0;
-      const recordedSamples = fo.collectSamples ? [] : null;
-      for (let ri = 0; ri < rows; ri++) {
-        const base = ri * cols, py = (ri + 0.5) * cellH;
-        for (let ci = 0; ci < cols; ci++) {
-          const idx = base + ci, mt = mBuf[idx];
-          if (mt === MAT.NONE) continue;
-          const rr = Math.min(255, Math.round(rBuf[idx] * 255));
-          const gg = Math.min(255, Math.round(gBuf[idx] * 255));
-          const bb = Math.min(255, Math.round(bBuf[idx] * 255));
-          if (rr + gg + bb < 22) continue;
-          const ch = pickChar(mt, ci, ri);
-          if (ch === " ") continue;
-          targetCtx.fillStyle = getRgbStr(rr, gg, bb);
-          targetCtx.fillText(ch, (ci + 0.5) * cellW, py);
-          lit++;
-          if (recordedSamples && recordedSamples.length < 4000) recordedSamples.push(ch);
-        }
+      for (let i = 0; i < drawCount; i++) {
+        const cellIdx = drawIdx[i];
+        const ri = (cellIdx / cols) | 0;
+        const ci = cellIdx - ri * cols;
+        targetCtx.fillStyle = drawFront[i];
+        targetCtx.fillText(drawChar[i], (ci + 0.5) * cellW, (ri + 0.5) * cellH);
       }
 
-      // Twinkling 4-Point Stars & Starlight Comets
+      // Twinkling 4-Point Stars, Starlight Comets & Holiday FX Overlay
       if (sparkAwake > 0.12) {
         targetCtx.save();
         targetCtx.globalCompositeOperation = "lighter";
@@ -1662,7 +2155,6 @@
           targetCtx.moveTo(px, py - arm); targetCtx.lineTo(px, py + arm);
           targetCtx.stroke();
         }
-        // Subtle shooting starlight comet for comet themes
         if (activeFx.comets) {
           const ct = (t * 0.26) % 1;
           if (ct < 0.42) {
@@ -1678,7 +2170,6 @@
             targetCtx.stroke();
           }
         }
-        // Holiday FX: Crescent Moon (Idul Fitri / Lebaran)
         if (activeFx.crescent) {
           const mx = cx + Math.min(w, h) * 0.24, my = h * 0.16, mr = Math.min(w, h) * 0.048;
           targetCtx.save();
@@ -1690,7 +2181,6 @@
           targetCtx.beginPath(); targetCtx.arc(mx + mr * 0.36, my - mr * 0.18, mr * 0.84, 0, TAU); targetCtx.fill();
           targetCtx.restore();
         }
-        // Holiday FX: Floating Crimson-Gold Lanterns (Imlek / Valentine)
         if (activeFx.lanterns) {
           for (let li = 0; li < 6; li++) {
             const lx = cx + Math.sin(li * 1.9 + t * 0.22) * (w * 0.32);
@@ -1706,7 +2196,6 @@
             targetCtx.fillRect(lx - lr * 0.35, ly + lr * 0.95, lr * 0.7, 3);
           }
         }
-        // Holiday FX: Neon Gold & Crimson Fireworks (Tahun Baru)
         if (activeFx.fireworks) {
           for (let fi = 0; fi < 2; fi++) {
             const phase = ((t * 0.55 + fi * 0.5) % 1);
@@ -1731,9 +2220,11 @@
       if (fo.overlayCard) drawExportCardOverlay(targetCtx, w, h, fo.overlayCard);
 
       targetCtx.restore();
-      lastCharsLit = lit;
+      lastCharsLit = drawCount;
+      lastEdgeCells = edgeCells;
+      lastInteriorCells = interiorCells;
       if (recordedSamples) fo.collectSamples.push(...recordedSamples);
-      return lit;
+      return drawCount;
     }
 
     function drawExportCardOverlay(g, w, h, card) {
@@ -1743,7 +2234,6 @@
       const isTall = h > w;
       const pad = Math.round(w * 0.06);
 
-      // Editorial top watermark placed inside 9:16 social safe zone
       const topSafeY = isTall ? Math.round(h * 0.095) : pad * 1.15;
       g.save();
       g.textAlign = "center";
@@ -1757,7 +2247,6 @@
       g.restore();
 
       if (!card.includeCard) return;
-      // Bottom glass dedication card strictly inside Reels/TikTok 9:16 safe zone (ends at ~86.5% height)
       const cardH = Math.round(h * (isTall ? 0.195 : 0.24));
       const cardY = isTall ? Math.round(h * 0.67) : (h - cardH - Math.round(h * 0.045));
       const cardW = w - pad * 2;
@@ -1862,8 +2351,8 @@
       destroyed = true; stop();
       if (typeof window !== "undefined" && typeof window.removeEventListener === "function") window.removeEventListener("resize", onWindowResize);
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch (_) {} resizeObserver = null; }
-      if (bloomA) { bloomA.width = 0; bloomA.height = 0; }
-      if (bloomB) { bloomB.width = 0; bloomB.height = 0; }
+      if (bgGridCanvas) { bgGridCanvas.width = 0; bgGridCanvas.height = 0; }
+      if (bloomCanvas) { bloomCanvas.width = 0; bloomCanvas.height = 0; }
       rgbCache.clear();
     }
     function setPreset(nextId) {
@@ -1910,7 +2399,22 @@
       fxOverride = nextFx && typeof nextFx === "object" ? { ...nextFx } : null;
     }
     function getStats() {
-      return { presetId, preset, charsLit: lastCharsLit, fps: Math.round(fpsSmooth), bloomPct: Math.round(smoothstep(1.0, 3.3, simTime) * 100), pointCount: geo.cloud.count, grid: isMobile ? GRID_MOBILE : GRID_DESKTOP, isRunning: running, isDestroyed: destroyed, fxOverride };
+      return {
+        presetId,
+        preset,
+        charsLit: lastCharsLit,
+        edgeCells: lastEdgeCells,
+        interiorCells: lastInteriorCells,
+        cellFill: CELL_FILL,
+        lineHeight: LINE_HEIGHT,
+        fps: Math.round(fpsSmooth),
+        bloomPct: Math.round(smoothstep(1.0, 3.3, simTime) * 100),
+        pointCount: geo.cloud.count,
+        grid: isMobile ? GRID_MOBILE : GRID_DESKTOP,
+        isRunning: running,
+        isDestroyed: destroyed,
+        fxOverride,
+      };
     }
 
     return {
@@ -1920,6 +2424,7 @@
   }
 
   return {
-    MAT, GOLDEN_ANGLE, GRID_DESKTOP, GRID_MOBILE, PRESETS, getPreset, mapFlowerToAsciiPreset, create,
+    MAT, GOLDEN_ANGLE, CELL_FILL, LINE_HEIGHT, EDGE_CHARS, BLOOM_SCALE, BLOOM_RADII, BLOOM_GAINS, BLOOM_THRESHOLD, GLOW_TINT,
+    GRID_DESKTOP, GRID_MOBILE, PRESETS, getPreset, mapFlowerToAsciiPreset, create,
   };
 });

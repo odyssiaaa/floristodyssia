@@ -2399,16 +2399,16 @@
   function flowerMatchesCategory(fm, cat) {
     if (cat === "all") return true;
     const occ = Array.isArray(fm.occasions) ? fm.occasions : [];
-    if (cat === "holiday") return occ.includes("birthday") || occ.includes("graduation") || ["kokina_bouquet", "lily_of_the_valley", "golden_sunflower", "butterfly_blossoms", "peony_higanbana"].includes(fm.id);
-    if (cat === "romantic") return occ.includes("romantic") || fm.id === "ribbon_heart";
+    if (cat === "holiday") return occ.includes("birthday") || occ.includes("graduation") || ["kokina_bouquet", "lily_of_the_valley", "golden_sunflower", "butterfly_blossoms", "peony_higanbana", "silk_peonies"].includes(fm.id);
+    if (cat === "romantic") return occ.includes("romantic") || fm.id === "ribbon_heart" || fm.id === "silk_peonies";
     if (cat === "classic") return ["velvet_rose", "stargazer_lily", "moonlight_orchid", "calla_lily", "camellia", "daisy_bouquet", "lavender_sprigs"].includes(fm.id);
-    if (cat === "mix") return ["peony_higanbana", "hydrangea", "babys_breath", "butterfly_blossoms", "sakura", "golden_sunflower", "kokina_bouquet"].includes(fm.id);
+    if (cat === "mix") return ["peony_higanbana", "silk_peonies", "hydrangea", "babys_breath", "butterfly_blossoms", "sakura", "golden_sunflower", "kokina_bouquet"].includes(fm.id);
     return occ.includes(cat);
   }
 
   function flowerCategoryBadge(fm) {
     if (fm.id === "kokina_bouquet" || fm.id === "lily_of_the_valley" || fm.id === "golden_sunflower") return "Hari Besar";
-    if (fm.id === "butterfly_blossoms" || fm.id === "ribbon_heart" || fm.id === "peony_higanbana") return "Luminous";
+    if (fm.id === "butterfly_blossoms" || fm.id === "ribbon_heart" || fm.id === "peony_higanbana" || fm.id === "silk_peonies") return "Luminous";
     if (fm.id === "velvet_rose" || fm.id === "camellia" || fm.id === "midnight_tulip") return "Romantis";
     return "Klasik";
   }

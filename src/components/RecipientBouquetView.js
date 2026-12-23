@@ -67,6 +67,7 @@
       recipient: cfg.recipient || "",
       sender: cfg.sender || "",
       message: cfg.message || "",
+      fxOverride: cfg.fxOverride || null,
       autoOrbit: true,
     });
 
@@ -166,6 +167,40 @@
     const msgText = (cfg.message || "").trim();
     if (msgText) {
       cardBody.appendChild(el("p", "ascii-card-msg", msgText));
+    }
+    // Optional Polaroid Memory Frame inside unboxing card
+    if (cfg.photoUrl) {
+      const pol = el("figure", "ascii-polaroid");
+      const pImg = document.createElement("img");
+      pImg.src = cfg.photoUrl;
+      pImg.alt = "Foto kenangan";
+      pImg.loading = "lazy";
+      pol.appendChild(pImg);
+      cardBody.appendChild(pol);
+    }
+    // Optional animated Digital Signature canvas
+    if (cfg.signature && typeof cfg.drawSigFn === "function") {
+      const sCan = el("canvas", "ascii-sig-canvas");
+      sCan.width = 220;
+      sCan.height = 58;
+      cardBody.appendChild(sCan);
+      const sCtx = sCan.getContext("2d");
+      let sigProg = 0;
+      const animSig = () => {
+        if (!sCtx) return;
+        sigProg = Math.min(1, sigProg + 0.025);
+        sCtx.clearRect(0, 0, sCan.width, sCan.height);
+        cfg.drawSigFn(sCtx, cfg.signature, 8, 6, sCan.width - 16, sCan.height - 12, sigProg);
+        if (sigProg < 1) requestAnimationFrame(animSig);
+      };
+      setTimeout(animSig, 950);
+    }
+    // Optional Voice Note replay button
+    if (cfg.voiceUrl && typeof cfg.onReplayVoice === "function") {
+      const btnVoice = el("button", "ascii-voice-btn", "🔊 Putar Ulang Voice Note");
+      btnVoice.type = "button";
+      btnVoice.addEventListener("click", () => cfg.onReplayVoice());
+      cardBody.appendChild(btnVoice);
     }
     const optRow = el("label", "ascii-card-opt");
     const chkExport = document.createElement("input");
@@ -274,6 +309,8 @@
         recipient: cfg.recipient || "",
         sender: cfg.sender || "",
         message: cfg.message || "",
+        signature: cfg.signature || "",
+        drawSigFn: cfg.drawSigFn || null,
       });
       if (!dataUrl) {
         notify("Gagal mengekspor foto PNG");
@@ -372,6 +409,8 @@
         recipient: cfg.recipient || "",
         sender: cfg.sender || "",
         message: cfg.message || "",
+        signature: cfg.signature || "",
+        drawSigFn: cfg.drawSigFn || null,
       } : null;
 
       mediaRecorder.start();
@@ -509,6 +548,7 @@
     canvas.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKeyDown, true);
 
+    engine.replayIntro();
     engine.start();
 
     function unmount() {

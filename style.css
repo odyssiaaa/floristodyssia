@@ -406,31 +406,36 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   opacity: 0.88;
 }
 
-/* Floating Side Drawer (Desktop) */
+/* Floating Side Drawer (Desktop docked luxury sidebar >= 1024px) */
 .studio-drawer {
   position: fixed;
-  top: 66px;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: 18px;
-  height: calc(100dvh - 84px);
-  max-height: calc(100dvh - 84px);
-  width: 420px;
-  max-width: calc(100vw - 32px);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: 430px;
+  max-width: calc(100vw - 24px);
   flex-shrink: 0;
   z-index: 25;
   display: flex;
   flex-direction: column;
-  border-radius: 16px;
-  border: 1px solid rgba(190, 45, 75, 0.22);
-  background: var(--surface);
-  backdrop-filter: blur(26px) saturate(145%);
-  -webkit-backdrop-filter: blur(26px) saturate(145%);
-  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 210, 220, 0.08);
-  transition: transform 0.42s var(--ease), height 0.42s var(--ease), opacity 0.35s var(--ease), border-radius 0.3s var(--ease);
+  border-radius: 0;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(11, 7, 10, 0.95);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.56);
+  transition: transform 0.42s var(--ease), height 0.42s var(--ease), opacity 0.35s var(--ease);
   overflow: hidden;
 }
+@media (min-width: 1024px) {
+  body:not(.ui-hidden):not(.gift-mode) .top-actions { right: calc(430px + 18px); }
+}
 @media (min-width: 1280px) {
-  .studio-drawer { width: 460px; }
+  .studio-drawer { width: 470px; }
+  body:not(.ui-hidden):not(.gift-mode) .top-actions { right: calc(470px + 18px); }
 }
 .sheet-bar { display: none; }
 .drawer-handle { display: none; }
@@ -619,7 +624,7 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
-  padding: 14px 12px 24px 14px;
+  padding: 16px 20px 28px;
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   user-select: text;
@@ -705,7 +710,7 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .no-mt { margin-top: 0 !important; }
 
 .tab-panel { display: none; animation: panelFade 0.3s var(--ease); width: 100%; min-width: 0; }
-.tab-panel.active { display: flex; flex-direction: column; gap: 14px; }
+.tab-panel.active { display: flex; flex-direction: column; gap: 18px; }
 @keyframes panelFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 
 .section-label {
@@ -721,26 +726,26 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .mt-sm { margin-top: 8px; display: block; }
 .divider { height: 1px; background: var(--border); margin: 16px 0; }
 
-/* Flower Cards inside Compact 2-Column Grid (uniform height, instant scan) */
+/* Flower Cards inside Compact 2-Column Grid (uniform height, Latin + Badge) */
 .flower-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   width: 100%;
   min-width: 0;
 }
 .flower-card {
   appearance: none;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   width: 100%;
   min-width: 0;
-  min-height: 56px;
+  min-height: 68px;
   height: auto;
   text-align: left;
-  padding: 9px 11px;
-  border-radius: 11px;
+  padding: 10px 11px;
+  border-radius: 12px;
   border: 1px solid rgba(190, 45, 75, 0.18);
   background: rgba(14, 3, 7, 0.56);
   color: var(--ivory);
@@ -748,9 +753,23 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
   transition: all 0.24s var(--ease);
 }
 .flower-card > div { min-width: 0; flex: 1 1 auto; overflow: hidden; }
-.flower-card svg { width: 19px; height: 19px; flex-shrink: 0; color: var(--mauve); transition: color 0.24s var(--ease); }
-.flower-card .f-name { font-size: 11.5px; font-weight: 500; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.flower-card .f-desc { font-size: 9.5px; color: var(--muted); margin-top: 2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flower-card svg { width: 19px; height: 19px; margin-top: 2px; flex-shrink: 0; color: var(--mauve); transition: color 0.24s var(--ease); }
+.flower-card .f-name-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.flower-card .f-name { font-size: 11.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flower-card .f-badge {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.28);
+  background: rgba(122, 16, 38, 0.34);
+  color: #f6d5a4;
+}
+.flower-card .f-latin { font-family: var(--font-serif); font-style: italic; font-size: 10.5px; color: rgba(243, 201, 139, 0.80); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flower-card .f-desc { font-size: 9px; color: var(--muted); margin-top: 2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flower-card:hover { border-color: var(--border-strong); background: rgba(48, 10, 20, 0.66); }
 .flower-card.active {
   border-color: var(--rose);
@@ -785,7 +804,70 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 
 /* Pills */
 .pill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; min-width: 0; }
-#arrangementGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#arrangementGrid, #addonGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.always-visible-btn { display: inline-flex !important; }
+.holiday-strip { min-height: 62px; align-items: stretch; }
+.holiday-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 126px;
+  max-width: 150px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.28);
+  background: linear-gradient(145deg, rgba(66, 14, 28, 0.58), rgba(16, 4, 9, 0.88));
+  color: var(--ivory);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.22s var(--ease);
+}
+.holiday-card:hover { border-color: #f3c98b; transform: translateY(-1px); }
+.holiday-card .hc-top { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.holiday-card .hc-sub { font-size: 9px; color: var(--mauve); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.holiday-modal-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.28);
+  background: linear-gradient(145deg, rgba(66, 14, 28, 0.56), rgba(14, 3, 8, 0.86));
+  color: var(--ivory);
+  cursor: pointer;
+}
+.holiday-modal-card:hover { border-color: #f3c98b; }
+.holiday-modal-card strong { font-size: 12px; }
+.holiday-modal-card span { font-size: 10px; color: var(--mauve); line-height: 1.3; }
+.ascii-polaroid {
+  margin: 6px auto 8px;
+  padding: 5px 5px 8px;
+  border-radius: 7px;
+  background: linear-gradient(160deg, #f6eaec, #e4ced3);
+  max-width: 148px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+.ascii-polaroid img { display: block; width: 100%; max-height: 92px; object-fit: cover; border-radius: 4px; }
+.ascii-sig-canvas { display: block; margin: 6px auto 2px; max-width: 180px; height: 48px; }
+.ascii-voice-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--ascii-accent);
+  background: var(--ascii-accent-soft);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .pill-grid .choice-pill {
   display: flex;
   align-items: center;
@@ -2497,13 +2579,13 @@ body.admin-mode .admin-panel:not(.hidden) { display: block !important; }
     max-height: 55dvh;
   }
 
-  /* State 3: Expanded / Full above dock */
+  /* State 3: Expanded / Full above dock (85dvh safe) */
   .studio-drawer.sheet-expanded {
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
-    height: min(82dvh, calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
-    max-height: 82dvh;
+    height: min(85dvh, calc(100dvh - 108px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    max-height: 85dvh;
   }
 
   /* Drawer internals — hide redundant inner tabs on mobile since Bottom Dock handles tabs */

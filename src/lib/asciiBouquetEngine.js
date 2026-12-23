@@ -38,8 +38,8 @@
   const MAX_DPR_DESKTOP = 2.5;
   const MAX_DPR_MOBILE = 2.0;
 
-  const GRID_DESKTOP = { cellW: 4.5, cellH: 6.0, fontSize: 6.6 };
-  const GRID_MOBILE = { cellW: 5.0, cellH: 6.5, fontSize: 7.0 };
+  const GRID_DESKTOP = { cellW: 5.0, cellH: 7.0, fontSize: 6.6 };
+  const GRID_MOBILE = { cellW: 5.5, cellH: 7.5, fontSize: 7.0 };
 
   const MAT = {
     NONE: 0,
@@ -511,9 +511,9 @@
   // Point Cloud Collector & Shared Bouquet Primitives
   // -------------------------------------------------------------------------
   function createCollector() {
-    const pts = [], nrm = [], col = [], mat = [], rim = [], glow = [], phase = [];
+    const pts = [], nrm = [], col = [], mat = [], rim = [], glow = [], phase = [], nook = [];
     return {
-      push(x, y, z, nx, ny, nz, r, g, b, m, rm, gl, ph) {
+      push(x, y, z, nx, ny, nz, r, g, b, m, rm, gl, ph, nk) {
         const nl = Math.hypot(nx, ny, nz) || 1;
         pts.push(x, y, z);
         nrm.push(nx / nl, ny / nl, nz / nl);
@@ -522,6 +522,8 @@
         rim.push(rm);
         glow.push(gl);
         phase.push(ph);
+        // Nook occlusion: darker at inner petal bases & wrap creases, bright on outer ridges
+        nook.push(nk !== undefined ? clamp(nk, 0.18, 1.0) : (m === MAT.PETAL ? clamp(0.32 + rm * 0.68, 0.24, 1.0) : m === MAT.PAPER ? clamp(0.36 + rm * 0.64, 0.28, 1.0) : 0.85));
       },
       finalize() {
         return {
@@ -533,6 +535,7 @@
           rim: new Float32Array(rim),
           glow: new Float32Array(glow),
           phase: new Float32Array(phase),
+          nook: new Float32Array(nook),
         };
       },
     };
@@ -1306,6 +1309,7 @@
     let isMobile = width < 768;
 
     let geo = buildPresetGeometry(presetId, isMobile, wrapOverride);
+    let fxOverride = opts.fxOverride || null;
 
     let autoOrbit = opts.autoOrbit !== undefined ? Boolean(opts.autoOrbit) : true;
     let autoYaw = 0;
@@ -1441,9 +1445,9 @@
       const L = norm3(preset.light[0], preset.light[1], preset.light[2]);
       const sapWaveY = 1.9 - ((t * 0.85) % 4.0);
 
-      // Project & Z-buffer static multi-bloom bouquet cloud
+      // Project & Z-buffer static multi-bloom bouquet cloud with per-petal nook shadow & 7-band mid-tone gradation
       const cloud = geo.cloud;
-      const pts = cloud.pts, nrm = cloud.nrm, col = cloud.col, mat = cloud.mat, rimA = cloud.rim, glA = cloud.glow, phA = cloud.phase;
+      const pts = cloud.pts, nrm = cloud.nrm, col = cloud.col, mat = cloud.mat, rimA = cloud.rim, glA = cloud.glow, phA = cloud.phase, nkA = cloud.nook;
       for (let i = 0; i < cloud.count; i++) {
         const mt = mat[i], ph = phA[i];
         let gate = 1;
@@ -1481,17 +1485,21 @@
         const nz = nrm[i3] * m2 + nrm[i3 + 1] * m5 + nrm[i3 + 2] * m8;
 
         const ndl = nx * L[0] + ny * L[1] + nz * L[2];
-        const wrapDiff = clamp((ndl + 0.36) / 1.36, 0, 1);
-        const fresnel = Math.pow(1 - Math.abs(nz), 2.1);
-        const rim = rimA[i] * fresnel;
-        const sap = Math.exp(-Math.pow((y - sapWaveY) / 0.40, 2)) * (mt === MAT.STEM ? 0.52 : mt === MAT.PETAL ? 0.24 : 0.08);
-        const shade = (0.36 + 0.78 * wrapDiff + 0.58 * rim + sap) * breathGlow;
+        const wrapDiff = clamp((ndl + 0.30) / 1.30, 0, 1);
+        // 7-step quantized mid-tone gradation prevents muddy blending between overlapping petals
+        const toneBand = Math.round(wrapDiff * 6) / 6;
+        const fresnel = Math.pow(1 - Math.abs(nz), 2.35);
+        const sharpRim = smoothstep(0.42, 0.92, rimA[i]) * (0.28 + 0.92 * fresnel);
+        const nook = nkA ? nkA[i] : 0.85;
+        const sap = Math.exp(-Math.pow((y - sapWaveY) / 0.36, 2)) * (mt === MAT.STEM ? 0.44 : mt === MAT.PETAL ? 0.16 : 0.06);
+        const shade = ((0.18 + 0.84 * toneBand) * nook + 0.64 * sharpRim + sap) * breathGlow;
 
         zBuf[idx] = depth;
-        rBuf[idx] = exposeChannel((col[i3] * shade + rim * preset.bloomTint[0] * 0.26 + sap * preset.bloomTint[0] * 0.22) * 1.18);
-        gBuf[idx] = exposeChannel((col[i3 + 1] * shade + rim * preset.bloomTint[1] * 0.26 + sap * preset.bloomTint[1] * 0.22) * 1.18);
-        bBuf[idx] = exposeChannel((col[i3 + 2] * shade + rim * preset.bloomTint[2] * 0.26 + sap * preset.bloomTint[2] * 0.22) * 1.18);
-        glBuf[idx] = (glA[i] + rim * 0.65 + sap * 0.55) * breathGlow;
+        rBuf[idx] = exposeChannel((col[i3] * shade + sharpRim * preset.bloomTint[0] * 0.28 + sap * preset.bloomTint[0] * 0.18) * 1.22);
+        gBuf[idx] = exposeChannel((col[i3 + 1] * shade + sharpRim * preset.bloomTint[1] * 0.28 + sap * preset.bloomTint[1] * 0.18) * 1.22);
+        bBuf[idx] = exposeChannel((col[i3 + 2] * shade + sharpRim * preset.bloomTint[2] * 0.28 + sap * preset.bloomTint[2] * 0.18) * 1.22);
+        // Restrict neon bloom strictly to bright rims, ridges & glowing cores (anti-blob)
+        glBuf[idx] = (sharpRim * 0.86 + (glA[i] > 0.52 ? glA[i] * 0.72 : 0) + sap * 0.40) * breathGlow;
         mBuf[idx] = mt;
       }
 
@@ -1513,18 +1521,23 @@
         rBuf[idx] = r; gBuf[idx] = g; bBuf[idx] = b; glBuf[idx] = gl; mBuf[idx] = mt;
       };
 
+      const activeFx = fxOverride ? Object.assign({}, preset.fx, fxOverride) : (preset.fx || {});
+
       if (sparkAwake > 0.08) {
-        // Flapping symmetrical 3D ASCII butterflies (butterfly_blossoms.py)
-        for (let bi = 0; bi < fx.butterflies.length; bi++) {
-          const B = fx.butterflies[bi];
+        // Flapping symmetrical 3D ASCII butterflies (butterfly_blossoms.py or Holiday FX override)
+        const bList = fx.butterflies.length > 0 ? fx.butterflies : (activeFx.butterflies ? [
+          { cx: -0.95, cy: -0.95, cz: 0.4, orbitR: 0.38, orbitSpd: 0.68, flapSpd: 8.2, phase: 0.0, size: 0.95, warm: true },
+          { cx: 1.05,  cy: -0.55, cz: 0.2, orbitR: 0.42, orbitSpd: 0.58, flapSpd: 7.4, phase: 2.1, size: 0.88, warm: false },
+          { cx: 0.15,  cy: -1.45, cz: 0.5, orbitR: 0.36, orbitSpd: 0.72, flapSpd: 9.0, phase: 4.0, size: 0.84, warm: true },
+        ] : []);
+        for (let bi = 0; bi < bList.length; bi++) {
+          const B = bList[bi];
           const bx = B.cx + Math.cos(t * B.orbitSpd + B.phase) * B.orbitR;
           const by = B.cy + Math.sin(t * B.orbitSpd * 1.5 + B.phase) * 0.16;
           const bz = B.cz + Math.sin(t * B.orbitSpd + B.phase) * B.orbitR * 0.7;
           const flap = 0.25 + 0.85 * Math.abs(Math.sin(t * B.flapSpd + B.phase));
           const wc = B.warm ? [1.0, 0.84, 0.62] : [0.84, 0.88, 1.0];
-          // Body center
           plotWorld(bx, by, bz, 0.9, 0.72, 0.45, 0.75, MAT.WING, true);
-          // Symmetrical forewing + hindwing cells
           for (const side of [-1, 1]) {
             for (const [wu, wv] of [[0.08, -0.06], [0.15, -0.10], [0.22, -0.13], [0.14, -0.02], [0.21, -0.03], [0.09, 0.05], [0.15, 0.08]]) {
               const wx = bx + side * wu * B.size * flap;
@@ -1535,30 +1548,34 @@
           }
         }
         // Falling drifting petals
-        const pCol = (preset.fx && preset.fx.petalCol) || [255, 190, 205];
-        for (let i = 0; i < fx.petals.length; i++) {
-          const P = fx.petals[i];
-          const py = ((P.y + t * P.speed + 2.0) % 4.0) - 2.0;
-          const px = P.x + Math.sin(t * 0.9 + P.phase) * P.drift;
-          const pz = P.z + Math.cos(t * 0.7 + P.phase) * 0.25;
-          const a = 0.65 + 0.35 * Math.sin(t * 2.2 + P.phase);
-          plotWorld(px, py, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, 0.62 * a, MAT.PETAL, false);
-          plotWorld(px + 0.04, py + 0.02, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, 0.56 * a, MAT.PETAL, false);
+        const pCol = activeFx.petalCol || [255, 190, 205];
+        if (fx.petals.length > 0 || activeFx.petals) {
+          const pCount = fx.petals.length > 0 ? fx.petals.length : (mob ? 10 : 16);
+          for (let i = 0; i < pCount; i++) {
+            const P = fx.petals[i] || { x: Math.sin(i * 2.1) * 1.7, y: -1.8 + (i / pCount) * 3.6, z: Math.cos(i * 1.7) * 1.1, speed: 0.18 + (i % 4) * 0.04, drift: 0.28, phase: i * 1.1 };
+            const py = ((P.y + t * P.speed + 2.0) % 4.0) - 2.0;
+            const px = P.x + Math.sin(t * 0.9 + P.phase) * P.drift;
+            const pz = P.z + Math.cos(t * 0.7 + P.phase) * 0.25;
+            const a = 0.65 + 0.35 * Math.sin(t * 2.2 + P.phase);
+            plotWorld(px, py, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, 0.62 * a, MAT.PETAL, false);
+            plotWorld(px + 0.04, py + 0.02, pz, (pCol[0] / 255) * a, (pCol[1] / 255) * a, (pCol[2] / 255) * a, 0.56 * a, MAT.PETAL, false);
+          }
         }
         // Rising scent motes / snowfall glints
-        const isSnow = Boolean(preset.fx && preset.fx.snow);
+        const isSnow = Boolean(activeFx.snow);
         for (let i = 0; i < fx.scent.length; i++) {
           const S = fx.scent[i];
           const sy = isSnow
-            ? (((S.y + t * S.speed * 1.4 + 2.2) % 4.2) - 2.1)
+            ? (((S.y + t * S.speed * 1.45 + 2.2) % 4.2) - 2.1)
             : (((S.y - t * S.speed + 2.2) % 3.8 + 3.8) % 3.8 - 2.0);
           const sx = S.x + Math.sin(t * 0.9 + S.phase) * S.sway;
           const a = (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.2 + S.phase))) * sparkAwake;
-          plotWorld(sx, sy, S.z, (preset.scentColor[0] / 255) * a, (preset.scentColor[1] / 255) * a, (preset.scentColor[2] / 255) * a, 0.6 * a, isSnow ? MAT.SPARK : MAT.SCENT, false);
+          const colS = isSnow ? [0.92, 0.96, 1.0] : [preset.scentColor[0] / 255, preset.scentColor[1] / 255, preset.scentColor[2] / 255];
+          plotWorld(sx, sy, S.z, colS[0] * a, colS[1] * a, colS[2] * a, 0.62 * a, isSnow ? MAT.SPARK : MAT.SCENT, false);
         }
       }
 
-      // Multi-Pass Additive Neon Bloom: blur(6px) + blur(14px)
+      // Crisp Thin Multi-Pass Bloom (anti-blob): blur(5px), globalAlpha = 0.35, high luminance threshold >= 0.48
       const drawBloomPass = (off, offCtx, scaleDiv, blurPx, alpha) => {
         if (!off || !offCtx) return;
         const bw = Math.max(24, Math.floor(w / scaleDiv));
@@ -1566,16 +1583,16 @@
         if (off.width !== bw || off.height !== bh) { off.width = bw; off.height = bh; }
         offCtx.clearRect(0, 0, bw, bh);
         const sxR = bw / w, syR = bh / h;
-        const dot = Math.max(1.2, cellW * sxR * 1.25);
+        const dot = Math.max(1.1, cellW * sxR * 1.08);
         for (let ri = 0; ri < rows; ri++) {
           const base = ri * cols, py = (ri + 0.5) * cellH * syR;
           for (let ci = 0; ci < cols; ci++) {
             const idx = base + ci;
-            if (mBuf[idx] === MAT.NONE || glBuf[idx] < 0.25) continue;
+            if (mBuf[idx] === MAT.NONE || glBuf[idx] < 0.48) continue;
             const rr = Math.min(255, Math.round(rBuf[idx] * 255));
             const gg = Math.min(255, Math.round(gBuf[idx] * 255));
             const bb = Math.min(255, Math.round(bBuf[idx] * 255));
-            offCtx.fillStyle = `rgba(${rr},${gg},${bb},${clamp(glBuf[idx] * 0.68, 0.08, 0.90).toFixed(2)})`;
+            offCtx.fillStyle = `rgba(${rr},${gg},${bb},${clamp(glBuf[idx] * 0.58, 0.08, 0.80).toFixed(2)})`;
             offCtx.fillRect((ci + 0.5) * cellW * sxR - dot * 0.5, py - dot * 0.5, dot, dot);
           }
         }
@@ -1590,12 +1607,11 @@
       };
 
       if (canOffscreen) {
-        drawBloomPass(bloomA, bloomACtx, 3.0, 6, 0.62);
-        drawBloomPass(bloomB, bloomBCtx, 6.0, 14, 0.44);
+        drawBloomPass(bloomA, bloomACtx, 2.5, 5, 0.35);
       }
 
-      // Crisp Micro-ASCII Foreground Character Pass
-      targetCtx.font = `700 ${fontSize.toFixed(1)}px "JetBrains Mono", Consolas, "Courier New", monospace`;
+      // 100% Sharp Micro-ASCII Foreground Character Pass (font-weight 500, filter = none)
+      targetCtx.font = `500 ${fontSize.toFixed(1)}px "JetBrains Mono", "Fira Code", Consolas, monospace`;
       targetCtx.textBaseline = "middle";
       targetCtx.textAlign = "center";
       targetCtx.globalCompositeOperation = "source-over";
@@ -1647,7 +1663,7 @@
           targetCtx.stroke();
         }
         // Subtle shooting starlight comet for comet themes
-        if (preset.fx && preset.fx.comets) {
+        if (activeFx.comets) {
           const ct = (t * 0.26) % 1;
           if (ct < 0.42) {
             const k = ct / 0.42;
@@ -1660,6 +1676,53 @@
             targetCtx.moveTo(cpx, cpy);
             targetCtx.lineTo(cpx - 68, cpy - 28);
             targetCtx.stroke();
+          }
+        }
+        // Holiday FX: Crescent Moon (Idul Fitri / Lebaran)
+        if (activeFx.crescent) {
+          const mx = cx + Math.min(w, h) * 0.24, my = h * 0.16, mr = Math.min(w, h) * 0.048;
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = "lighter";
+          targetCtx.fillStyle = "rgba(255, 240, 198, 0.88)";
+          targetCtx.beginPath(); targetCtx.arc(mx, my, mr, 0, TAU); targetCtx.fill();
+          targetCtx.globalCompositeOperation = "source-over";
+          targetCtx.fillStyle = preset.bgOuter;
+          targetCtx.beginPath(); targetCtx.arc(mx + mr * 0.36, my - mr * 0.18, mr * 0.84, 0, TAU); targetCtx.fill();
+          targetCtx.restore();
+        }
+        // Holiday FX: Floating Crimson-Gold Lanterns (Imlek / Valentine)
+        if (activeFx.lanterns) {
+          for (let li = 0; li < 6; li++) {
+            const lx = cx + Math.sin(li * 1.9 + t * 0.22) * (w * 0.32);
+            const ly = h - (((t * 28 + li * 165) % (h + 120)) - 60);
+            const lr = Math.max(8, Math.min(w, h) * 0.016);
+            targetCtx.globalAlpha = 0.62;
+            targetCtx.fillStyle = "rgba(255, 118, 64, 0.88)";
+            targetCtx.beginPath();
+            if (targetCtx.ellipse) targetCtx.ellipse(lx, ly, lr * 0.82, lr * 1.05, 0, 0, TAU);
+            else targetCtx.arc(lx, ly, lr, 0, TAU);
+            targetCtx.fill();
+            targetCtx.fillStyle = "rgba(255, 224, 128, 0.92)";
+            targetCtx.fillRect(lx - lr * 0.35, ly + lr * 0.95, lr * 0.7, 3);
+          }
+        }
+        // Holiday FX: Neon Gold & Crimson Fireworks (Tahun Baru)
+        if (activeFx.fireworks) {
+          for (let fi = 0; fi < 2; fi++) {
+            const phase = ((t * 0.55 + fi * 0.5) % 1);
+            const fxX = cx + (fi === 0 ? -1 : 1) * Math.min(w, h) * 0.24;
+            const fxY = h * (0.18 + fi * 0.08);
+            const rad = phase * Math.min(w, h) * 0.14;
+            targetCtx.globalAlpha = (1 - phase) * 0.78;
+            targetCtx.strokeStyle = fi === 0 ? "#ffd97d" : "#ff6b9e";
+            targetCtx.lineWidth = 1.6;
+            for (let k = 0; k < 12; k++) {
+              const ka = (TAU * k) / 12;
+              targetCtx.beginPath();
+              targetCtx.moveTo(fxX + Math.cos(ka) * rad * 0.65, fxY + Math.sin(ka) * rad * 0.65);
+              targetCtx.lineTo(fxX + Math.cos(ka) * rad, fxY + Math.sin(ka) * rad);
+              targetCtx.stroke();
+            }
           }
         }
         targetCtx.restore();
@@ -1680,20 +1743,23 @@
       const isTall = h > w;
       const pad = Math.round(w * 0.06);
 
+      // Editorial top watermark placed inside 9:16 social safe zone
+      const topSafeY = isTall ? Math.round(h * 0.095) : pad * 1.15;
       g.save();
       g.textAlign = "center";
-      g.fillStyle = "rgba(248, 236, 238, 0.86)";
+      g.fillStyle = "rgba(248, 236, 238, 0.90)";
       g.font = `italic 500 ${Math.round(w * (isTall ? 0.044 : 0.026))}px "Cormorant Garamond", Georgia, serif`;
-      g.fillText("Florist Odyssia", w * 0.5, pad * 1.15);
+      g.fillText("Florist Odyssia", w * 0.5, topSafeY);
       g.fillStyle = preset.accentHex;
-      g.globalAlpha = 0.85;
+      g.globalAlpha = 0.88;
       g.font = `500 ${Math.round(w * (isTall ? 0.017 : 0.010))}px "JetBrains Mono", Consolas, monospace`;
-      g.fillText(`MAISON DE SANG · ${preset.name.toUpperCase()}`, w * 0.5, pad * 1.15 + Math.round(w * (isTall ? 0.032 : 0.018)));
+      g.fillText(`MAISON DE SANG · ${preset.name.toUpperCase()}`, w * 0.5, topSafeY + Math.round(w * (isTall ? 0.032 : 0.018)));
       g.restore();
 
       if (!card.includeCard) return;
-      const cardH = Math.round(h * (isTall ? 0.21 : 0.24));
-      const cardY = h - cardH - Math.round(h * 0.045);
+      // Bottom glass dedication card strictly inside Reels/TikTok 9:16 safe zone (ends at ~86.5% height)
+      const cardH = Math.round(h * (isTall ? 0.195 : 0.24));
+      const cardY = isTall ? Math.round(h * 0.67) : (h - cardH - Math.round(h * 0.045));
       const cardW = w - pad * 2;
       g.save();
       g.fillStyle = "rgba(14, 5, 10, 0.78)";
@@ -1731,7 +1797,10 @@
       }
       g.fillStyle = "rgba(200, 178, 184, 0.72)";
       g.font = `400 ${Math.round(w * (isTall ? 0.017 : 0.010))}px "JetBrains Mono", Consolas, monospace`;
-      g.fillText("floristodyssia.vercel.app", w * 0.5, cardY + cardH - Math.round(cardH * 0.10));
+      g.fillText("floristodyssia.vercel.app", w * 0.5, cardY + cardH - Math.round(cardH * 0.09));
+      if (card.signature && typeof card.drawSigFn === "function") {
+        card.drawSigFn(g, card.signature, w * 0.5 - cardW * 0.16, cardY + cardH - Math.round(cardH * 0.26), cardW * 0.32, Math.round(cardH * 0.14));
+      }
       g.restore();
     }
 
@@ -1746,12 +1815,14 @@
         time: Math.max(simTime, 4.4),
         isMobile: false,
         cellScale: 1.55,
-        cy: co.includeCard ? ch * 0.40 : ch * 0.48,
+        cy: co.includeCard ? ch * 0.43 : ch * 0.48,
         overlayCard: co.includeWatermark === false && !co.includeCard ? null : {
           includeCard: co.includeCard !== false,
           recipient: co.recipient !== undefined ? co.recipient : personal.recipient,
           sender: co.sender !== undefined ? co.sender : personal.sender,
           message: co.message !== undefined ? co.message : personal.message,
+          signature: co.signature || "",
+          drawSigFn: co.drawSigFn || null,
         },
       });
       try { return off.toDataURL("image/png"); } catch (_) { return ""; }
@@ -1835,12 +1906,15 @@
     function resetCamera() { autoYaw = 0; userYaw = 0; pitch = 0.12; zoom = 1.0; velYaw = 0; velPitch = 0; }
     function setAutoOrbit(enabled) { autoOrbit = Boolean(enabled); }
     function replayIntro() { simTime = 0; }
+    function setFxOverride(nextFx) {
+      fxOverride = nextFx && typeof nextFx === "object" ? { ...nextFx } : null;
+    }
     function getStats() {
-      return { presetId, preset, charsLit: lastCharsLit, fps: Math.round(fpsSmooth), bloomPct: Math.round(smoothstep(1.0, 3.3, simTime) * 100), pointCount: geo.cloud.count, grid: isMobile ? GRID_MOBILE : GRID_DESKTOP, isRunning: running, isDestroyed: destroyed };
+      return { presetId, preset, charsLit: lastCharsLit, fps: Math.round(fpsSmooth), bloomPct: Math.round(smoothstep(1.0, 3.3, simTime) * 100), pointCount: geo.cloud.count, grid: isMobile ? GRID_MOBILE : GRID_DESKTOP, isRunning: running, isDestroyed: destroyed, fxOverride };
     }
 
     return {
-      start, stop, destroy, setPreset, setWrapStyle, setPersonalText, setCamera, nudgeCamera, zoomBy, resetCamera, setAutoOrbit, replayIntro, renderFrame, capturePhotoDataUrl, getStats,
+      start, stop, destroy, setPreset, setWrapStyle, setFxOverride, setPersonalText, setCamera, nudgeCamera, zoomBy, resetCamera, setAutoOrbit, replayIntro, renderFrame, capturePhotoDataUrl, getStats,
       getTokenStreams: () => ({ ...tokens }),
     };
   }

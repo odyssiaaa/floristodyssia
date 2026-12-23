@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261226" />
+  <link rel="stylesheet" href="style.css?v=20261227" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -223,7 +223,17 @@
     <div class="drawer-body">
       <!-- TAB 1: BUNGA, WADAH, & ADD-ON (Compact & Scannable) -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
-        <div id="occasionStrip" class="occasion-strip" role="group" aria-label="Filter momen pengiriman"></div>
+        <div class="section-head-row">
+          <div class="section-label compact-label no-mt">Koleksi Hari Besar &amp; Momen (10)</div>
+          <button id="btnAllHolidays" type="button" class="mobile-see-all-btn always-visible-btn">Lihat Semua (10) &rsaquo;</button>
+        </div>
+        <div class="h-scroll-wrap">
+          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+          <div id="holidayStrip" class="h-scroll-track holiday-strip" aria-label="Koleksi Hari Besar dan Momen Spesial"></div>
+          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+        </div>
+
+        <div id="occasionStrip" class="occasion-strip" role="group" aria-label="Filter kategori cepat"></div>
 
         <div class="section-label compact-label">Koleksi Terlaris &middot; 1 Klik + Musik</div>
         <div class="h-scroll-wrap">
@@ -833,11 +843,11 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261226"></script>
-  <script src="qr.js?v=20261226"></script>
-  <script src="audio.js?v=20261226"></script>
-  <script src="src/lib/asciiBouquetEngine.js?v=20261226"></script>
-  <script src="src/components/RecipientBouquetView.js?v=20261226"></script>
-  <script src="app.js?v=20261226"></script>
+  <script src="flowers.js?v=20261227"></script>
+  <script src="qr.js?v=20261227"></script>
+  <script src="audio.js?v=20261227"></script>
+  <script src="src/lib/asciiBouquetEngine.js?v=20261227"></script>
+  <script src="src/components/RecipientBouquetView.js?v=20261227"></script>
+  <script src="app.js?v=20261227"></script>
 </body>
 </html>

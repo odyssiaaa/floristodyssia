@@ -141,7 +141,7 @@
 
   const {
     POOL_Y, MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
-    OCCASION_META, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
+    OCCASION_META, HOLIDAY_COLLECTIONS, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
     STEM_COUNT_META, FILLER_META, WRAP_META, RIBBON_COLOR_META, RIBBON_STYLE_META, DUAL_TONE_PRESETS,
     getFlowerMeta, getThemeMeta, getColorMeta, getArrangementMeta, getAddonMeta,
     getWrapMeta, getRibbonColorMeta, getRibbonStyleMeta, getFillerMeta,
@@ -506,6 +506,7 @@
   const mobileDock = document.getElementById("mobileDock");
   const mobileOnboardTip = document.getElementById("mobileOnboardTip");
   const btnAllFlowers = document.getElementById("btnAllFlowers");
+  const btnAllHolidays = document.getElementById("btnAllHolidays");
   const btnAllThemes = document.getElementById("btnAllThemes");
   const catalogModal = document.getElementById("catalogModal");
   const catalogModalTitle = document.getElementById("catalogModalTitle");
@@ -2393,6 +2394,55 @@
   }
 
   let activeOccasion = "all";
+  let activeHolidayFx = null;
+
+  function flowerMatchesCategory(fm, cat) {
+    if (cat === "all") return true;
+    const occ = Array.isArray(fm.occasions) ? fm.occasions : [];
+    if (cat === "holiday") return occ.includes("birthday") || occ.includes("graduation") || ["kokina_bouquet", "lily_of_the_valley", "golden_sunflower", "butterfly_blossoms", "peony_higanbana"].includes(fm.id);
+    if (cat === "romantic") return occ.includes("romantic") || fm.id === "ribbon_heart";
+    if (cat === "classic") return ["velvet_rose", "stargazer_lily", "moonlight_orchid", "calla_lily", "camellia", "daisy_bouquet", "lavender_sprigs"].includes(fm.id);
+    if (cat === "mix") return ["peony_higanbana", "hydrangea", "babys_breath", "butterfly_blossoms", "sakura", "golden_sunflower", "kokina_bouquet"].includes(fm.id);
+    return occ.includes(cat);
+  }
+
+  function flowerCategoryBadge(fm) {
+    if (fm.id === "kokina_bouquet" || fm.id === "lily_of_the_valley" || fm.id === "golden_sunflower") return "Hari Besar";
+    if (fm.id === "butterfly_blossoms" || fm.id === "ribbon_heart" || fm.id === "peony_higanbana") return "Luminous";
+    if (fm.id === "velvet_rose" || fm.id === "camellia" || fm.id === "midnight_tulip") return "Romantis";
+    return "Klasik";
+  }
+
+  function applyHolidayCollection(hc) {
+    if (!hc) return;
+    state.flower = hc.flower;
+    state.secondaryFlower = hc.secondaryFlower || "none";
+    state.stemCount = [1, 3, 7, 12].includes(Number(hc.stemCount)) ? Number(hc.stemCount) : 7;
+    state.filler = hc.filler || "none";
+    state.arrangement = hc.arrangement || "bouquet";
+    state.wrapPaper = hc.wrapPaper || "velvet_maroon";
+    state.ribbonColor = hc.ribbonColor || "gold";
+    state.ribbonStyle = hc.ribbonStyle || "classic_bow";
+    state.theme = hc.theme || "blood_moon";
+    state.color = hc.color || "default";
+    state.effect = hc.effect || "dew";
+    state.audio = hc.audio || "unethical";
+    if (hc.word) { state.word = hc.word; inputWord.value = hc.word; }
+    if (hc.greeting) { state.message = hc.greeting; inputMessage.value = hc.greeting; }
+    activeHolidayFx = hc.fxOverride || null;
+    if (studioAsciiEngine) {
+      studioRenderMode = "ascii";
+      studioAsciiEngine.setFxOverride(activeHolidayFx);
+      studioAsciiEngine.replayIntro();
+    }
+    rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+    simTime = 0.0;
+    audio.selectTrack(state.audio, true);
+    syncActiveUI(); updateShareOutputs();
+    showToast(hc.timeCapsuleHint
+      ? `🎆 ${hc.name} diracik! Tip: atur Time-Capsule di tab Pesan`
+      : `${hc.emoji} Koleksi ${hc.name} siap!`);
+  }
 
   function applyOccasionFilter() {
     document.querySelectorAll("[data-occasion]").forEach((el) => {
@@ -2400,8 +2450,7 @@
     });
     document.querySelectorAll("#flowerGrid [data-flower]").forEach((el) => {
       const fm = getFlowerMeta(el.dataset.flower);
-      const match = activeOccasion === "all" || (Array.isArray(fm.occasions) && fm.occasions.includes(activeOccasion));
-      el.classList.toggle("hidden", !match);
+      el.classList.toggle("hidden", !flowerMatchesCategory(fm, activeOccasion));
     });
     setTimeout(refreshAllScrollArrows, 40);
   }
@@ -2421,6 +2470,18 @@
   }
 
   function renderStudioControls() {
+    const holidayStrip = document.getElementById("holidayStrip");
+    if (holidayStrip && Array.isArray(HOLIDAY_COLLECTIONS)) {
+      holidayStrip.innerHTML = "";
+      HOLIDAY_COLLECTIONS.forEach((hc) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "holiday-card";
+        b.innerHTML = `<div class="hc-top"><span>${escapeHTML(hc.emoji)}</span><span>${escapeHTML(hc.name)}</span></div><div class="hc-sub">${escapeHTML(hc.desc)}</div>`;
+        b.addEventListener("click", () => applyHolidayCollection(hc));
+        holidayStrip.appendChild(b);
+      });
+    }
+
     const presetStrip = document.getElementById("presetStrip");
     presetStrip.innerHTML = "";
     CURATED_PRESETS.forEach((pr) => {
@@ -2453,7 +2514,7 @@
     FLOWER_META.forEach((f) => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.className = "flower-card"; btn.dataset.flower = f.id;
-      btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${escapeHTML(f.short)}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
+      btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name-row"><div class="f-name">${escapeHTML(f.short)}</div><span class="f-badge">${escapeHTML(flowerCategoryBadge(f))}</span></div><div class="f-latin">${escapeHTML(f.latin || "")}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
       btn.addEventListener("click", () => {
         state.flower = f.id;
         if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
@@ -3228,7 +3289,20 @@
   function openCatalogModal(kind) {
     if (!catalogModal || !catalogModalGrid || !catalogModalTitle) return;
     catalogModalGrid.innerHTML = "";
-    if (kind === "flower") {
+    if (kind === "holiday" && Array.isArray(HOLIDAY_COLLECTIONS)) {
+      catalogModalTitle.textContent = `Koleksi Hari Besar & Momen (${HOLIDAY_COLLECTIONS.length})`;
+      HOLIDAY_COLLECTIONS.forEach((hc) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "holiday-modal-card";
+        b.innerHTML = `<strong>${escapeHTML(hc.emoji)} ${escapeHTML(hc.name)}</strong><span>${escapeHTML(hc.desc)}</span>`;
+        b.addEventListener("click", () => {
+          applyHolidayCollection(hc);
+          closeCatalogModal();
+        });
+        catalogModalGrid.appendChild(b);
+      });
+    } else if (kind === "flower") {
       catalogModalTitle.textContent = `Semua Bunga 3D (${FLOWER_META.length})`;
       FLOWER_META.forEach((f) => {
         const b = document.createElement("button");
@@ -3267,6 +3341,7 @@
     catalogModal.classList.remove("hidden");
   }
   if (btnAllFlowers) btnAllFlowers.addEventListener("click", () => openCatalogModal("flower"));
+  if (btnAllHolidays) btnAllHolidays.addEventListener("click", () => openCatalogModal("holiday"));
   if (btnAllThemes) btnAllThemes.addEventListener("click", () => openCatalogModal("theme"));
   if (btnCatalogClose) btnCatalogClose.addEventListener("click", closeCatalogModal);
   if (catalogModal) {
@@ -4247,6 +4322,18 @@
       recipient: state.recipient,
       sender: state.sender,
       message: state.message,
+      photoUrl: sanitizePhotoSource(state.photoUrl),
+      voiceUrl: sanitizeVoiceSource(state.voiceUrl),
+      signature: state.signature,
+      fxOverride: activeHolidayFx,
+      drawSigFn: (g, sigStr, x, y, w, h, prog = 1.0) => {
+        const parsed = parseSignature(sigStr);
+        if (parsed) drawSignatureVector(g, parsed, x, y, w, h, prog);
+      },
+      onReplayVoice: () => {
+        const sv = sanitizeVoiceSource(state.voiceUrl);
+        if (sv) audio.playVoiceNote(sv, {});
+      },
       audioMuted: audio.muted,
       getAudioStream: () => audio.getAudioStream(),
       onToggleAudio: () => {

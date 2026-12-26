@@ -550,6 +550,11 @@
   const holidaySectionWrap = document.getElementById("holidaySectionWrap");
   const bestsellerSectionWrap = document.getElementById("bestsellerSectionWrap");
   const hcBtnTry3D = document.getElementById("hcBtnTry3D");
+  const royalLetterRibbon = document.getElementById("royalLetterRibbon");
+  const royalStatusBadge = document.getElementById("royalStatusBadge");
+  const royalRibbonTitle = document.getElementById("royalRibbonTitle");
+  const btnOpenRoyalLetter = document.getElementById("btnOpenRoyalLetter");
+  const btnGiftLanternDock = document.getElementById("btnGiftLanternDock");
   const inputSender = document.getElementById("inputSender");
   const pngOptionsBlock = document.getElementById("pngOptionsBlock");
   const chkPngCard = document.getElementById("chkPngCard");
@@ -1440,8 +1445,9 @@
     tCtx.save();
     tCtx.textAlign = centerX ? "center" : "left";
     tCtx.textBaseline = "bottom";
-    const x = centerX ? w * 0.5 : Math.round(24 * hdScale);
-    const y = h - Math.round((centerX ? 48 : 40) * hdScale);
+    const isLiveGift = state.giftMode && !centerX;
+    const x = (centerX || isLiveGift) ? w * 0.5 : Math.round(24 * hdScale);
+    const y = isLiveGift ? Math.max(82, Math.round(h * 0.115)) : h - Math.round((centerX ? 48 : 40) * hdScale);
     tCtx.fillStyle = "rgba(248, 236, 238, 0.62)";
     tCtx.font = `italic 500 ${Math.round(17 * hdScale)}px "Cormorant Garamond", Georgia, serif`;
     tCtx.fillText("Florist Odyssia", x, y);
@@ -1709,8 +1715,18 @@
         if (moonVisible && Math.hypot(sx - moonX, sy - moonY) < moonMaskR) continue;
         const b = moonEase * (0.24 + 0.76 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase)));
         if (b < 0.16) continue;
-        tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
-        tCtx.fillText(s.ch, sx, sy);
+        if (state.giftMode) {
+          const sr = (0.75 + (i % 4) * 0.36) * clamp(w / 1000, 0.85, 1.5);
+          if (b > 0.62 && (i % 5 === 0)) {
+            tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${(b * 0.22).toFixed(2)})`;
+            tCtx.beginPath(); tCtx.arc(sx, sy, sr * 3.0, 0, TAU); tCtx.fill();
+          }
+          tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
+          tCtx.beginPath(); tCtx.arc(sx, sy, sr, 0, TAU); tCtx.fill();
+        } else {
+          tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
+          tCtx.fillText(s.ch, sx, sy);
+        }
       }
       tCtx.restore();
 
@@ -1840,7 +1856,221 @@
       }
     }
 
-    // ---- PASS 2: Solid 3D Silhouette Occlusion ----
+    // ---- Royal Stage Ambient Spotlight (Recipient Exhibition Lighting) ----
+    if (state.giftMode) {
+      const spBreath = 0.5 + 0.5 * Math.sin(t * 1.15);
+      const spR = Math.min(w, h) * (0.42 + 0.03 * spBreath);
+      const spY = cy - h * 0.05;
+      const sg1 = tCtx.createRadialGradient(cx, spY, spR * 0.06, cx, spY, spR);
+      sg1.addColorStop(0.0, `rgba(212, 175, 119, ${(0.11 + 0.04 * spBreath).toFixed(3)})`);
+      sg1.addColorStop(0.45, `rgba(184, 29, 58, ${(0.18 + 0.05 * spBreath).toFixed(3)})`);
+      sg1.addColorStop(1.0, "rgba(0,0,0,0)");
+      tCtx.save();
+      tCtx.fillStyle = sg1;
+      tCtx.fillRect(cx - spR, spY - spR, spR * 2, spR * 2);
+      tCtx.restore();
+    }
+
+    // ---- PASS 2 & 3: Branch cleanly — Smooth Volumetric 3D for Recipient Mode, 3D Klasik untouched for Editor! ----
+    const sparks = [];
+    if (state.giftMode) {
+      const rgbCache = new Map();
+      const toRgb = (colStr) => {
+        let cached = rgbCache.get(colStr);
+        if (cached) return cached;
+        if (typeof colStr === "string" && colStr[0] === "#") {
+          const hx = colStr.length === 4 ? colStr[1]+colStr[1]+colStr[2]+colStr[2]+colStr[3]+colStr[3] : colStr.slice(1, 7);
+          cached = [parseInt(hx.slice(0, 2), 16) || 180, parseInt(hx.slice(2, 4), 16) || 24, parseInt(hx.slice(4, 6), 16) || 56];
+        } else {
+          const m = String(colStr || "").match(/\d+/g);
+          cached = m && m.length >= 3 ? [Number(m[0]), Number(m[1]), Number(m[2])] : [180, 24, 56];
+        }
+        rgbCache.set(colStr, cached);
+        return cached;
+      };
+      const proj3D = (wx, wy, wz) => {
+        const rx = curRotM[0] * wx + curRotM[1] * wy + curRotM[2] * wz;
+        const ry = curRotM[3] * wx + curRotM[4] * wy + curRotM[5] * wz;
+        const rz = curRotM[6] * wx + curRotM[7] * wy + curRotM[8] * wz;
+        const z = rz + effCamDist;
+        if (z <= 0.25) return null;
+        const sc = fov / z;
+        return [cx + rx * sc, cy - ry * sc, z, sc];
+      };
+      const gBeat = audio.beatPulse * 0.24;
+      const folDraw = [];
+      const pushDisc = (wx, wy, wz, nx, ny, nz, mat, rim, ao, radMul = 1.0, alphaMul = 1.0, sparkFlag = 0) => {
+        const pr = proj3D(wx, wy, wz);
+        if (!pr || pr[0] < -24 || pr[0] > w + 24 || pr[1] < -24 || pr[1] > h + 24) return;
+        const rnx = curRotM[0] * nx + curRotM[1] * ny + curRotM[2] * nz;
+        const rny = curRotM[3] * nx + curRotM[4] * ny + curRotM[5] * nz;
+        const rnz = curRotM[6] * nx + curRotM[7] * ny + curRotM[8] * nz;
+        const ndotl = rnx * dlx + rny * dly + rnz * dlz;
+        const fres = Math.pow(clamp(1.0 - Math.abs(rnz), 0, 1), 1.85);
+        const diff = Math.max(ndotl, 0.20);
+        const isGlass = mat === MAT_GLASS;
+        const lum = isGlass
+          ? clamp(0.24 + 0.44 * fres + 0.36 * rim, 0, 0.92)
+          : clamp(((0.22 + 0.54 * diff + 0.26 * fres) * ao + 0.32 * rim) * clamp(effCamDist / pr[2], 0.72, 1.15), 0, 1);
+        const pal = palettes[mat] || palettes[MAT_STEM];
+        const pM = palMax[mat] || (pal.length - 1);
+        const col = pal[clamp(Math.round(lum * pM), 0, pM)];
+        const r = clamp(pr[3] * 0.022 * radMul, 1.1, isGlass ? 4.2 : 5.6);
+        const a = isGlass ? clamp((0.18 + 0.42 * fres + 0.28 * rim) * alphaMul, 0.14, 0.78) : clamp((0.68 + 0.28 * ao) * alphaMul, 0.25, 0.96);
+        folDraw.push({ x: pr[0], y: pr[1], z: pr[2], r, col, a, sparkFlag });
+      };
+      if (fState.stemEase > 0.005) {
+        const fol = flower.foliage, fullG = t >= 3.15, fStep = Math.max(1, stride);
+        for (let i = 0; i < fol.count; i += fStep) {
+          const k = i * 3;
+          let px, py, pz;
+          if (fullG) { px = fol.pts[k] + fState.swayX * fol.spow[i]; py = fol.pts[k + 1]; pz = fol.pts[k + 2] + fState.swayZ * fol.spow[i]; }
+          else {
+            const g = smoothstep(fol.g0[i], fol.g1[i], t);
+            if (g <= 0.02) continue;
+            const pvx = fol.piv[k], pvy = fol.piv[k + 1], pvz = fol.piv[k + 2];
+            px = pvx + (fol.pts[k] - pvx) * g + fState.swayX * fol.spow[i];
+            py = pvy + (fol.pts[k + 1] - pvy) * g;
+            pz = pvz + (fol.pts[k + 2] - pvz) * g + fState.swayZ * fol.spow[i];
+          }
+          const m = fol.mat[i];
+          pushDisc(px, py, pz, fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], m, fol.rim[i], fol.ao[i], m === MAT_VESSEL ? 1.35 : m === MAT_GLASS ? 0.9 : 1.15, m === MAT_GLASS ? 0.68 : 0.94, m === MAT_GOLD ? 1 : 0);
+        }
+        if (flower.hasLid) {
+          const lid = flower.lid, hy = -1.06, hz = -1.18, cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
+          for (let i = 0; i < lid.count; i += fStep) {
+            const k = i * 3, dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
+            pushDisc(lid.pts[k], dy * cL - dz * sL + hy, dy * sL + dz * cL + hz, lid.nrm[k], lid.nrm[k + 1] * cL - lid.nrm[k + 2] * sL, lid.nrm[k + 1] * sL + lid.nrm[k + 2] * cL, lid.mat[i], lid.rim[i], lid.ao[i], 1.25, 0.94, 0);
+          }
+        }
+      }
+      for (let i = 0; i < magicPetals.length; i++) {
+        const p = magicPetals[i];
+        pushDisc(p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), p.wish ? MAT_TIP : MAT_PETAL, 0.95, 1.0, p.wish ? 1.3 : 1.1, 0.9, p.wish ? 2 : 0);
+      }
+      if ((state.effect === "blood" || state.effect === "dew") && state.arrangement !== "gift_box") {
+        const poolEase = smoothstep(2.6, 4.8, t);
+        if (poolEase > 0.01) {
+          const baseR = (1.05 + 0.25 * smoothstep(5.0, 12.0, t) + poolBonus) * poolEase;
+          for (let i = 0; i < poolUx.length; i += 2) {
+            const px = poolUx[i] * baseR, pz = poolUz[i] * baseR;
+            let py = POOL_Y;
+            for (let r = 0; r < ripples.length; r++) {
+              const rp = ripples[r], dist = Math.hypot(px - rp.x, pz - rp.z) + 1e-4, wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
+              py += Math.sin((dist - wr) * 28) * Math.exp(-Math.pow((dist - wr) / 0.14, 2)) * fade * 0.05;
+            }
+            pushDisc(px, py, pz, 0, 1, 0, MAT_EFFECT, clamp((1 - poolRn[i]) * 0.5 + 0.25, 0, 0.9), 0.9, 1.35, 0.62, 0);
+          }
+          for (let r = 0; r < ripples.length; r++) {
+            const rp = ripples[r], wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
+            if (wr > 0.04 && fade > 0.08) for (let k = 0; k < RING_SEGS; k += 2) pushDisc(rp.x + ringCos[k] * wr, POOL_Y + 0.03 * fade, rp.z + ringSin[k] * wr, 0, 0.92, -0.38, MAT_EFFECT, 0.55 + 0.45 * fade, 1.0, 0.95, 0.72 * fade, 0);
+          }
+        }
+        for (let i = 0; i < drips.length; i++) {
+          const d = drips[i];
+          if (d.state === "forming") pushDisc(d.x, d.y - 0.12 * Math.pow(d.charge, 1.6), d.z, 0.2, 0.4, -0.88, MAT_EFFECT, 0.75 + 0.25 * d.charge, 1.0, 1.1 + d.charge * 0.7, 0.95, 2);
+          else if (d.state === "falling") {
+            pushDisc(d.x, d.y, d.z, 0.25, 0.35, -0.9, MAT_EFFECT, 1.0, 1.0, 1.35, 0.98, 2);
+            for (let k = 1; k <= 3; k++) pushDisc(d.x, d.y + 0.075 * k, d.z, 0.15, 0.2, -0.96, MAT_EFFECT, 0.85 - 0.18 * k, 1.0, Math.max(0.5, 1.0 - 0.2 * k), 0.75 - 0.15 * k, 0);
+          } else if (d.state === "splash") for (let k = 0; k < d.parts.length; k++) { const p = d.parts[k]; pushDisc(p.x, p.y, p.z, 0.3, 0.6, -0.74, MAT_EFFECT, 0.5 + 0.5 * p.life, 1.0, 0.85, 0.9 * p.life, 0); }
+        }
+      } else if (state.effect === "petals") {
+        for (let i = 0; i < petalDrops.length; i++) { const p = petalDrops[i]; pushDisc(p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), MAT_PETAL, 0.85, 0.95, 1.25, 0.88, 0); }
+      }
+      folDraw.sort((a, b) => b.z - a.z);
+      let folSplit = 0;
+      while (folSplit < folDraw.length && folDraw[folSplit].z > effCamDist + 0.06) folSplit++;
+      for (let i = 0; i < folSplit; i++) {
+        const d = folDraw[i]; tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
+        tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
+        if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
+      }
+      tCtx.globalAlpha = 1;
+      if (fState.hasPetals && pp && pp.petalCount && pp.U >= 2 && pp.V >= 2) {
+        const U = pp.U, V = pp.V, perP = U * V, midV = V >> 1, petalList = [];
+        for (let p = 0; p < pp.petalCount; p++) {
+          const baseIdx = p * perP, cIdx = (baseIdx + ((U >> 1) * V + midV)) * 3;
+          const cPr = proj3D(pp.pPts[cIdx], pp.pPts[cIdx + 1], pp.pPts[cIdx + 2]);
+          if (!cPr) continue;
+          petalList.push({
+            baseIdx, z: cPr[2], mat: pp.pMat[baseIdx],
+            rnx: curRotM[0] * pp.pNrm[cIdx] + curRotM[1] * pp.pNrm[cIdx + 1] + curRotM[2] * pp.pNrm[cIdx + 2],
+            rny: curRotM[3] * pp.pNrm[cIdx] + curRotM[4] * pp.pNrm[cIdx + 1] + curRotM[5] * pp.pNrm[cIdx + 2],
+            rnz: curRotM[6] * pp.pNrm[cIdx] + curRotM[7] * pp.pNrm[cIdx + 1] + curRotM[8] * pp.pNrm[cIdx + 2],
+          });
+        }
+        petalList.sort((a, b) => b.z - a.z);
+        for (const item of petalList) {
+          const { baseIdx, rnx, rny, rnz, mat } = item;
+          const bI = (baseIdx + midV) * 3, tI = (baseIdx + (U - 1) * V + midV) * 3;
+          const bPr = proj3D(pp.pPts[bI], pp.pPts[bI + 1], pp.pPts[bI + 2]);
+          const tPr = proj3D(pp.pPts[tI], pp.pPts[tI + 1], pp.pPts[tI + 2]);
+          if (!bPr || !tPr) continue;
+          const outline = [];
+          for (let iu = 0; iu < U; iu += 2) { const k = (baseIdx + iu * V) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
+          for (let iv = 1; iv < V; iv += 2) { const k = (baseIdx + (U - 1) * V + iv) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
+          for (let iu = U - 1; iu >= 0; iu -= 2) { const k = (baseIdx + iu * V + (V - 1)) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
+          if (outline.length < 4) continue;
+          const ndl = rnx * dlx + rny * dly + rnz * dlz;
+          const diff = Math.max(Math.max(0, ndl), Math.max(0, -ndl) * 0.42);
+          const fres = Math.pow(clamp(1 - Math.abs(rnz), 0, 1), 1.9);
+          const pal = palettes[mat] || palettes[MAT_PETAL], pM = palMax[mat] || (pal.length - 1);
+          const cBase = toRgb(pal[clamp(Math.round((0.10 + diff * 0.28) * pM), 0, pM)]);
+          const cMid = toRgb(pal[clamp(Math.round((0.38 + diff * 0.40) * pM), 0, pM)]);
+          const cTip = toRgb(pal[clamp(Math.round((0.70 + diff * 0.26 + fres * 0.22 + gBeat * 0.4) * pM), 0, pM)]);
+          const grad = tCtx.createLinearGradient(bPr[0], bPr[1], tPr[0], tPr[1]);
+          grad.addColorStop(0.0, `rgba(${cBase[0]},${cBase[1]},${cBase[2]},0.95)`);
+          grad.addColorStop(0.55, `rgba(${cMid[0]},${cMid[1]},${cMid[2]},0.92)`);
+          grad.addColorStop(1.0, `rgba(${cTip[0]},${cTip[1]},${cTip[2]},0.96)`);
+          tCtx.beginPath(); tCtx.moveTo(outline[0][0], outline[0][1]);
+          for (let i = 1; i < outline.length; i++) { const pv = outline[i - 1], cr = outline[i]; tCtx.quadraticCurveTo(pv[0], pv[1], (pv[0] + cr[0]) * 0.5, (pv[1] + cr[1]) * 0.5); }
+          tCtx.closePath(); tCtx.fillStyle = grad; tCtx.fill();
+          tCtx.strokeStyle = `rgba(${Math.min(255, cTip[0] + 34)},${Math.min(255, cTip[1] + 24)},${Math.min(255, cTip[2] + 30)},${(0.32 + 0.50 * fres + gBeat * 0.35).toFixed(2)})`;
+          tCtx.lineWidth = Math.max(0.85, 1.35 * (bPr[3] / 145)); tCtx.stroke();
+          const mI = (baseIdx + (U >> 1) * V + midV) * 3, mPr = proj3D(pp.pPts[mI], pp.pPts[mI + 1], pp.pPts[mI + 2]);
+          tCtx.strokeStyle = `rgba(${Math.min(255, cBase[0] + 44)},${Math.min(255, cBase[1] + 24)},${Math.min(255, cBase[2] + 34)},0.22)`;
+          tCtx.lineWidth = 0.7; tCtx.beginPath(); tCtx.moveTo(bPr[0], bPr[1]);
+          if (mPr) tCtx.quadraticCurveTo(mPr[0], mPr[1], tPr[0], tPr[1]); else tCtx.lineTo(tPr[0], tPr[1]);
+          tCtx.stroke();
+          if (fres > 0.35 || gBeat > 0.08) sparks.push(tPr[0], tPr[1], 0);
+        }
+      }
+      for (let i = folSplit; i < folDraw.length; i++) {
+        const d = folDraw[i]; tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
+        tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
+        if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
+      }
+      tCtx.globalAlpha = 1;
+      if (fState.hasFil && flower.fCount > 0 && Array.isArray(flower.fLens)) {
+        const filPal = palettes[MAT_FILAMENT];
+        const filCol = filPal ? filPal[Math.min(filPal.length - 1, Math.round((palMax[MAT_FILAMENT] || 1) * 0.85))] : "rgba(255,148,168,0.85)";
+        tCtx.save(); tCtx.strokeStyle = filCol; tCtx.globalAlpha = 0.82; tCtx.lineWidth = 1.25; tCtx.lineCap = "round";
+        let offset = 0;
+        for (const len of flower.fLens) {
+          if (len < 2) { offset += len; continue; }
+          tCtx.beginPath(); let started = false;
+          for (let i = 0; i < len; i++) {
+            const k = (offset + i) * 3, pt = proj3D(flower.fDynPts[k], flower.fDynPts[k + 1], flower.fDynPts[k + 2]);
+            if (!pt) continue;
+            if (!started) { tCtx.moveTo(pt[0], pt[1]); started = true; } else tCtx.lineTo(pt[0], pt[1]);
+          }
+          tCtx.stroke(); offset += len;
+        }
+        tCtx.restore();
+      }
+      if (fState.hasTip && flower.tCount > 0) {
+        const tipPal = palettes[MAT_TIP], tipCol = tipPal ? tipPal[palMax[MAT_TIP] || (tipPal.length - 1)] : "#ffdca8";
+        tCtx.save(); tCtx.fillStyle = tipCol;
+        for (let i = 0; i < flower.tCount; i++) {
+          const k = i * 3, pt = proj3D(flower.tDynPts[k], flower.tDynPts[k + 1], flower.tDynPts[k + 2]);
+          if (!pt) continue;
+          tCtx.beginPath(); tCtx.arc(pt[0], pt[1], clamp(pt[3] * 0.022, 1.5, 4.2), 0, TAU); tCtx.fill();
+          sparks.push(pt[0], pt[1], 1);
+        }
+        tCtx.restore();
+      }
+    } else {
+    // ---- PASS 2: Solid 3D Silhouette Occlusion (Editor Mode untouched!) ----
     tCtx.save();
     tCtx.fillStyle = currentTheme.bgMid;
     tCtx.globalAlpha = 0.88;
@@ -1859,7 +2089,6 @@
     const wordLen = wordStr.length, halfW = cellW * 0.5, halfH = cellH * 0.5;
     const beatRim = audio.beatPulse * 0.28;
     let lastCol = "";
-    const sparks = [];
 
     for (let j = 0; j < zb.occCount; j++) {
       const idx = zb.occList[j];
@@ -1925,6 +2154,8 @@
       }
       tCtx.restore();
     }
+
+    } // end else (Editor Mode PASS 2 & 3)
 
     // Controlled Retina Screen Bloom & Glint Pass (crisp halo without blurring petals)
     tCtx.save();
@@ -2938,6 +3169,7 @@
     dedicationMsg.textContent = hasMsg ? state.message : "";
     if (!sigRevealRaf) renderDedicationSignature(1.0);
     updateCertificateCard();
+    if (royalRibbonTitle) royalRibbonTitle.textContent = hasRec ? formatRecipientHeading(state.recipient) : "Untuk Kamu";
     if (state.giftMode) { giftBadge.classList.remove("hidden"); updateCountdownBadge(); }
     else giftBadge.classList.add("hidden");
   }
@@ -2961,11 +3193,17 @@
 
   function updateCountdownBadge() {
     if (!state.giftMode) return;
-    if (state.permanent) { giftBadge.textContent = "✦ Tautan Permanen"; return; }
+    if (state.permanent) {
+      giftBadge.textContent = "✦ Tautan Permanen";
+      if (royalStatusBadge) royalStatusBadge.textContent = "✦ Permanen";
+      return;
+    }
     if (state.expiresAt) {
       const rem = state.expiresAt - Date.now();
       if (rem <= 0) { showExpiredScreen(); return; }
-      giftBadge.textContent = `◷ ${formatRemaining(rem)}`;
+      const txt = `◷ ${formatRemaining(rem)}`;
+      giftBadge.textContent = txt;
+      if (royalStatusBadge) royalStatusBadge.textContent = txt;
     }
   }
 
@@ -3427,10 +3665,34 @@
     });
   });
 
+  function setRoyalLetterOpen(open) {
+    if (state.giftMode) {
+      document.body.classList.toggle("royal-letter-open", open);
+      document.body.classList.toggle("gift-card-collapsed", !open);
+      setModalOpen(dedicationCard, open);
+      if (open && parseSignature(state.signature)) animateDedicationSignature();
+    } else if (dedicationCard) {
+      const c = !open;
+      dedicationCard.classList.toggle("collapsed", c);
+      document.body.classList.toggle("gift-card-collapsed", c);
+    }
+    if (btnCollapseMsg) btnCollapseMsg.textContent = open ? "✕ Lipat Surat" : "Baca Pesan";
+  }
   btnCollapseMsg.addEventListener("click", () => {
-    const c = dedicationCard.classList.toggle("collapsed");
-    document.body.classList.toggle("gift-card-collapsed", c);
-    btnCollapseMsg.textContent = c ? "Baca Pesan" : "Lipat Kartu";
+    if (state.giftMode) setRoyalLetterOpen(false);
+    else {
+      const c = dedicationCard.classList.toggle("collapsed");
+      document.body.classList.toggle("gift-card-collapsed", c);
+      btnCollapseMsg.textContent = c ? "Baca Pesan" : "✕ Lipat Surat";
+    }
+  });
+  if (btnOpenRoyalLetter) btnOpenRoyalLetter.addEventListener("click", () => setRoyalLetterOpen(true));
+  if (dedicationCard) dedicationCard.addEventListener("click", (e) => {
+    if (state.giftMode && e.target === dedicationCard) setRoyalLetterOpen(false);
+  });
+  if (btnGiftLanternDock) btnGiftLanternDock.addEventListener("click", () => {
+    if (typeof spawnLanternBurst === "function") spawnLanternBurst(viewW * 0.5, viewH * 0.65, 9);
+    showToast("🏮 Lentera harapan dilepaskan ke langit malam");
   });
   if (btnCertToggle && certCard) {
     btnCertToggle.addEventListener("click", () => {
@@ -4341,6 +4603,7 @@
     if (dedicationCard) { setModalOpen(dedicationCard, false); }
     document.body.classList.remove("gift-mode");
     document.body.classList.remove("gift-opened");
+    document.body.classList.remove("royal-letter-open");
     uiHidden = false; document.body.classList.remove("ui-hidden");
     state.giftMode = false; state.permanent = false; state.expiresAt = null;
     pinUnlocked = false;
@@ -4372,12 +4635,11 @@
     setTimeout(() => {
       setModalOpen(giftCurtain, false);
       giftCurtain.classList.remove("curtain-closing");
-      setModalOpen(dedicationCard, true);
       document.body.classList.add("gift-opened");
+      setRoyalLetterOpen(false);
       clearCapsuleTimer();
       resize();
       resetScene();
-      if (parseSignature(state.signature)) animateDedicationSignature();
     }, 560);
   }
   btnWaxSeal.addEventListener("click", openBouquetFromCurtain);
@@ -4818,7 +5080,7 @@
     else if (e.key === "h" || e.key === "H") toggleUI();
     else if (e.key === "l" || e.key === "L") spawnLanternBurst();
     else if (e.key === "o" || e.key === "O") audioInput.click();
-    else if (e.key === "Escape") { setModalOpen(exportModal, false); setModalOpen(resetModal, false); closeCatalogModal(); closeHcModal(); }
+    else if (e.key === "Escape") { setModalOpen(exportModal, false); setModalOpen(resetModal, false); closeCatalogModal(); closeHcModal(); if (state.giftMode) setRoyalLetterOpen(false); }
   });
 
   // -------------------------------------------------------------------------
@@ -5471,7 +5733,7 @@
     id: {
       audio: "Audio", hideUi: "Hide UI", sendBouquet: "Kirim Buket",
       lantern: "Lentera", record: "Rekam", pause: "Pause", replay: "Replay", replayShort: "Ulang",
-      customize: "Kustomisasi", makeOwnFree: "✨ Buat Buketmu Sendiri (Gratis)",
+      customize: "Kustomisasi", makeOwnFree: "✨ Balas dengan Bunga (Gratis)", openRoyalLetter: "📜 Buka Surat & Detail", closeLetter: "✕ Lipat Surat",
       studioTitle: "Studio Kustomisasi", studioSub: "✦ 1.400+ bunga 3D telah diracik & dikirim",
       tabFlower: "Bunga", tabTheme: "Tema", tabMessage: "Pesan & Lagu", tabShare: "Kirim",
       hcSectionTitle: "👑 Haute Couture (Video HD)", hcPaidBadge: "Eksklusif",
@@ -5508,7 +5770,7 @@
     en: {
       audio: "Audio", hideUi: "Hide UI", sendBouquet: "Send Gift",
       lantern: "Lanterns", record: "Record", pause: "Pause", replay: "Replay", replayShort: "Replay",
-      customize: "Customize", makeOwnFree: "✨ Craft Your Own Bouquet (Free)",
+      customize: "Customize", makeOwnFree: "✨ Reply with Flowers (Free)", openRoyalLetter: "📜 Open Letter & Details", closeLetter: "✕ Close Letter",
       studioTitle: "Bespoke Studio", studioSub: "✦ 1,400+ 3D bouquets crafted & delivered",
       tabFlower: "Florals", tabTheme: "World", tabMessage: "Card & Music", tabShare: "Send",
       hcSectionTitle: "👑 Haute Couture (HD Video)", hcPaidBadge: "Exclusive",
@@ -5545,7 +5807,7 @@
     fr: {
       audio: "Audio", hideUi: "Masquer", sendBouquet: "Offrir",
       lantern: "Lanternes", record: "Filmer", pause: "Pause", replay: "Revoir", replayShort: "Revoir",
-      customize: "Atelier", makeOwnFree: "✨ Composer Votre Bouquet (Gratuit)",
+      customize: "Atelier", makeOwnFree: "✨ Offrir en Retour (Gratuit)", openRoyalLetter: "📜 Ouvrir la Lettre", closeLetter: "✕ Fermer",
       studioTitle: "Atelier Maison de Sang", studioSub: "✦ 1 400+ bouquets 3D offerts avec élégance",
       tabFlower: "Fleurs", tabTheme: "Univers", tabMessage: "Carte & Son", tabShare: "Offrir",
       hcSectionTitle: "👑 Haute Couture (Vidéo HD)", hcPaidBadge: "Exclusif",
@@ -5581,7 +5843,7 @@
     jp: {
       audio: "音楽", hideUi: "UI非表示", sendBouquet: "贈る",
       lantern: "灯籠", record: "録画", pause: "停止", replay: "再生", replayShort: "再生",
-      customize: "カスタマイズ", makeOwnFree: "✨ 自分の花束を作る（無料）",
+      customize: "カスタマイズ", makeOwnFree: "✨ お返しに花を贈る（無料）", openRoyalLetter: "📜 手紙と詳細を開く", closeLetter: "✕ 閉じる",
       studioTitle: "アトリエ設定", studioSub: "✦ 1,400以上の3D花束を制作・お届け",
       tabFlower: "花", tabTheme: "世界", tabMessage: "手紙・音楽", tabShare: "贈る",
       hcSectionTitle: "👑 オートクチュール (HD映像)", hcPaidBadge: "限定",
@@ -5617,7 +5879,7 @@
     ar: {
       audio: "صوت", hideUi: "إخفاء", sendBouquet: "إرسال",
       lantern: "فوانيس", record: "تسجيل", pause: "إيقاف", replay: "إعادة", replayShort: "إعادة",
-      customize: "تخصيص", makeOwnFree: "✨ اصنع باقتك الخاصة (مجاناً)",
+      customize: "تخصيص", makeOwnFree: "✨ أهدِ باقة بالمثل (مجاناً)", openRoyalLetter: "📜 افتح الرسالة والتفاصيل", closeLetter: "✕ إغلاق",
       studioTitle: "استوديو ميزون دو سانغ", studioSub: "✦ أكثر من 1,400 باقة ثلاثية الأبعاد أُرسلت",
       tabFlower: "الزهور", tabTheme: "العالم", tabMessage: "البطاقة والموسيقى", tabShare: "إرسال",
       hcSectionTitle: "👑 هوت كوتور (فيديو HD)", hcPaidBadge: "حصري",
@@ -5889,12 +6151,12 @@
         }
       } else if (state.giftMode) {
         const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
-        targetCy = cardOpen ? viewH * 0.30 : viewH * 0.42;
+        targetCy = viewH * 0.40;
         mobFovMul = cardOpen ? 0.76 : 0.86;
       }
     } else if (state.giftMode) {
       const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
-      targetCy = cardOpen ? viewH * 0.36 : viewH * 0.47;
+      targetCy = viewH * 0.44;
     }
     const targetFov = 860 * Math.max(0.46, scaleFit * (mob ? mobFovMul : 1.02));
     curFov += (targetFov - curFov) * Math.min(1, dt * 8);

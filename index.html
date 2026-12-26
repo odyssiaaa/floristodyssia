@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261234" />
+  <link rel="stylesheet" href="style.css?v=20261235" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -55,6 +55,10 @@
     <button id="btnMute" type="button" class="icon-pill gift-keep" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
       <span id="muteLabel" class="hide-xs" data-i18n="audio">Audio</span>
+    </button>
+    <button id="btnGiftReplay" type="button" class="icon-pill gift-only gift-keep" title="Putar Ulang Animasi Mekar" aria-label="Putar Ulang Animasi Mekar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+      <span data-i18n="replayShort">Ulang</span>
     </button>
     <button id="btnToggleUI" type="button" class="icon-pill hide-gift" title="Hide / Show UI (H)" aria-label="Sembunyikan atau Tampilkan UI">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -92,10 +96,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
       <span data-i18n="replay">Replay</span>
     </button>
-    <button id="btnGiftReplay" type="button" class="qd-pill gift-only gift-keep" title="Putar Ulang Animasi Mekar" aria-label="Putar Ulang Animasi Mekar">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
-      <span data-i18n="replayShort">Ulang</span>
-    </button>
     <button id="btnToggleStudioMobile" type="button" class="qd-pill qd-pill-studio hide-gift" aria-label="Buka atau Tutup Kustomisasi">
       <span aria-hidden="true">✨</span>
       <span data-i18n="customize">Kustomisasi</span>
@@ -109,14 +109,16 @@
     <button id="btnStopRec" type="button" class="rec-stop-btn">Stop</button>
   </div>
 
-  <!-- Collapsible Recipient Dedication Overlay -->
+  <!-- Royal Velvet & Gold Folio (Expanded Letter Modal in Recipient Mode) -->
   <aside id="dedicationCard" class="dedication-card hidden" hidden aria-live="polite">
-    <div class="dedication-top">
-      <div id="giftBadge" class="gift-badge hidden"></div>
-      <button id="btnCertToggle" type="button" class="msg-toggle-btn cert-toggle-btn gift-only" title="Lihat Sertifikat Keaslian Bunga">📜 Detail Rangkaian</button>
-      <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Pesan">Lipat Kartu</button>
-    </div>
-    <div id="dedicationBody" class="dedication-body">
+    <div class="royal-folio-inner">
+      <div class="royal-folio-crest gift-only" aria-hidden="true">MAISON ROYALE &middot; LETTRE D&rsquo;ATELIER</div>
+      <div class="dedication-top">
+        <div id="giftBadge" class="gift-badge hidden"></div>
+        <button id="btnCertToggle" type="button" class="msg-toggle-btn cert-toggle-btn gift-only" title="Lihat Sertifikat Keaslian Bunga">📜 Detail Rangkaian</button>
+        <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Surat" data-i18n="closeLetter">&#10005; Lipat Surat</button>
+      </div>
+      <div id="dedicationBody" class="dedication-body">
       <figure id="polaroidFrame" class="polaroid-frame hidden">
         <img id="polaroidImg" alt="Foto kenangan" loading="lazy" />
         <figcaption id="polaroidCaption" class="polaroid-caption"></figcaption>
@@ -166,9 +168,19 @@
         <span class="card-stamp-seal card-stamp-sm"><img src="./stemp%20floristodyssia.png" alt="" class="dedication-stamp-img" width="38" height="38" /></span>
       </div>
     </div>
+    </div>
   </aside>
 
-  <!-- Dedicated Recipient Floating Action Bar & Footer (Gift Viewer Mode) -->
+  <!-- Royal Floating Ribbon (Minimized Letter Summary Bar in Recipient Mode) -->
+  <div id="royalLetterRibbon" class="royal-letter-ribbon gift-only" role="region" aria-label="Ringkasan surat hadiah">
+    <div class="royal-ribbon-meta">
+      <span id="royalStatusBadge" class="royal-status-badge">◷ Aktif 7H</span>
+      <span id="royalRibbonTitle" class="royal-ribbon-title">Untuk Kamu</span>
+    </div>
+    <button id="btnOpenRoyalLetter" type="button" class="royal-open-btn" data-i18n="openRoyalLetter">📜 Buka Surat &amp; Detail</button>
+  </div>
+
+  <!-- Dedicated Two-Row Recipient Action Bar (Zero Collisions) -->
   <div id="recipientDock" class="recipient-dock" role="region" aria-label="Aksi penerima hadiah">
     <div class="recipient-bar">
       <button id="btnGiftPhoto" type="button" class="rec-act-btn">
@@ -184,7 +196,10 @@
         <span>Bagikan</span>
       </button>
     </div>
-    <button id="btnGiftMakeOwnFooter" type="button" class="recipient-footer-cta" data-i18n="makeOwnFree">✨ Buat Buketmu Sendiri (Gratis)</button>
+    <div class="recipient-secondary-row">
+      <button id="btnGiftLanternDock" type="button" class="rec-sec-btn">🏮 Lepas Lentera</button>
+      <button id="btnGiftMakeOwnFooter" type="button" class="rec-sec-btn rec-sec-gold" data-i18n="makeOwnFree">✨ Balas dengan Bunga (Gratis)</button>
+    </div>
   </div>
 
   <!-- Floating Corner CTA in Gift Viewer Mode -->
@@ -1008,9 +1023,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261234"></script>
-  <script src="qr.js?v=20261234"></script>
-  <script src="audio.js?v=20261234"></script>
-  <script src="app.js?v=20261234"></script>
+  <script src="flowers.js?v=20261235"></script>
+  <script src="qr.js?v=20261235"></script>
+  <script src="audio.js?v=20261235"></script>
+  <script src="app.js?v=20261235"></script>
 </body>
 </html>

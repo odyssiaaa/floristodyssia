@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261237" />
+  <link rel="stylesheet" href="style.css?v=20261238" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -491,7 +491,7 @@
       <!-- TAB 3: PESAN & LAGU -->
       <div class="tab-panel" data-panel="message" role="tabpanel">
         <details class="studio-acc" open>
-          <summary class="acc-head" data-i18n="cardPreviewTitle">Kartu Ucapan</summary>
+          <summary class="acc-head" data-i18n="cardPreviewTitle">Kartu Ucapan &amp; Teks Kelopak</summary>
           <div class="acc-body">
             <div id="liveCardPreview" class="live-card-preview paper-ivory font-serif" dir="ltr">
               <div class="lcp-eyebrow">Maison de Sang &middot; Florist Odyssia</div>
@@ -526,12 +526,25 @@
               <label for="inputSender" data-i18n="lblSender">Nama Pengirim (Opsional)</label>
               <input id="inputSender" type="text" maxlength="40" placeholder="Misal: Odyssia / Florist Odyssia / Pengagum Rahasia" data-i18n-placeholder="phSender" />
             </div>
-            <div class="field no-mb">
+            <div class="field">
               <div class="field-label-row">
                 <label for="inputMessage" data-i18n="lblMessage">Kartu Pesan / Kutipan</label>
                 <button id="btnInspireQuote" type="button" class="inspire-btn" data-i18n="inspireBtn">✨ Inspirasi Kalimat</button>
               </div>
               <textarea id="inputMessage" rows="3" maxlength="220" placeholder="Tulis pesan hangat atau puisi singkat..." data-i18n-placeholder="phMessage"></textarea>
+            </div>
+            <div class="field no-mb">
+              <label for="inputWord" data-i18n="lblWord">Teks / Kata Pembentuk Kelopak 3D</label>
+              <input id="inputWord" type="text" maxlength="16" placeholder="Misal: CRIMSON / LOVE / ODYSSIA" />
+              <div id="wordChipRow" class="word-chips" role="group" aria-label="Pilihan kata kelopak">
+                <button type="button" class="word-chip" data-word="CRIMSON">CRIMSON</button>
+                <button type="button" class="word-chip" data-word="LOVE">LOVE</button>
+                <button type="button" class="word-chip" data-word="ODYSSIA">ODYSSIA</button>
+                <button type="button" class="word-chip" data-word="FOREVER">FOREVER</button>
+                <button type="button" class="word-chip" data-word="BLOOM">BLOOM</button>
+                <button type="button" class="word-chip" data-word="ETERNAL">ETERNAL</button>
+              </div>
+              <span class="field-hint" data-i18n="wordHint">Kelopak bunga 3D terbentuk dari susunan kata ini &amp; ikut tersimpan di link penerima.</span>
             </div>
           </div>
         </details>
@@ -1025,9 +1038,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261237"></script>
-  <script src="qr.js?v=20261237"></script>
-  <script src="audio.js?v=20261237"></script>
-  <script src="app.js?v=20261237"></script>
+  <script src="flowers.js?v=20261238"></script>
+  <script src="qr.js?v=20261238"></script>
+  <script src="audio.js?v=20261238"></script>
+  <script src="app.js?v=20261238"></script>
 </body>
 </html>

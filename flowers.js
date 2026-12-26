@@ -531,6 +531,8 @@
     { id: "gift_box", name: "Luxury Gift Box", desc: "Kotak kado beludru + add-on" },
     { id: "envelope_bouquet", name: "Envelope Bouquet", desc: "Amplop surat antik segel lilin" },
     { id: "lantern_dome", name: "Lantern Dome", desc: "Kubah kaca lentera bercahaya" },
+    { id: "ceramic_pot", name: "Pot Keramik", desc: "Pot porselen matte minimalis" },
+    { id: "rattan_basket", name: "Keranjang Rotan", desc: "Anyaman rotan hangat & gagang lengkung" },
   ];
 
   const ADDON_META = [
@@ -809,7 +811,11 @@
         ? [[0.0, [64, 34, 28]], [0.52, [168, 118, 92]], [0.86, [232, 198, 168]], [1.0, [255, 240, 222]]]
         : arrangementId === "lantern_dome"
           ? [[0.0, [24, 14, 18]], [0.55, [76, 46, 38]], [0.88, [202, 158, 84]], [1.0, [255, 236, 178]]]
-          : [[0.0, [34, 4, 12]], [0.52, [108, 14, 34]], [0.86, [182, 38, 66]], [1.0, [242, 156, 172]]];
+          : arrangementId === "ceramic_pot"
+            ? [[0.0, [118, 108, 102]], [0.50, [212, 200, 190]], [0.86, [242, 236, 228]], [1.0, [255, 250, 244]]]
+            : arrangementId === "rattan_basket"
+              ? [[0.0, [62, 34, 16]], [0.46, [142, 92, 48]], [0.82, [198, 142, 82]], [1.0, [238, 192, 128]]]
+              : [[0.0, [34, 4, 12]], [0.52, [108, 14, 34]], [0.86, [182, 38, 66]], [1.0, [242, 156, 172]]];
     const goldStops = arrangementId === "bouquet"
       ? getRibbonColorMeta(opts.ribbonColor || "gold").stops
       : [[0.0, [122, 84, 22]], [0.55, [232, 182, 72]], [1.0, [255, 248, 214]]];
@@ -984,6 +990,7 @@
         arr.filRim.push(0.24 + 0.76 * Math.pow(pts[j][3], 1.25));
         arr.filS.push(pts[j][3]);
       }
+      if (Array.isArray(arr.filLens)) arr.filLens.push(samples);
       const lp = pts[samples - 1], pp = pts[samples - 2];
       let dx = lp[0] - pp[0], dy = lp[1] - pp[1], dz = lp[2] - pp[2];
       const dl = Math.hypot(dx, dy, dz) || 1e-6; dx /= dl; dy /= dl; dz /= dl;
@@ -1086,7 +1093,7 @@
       }
     }
 
-    return { pCount, pPtsLocal, pPts, pNrm, pRim, pAo, pMat, pBreathW, dripLocal, compute };
+    return { pCount, petalCount: petals.length, U, V, pPtsLocal, pPts, pNrm, pRim, pAo, pMat, pBreathW, dripLocal, compute };
   }
 
   // Helper: 3D orthonormal frame around an outward normal N
@@ -1584,6 +1591,67 @@
       return;
     }
 
+    if (arrangementId === "ceramic_pot") {
+      // Sculpted matte porcelain/ceramic pot (y = -2.28 .. -0.82)
+      const rings = 22, segs = 32;
+      for (let i = 0; i < rings; i++) {
+        const s = i / (rings - 1);
+        const y = -2.28 + s * 1.46;
+        const belly = 0.24 * Math.sin(Math.pow(s, 0.85) * Math.PI);
+        const rimFlare = s > 0.82 ? Math.pow((s - 0.82) / 0.18, 1.5) * 0.14 : 0;
+        const r = 0.56 + belly + rimFlare;
+        const isRim = s > 0.90;
+        for (let j = 0; j < segs; j++) {
+          const a = (TAU * j) / segs;
+          col.push(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a), 0.18 * (s - 0.5), Math.sin(a),
+            isRim ? MAT_GOLD : MAT_VESSEL, isRim ? 0.88 : (0.34 + 0.28 * s), 1.0, 0.12, 0, -1.5, 0, 0.7, 1.9, isRim ? "=" : "#");
+        }
+      }
+      // Subtle dark soil disc inside top opening
+      for (let ri = 0; ri < 4; ri++) {
+        const rn = (ri + 0.5) / 4, cnt = 10 + ri * 6;
+        for (let j = 0; j < cnt; j++) {
+          const a = (TAU * j) / cnt, rr = rn * 0.60;
+          col.push(Math.cos(a) * rr, -0.88, Math.sin(a) * rr, 0, 1, 0, MAT_STEM, 0.12, 0.7, 0.08, 0, -0.88, 0, 0.6, 1.5, ".");
+        }
+      }
+      addCompanionBuds(col, crownRest[0], -0.22, crownRest[2]);
+      return;
+    }
+
+    if (arrangementId === "rattan_basket") {
+      // Warm woven rattan basket body (y = -2.25 .. -0.88) + braided arched handle
+      const rings = 20, segs = 32;
+      for (let i = 0; i < rings; i++) {
+        const s = i / (rings - 1);
+        const y = -2.25 + s * 1.37;
+        const r = 0.62 + s * 0.34 + 0.08 * Math.sin(s * Math.PI);
+        const isRim = s > 0.88;
+        for (let j = 0; j < segs; j++) {
+          const a = (TAU * j) / segs;
+          const weave = Math.sin(a * 12 + i * 1.6) * 0.028;
+          const rw = r + weave;
+          col.push(Math.cos(a) * rw, y, Math.sin(a) * rw, Math.cos(a), 0.12, Math.sin(a),
+            isRim ? MAT_GOLD : MAT_VESSEL, isRim ? 0.82 : (0.36 + 0.30 * Math.abs(Math.sin(a * 6 + i))), 1.0, 0.14, 0, -1.5, 0, 0.7, 2.0, isRim ? "=" : "#");
+        }
+      }
+      // Graceful curved woven handle arching behind the stems
+      const hSegs = 28;
+      for (let i = 0; i <= hSegs; i++) {
+        const u = i / hSegs;
+        const ang = u * Math.PI;
+        const hx = Math.cos(ang) * 0.96;
+        const hy = -0.92 + Math.sin(ang) * 1.48;
+        const hz = -0.34 * Math.sin(ang);
+        for (let k = -1; k <= 1; k++) {
+          col.push(hx + k * 0.032, hy, hz + Math.sin(u * 18) * 0.02, Math.cos(ang) * 0.3, Math.sin(ang), -0.35,
+            MAT_VESSEL, 0.58 + (k === 0 ? 0.20 : 0), 1.0, 0.12, 0, -0.92, 0, 0.9, 2.1, "#");
+        }
+      }
+      addCompanionBuds(col, crownRest[0], -0.18, crownRest[2]);
+      return;
+    }
+
     if (arrangementId === "envelope_bouquet") {
       // Vintage parchment-maroon folded envelope pouch (x in [-0.82, 0.82], y in [-2.18, -0.58])
       const ew = 0.82, yBot = -2.18, yTop = -0.58;
@@ -1700,7 +1768,7 @@
   function buildSceneGeometry(flowerId, arrangementId = "single", addonId = "ring", opts = {}) {
     const col = createCollector();
     const lidCol = createCollector();
-    const stData = { filPts: [], filNrm: [], filRim: [], filS: [], tipPts: [], tipNrm: [] };
+    const stData = { filPts: [], filNrm: [], filRim: [], filS: [], filLens: [], tipPts: [], tipNrm: [] };
     const rng = mulberry32(99);
 
     const stemCount = [1, 3, 7, 12].includes(Number(opts.stemCount)) ? Number(opts.stemCount) : 1;
@@ -1723,16 +1791,18 @@
     const isBox = arrangementId === "gift_box";
     const isEnvelope = arrangementId === "envelope_bouquet";
     const isDome = arrangementId === "lantern_dome";
+    const isPot = arrangementId === "ceramic_pot";
+    const isBasket = arrangementId === "rattan_basket";
 
     const multiScale = stemCount === 12 ? 0.58 : stemCount === 7 ? 0.68 : stemCount === 3 ? 0.80 : 1.0;
     const stemOx = isBox ? -0.44 : 0;
     const stemOz = isBox ? -0.16 : 0;
-    const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.08 : isEnvelope ? -1.96 : POOL_Y;
-    const stemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
-    const stemCurveX = isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
-    const stemCurveZ = isSingle ? 0.09 : isBouquet ? 0.0 : 0.02;
-    const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
-    const swayMult = isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0;
+    const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : (isBouquet || isPot || isBasket) ? -2.08 : isEnvelope ? -1.96 : POOL_Y;
+    const stemTipY = isBox ? 0.16 : isDome ? 0.12 : (isBouquet || isPot || isBasket) ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
+    const stemCurveX = isSingle ? 0.20 : (isBouquet || isPot || isBasket) ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
+    const stemCurveZ = isSingle ? 0.09 : (isBouquet || isPot || isBasket) ? 0.0 : 0.02;
+    const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : (isBouquet || isPot || isBasket) ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
+    const swayMult = isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope || isPot || isBasket) ? 0.22 : isVase ? 0.45 : 1.0;
 
     // Restrict leaves/thorns so zero geometry ever clips wrapper, envelope, dome, glass vase, or gift box walls
     const pickLeaves = (defaultLeaves) => {
@@ -1970,6 +2040,7 @@
           stData.filRim.push(0.25 + 0.75 * s);
           stData.filS.push(s);
         }
+        if (Array.isArray(stData.filLens)) stData.filLens.push(samp);
         // 6-point starry luminous pappus umbrella
         for (let k = 0; k < 6; k++) {
           const pa = (TAU * k) / 6;
@@ -2160,6 +2231,7 @@
           stData.filRim.push(0.28 + 0.52 * s);
           stData.filS.push(s);
         }
+        if (Array.isArray(stData.filLens)) stData.filLens.push(7);
         stData.tipPts.push(ox, oy, oz);
         stData.tipNrm.push(nx, ny, nz);
       }
@@ -2206,6 +2278,7 @@
           stData.filRim.push(0.26 + 0.50 * s);
           stData.filS.push(s);
         }
+        if (Array.isArray(stData.filLens)) stData.filLens.push(18);
         for (let w = 0; w < 7; w++) {
           const wf = w / 6;
           const ox = sp.tx * (0.48 + 0.52 * wf);
@@ -2489,11 +2562,11 @@
     const dripWorld = [0, 0, 0], crown = [stemOx, stemStartY, stemOz];
     let cachedFull = false;
 
-    const camScale = (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0) * (stemCount >= 7 ? 0.94 : 1.0);
+    const camScale = (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : (isBouquet || isPot || isBasket) ? 0.90 : isVase ? 0.94 : 1.0) * (stemCount >= 7 ? 0.94 : 1.0);
 
     return {
       foliage, lid, petalPool, camScale,
-      fCount, fDynPts, fRestNrm, fRim,
+      fCount, fDynPts, fRestNrm, fRim, fLens: stData.filLens,
       tCount, tDynPts, tRestNrm,
       dripWorld, crown,
       hasLid: lid.count > 0,

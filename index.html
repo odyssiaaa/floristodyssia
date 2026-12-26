@@ -3,44 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Florist Odyssia — Atelier buket bunga 3D digital berkelas butik mewah dengan tema dunia Langit, Darat, &amp; Underwater." />
+  <meta name="description" content="Florist Odyssia — Maison Florale 3D digital berkelas mewah dengan 12 koleksi kurasi, kustomisasi penuh, 3 dunia latar, dan multi-bahasa." />
   <meta name="theme-color" content="#070306" />
   <link rel="canonical" href="https://floristodyssia.vercel.app/" />
   <link rel="icon" type="image/png" href="./stemp%20floristodyssia.png" />
   <link rel="apple-touch-icon" href="./stemp%20floristodyssia.png" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://floristodyssia.vercel.app/" />
-  <meta property="og:title" content="Florist Odyssia — Atelier Buket 3D" />
-  <meta property="og:description" content="Kirim rangkaian bunga 3D yang tak pernah layu — lengkap dengan tema Langit, Darat, Underwater, musik, dan kartu ucapan personal." />
+  <meta property="og:title" content="Florist Odyssia — Maison Florale 3D" />
+  <meta property="og:description" content="Rangkai bunga 3D organik lengkap dengan tema Langit, Darat, Underwater, alunan musik, dan kartu ucapan berstempel resmi." />
   <meta property="og:image" content="https://floristodyssia.vercel.app/Logo%20floristodyssia.png" />
   <meta property="og:image:width" content="1254" />
   <meta property="og:image:height" content="1254" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Florist Odyssia — Atelier Buket 3D" />
-  <meta name="twitter:description" content="Kirim rangkaian bunga 3D yang tak pernah layu dengan kartu ucapan personal." />
+  <meta name="twitter:title" content="Florist Odyssia — Maison Florale 3D" />
+  <meta name="twitter:description" content="Rangkai bunga 3D organik dengan kartu ucapan personal." />
   <meta name="twitter:image" content="https://floristodyssia.vercel.app/Logo%20floristodyssia.png" />
-  <title>Florist Odyssia — Atelier Buket 3D</title>
+  <title>Florist Odyssia — Maison Florale 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+JP:wght@400;500&family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     [hidden], .hidden { display: none !important; }
     html, body { margin: 0; background: #070306; color: #f5ecee; overflow: hidden; height: 100dvh; }
   </style>
-  <link rel="stylesheet" href="./styles.css?v=20261230" />
+  <link rel="stylesheet" href="./styles.css?v=20261231" />
 </head>
 <body>
   <main class="stage">
-    <!-- Single Unified Full-Screen 3D Botanical Canvas (Zero ASCII) -->
+    <!-- Single Full-Screen Organic 3D Botanical Canvas (Zero ASCII / Zero Pixel Grid) -->
     <canvas id="scene" class="bouquet-canvas" aria-label="Kanvas buket bunga 3D interaktif"></canvas>
 
-    <!-- Minimalist Editorial Header (Editor Mode Only) -->
+    <!-- Minimalist Editorial Header with Real Brand Logo & Language Switcher -->
     <header id="topHeader" class="top-header">
-      <button id="btnBrandReset" type="button" class="brand-lockup" aria-label="Florist Odyssia, atur ulang sudut kamera">
-        <span class="brand-name">Florist Odyssia</span>
-        <span class="brand-sub">Atelier</span>
+      <button id="btnBrandReset" type="button" class="brand-lockup" aria-label="Florist Odyssia">
+        <span class="brand-logo-frame" aria-hidden="true">
+          <img src="./Logo%20floristodyssia.png" alt="Florist Odyssia" class="brand-logo-img" width="34" height="34" />
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">Florist Odyssia</span>
+          <span class="brand-sub" data-i18n="brandSub">Maison Florale</span>
+        </span>
       </button>
-      <button id="btnSend" type="button" class="btn-send">Kirim Buket</button>
+
+      <div class="header-right">
+        <div id="langSwitcher" class="lang-switcher" role="group" aria-label="Bahasa">
+          <button type="button" class="lang-btn active" data-lang="id">ID</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="fr">FR</button>
+          <button type="button" class="lang-btn" data-lang="jp">JP</button>
+          <button type="button" class="lang-btn" data-lang="ar">AR</button>
+        </div>
+        <button id="btnSend" type="button" class="btn-send" data-i18n="sendBtn">Kirim Buket</button>
+      </div>
     </header>
 
     <!-- Unified Frosted Glass Curation Dock (Mobile Bottom Sheet / Desktop 360px Sidebar) -->
@@ -52,66 +67,118 @@
             <span class="dock-dot" aria-hidden="true"></span>
             <span id="dockSummary" class="dock-summary">Midnight Rose</span>
           </div>
-          <button id="btnDockToggle" type="button" class="dock-toggle" aria-expanded="true" aria-controls="dockBody">Tutup</button>
+          <button id="btnDockToggle" type="button" class="dock-toggle" aria-expanded="true" aria-controls="dockBody" data-i18n="dockClose">Tutup</button>
         </div>
       </div>
 
       <div id="dockBody" class="dock-body">
         <nav class="dock-tabs" role="tablist" aria-label="Bagian kurasi">
-          <button type="button" class="dock-tab active" data-tab="rangkaian" role="tab" aria-selected="true" aria-controls="panelRangkaian">Rangkaian</button>
-          <button type="button" class="dock-tab" data-tab="suasana" role="tab" aria-selected="false" aria-controls="panelSuasana">Gaya &amp; Suasana</button>
-          <button type="button" class="dock-tab" data-tab="kartu" role="tab" aria-selected="false" aria-controls="panelKartu">Kartu Ucapan</button>
+          <button type="button" class="dock-tab active" data-tab="rangkaian" role="tab" aria-selected="true" aria-controls="panelRangkaian" data-i18n="tabBouquet">Rangkaian</button>
+          <button type="button" class="dock-tab" data-tab="suasana" role="tab" aria-selected="false" aria-controls="panelSuasana" data-i18n="tabAtmosphere">Wadah &amp; Dunia</button>
+          <button type="button" class="dock-tab" data-tab="kartu" role="tab" aria-selected="false" aria-controls="panelKartu" data-i18n="tabCard">Kartu Ucapan</button>
         </nav>
 
         <div class="dock-content">
-          <!-- TAB 1: RANGKAIAN -->
+          <!-- TAB 1: RANGKAIAN (Full Mix & Match) -->
           <section id="panelRangkaian" class="tab-panel active" data-panel="rangkaian" role="tabpanel">
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Koleksi Terkurasi</h2>
+                <h2 class="group-title" data-i18n="secTemplates">Koleksi Template</h2>
               </div>
-              <div id="collectionTrack" class="h-track collection-track" aria-label="Koleksi siap pakai"></div>
+              <div id="collectionTrack" class="h-track" aria-label="Koleksi siap pakai"></div>
             </div>
 
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Pilih Bunga</h2>
+                <h2 class="group-title" data-i18n="secPrimaryFlower">Bunga Utama</h2>
               </div>
-              <div id="flowerTrack" class="h-track flower-track" aria-label="Pilihan bunga 3D"></div>
+              <div id="flowerTrack" class="h-track" aria-label="Pilihan bunga utama"></div>
               <p id="flowerNote" class="flower-note"></p>
             </div>
 
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Komposisi</h2>
+                <h2 class="group-title" data-i18n="secMixFlower">Mix Bunga Pendamping</h2>
               </div>
-              <div id="compositionGroup" class="segmented-row" role="group" aria-label="Ukuran komposisi buket">
-                <button type="button" class="seg-btn" data-comp="petite">Petite</button>
-                <button type="button" class="seg-btn active" data-comp="signature">Signature</button>
-                <button type="button" class="seg-btn" data-comp="grand">Grand</button>
+              <select id="secondaryFlowerSelect" class="luxury-select" aria-label="Bunga pendamping"></select>
+            </div>
+
+            <div class="group-row-2">
+              <div class="group-block">
+                <h2 class="group-title" data-i18n="secStems">Tangkai</h2>
+                <div id="stemCountGroup" class="segmented-row seg-4" role="group" aria-label="Jumlah tangkai">
+                  <button type="button" class="seg-btn" data-stems="1">1</button>
+                  <button type="button" class="seg-btn active" data-stems="3">3</button>
+                  <button type="button" class="seg-btn" data-stems="7">7</button>
+                  <button type="button" class="seg-btn" data-stems="12">12</button>
+                </div>
+              </div>
+              <div class="group-block">
+                <h2 class="group-title" data-i18n="secSize">Komposisi</h2>
+                <div id="compositionGroup" class="segmented-row" role="group" aria-label="Ukuran komposisi">
+                  <button type="button" class="seg-btn" data-comp="petite">Petite</button>
+                  <button type="button" class="seg-btn active" data-comp="signature">Signature</button>
+                  <button type="button" class="seg-btn" data-comp="grand">Grand</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="group-block">
+              <div class="group-head">
+                <h2 class="group-title" data-i18n="secColor">Palet Kelopak</h2>
+              </div>
+              <div id="colorTrack" class="h-track" aria-label="Palet warna kelopak"></div>
+              <div class="dual-tone-row">
+                <label class="toggle-inline">
+                  <input id="dualToneToggle" type="checkbox" />
+                  <span data-i18n="dualTone">Gradasi Kustom</span>
+                </label>
+                <div id="dualTonePickers" class="color-pickers hidden" hidden>
+                  <input id="coreColorInput" type="color" value="#3d0514" aria-label="Warna pangkal" />
+                  <span class="color-arrow">&rarr;</span>
+                  <input id="tipColorInput" type="color" value="#ff5c8a" aria-label="Warna ujung" />
+                </div>
               </div>
             </div>
           </section>
 
-          <!-- TAB 2: GAYA & SUASANA -->
+          <!-- TAB 2: WADAH, DUNIA, & MUSIK -->
           <section id="panelSuasana" class="tab-panel" data-panel="suasana" role="tabpanel">
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Tema Dunia</h2>
+                <h2 class="group-title" data-i18n="secWorld">Tema Dunia</h2>
               </div>
-              <div id="worldGrid" class="world-grid" role="group" aria-label="Pilihan tema dunia latar"></div>
+              <div id="worldGrid" class="world-grid" role="group" aria-label="Tema dunia latar"></div>
             </div>
 
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Nuansa &amp; Kemasan</h2>
+                <h2 class="group-title" data-i18n="secVessel">Wadah &amp; Kemasan</h2>
               </div>
-              <div id="atmosphereGrid" class="atmosphere-grid" role="group" aria-label="Pilihan suasana dan kemasan"></div>
+              <div id="vesselGrid" class="vessel-grid" role="group" aria-label="Pilihan wadah"></div>
             </div>
 
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Alunan Musik</h2>
+                <h2 class="group-title" data-i18n="secRibbon">Warna Pita</h2>
+              </div>
+              <div id="ribbonColorTrack" class="h-track" role="group" aria-label="Warna pita"></div>
+            </div>
+
+            <div class="group-block">
+              <div class="group-head">
+                <h2 class="group-title" data-i18n="secEffects">Efek Atmosfer</h2>
+              </div>
+              <div id="fxToggles" class="fx-row" role="group" aria-label="Kontrol efek">
+                <button type="button" class="fx-chip active" data-fx="sparkles" data-i18n="fxSparkles">Kilau Partikel</button>
+                <button type="button" class="fx-chip active" data-fx="petals" data-i18n="fxPetals">Kelopak Jatuh</button>
+                <button type="button" class="fx-chip active" data-fx="rotate" data-i18n="fxRotate">Rotasi Otomatis</button>
+              </div>
+            </div>
+
+            <div class="group-block">
+              <div class="group-head">
+                <h2 class="group-title" data-i18n="secMusic">Alunan Musik</h2>
               </div>
               <div id="musicCard" class="music-card">
                 <div class="music-top">
@@ -120,7 +187,7 @@
                   </button>
                   <div class="music-meta">
                     <div id="musicTrackName" class="music-name">Faouzia — UNETHICAL</div>
-                    <div id="musicStatus" class="music-status">Ketuk untuk memutar</div>
+                    <div id="musicStatus" class="music-status" data-i18n="musicReady">Ketuk untuk memutar</div>
                   </div>
                   <div id="musicWave" class="music-wave" aria-hidden="true">
                     <span></span><span></span><span></span>
@@ -128,22 +195,25 @@
                 </div>
                 <div id="trackList" class="track-list" role="group" aria-label="Pilihan lagu latar"></div>
                 <label class="upload-link" for="musicFileInput">
-                  <span>Unggah lagu sendiri</span>
+                  <span data-i18n="uploadMusic">Unggah lagu sendiri</span>
                   <input id="musicFileInput" type="file" accept="audio/*" class="sr-only" />
                 </label>
               </div>
             </div>
           </section>
 
-          <!-- TAB 3: KARTU UCAPAN -->
+          <!-- TAB 3: KARTU UCAPAN (Inline Editor + Real Embossed Stamp Seal) -->
           <section id="panelKartu" class="tab-panel" data-panel="kartu" role="tabpanel">
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Pratinjau Kartu</h2>
-                <span class="group-hint">Ketuk teks untuk mengedit</span>
+                <h2 class="group-title" data-i18n="secCardPreview">Pratinjau Kartu</h2>
+                <span class="group-hint" data-i18n="cardTapHint">Ketuk teks untuk edit</span>
               </div>
-              <div id="paperCardPreview" class="paper-card paper-editor typo-serif">
-                <div class="paper-eyebrow">Florist Odyssia &middot; Maison</div>
+              <div id="paperCardPreview" class="paper-card paper-ivory typo-serif">
+                <div class="card-stamp-frame" aria-hidden="true">
+                  <img src="./stemp%20floristodyssia.png" alt="Stempel Resmi Florist Odyssia" class="card-stamp-img" width="46" height="46" />
+                </div>
+                <div class="paper-eyebrow">Florist Odyssia &middot; Maison Florale</div>
                 <input id="inputRecipient" type="text" class="paper-input paper-recipient" maxlength="44" placeholder="Untuk nama penerima..." autocomplete="off" aria-label="Nama penerima" />
                 <span class="paper-rule" aria-hidden="true"></span>
                 <textarea id="inputMessage" class="paper-input paper-message" rows="3" maxlength="240" placeholder="Tulis pesan singkat yang ingin selalu ia ingat..." aria-label="Pesan ucapan"></textarea>
@@ -152,9 +222,17 @@
             </div>
 
             <div class="group-block">
-              <div class="group-head">
-                <h2 class="group-title">Tipografi</h2>
+              <h2 class="group-title" data-i18n="secPaper">Warna Kertas</h2>
+              <div id="paperColorGroup" class="segmented-row seg-4" role="group" aria-label="Warna kertas kartu">
+                <button type="button" class="seg-btn active" data-paper="ivory">Ivory</button>
+                <button type="button" class="seg-btn" data-paper="blush">Blush</button>
+                <button type="button" class="seg-btn" data-paper="velvet">Velvet</button>
+                <button type="button" class="seg-btn" data-paper="gold">Gold</button>
               </div>
+            </div>
+
+            <div class="group-block">
+              <h2 class="group-title" data-i18n="secTypo">Tipografi</h2>
               <div id="typoGroup" class="segmented-row" role="group" aria-label="Gaya tipografi kartu">
                 <button type="button" class="seg-btn active" data-typo="serif">Editorial</button>
                 <button type="button" class="seg-btn" data-typo="italic">Puitis</button>
@@ -166,65 +244,68 @@
       </div>
     </aside>
 
-    <!-- Recipient Unboxing Veil (Hidden in Editor Mode by both hidden attr & CSS) -->
+    <!-- Recipient Unboxing Veil (Double-Hidden by Default) -->
     <div id="unboxingVeil" class="unboxing-veil hidden" hidden role="dialog" aria-modal="true" aria-labelledby="unboxTitle">
       <div class="unbox-inner">
         <div class="wax-seal-frame" aria-hidden="true">
-          <img src="./stemp%20floristodyssia.png" alt="Segel Florist Odyssia" class="wax-seal-img" width="96" height="96" />
+          <img src="./stemp%20floristodyssia.png" alt="Segel Florist Odyssia" class="wax-seal-img" width="104" height="104" />
         </div>
-        <div class="unbox-eyebrow">Sebuah Rangkaian Khusus</div>
+        <div class="unbox-eyebrow" data-i18n="unboxEyebrow">Sebuah Rangkaian Khusus</div>
         <h1 id="unboxTitle" class="unbox-title">Untukmu</h1>
         <p id="unboxSub" class="unbox-sub">Florist Odyssia</p>
-        <button id="btnOpenGift" type="button" class="btn-unbox">Buka Rangkaian</button>
+        <button id="btnOpenGift" type="button" class="btn-unbox" data-i18n="unboxBtn">Buka Rangkaian</button>
       </div>
     </div>
 
-    <!-- Minimal Recipient Bottom Capsule (Hidden by default) -->
+    <!-- Minimal Recipient Bottom Capsule (Double-Hidden by Default) -->
     <div id="recipientBar" class="recipient-bar hidden" hidden role="region" aria-label="Aksi penerima">
-      <button id="btnOpenCard" type="button" class="rec-btn rec-btn-primary">Buka Kartu</button>
-      <button id="btnMakeOwn" type="button" class="rec-btn">Buat Buket Sendiri</button>
+      <button id="btnOpenCard" type="button" class="rec-btn rec-btn-primary" data-i18n="openCardBtn">Buka Kartu</button>
+      <button id="btnMakeOwn" type="button" class="rec-btn" data-i18n="makeOwnBtn">Buat Buket Sendiri</button>
     </div>
 
-    <!-- Recipient Luxury Paper Card Modal (Hidden by default) -->
+    <!-- Recipient Luxury Paper Card Modal (Double-Hidden by Default) -->
     <div id="recipientCardModal" class="card-modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="recCardRecipient">
       <div class="card-modal-backdrop" id="cardModalBackdrop"></div>
-      <div id="recPaperCard" class="paper-card paper-modal typo-serif">
-        <div class="paper-eyebrow">Florist Odyssia &middot; Maison</div>
+      <div id="recPaperCard" class="paper-card paper-modal paper-ivory typo-serif">
+        <div class="card-stamp-frame" aria-hidden="true">
+          <img src="./stemp%20floristodyssia.png" alt="Stempel Resmi Florist Odyssia" class="card-stamp-img" width="46" height="46" />
+        </div>
+        <div class="paper-eyebrow">Florist Odyssia &middot; Maison Florale</div>
         <h2 id="recCardRecipient" class="rec-card-recipient">Untukmu</h2>
         <span class="paper-rule" aria-hidden="true"></span>
         <p id="recCardMessage" class="rec-card-message"></p>
         <div id="recCardSender" class="rec-card-sender"></div>
         <div id="recCardBotanical" class="rec-card-botanical"></div>
         <div class="rec-card-actions">
-          <button id="btnRecipientAudio" type="button" class="rec-mini-btn">Suara: Aktif</button>
-          <button id="btnRecipientPhoto" type="button" class="rec-mini-btn">Simpan Foto HD</button>
-          <button id="btnCloseCard" type="button" class="rec-mini-btn rec-mini-close">Tutup</button>
+          <button id="btnRecipientAudio" type="button" class="rec-mini-btn">Audio</button>
+          <button id="btnRecipientPhoto" type="button" class="rec-mini-btn" data-i18n="savePhotoBtn">Simpan Foto HD</button>
+          <button id="btnCloseCard" type="button" class="rec-mini-btn rec-mini-close" data-i18n="closeBtn">Tutup</button>
         </div>
       </div>
     </div>
 
-    <!-- Minimal Share Sheet Popover (Hidden by default) -->
+    <!-- Minimal Share Sheet Modal (Double-Hidden by Default) -->
     <div id="shareSheet" class="share-sheet hidden" hidden role="dialog" aria-modal="true" aria-labelledby="shareTitle">
       <div class="share-backdrop" id="shareBackdrop"></div>
       <div class="share-dialog">
-        <div class="share-eyebrow">Siap Dikirim</div>
-        <h2 id="shareTitle" class="share-title">Tautan Buket Digital</h2>
-        <p class="share-desc">Bagikan tautan ini kepada penerima. Saat dibuka, seluruh panel editor tersembunyi dan buket tampil dalam kualitas HD penuh.</p>
+        <div class="share-eyebrow" data-i18n="shareEyebrow">Siap Dikirim</div>
+        <h2 id="shareTitle" class="share-title" data-i18n="shareTitle">Tautan Buket Digital</h2>
+        <p class="share-desc" data-i18n="shareDesc">Bagikan tautan ini kepada penerima. Seluruh panel editor disembunyikan dan buket tampil tajam Ultra-HD.</p>
         <input id="shareUrlField" type="text" class="share-url-input" readonly aria-label="Tautan buket" />
         <div class="share-actions">
-          <button id="btnCopyLink" type="button" class="share-btn share-btn-primary">Salin Tautan</button>
-          <button id="btnPreviewRecipient" type="button" class="share-btn">Pratinjau Penerima</button>
+          <button id="btnCopyLink" type="button" class="share-btn share-btn-primary" data-i18n="copyBtn">Salin Tautan</button>
+          <button id="btnPreviewRecipient" type="button" class="share-btn" data-i18n="previewBtn">Pratinjau</button>
         </div>
-        <button id="btnCloseShare" type="button" class="share-close">Tutup</button>
+        <button id="btnCloseShare" type="button" class="share-close" data-i18n="closeBtn">Tutup</button>
       </div>
     </div>
 
-    <!-- Subtle Editorial Toast -->
+    <!-- Subtle Toast -->
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
 
-  <script src="./flowers.js?v=20261230"></script>
-  <script src="./audio.js?v=20261230"></script>
-  <script src="./app.js?v=20261230"></script>
+  <script src="./flowers.js?v=20261231"></script>
+  <script src="./audio.js?v=20261231"></script>
+  <script src="./app.js?v=20261231"></script>
 </body>
 </html>

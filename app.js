@@ -181,7 +181,10 @@
     sender: "",
     message: "",
     word: "CRIMSON",
-    audio: "unethical",
+    audio: "lana_yb",
+    musicType: "default",
+    musicSource: "default",
+    musicStart: 0,
     photoUrl: "",
     voiceUrl: "",
     pinQuestion: "",
@@ -631,6 +634,11 @@
 
   const btnUploadAudio = document.getElementById("btnUploadAudio");
   const audioInput = document.getElementById("audioInput");
+  const inputMusicUrl = document.getElementById("inputMusicUrl");
+  const inputMusicStart = document.getElementById("inputMusicStart");
+  const btnApplyOnlineMusic = document.getElementById("btnApplyOnlineMusic");
+  const btnResetDefaultMusic = document.getElementById("btnResetDefaultMusic");
+  const onlineMusicStatus = document.getElementById("onlineMusicStatus");
   const shareUrlInput = document.getElementById("shareUrlInput");
   const btnCopyLink = document.getElementById("btnCopyLink");
   const btnNativeShare = document.getElementById("btnNativeShare");
@@ -2397,11 +2405,16 @@
     state.tipColor = (pr.dualTone && pr.dualTone.tip) || pr.tipColor || "#FF2A55";
     state.tipColor = pr.tipColor || "#FF2A55";
     state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
-    state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || "unethical";
+    state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || DEFAULT_STATE.audio;
+    state.musicType = state.audio === DEFAULT_STATE.audio ? "default" : "preset";
+    state.musicSource = state.audio === DEFAULT_STATE.audio ? "default" : state.audio;
+    state.musicStart = 0;
+    if (inputMusicUrl) inputMusicUrl.value = "";
+    if (inputMusicStart) inputMusicStart.value = "0";
     if (inputWord) { inputWord.value = state.word; inputWord.dataset.dirty = ""; }
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     simTime = Math.max(simTime, 3.2);
-    audio.selectTrack(state.audio, true);
+    audio.selectTrack(state.audio, true, { fadeIn: state.musicType === "default" });
     syncActiveUI(); updateShareOutputs();
     showToast(`Preset "${pr.label}" diterapkan`);
   }
@@ -2500,14 +2513,19 @@
     state.theme = hc.theme || "blood_moon";
     state.color = hc.color || "default";
     state.effect = hc.effect || "dew";
-    state.audio = hc.audio || "unethical";
+    state.audio = hc.audio || DEFAULT_STATE.audio;
+    state.musicType = state.audio === DEFAULT_STATE.audio ? "default" : "preset";
+    state.musicSource = state.audio === DEFAULT_STATE.audio ? "default" : state.audio;
+    state.musicStart = 0;
+    if (inputMusicUrl) inputMusicUrl.value = "";
+    if (inputMusicStart) inputMusicStart.value = "0";
     if (hc.word) { state.word = hc.word; if (inputWord) inputWord.value = hc.word; }
     if (hc.greeting) { state.message = hc.greeting; inputMessage.value = hc.greeting; }
     activeHolidayFx = hc.fxOverride || null;
     if (hc.world) state.world = hc.world;
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     simTime = 0.0;
-    audio.selectTrack(state.audio, true);
+    audio.selectTrack(state.audio, true, { fadeIn: state.musicType === "default" });
     syncActiveUI(); updateShareOutputs();
     showToast(hc.timeCapsuleHint
       ? `🎆 ${hc.name} diracik! Tip: atur Time-Capsule di tab Pesan`
@@ -2666,7 +2684,17 @@
       btn.type = "button"; btn.className = "track-card"; btn.dataset.track = tr.id;
       btn.innerHTML = `<div><div class="t-name">${escapeHTML(tr.name)}</div><div class="t-sub">${escapeHTML(tr.subtitle)}</div></div><span class="t-dot"></span>`;
       btn.addEventListener("click", () => {
-        state.audio = tr.id; audio.selectTrack(tr.id, true); syncActiveUI(); updateShareOutputs();
+        state.audio = tr.id;
+        state.musicType = tr.id === DEFAULT_STATE.audio ? "default" : "preset";
+        state.musicSource = tr.id === DEFAULT_STATE.audio ? "default" : tr.id;
+        state.musicStart = 0;
+        if (inputMusicUrl) inputMusicUrl.value = "";
+        if (inputMusicStart) inputMusicStart.value = "0";
+        paused = false;
+        if (pauseLabel) pauseLabel.textContent = "Pause";
+        if (btnPause) btnPause.classList.remove("active");
+        audio.selectTrack(tr.id, true, { fadeIn: state.musicType === "default" });
+        syncActiveUI(); updateShareOutputs();
         showToast(`Memutar: ${tr.name}`);
       });
       trackList.appendChild(btn);
@@ -2853,6 +2881,20 @@
       const showCustom = state.audio === "custom" && Boolean(audio.customName);
       customTrackStatus.classList.toggle("hidden", !showCustom);
       if (showCustom) customTrackStatus.textContent = `♪ Sedang diputar: ${audio.customName}`;
+    }
+    if (onlineMusicStatus) {
+      const isOnline = state.musicType === "youtube" || state.musicType === "url";
+      onlineMusicStatus.classList.toggle("hidden", !isOnline);
+      if (isOnline) {
+        const startLabel = state.musicStart > 0 ? ` · mulai ${state.musicStart}d` : "";
+        onlineMusicStatus.textContent = state.musicType === "youtube"
+          ? `♪ YouTube aktif: ${state.musicSource}${startLabel}`
+          : `♪ URL Audio aktif: ${audio.getTrackLabel()}${startLabel}`;
+      }
+    }
+    if (btnResetDefaultMusic) {
+      const isNonDefault = state.musicType !== "default" || state.audio !== DEFAULT_STATE.audio;
+      btnResetDefaultMusic.classList.toggle("hidden", !isNonDefault);
     }
     if (worldThemeGrid) worldThemeGrid.querySelectorAll(".world-card").forEach((el) => el.classList.toggle("active", el.dataset.world === state.world));
     if (compSizeGrid) compSizeGrid.querySelectorAll("[data-comp]").forEach((el) => el.classList.toggle("active", el.dataset.comp === state.compSize));
@@ -3041,12 +3083,27 @@
   let shortUrlInFlight = null;
 
   function buildSharePayloadObject() {
+    const shareAudioId = state.musicType === "youtube" || state.musicType === "url"
+      ? state.musicType
+      : (state.musicType === "preset" ? state.audio : DEFAULT_STATE.audio);
+    const shareMusicType = state.musicType === "youtube" || state.musicType === "url" || state.musicType === "preset"
+      ? state.musicType
+      : "default";
+    const shareMusicSource = shareMusicType === "default"
+      ? "default"
+      : (shareMusicType === "preset" ? shareAudioId : state.musicSource);
+    const shareMusicStart = shareMusicType === "youtube" || shareMusicType === "url"
+      ? clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600)
+      : 0;
     const payload = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
       r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
       w: (state.word || "CRIMSON").trim().toUpperCase(),
-      a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
+      a: shareAudioId,
+      musicType: shareMusicType,
+      musicSource: shareMusicSource,
+      musicStart: shareMusicStart,
       x: Date.now() + FREE_LINK_MS,
     };
     const safePh = sanitizePhotoSource(state.photoUrl);
@@ -3177,12 +3234,27 @@
     const byteLen = new TextEncoder().encode(fullUrl).length;
     if (byteLen <= 2940) return { url: fullUrl, strippedMedia: false };
 
+    const shareAudioId = state.musicType === "youtube" || state.musicType === "url"
+      ? state.musicType
+      : (state.musicType === "preset" ? state.audio : DEFAULT_STATE.audio);
+    const shareMusicType = state.musicType === "youtube" || state.musicType === "url" || state.musicType === "preset"
+      ? state.musicType
+      : "default";
+    const shareMusicSource = shareMusicType === "default"
+      ? "default"
+      : (shareMusicType === "preset" ? shareAudioId : state.musicSource);
+    const shareMusicStart = shareMusicType === "youtube" || shareMusicType === "url"
+      ? clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600)
+      : 0;
     const compact = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
       r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
       w: (state.word || "CRIMSON").trim().toUpperCase(),
-      a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
+      a: shareAudioId,
+      musicType: shareMusicType,
+      musicSource: shareMusicSource,
+      musicStart: shareMusicStart,
       x: Date.now() + FREE_LINK_MS,
       dt: /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate(),
     };
@@ -3288,7 +3360,12 @@
       sender: state.sender.trim(),
       message: state.message.trim(),
       word: (state.word || "CRIMSON").trim().toUpperCase(),
-      audio: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
+      audio: state.musicType === "youtube" || state.musicType === "url"
+        ? state.musicType
+        : (state.musicType === "preset" ? state.audio : DEFAULT_STATE.audio),
+      musicType: state.musicType === "youtube" || state.musicType === "url" || state.musicType === "preset" ? state.musicType : "default",
+      musicSource: state.musicType === "youtube" || state.musicType === "url" ? state.musicSource : (state.musicType === "preset" ? state.audio : "default"),
+      musicStart: state.musicType === "youtube" || state.musicType === "url" ? clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600) : 0,
     };
     const safePh = sanitizePhotoSource(state.photoUrl);
     const safeVn = sanitizeVoiceSource(state.voiceUrl);
@@ -4054,17 +4131,106 @@
     updateShareOutputs();
   });
 
+  function applyOnlineMusicFromInputs() {
+    if (!inputMusicUrl || !window.AudioStudio.parseOnlineMusicInput) return;
+    const parsed = window.AudioStudio.parseOnlineMusicInput(inputMusicUrl.value);
+    if (!parsed.ok) {
+      showToast(parsed.error || "Link lagu tidak valid");
+      return;
+    }
+    const rawStart = inputMusicStart ? Number(inputMusicStart.value) : 0;
+    let startSec = Number.isFinite(rawStart) && rawStart > 0 ? clamp(Math.floor(rawStart), 0, 3600) : 0;
+    if (startSec === 0 && Number.isFinite(parsed.extractedStart) && parsed.extractedStart > 0) {
+      startSec = clamp(Math.floor(parsed.extractedStart), 0, 3600);
+      if (inputMusicStart) inputMusicStart.value = String(startSec);
+    }
+    state.audio = parsed.type;
+    state.musicType = parsed.type;
+    state.musicSource = parsed.source;
+    state.musicStart = startSec;
+    paused = false;
+    if (pauseLabel) pauseLabel.textContent = "Pause";
+    if (btnPause) btnPause.classList.remove("active");
+    audio.setOnlineMusic(parsed.type, parsed.source, startSec, {
+      autoPlay: true,
+      label: parsed.label,
+      onError: () => showToast("Lagu online gagal dimuat/embed dibatasi — coba link lain atau backsound default"),
+    });
+    syncActiveUI();
+    updateShareOutputs();
+    showToast(parsed.type === "youtube"
+      ? `♪ Lagu YouTube dipasang (${parsed.source}${startSec > 0 ? ` · ${startSec}d` : ""})`
+      : `♪ URL Audio dipasang: ${parsed.label}`);
+  }
+
+  function restoreDefaultIdleMusic() {
+    state.audio = DEFAULT_STATE.audio;
+    state.musicType = "default";
+    state.musicSource = "default";
+    state.musicStart = 0;
+    if (inputMusicUrl) inputMusicUrl.value = "";
+    if (inputMusicStart) inputMusicStart.value = "0";
+    paused = false;
+    if (pauseLabel) pauseLabel.textContent = "Pause";
+    if (btnPause) btnPause.classList.remove("active");
+    audio.restoreDefaultIdle(true, { fadeIn: true });
+    syncActiveUI();
+    updateShareOutputs();
+    showToast("♪ Kembali ke Backsound Default (Lana Del Rey)");
+  }
+
+  if (btnApplyOnlineMusic) btnApplyOnlineMusic.addEventListener("click", applyOnlineMusicFromInputs);
+  if (btnResetDefaultMusic) btnResetDefaultMusic.addEventListener("click", restoreDefaultIdleMusic);
+  if (inputMusicUrl) {
+    inputMusicUrl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); applyOnlineMusicFromInputs(); }
+    });
+  }
+  if (inputMusicStart) {
+    inputMusicStart.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); applyOnlineMusicFromInputs(); }
+    });
+  }
+
+  // Browser-friendly first-interaction fade-in for Lana Del Rey default idle backsound
+  function installIdleAudioAutoStart() {
+    const onFirstUserGesture = (e) => {
+      if (state.giftMode || audio.started || audio.muted || paused) return;
+      const target = e && e.target;
+      if (target && target.closest && target.closest("#btnMute, #btnMuteDrawer, #btnMobileMute, #btnUploadAudio, #btnApplyOnlineMusic, #btnResetDefaultMusic, #trackList")) {
+        cleanup();
+        return;
+      }
+      cleanup();
+      audio.startActiveMusic({ fadeIn: state.musicType === "default" });
+      syncActiveUI();
+    };
+    const cleanup = () => {
+      window.removeEventListener("pointerdown", onFirstUserGesture);
+      window.removeEventListener("keydown", onFirstUserGesture);
+    };
+    window.addEventListener("pointerdown", onFirstUserGesture, { passive: true });
+    window.addEventListener("keydown", onFirstUserGesture, { passive: true });
+  }
+  installIdleAudioAutoStart();
+
   btnUploadAudio.addEventListener("click", () => audioInput.click());
   audioInput.addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
     audioInput.value = "";
     if (!file) return;
     state.audio = "custom";
+    state.musicType = "default";
+    state.musicSource = "default";
+    state.musicStart = 0;
+    if (inputMusicUrl) inputMusicUrl.value = "";
+    if (inputMusicStart) inputMusicStart.value = "0";
     paused = false;
     pauseLabel.textContent = "Pause";
     btnPause.classList.remove("active");
     audio.loadFile(file, () => showToast("Gagal memutar file audio — coba format MP3/WAV/M4A"));
     syncActiveUI();
+    updateShareOutputs();
     showToast(`♪ Memutar: ${file.name}`);
   });
 
@@ -4548,7 +4714,7 @@
     }
     btnWaxSeal.classList.add("breaking");
     if (btnOpenBouquet) btnOpenBouquet.disabled = true;
-    audio.selectTrack(state.audio, true);
+    audio.startActiveMusic({ fadeIn: state.musicType === "default" });
     const safeVoice = sanitizeVoiceSource(state.voiceUrl);
     if (safeVoice) {
       if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Memutar Voice Note...";
@@ -4703,7 +4869,7 @@
     if (state.theme !== DEFAULT_STATE.theme) n++;
     if (state.world !== DEFAULT_STATE.world) n++;
     if (state.effect !== DEFAULT_STATE.effect) n++;
-    if (state.audio !== DEFAULT_STATE.audio) n++;
+    if (state.musicType !== "default" || state.audio !== DEFAULT_STATE.audio) n++;
     if ((state.recipient || "").trim()) n++;
     if ((state.sender || "").trim()) n++;
     if ((state.message || "").trim()) n++;
@@ -4742,9 +4908,10 @@
     activeOccasion = "all";
     applyOccasionFilter();
     if (customTrackStatus) customTrackStatus.classList.add("hidden");
+    if (inputMusicUrl) inputMusicUrl.value = "";
+    if (inputMusicStart) inputMusicStart.value = "0";
     syncMediaPreviews();
-    if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);
-    else { audio.stopAll(); audio.currentId = DEFAULT_STATE.audio; }
+    audio.restoreDefaultIdle(audio.started, { fadeIn: true });
     scrollTracks.forEach((tr) => { tr.scrollLeft = 0; });
     rebuildGeometry(); rebuildThemeAssets(); resetScene();
     switchTab("flower"); syncActiveUI(); updateShareOutputs();
@@ -4764,7 +4931,7 @@
   }
   function toggleMute() {
     if (!audio.started) {
-      audio.selectTrack(state.audio, true);
+      audio.startActiveMusic({ fadeIn: state.musicType === "default" });
     } else audio.toggleMute();
     syncActiveUI();
     showToast(audio.muted ? "Audio dimatikan" : "Audio aktif");
@@ -4930,7 +5097,7 @@
 
     prevHidden = uiHidden;
     uiHidden = true; document.body.classList.add("ui-hidden");
-    if (!audio.started) audio.selectTrack(state.audio, true);
+    if (!audio.started) audio.startActiveMusic({ fadeIn: state.musicType === "default" });
     simTime = Math.max(simTime, 2.5);
 
     const stream = recCanvas.captureStream(recFps);
@@ -5147,7 +5314,26 @@
     state.sender = clampText(cfg.sender ?? cfg.fr, 40);
     state.message = clampText(cfg.message ?? cfg.m, 220);
     state.word = clampText(cfg.word || cfg.w, 16).toUpperCase() || "CRIMSON";
-    state.audio = validId(cfg.audio || cfg.a, window.AudioStudio.TRACKS, "unethical");
+    const rawMt = String(cfg.musicType || cfg.mt || "").trim().toLowerCase();
+    const rawMs = String(cfg.musicSource || cfg.ms || "").trim();
+    const rawMst = clamp(Math.floor(Number(cfg.musicStart ?? cfg.mst) || 0), 0, 3600);
+    if (rawMt === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(rawMs)) {
+      state.musicType = "youtube";
+      state.musicSource = rawMs;
+      state.musicStart = rawMst;
+      state.audio = "youtube";
+    } else if (rawMt === "url" && /^https:\/\//i.test(rawMs)) {
+      state.musicType = "url";
+      state.musicSource = rawMs;
+      state.musicStart = rawMst;
+      state.audio = "url";
+    } else {
+      const candidateTrack = cfg.audio || cfg.a || (rawMt === "preset" ? rawMs : "");
+      state.audio = validId(candidateTrack, window.AudioStudio.TRACKS, DEFAULT_STATE.audio);
+      state.musicType = state.audio === DEFAULT_STATE.audio ? "default" : "preset";
+      state.musicSource = state.audio === DEFAULT_STATE.audio ? "default" : state.audio;
+      state.musicStart = 0;
+    }
     state.photoUrl = sanitizePhotoSource(cfg.photoUrl || cfg.ph || "");
     state.voiceUrl = sanitizeVoiceSource(cfg.voiceUrl || cfg.vn || "");
     state.pinQuestion = clampText(cfg.pinQuestion || cfg.pq, 80);
@@ -5207,6 +5393,12 @@
     if (inputSender) inputSender.value = state.sender;
     inputMessage.value = state.message;
     if (inputWord) inputWord.value = state.word;
+    if (inputMusicUrl) {
+      inputMusicUrl.value = state.musicType === "youtube"
+        ? `https://youtu.be/${state.musicSource}`
+        : (state.musicType === "url" ? state.musicSource : "");
+    }
+    if (inputMusicStart) inputMusicStart.value = String(state.musicStart || 0);
     inputPinQuestion.value = state.pinQuestion;
     inputPinAnswer.value = state.pinAnswer;
     inputUnlockAt.value = state.unlockAt
@@ -5216,7 +5408,22 @@
     syncMediaPreviews();
 
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-    audio.selectTrack(state.audio, false);
+    if (state.musicType === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(state.musicSource)) {
+      audio.setOnlineMusic("youtube", state.musicSource, state.musicStart, {
+        autoPlay: false,
+        label: `YouTube · ${state.musicSource}`,
+        onError: () => showToast("Lagu YouTube tidak dapat dimuat — beralih ke audio cadangan"),
+      });
+    } else if (state.musicType === "url" && /^https:\/\//i.test(state.musicSource)) {
+      const parsedGiftUrl = window.AudioStudio.parseOnlineMusicInput ? window.AudioStudio.parseOnlineMusicInput(state.musicSource) : null;
+      audio.setOnlineMusic("url", state.musicSource, state.musicStart, {
+        autoPlay: false,
+        label: (parsedGiftUrl && parsedGiftUrl.ok && parsedGiftUrl.label) ? parsedGiftUrl.label : "Audio URL",
+        onError: () => showToast("URL audio tidak dapat dimuat — beralih ke audio cadangan"),
+      });
+    } else {
+      audio.selectTrack(state.audio, false);
+    }
 
     const expNum = Number(expiresAt);
     state.giftMode = true;
@@ -5950,7 +6157,14 @@
     const wLbl = state.world === "land" ? "Darat" : state.world === "underwater" ? "Laut" : "Langit";
     if (rcpFlower) rcpFlower.textContent = "🌸 " + (fm.short || state.flower);
     if (rcpWorld) rcpWorld.textContent = wIcon + " " + wLbl;
-    if (rcpAudio) rcpAudio.textContent = (audio.muted ? "🔇 " : "♪ ") + (audio.currentId === "unethical" ? "Unethical" : audio.getTrackLabel().split(" ")[0]);
+    if (rcpAudio) {
+      const audioShort = state.musicType === "youtube"
+        ? "YouTube"
+        : state.musicType === "url"
+          ? "URL"
+          : (audio.currentId === "lana_yb" ? "Lana" : (audio.currentId === "unethical" ? "Unethical" : audio.getTrackLabel().split(" ")[0]));
+      rcpAudio.textContent = (audio.muted ? "🔇 " : "♪ ") + audioShort;
+    }
     if (rcpCard) rcpCard.textContent = (state.recipient || "").trim() ? "💌 " + state.recipient.trim().slice(0, 10) : "✦ Kirim";
   }
   if (recipeSummaryBar) recipeSummaryBar.querySelectorAll("[data-jump-tab]").forEach((btn) => {

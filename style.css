@@ -943,6 +943,40 @@ body.gift-mode .gift-action-row.gift-only { display: grid; }
 .word-chip.active { background: rgba(122, 16, 38, 0.78); border-color: var(--rose); color: var(--ivory); }
 
 .track-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.online-music-box {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-bottom: 10px; padding: 10px 11px;
+  border-radius: 12px; border: 1px solid rgba(190, 45, 75, 0.24);
+  background: rgba(14, 3, 7, 0.62);
+}
+.online-music-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--mauve);
+}
+.online-music-box input[type="url"],
+.online-music-box input[type="number"] {
+  width: 100%; min-width: 0; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid rgba(190, 45, 75, 0.24); background: rgba(10, 2, 5, 0.72);
+  color: var(--ivory); font-family: var(--font-sans); font-size: 11.5px;
+  outline: none; transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.online-music-box input[type="url"]:focus,
+.online-music-box input[type="number"]:focus {
+  border-color: var(--rose); box-shadow: 0 0 0 2px rgba(255, 77, 109, 0.14);
+}
+.online-music-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.start-time-field {
+  display: inline-flex; align-items: center; gap: 6px; flex: 1 1 128px; min-width: 0;
+  font-size: 10.5px; color: var(--mauve); white-space: nowrap;
+}
+.start-time-field input[type="number"] { width: 68px; flex: 0 0 68px; text-align: center; padding: 6px 6px; font-family: "JetBrains Mono", Consolas, monospace; }
+.online-music-apply { flex: 0 0 auto; min-height: 32px; padding: 0 13px; font-size: 11px; white-space: nowrap; }
+.online-music-status {
+  padding: 6px 9px; border-radius: 8px;
+  background: rgba(122, 16, 38, 0.28); border: 1px solid rgba(255, 77, 109, 0.24);
+  font-size: 10.5px; color: var(--ivory); line-height: 1.35; word-break: break-word;
+}
+.online-music-reset { width: 100%; font-size: 10.5px; min-height: 32px; justify-content: center; text-align: center; }
 .track-card {
   appearance: none; display: flex; align-items: center; justify-content: space-between; padding: 9px 12px;
   border-radius: 10px; border: 1px solid rgba(190, 45, 75, 0.18); background: rgba(14, 3, 7, 0.56);

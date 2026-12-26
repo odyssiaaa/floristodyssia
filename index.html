@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261238" />
+  <link rel="stylesheet" href="style.css?v=20261239" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -630,6 +630,19 @@
           <summary class="acc-head">Musik Latar &amp; Visualizer</summary>
           <div class="acc-body">
             <div id="trackList" class="track-list"></div>
+            <div class="online-music-box">
+              <label for="inputMusicUrl" class="online-music-label">Link Lagu Online (YouTube &amp; URL Audio)</label>
+              <input id="inputMusicUrl" type="url" inputmode="url" autocomplete="off" placeholder="Tempel link YouTube atau link file .mp3..." />
+              <div class="online-music-row">
+                <label class="start-time-field" for="inputMusicStart">
+                  <span>Mulai detik ke-</span>
+                  <input id="inputMusicStart" type="number" min="0" max="3600" step="1" value="0" inputmode="numeric" />
+                </label>
+                <button id="btnApplyOnlineMusic" type="button" class="btn-primary btn-compact online-music-apply">Pasang Lagu</button>
+              </div>
+              <div id="onlineMusicStatus" class="online-music-status hidden" aria-live="polite"></div>
+              <button id="btnResetDefaultMusic" type="button" class="btn-outline btn-compact online-music-reset hidden">↺ Kembalikan ke Backsound Default (Lana Del Rey)</button>
+            </div>
             <div class="upload-row">
               <button id="btnUploadAudio" type="button" class="btn-outline">Upload Lagu Sendiri</button>
               <button id="btnMuteDrawer" type="button" class="btn-outline btn-compact">Mute</button>
@@ -1038,9 +1051,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261238"></script>
-  <script src="qr.js?v=20261238"></script>
-  <script src="audio.js?v=20261238"></script>
-  <script src="app.js?v=20261238"></script>
+  <script src="flowers.js?v=20261239"></script>
+  <script src="qr.js?v=20261239"></script>
+  <script src="audio.js?v=20261239"></script>
+  <script src="app.js?v=20261239"></script>
 </body>
 </html>

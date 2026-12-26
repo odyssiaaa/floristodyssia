@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="description" content="Florist Odyssia — Atelier buket bunga 3D digital berkelas butik mewah dengan kartu ucapan personal dan alunan musik." />
+  <meta name="description" content="Florist Odyssia — Atelier buket bunga 3D digital berkelas butik mewah dengan tema dunia Langit, Darat, &amp; Underwater." />
   <meta name="theme-color" content="#070306" />
   <link rel="canonical" href="https://floristodyssia.vercel.app/" />
   <link rel="icon" type="image/png" href="./stemp%20floristodyssia.png" />
@@ -11,7 +11,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://floristodyssia.vercel.app/" />
   <meta property="og:title" content="Florist Odyssia — Atelier Buket 3D" />
-  <meta property="og:description" content="Kirim rangkaian bunga 3D yang tak pernah layu — lengkap dengan suasana cahaya, alunan musik, dan kartu ucapan personal." />
+  <meta property="og:description" content="Kirim rangkaian bunga 3D yang tak pernah layu — lengkap dengan tema Langit, Darat, Underwater, musik, dan kartu ucapan personal." />
   <meta property="og:image" content="https://floristodyssia.vercel.app/Logo%20floristodyssia.png" />
   <meta property="og:image:width" content="1254" />
   <meta property="og:image:height" content="1254" />
@@ -23,14 +23,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261229" />
+  <style>
+    [hidden], .hidden { display: none !important; }
+    html, body { margin: 0; background: #070306; color: #f5ecee; overflow: hidden; height: 100dvh; }
+  </style>
+  <link rel="stylesheet" href="./styles.css?v=20261230" />
 </head>
 <body>
   <main class="stage">
-    <!-- Single Unified Full-Screen 3D Bouquet Canvas -->
+    <!-- Single Unified Full-Screen 3D Botanical Canvas (Zero ASCII) -->
     <canvas id="scene" class="bouquet-canvas" aria-label="Kanvas buket bunga 3D interaktif"></canvas>
 
-    <!-- Minimalist Editorial Header -->
+    <!-- Minimalist Editorial Header (Editor Mode Only) -->
     <header id="topHeader" class="top-header">
       <button id="btnBrandReset" type="button" class="brand-lockup" aria-label="Florist Odyssia, atur ulang sudut kamera">
         <span class="brand-name">Florist Odyssia</span>
@@ -39,7 +43,7 @@
       <button id="btnSend" type="button" class="btn-send">Kirim Buket</button>
     </header>
 
-    <!-- Single Unified Frosted Glass Dock (Mobile Bottom Sheet / Desktop Slim Sidebar) -->
+    <!-- Unified Frosted Glass Curation Dock (Mobile Bottom Sheet / Desktop 360px Sidebar) -->
     <aside id="curationDock" class="curation-dock" aria-label="Panel Kurasi Buket">
       <div id="dockHandle" class="dock-handle">
         <span class="dock-grab" aria-hidden="true"></span>
@@ -93,9 +97,16 @@
           <section id="panelSuasana" class="tab-panel" data-panel="suasana" role="tabpanel">
             <div class="group-block">
               <div class="group-head">
-                <h2 class="group-title">Suasana &amp; Wadah</h2>
+                <h2 class="group-title">Tema Dunia</h2>
               </div>
-              <div id="atmosphereGrid" class="atmosphere-grid" role="group" aria-label="Pilihan suasana"></div>
+              <div id="worldGrid" class="world-grid" role="group" aria-label="Pilihan tema dunia latar"></div>
+            </div>
+
+            <div class="group-block">
+              <div class="group-head">
+                <h2 class="group-title">Nuansa &amp; Kemasan</h2>
+              </div>
+              <div id="atmosphereGrid" class="atmosphere-grid" role="group" aria-label="Pilihan suasana dan kemasan"></div>
             </div>
 
             <div class="group-block">
@@ -124,7 +135,7 @@
             </div>
           </section>
 
-          <!-- TAB 3: KARTU UCAPAN (Inline Direct Paper Card Editor) -->
+          <!-- TAB 3: KARTU UCAPAN -->
           <section id="panelKartu" class="tab-panel" data-panel="kartu" role="tabpanel">
             <div class="group-block">
               <div class="group-head">
@@ -155,8 +166,8 @@
       </div>
     </aside>
 
-    <!-- Recipient Unboxing Veil (Hidden in Studio Mode) -->
-    <div id="unboxingVeil" class="unboxing-veil hidden" role="dialog" aria-modal="true" aria-labelledby="unboxTitle">
+    <!-- Recipient Unboxing Veil (Hidden in Editor Mode by both hidden attr & CSS) -->
+    <div id="unboxingVeil" class="unboxing-veil hidden" hidden role="dialog" aria-modal="true" aria-labelledby="unboxTitle">
       <div class="unbox-inner">
         <div class="wax-seal-frame" aria-hidden="true">
           <img src="./stemp%20floristodyssia.png" alt="Segel Florist Odyssia" class="wax-seal-img" width="96" height="96" />
@@ -168,14 +179,14 @@
       </div>
     </div>
 
-    <!-- Minimal Recipient Bottom Capsule (Shown Only After Unboxing) -->
-    <div id="recipientBar" class="recipient-bar hidden" role="region" aria-label="Aksi penerima">
+    <!-- Minimal Recipient Bottom Capsule (Hidden by default) -->
+    <div id="recipientBar" class="recipient-bar hidden" hidden role="region" aria-label="Aksi penerima">
       <button id="btnOpenCard" type="button" class="rec-btn rec-btn-primary">Buka Kartu</button>
       <button id="btnMakeOwn" type="button" class="rec-btn">Buat Buket Sendiri</button>
     </div>
 
-    <!-- Recipient Luxury Paper Card Modal -->
-    <div id="recipientCardModal" class="card-modal hidden" role="dialog" aria-modal="true" aria-labelledby="recCardRecipient">
+    <!-- Recipient Luxury Paper Card Modal (Hidden by default) -->
+    <div id="recipientCardModal" class="card-modal hidden" hidden role="dialog" aria-modal="true" aria-labelledby="recCardRecipient">
       <div class="card-modal-backdrop" id="cardModalBackdrop"></div>
       <div id="recPaperCard" class="paper-card paper-modal typo-serif">
         <div class="paper-eyebrow">Florist Odyssia &middot; Maison</div>
@@ -192,8 +203,8 @@
       </div>
     </div>
 
-    <!-- Minimal Share Sheet Popover -->
-    <div id="shareSheet" class="share-sheet hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <!-- Minimal Share Sheet Popover (Hidden by default) -->
+    <div id="shareSheet" class="share-sheet hidden" hidden role="dialog" aria-modal="true" aria-labelledby="shareTitle">
       <div class="share-backdrop" id="shareBackdrop"></div>
       <div class="share-dialog">
         <div class="share-eyebrow">Siap Dikirim</div>
@@ -212,8 +223,8 @@
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
 
-  <script src="audio.js?v=20261229"></script>
-  <script src="src/lib/asciiBouquetEngine.js?v=20261229"></script>
-  <script src="app.js?v=20261229"></script>
+  <script src="./flowers.js?v=20261230"></script>
+  <script src="./audio.js?v=20261230"></script>
+  <script src="./app.js?v=20261230"></script>
 </body>
 </html>

@@ -555,6 +555,8 @@
   const royalRibbonTitle = document.getElementById("royalRibbonTitle");
   const btnOpenRoyalLetter = document.getElementById("btnOpenRoyalLetter");
   const btnGiftLanternDock = document.getElementById("btnGiftLanternDock");
+  const shortLinkBadge = document.getElementById("shortLinkBadge");
+  const btnQuickCardQR = document.getElementById("btnQuickCardQR");
   const inputSender = document.getElementById("inputSender");
   const pngOptionsBlock = document.getElementById("pngOptionsBlock");
   const chkPngCard = document.getElementById("chkPngCard");
@@ -3207,7 +3209,11 @@
     }
   }
 
-  function buildShareUrl() {
+  let cachedShortUrl = "";
+  let cachedShortSig = "";
+  let shortUrlInFlight = null;
+
+  function buildSharePayloadObject() {
     const payload = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
@@ -3244,8 +3250,57 @@
     if (Math.abs((state.bloomGain ?? 1) - 1) > 0.02) payload.bg = Math.round(state.bloomGain * 100);
     if (Math.abs((state.orbitSpeed ?? 1) - 1) > 0.02) payload.os = Math.round(state.orbitSpeed * 100);
     payload.dt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
+    return payload;
+  }
 
-    return `${getShareBaseUrl()}#g=${encodeGiftPayload(payload)}`;
+  function getSharePayloadSignature(payload) {
+    const copy = Object.assign({}, payload);
+    delete copy.x;
+    return JSON.stringify(copy);
+  }
+
+  function buildShareUrl() {
+    return `${getShareBaseUrl()}#g=${encodeGiftPayload(buildSharePayloadObject())}`;
+  }
+
+  async function ensureShortShareUrl() {
+    const payload = buildSharePayloadObject();
+    const sig = getSharePayloadSignature(payload);
+    if (cachedShortUrl && cachedShortSig === sig) return cachedShortUrl;
+    if (shortUrlInFlight && shortUrlInFlight.sig === sig) return shortUrlInFlight.promise;
+
+    const promise = (async () => {
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+      try {
+        const res = await fetch("/api/bouquet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload }),
+          signal: ctrl ? ctrl.signal : undefined,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && typeof data.id === "string" && /^[A-Za-z0-9_-]{5,16}$/.test(data.id)) {
+            cachedShortUrl = `${getShareBaseUrl()}?g=${data.id}`;
+            cachedShortSig = sig;
+            if (shareUrlInput) shareUrlInput.value = cachedShortUrl;
+            if (shortLinkBadge) shortLinkBadge.textContent = "✦ Link Pendek · 7 Hari";
+            renderGiftQRCode();
+            return cachedShortUrl;
+          }
+        }
+      } catch (_) {
+        // Seamless automatic fallback to #g=... hash URL
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (shortUrlInFlight && shortUrlInFlight.sig === sig) shortUrlInFlight = null;
+      }
+      if (shortLinkBadge) shortLinkBadge.textContent = "✦ Aktif 7 Hari · Gratis";
+      return buildShareUrl();
+    })();
+    shortUrlInFlight = { sig, promise };
+    return promise;
   }
 
   function buildPackageWhatsAppUrl(pkgId) {
@@ -3287,6 +3342,10 @@
   }
 
   function buildQrPayloadUrl() {
+    if (cachedShortUrl) {
+      const curSig = getSharePayloadSignature(buildSharePayloadObject());
+      if (cachedShortSig === curSig) return { url: cachedShortUrl, strippedMedia: false };
+    }
     const fullUrl = buildShareUrl();
     const byteLen = new TextEncoder().encode(fullUrl).length;
     if (byteLen <= 2940) return { url: fullUrl, strippedMedia: false };
@@ -3342,7 +3401,13 @@
   }
 
   function updateShareOutputs() {
-    const url = buildShareUrl();
+    const payloadObj = buildSharePayloadObject();
+    const sig = getSharePayloadSignature(payloadObj);
+    if (cachedShortSig !== sig) {
+      cachedShortUrl = "";
+      if (shortLinkBadge) shortLinkBadge.textContent = "✦ Aktif 7 Hari · Gratis";
+    }
+    const url = (cachedShortUrl && cachedShortSig === sig) ? cachedShortUrl : `${getShareBaseUrl()}#g=${encodeGiftPayload(payloadObj)}`;
     shareUrlInput.value = url;
 
     const uCustomBunga = buildPackageWhatsAppUrl("custom_bunga");
@@ -4163,13 +4228,21 @@
   });
 
   btnCopyLink.addEventListener("click", async () => {
-    const url = buildShareUrl(); shareUrlInput.value = url;
-    try { await navigator.clipboard.writeText(url); showToast("Tautan 7 hari disalin"); }
-    catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin"); }
+    const orig = "📋 Salin Link";
+    btnCopyLink.textContent = "Menyiapkan...";
+    const url = await ensureShortShareUrl();
+    if (shareUrlInput) shareUrlInput.value = url;
+    try { await navigator.clipboard.writeText(url); }
+    catch (_) { shareUrlInput.select(); document.execCommand("copy"); }
+    btnCopyLink.textContent = "✓ Tersalin";
+    btnCopyLink.classList.add("is-copied");
+    showToast(cachedShortUrl ? "Link pendek disalin!" : "Tautan 7 hari disalin!");
+    setTimeout(() => { btnCopyLink.textContent = orig; btnCopyLink.classList.remove("is-copied"); }, 2200);
   });
   if (btnNativeShare) {
     btnNativeShare.addEventListener("click", async () => {
-      const url = buildShareUrl(); shareUrlInput.value = url;
+      const url = await ensureShortShareUrl();
+      if (shareUrlInput) shareUrlInput.value = url;
       const title = "Florist Odyssia — Maison de Sang";
       const text = `Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨ (aktif 7 hari)`;
       if (navigator.share) {
@@ -4185,11 +4258,25 @@
       catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin!"); }
     });
   }
-  btnShareWA.addEventListener("click", () => {
-    const url = buildShareUrl();
+  btnShareWA.addEventListener("click", async () => {
+    const url = await ensureShortShareUrl();
+    if (shareUrlInput) shareUrlInput.value = url;
     const text = `Florist Odyssia — Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨\nBuka di sini (aktif 7 hari): ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   });
+  if (btnQuickCardQR) {
+    btnQuickCardQR.addEventListener("click", async () => {
+      if (qrAccordion) qrAccordion.open = true;
+      await ensureShortShareUrl();
+      renderGiftQRCode();
+      downloadPrintableGiftCard();
+    });
+  }
+  if (qrAccordion) {
+    qrAccordion.addEventListener("toggle", () => {
+      if (qrAccordion.open) ensureShortShareUrl();
+    });
+  }
   const GIFT_CARD_THEMES = {
     maroon: {
       label: "Velvet Maroon Noir",
@@ -5335,6 +5422,35 @@
         showToast(`Preset "${clampText(toSlug, 24)}" tidak ditemukan`);
         return;
       }
+      const pathMatch = String(window.location.pathname || "").match(/^\/g\/([A-Za-z0-9_-]{5,16})\/?$/);
+      const shortId = (params.get("g") || (pathMatch ? pathMatch[1] : "")).trim();
+      if (shortId && /^[A-Za-z0-9_-]{5,16}$/.test(shortId)) {
+        try {
+          const res = await fetch(`/api/bouquet?id=${encodeURIComponent(shortId)}`, { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok && data.payload && typeof data.payload === "object") {
+              const isPerm = !data.expires_at;
+              const expMs = data.expires_at ? Date.parse(data.expires_at) : null;
+              applyGiftConfig(data.payload, isPerm, Number.isFinite(expMs) ? expMs : null);
+              if (params.get("direct") === "1") {
+                setModalOpen(giftCurtain, false);
+                document.body.classList.add("gift-opened");
+                if (typeof setRoyalLetterOpen === "function") setRoyalLetterOpen(false);
+                resize();
+              }
+              return;
+            }
+          } else if (res.status === 404) {
+            showToast("Tautan hadiah tidak ditemukan atau telah berakhir");
+            return;
+          }
+        } catch (_) {
+          showToast("Gagal memuat tautan hadiah — membuka studio");
+          return;
+        }
+      }
+
       const hash = window.location.hash || "";
       if (hash.startsWith("#g=")) {
         const dec = decodeGiftPayload(hash.slice(3));

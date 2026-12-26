@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261235" />
+  <link rel="stylesheet" href="style.css?v=20261236" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -634,27 +634,33 @@
         <button type="button" class="btn-primary mobile-next-btn" data-next-tab="share">Selesai &amp; Kirim Hadiah &rarr;</button>
       </div>
 
-      <!-- TAB 4: KIRIM, QR, & PAKET PERMANEN -->
+      <!-- TAB 4: LUXURY BOUTIQUE CHECKOUT & SHARE -->
       <div class="tab-panel" data-panel="share" role="tabpanel">
-        <div class="free-banner">
-          <span class="free-dot"></span>
-          <span><strong>100% Gratis</strong> &mdash; Semua fitur terbuka &amp; tautan hadiah aktif <strong>7 Hari (1 Minggu)</strong>.</span>
-        </div>
-
-        <div class="share-box">
-          <input id="shareUrlInput" type="text" readonly aria-label="Generated gift URL" />
-          <button id="btnNativeShare" type="button" class="btn-primary">📤 Bagikan Hadiah Sekarang</button>
-          <button id="btnCopyLink" type="button" class="btn-outline">Salin Tautan Hadiah (7 Hari)</button>
-          <div class="share-actions">
-            <button id="btnShareWA" type="button" class="btn-outline">Bagikan WhatsApp</button>
-            <button id="btnPreviewGift" type="button" class="btn-outline">Pratinjau Hadiah</button>
+        <!-- Primary Focus Card: Short Link Ready to Send -->
+        <div class="share-hero-card">
+          <div class="share-hero-head">
+            <span class="share-hero-eyebrow">Tautan Hadiah Siap Kirim</span>
+            <span id="shortLinkBadge" class="short-link-badge">✦ Aktif 7 Hari · Gratis</span>
           </div>
-          <button id="btnSaveMobile" type="button" class="btn-outline mobile-only-btn">🖼️ Unduh Gambar PNG HD</button>
-          <a class="btn-outline btn-demo-link" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Lihat Contoh Link Permanen</a>
+          <div class="share-url-row">
+            <input id="shareUrlInput" type="text" readonly aria-label="Generated gift URL" />
+            <button id="btnCopyLink" type="button" class="btn-copy-inline" aria-label="Salin tautan hadiah">📋 Salin Link</button>
+          </div>
+          <button id="btnNativeShare" type="button" class="btn-primary share-primary-cta">📤 Bagikan Sekarang</button>
+          <div class="share-cta-grid">
+            <button id="btnShareWA" type="button" class="btn-outline share-sub-btn">💬 WhatsApp</button>
+            <button id="btnQuickCardQR" type="button" class="btn-outline share-sub-btn">🖼️ Unduh Kartu &amp; QR</button>
+          </div>
+          <div class="share-sub-links">
+            <button id="btnPreviewGift" type="button" class="share-link-pill">👁 Pratinjau</button>
+            <button id="btnSaveMobile" type="button" class="share-link-pill mobile-only-btn">PNG HD</button>
+            <a class="share-link-pill" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Contoh Permanen</a>
+          </div>
         </div>
 
-        <details id="qrAccordion" class="studio-acc acc-spaced" open>
-          <summary class="acc-head">QR Code Hadiah &amp; Kartu Kado</summary>
+        <!-- Accordion 1: QR Code & Kartu Kado Cetak (Closed by default) -->
+        <details id="qrAccordion" class="studio-acc">
+          <summary class="acc-head">QR Code &amp; Kartu Kado Cetak</summary>
           <div class="acc-body">
             <div class="qr-card no-mt">
               <canvas id="qrCanvas" width="256" height="256" aria-label="QR Code tautan hadiah"></canvas>
@@ -664,7 +670,7 @@
                 <div id="qrNote" class="qr-note hidden"></div>
                 <div class="qr-actions">
                   <button id="btnDownloadQR" type="button" class="btn-outline btn-qr">Unduh QR PNG</button>
-                  <button id="btnDownloadGiftCard" type="button" class="btn-primary btn-qr btn-giftcard">🪪 Unduh Kartu Kado (QR + Ucapan)</button>
+                  <button id="btnDownloadGiftCard" type="button" class="btn-primary btn-qr btn-giftcard">🪪 Unduh Kartu Kado</button>
                 </div>
               </div>
             </div>
@@ -672,7 +678,7 @@
               <div class="section-label compact-label no-mt">Gaya Kertas Kartu Kado</div>
               <div id="giftCardStyleRow" class="giftcard-style-row" role="group" aria-label="Pilih gaya warna kartu kado">
                 <button type="button" class="gc-style-pill active" data-card-style="maroon"><span class="gc-swatch gc-sw-maroon"></span>Maroon</button>
-                <button type="button" class="gc-style-pill" data-card-style="ivory"><span class="gc-swatch gc-sw-ivory"></span>Ivory Print</button>
+                <button type="button" class="gc-style-pill" data-card-style="ivory"><span class="gc-swatch gc-sw-ivory"></span>Ivory</button>
                 <button type="button" class="gc-style-pill" data-card-style="obsidian"><span class="gc-swatch gc-sw-obsidian"></span>Obsidian</button>
               </div>
               <label class="toggle-check gc-mystery-check">
@@ -683,48 +689,49 @@
           </div>
         </details>
 
-        <!-- Transparent 4-Tier Permanent & Custom Package Catalog (Rp2.000 - Rp50.000) -->
-        <div class="vip-card">
-          <div class="vip-eyebrow">Link Permanen &amp; Custom &middot; Florist Odyssia</div>
-          <h3 class="vip-title">Mulai Rp2.000 &ndash; Rp50.000</h3>
-          <p class="vip-copy">
-            Fitur studio &amp; link 7 hari <strong>gratis 100%</strong>. Paket bisa dibicarakan sesuai request via WhatsApp <strong>081211713200</strong>.
-          </p>
-          <div class="pkg-catalog">
-            <a id="pkgCustomBungaWA" class="pkg-card pkg-hemat" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-info">
-                <div class="pkg-name">Custom Bunga <em class="pkg-badge pkg-badge-hemat">Hemat</em></div>
-                <div class="pkg-desc">Penyesuaian warna, kombinasi kelopak, atau racikan khusus (link 7 hari / basic).</div>
-              </div>
-              <div class="pkg-side"><span class="pkg-price">Rp2.000</span><span class="pkg-cta">Pesan WA</span></div>
-            </a>
-            <a id="pkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-info">
-                <div class="pkg-name">Link Permanen Basic</div>
-                <div class="pkg-desc">Aktif selamanya (?to=nama) + seluruh template bunga, wadah &amp; tema studio.</div>
-              </div>
-              <div class="pkg-side"><span class="pkg-price">Rp5.000</span><span class="pkg-cta">Pesan WA</span></div>
-            </a>
-            <a id="pkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-info">
-                <div class="pkg-name">Permanen Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div>
-                <div class="pkg-desc">Link selamanya + hosting MP3 pilihan sendiri + foto kenangan, tanda tangan &amp; pesan panjang.</div>
-              </div>
-              <div class="pkg-side"><span class="pkg-price">Rp15.000</span><span class="pkg-cta">Pesan WA</span></div>
-            </a>
-            <a id="pkgVipWA" class="pkg-card pkg-vip-tier" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
-              <div class="pkg-info">
-                <div class="pkg-name">Full Custom Eksklusif <em class="pkg-badge pkg-badge-vip">VIP Custom</em></div>
-                <div class="pkg-desc">Bunga 3D / tema baru dari nol + MP3 + PIN &amp; Time-Capsule + link selamanya.</div>
-              </div>
-              <div class="pkg-side"><span class="pkg-price">Rp25k&ndash;50k</span><span class="pkg-cta">Diskusi WA</span></div>
-            </a>
+        <!-- Accordion 2: Upgrade Link Permanen & Custom VIP (Closed by default) -->
+        <details id="vipAccordion" class="studio-acc">
+          <summary class="acc-head">Upgrade Link Permanen &amp; VIP (Rp2k&ndash;50k)</summary>
+          <div class="acc-body">
+            <p class="vip-copy compact-vip-copy">
+              Tautan 7 hari <strong>gratis 100%</strong>. Upgrade permanen &amp; custom via WhatsApp <strong>081211713200</strong>.
+            </p>
+            <div class="pkg-catalog">
+              <a id="pkgCustomBungaWA" class="pkg-card pkg-hemat" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+                <div class="pkg-info">
+                  <div class="pkg-name">Custom Bunga <em class="pkg-badge pkg-badge-hemat">Hemat</em></div>
+                  <div class="pkg-desc">Penyesuaian warna, kombinasi kelopak, atau racikan khusus.</div>
+                </div>
+                <div class="pkg-side"><span class="pkg-price">Rp2.000</span><span class="pkg-cta">Pesan WA</span></div>
+              </a>
+              <a id="pkgBasicWA" class="pkg-card" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+                <div class="pkg-info">
+                  <div class="pkg-name">Link Permanen Basic</div>
+                  <div class="pkg-desc">Aktif selamanya (?to=nama) + seluruh template studio.</div>
+                </div>
+                <div class="pkg-side"><span class="pkg-price">Rp5.000</span><span class="pkg-cta">Pesan WA</span></div>
+              </a>
+              <a id="pkgMelodiWA" class="pkg-card pkg-popular" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+                <div class="pkg-info">
+                  <div class="pkg-name">Permanen Melodi &amp; Kenangan <em class="pkg-badge">Populer</em></div>
+                  <div class="pkg-desc">Selamanya + hosting MP3 pilihan + foto &amp; tanda tangan.</div>
+                </div>
+                <div class="pkg-side"><span class="pkg-price">Rp15.000</span><span class="pkg-cta">Pesan WA</span></div>
+              </a>
+              <a id="pkgVipWA" class="pkg-card pkg-vip-tier" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">
+                <div class="pkg-info">
+                  <div class="pkg-name">Full Custom Eksklusif <em class="pkg-badge pkg-badge-vip">VIP Custom</em></div>
+                  <div class="pkg-desc">Bunga 3D / tema baru + MP3 + PIN &amp; Time-Capsule + selamanya.</div>
+                </div>
+                <div class="pkg-side"><span class="pkg-price">Rp25k&ndash;50k</span><span class="pkg-cta">Diskusi WA</span></div>
+              </a>
+            </div>
           </div>
-        </div>
+        </details>
 
-        <!-- Boutique Customer Love Wall & Florist Consultation -->
-        <details class="studio-acc acc-spaced">
-          <summary class="acc-head">Testimoni &amp; Konsultasi Florist</summary>
+        <!-- Accordion 3: Ulasan Klien & Konsultasi Florist (Closed by default) -->
+        <details id="reviewAccordion" class="studio-acc">
+          <summary class="acc-head">Ulasan Klien &amp; Konsultasi Florist</summary>
           <div class="acc-body">
             <div class="review-list">
               <article class="review-card">
@@ -1023,9 +1030,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261235"></script>
-  <script src="qr.js?v=20261235"></script>
-  <script src="audio.js?v=20261235"></script>
-  <script src="app.js?v=20261235"></script>
+  <script src="flowers.js?v=20261236"></script>
+  <script src="qr.js?v=20261236"></script>
+  <script src="audio.js?v=20261236"></script>
+  <script src="app.js?v=20261236"></script>
 </body>
 </html>

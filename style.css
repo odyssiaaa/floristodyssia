@@ -3954,3 +3954,132 @@ body.gift-mode .dedication-msg {
   .rec-sec-btn { font-size: 10.5px; padding: 6px 8px; }
   body.gift-mode .royal-folio-inner { padding: 18px 16px 16px; }
 }
+
+/* =========================================================================
+ * Tab 4 — Luxury Boutique Checkout & Share (Compact Hero + Accordions)
+ * ========================================================================= */
+.share-hero-card {
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(28, 12, 18, 0.84), rgba(14, 7, 10, 0.90));
+  border: 1px solid rgba(212, 175, 119, 0.34);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 232, 188, 0.12);
+}
+.share-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.share-hero-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.10em;
+  color: #f6e4cc;
+}
+.short-link-badge {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(212, 175, 119, 0.12);
+  border: 1px solid rgba(212, 175, 119, 0.38);
+  color: #f3d79e;
+  white-space: nowrap;
+}
+.share-url-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.share-url-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(212, 175, 119, 0.24);
+  background: rgba(0, 0, 0, 0.42);
+  color: #f8ecee;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 11px;
+  padding: 9px 10px;
+  text-overflow: ellipsis;
+}
+.btn-copy-inline {
+  appearance: none;
+  flex-shrink: 0;
+  border-radius: 11px;
+  border: 1px solid rgba(212, 175, 119, 0.48);
+  background: rgba(212, 175, 119, 0.12);
+  color: #f6dfaf;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 180ms ease, background 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+}
+.btn-copy-inline:hover {
+  background: rgba(212, 175, 119, 0.22);
+}
+.btn-copy-inline.is-copied {
+  transform: scale(1.03);
+  border-color: rgba(114, 232, 174, 0.72);
+  background: rgba(34, 112, 76, 0.48);
+  color: #dbffec;
+  box-shadow: 0 0 14px rgba(84, 218, 152, 0.26);
+}
+.share-primary-cta {
+  width: 100%;
+  min-height: 40px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.share-cta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.share-sub-btn {
+  min-height: 36px;
+  font-size: 11px;
+  padding: 6px 8px;
+}
+.share-sub-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.share-link-pill {
+  appearance: none;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: rgba(248, 236, 238, 0.78);
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+.share-link-pill:hover {
+  border-color: rgba(212, 175, 119, 0.48);
+  color: #fff5e6;
+}
+.compact-vip-copy {
+  font-size: 11px;
+  margin: 0 0 10px;
+  color: rgba(248, 236, 238, 0.76);
+}
+#vipAccordion .pkg-catalog { gap: 7px; }
+#vipAccordion .pkg-card { padding: 9px 10px; }

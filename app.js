@@ -189,6 +189,7 @@
     voiceUrl: "",
     pinQuestion: "",
     pinAnswer: "",
+    pinHash: "",
     unlockAt: null,
     signature: "",
     craftedAt: "",
@@ -370,20 +371,86 @@
     return list.some((x) => x && x.id === val) ? val : fallback;
   }
 
+  // Security helpers: strict HTTPS URL, exact MIME allowlists, constant-time compare & SHA-256
+  function safeEqual(a, b) {
+    const sa = String(a || ""), sb = String(b || "");
+    if (sa.length !== sb.length) return false;
+    let diff = 0;
+    for (let i = 0; i < sa.length; i++) diff |= sa.charCodeAt(i) ^ sb.charCodeAt(i);
+    return diff === 0;
+  }
+
+  async function sha256Hex(str) {
+    const bytes = new TextEncoder().encode(String(str));
+    if (window.crypto && window.crypto.subtle && typeof window.crypto.subtle.digest === "function") {
+      const buf = await window.crypto.subtle.digest("SHA-256", bytes);
+      const arr = new Uint8Array(buf);
+      let hex = "";
+      for (let i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, "0");
+      return hex;
+    }
+    // Pure-JS SHA-256 fallback (for rare non-secure contexts)
+    const K = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
+    ];
+    let h0=0x6a09e667,h1=0xbb67ae85,h2=0x3c6ef372,h3=0xa54ff53a,h4=0x510e527f,h5=0x9b05688c,h6=0x1f83d9ab,h7=0x5be0cd19;
+    const bitLen = bytes.length * 8;
+    const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+    const p = new Uint8Array(paddedLen);
+    p.set(bytes);
+    p[bytes.length] = 0x80;
+    const dv = new DataView(p.buffer);
+    dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+    dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+    const w = new Uint32Array(64);
+    const rotr = (n, x) => (x >>> n) | (x << (32 - n));
+    for (let i = 0; i < paddedLen; i += 64) {
+      for (let j = 0; j < 16; j++) w[j] = dv.getUint32(i + j * 4, false);
+      for (let j = 16; j < 64; j++) {
+        const s0 = rotr(7, w[j-15]) ^ rotr(18, w[j-15]) ^ (w[j-15] >>> 3);
+        const s1 = rotr(17, w[j-2]) ^ rotr(19, w[j-2]) ^ (w[j-2] >>> 10);
+        w[j] = (w[j-16] + s0 + w[j-7] + s1) >>> 0;
+      }
+      let a=h0,b=h1,c=h2,d=h3,e=h4,f=h5,g=h6,h=h7;
+      for (let j = 0; j < 64; j++) {
+        const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + K[j] + w[j]) >>> 0;
+        const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) >>> 0;
+        h=g; g=f; f=e; e=(d + t1) >>> 0; d=c; c=b; b=a; a=(t1 + t2) >>> 0;
+      }
+      h0=(h0+a)>>>0; h1=(h1+b)>>>0; h2=(h2+c)>>>0; h3=(h3+d)>>>0;
+      h4=(h4+e)>>>0; h5=(h5+f)>>>0; h6=(h6+g)>>>0; h7=(h7+h)>>>0;
+    }
+    return [h0,h1,h2,h3,h4,h5,h6,h7].map((v) => v.toString(16).padStart(8, "0")).join("");
+  }
+
+  let pinHashPending = Promise.resolve();
+
   function sanitizeHttpUrl(u) {
     if (!u || typeof u !== "string") return "";
     const trimmed = u.trim();
     if (!trimmed || trimmed.length > MAX_HTTP_URL_LEN) return "";
     if (/[\s\u0000-\u001F\u007F]/.test(trimmed)) return "";
-    if (!/^https?:\/\//i.test(trimmed)) return "";
-    return trimmed;
+    if (/^https:\/\//i.test(trimmed)) return trimmed;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed)) return trimmed;
+    return "";
   }
 
   function sanitizePhotoSource(s) {
     if (!s || typeof s !== "string") return "";
     const trimmed = s.trim();
     if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
-    if (trimmed.length <= MAX_PHOTO_DATAURL_LEN && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    if (trimmed.length <= MAX_PHOTO_DATAURL_LEN && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
       return trimmed;
     }
     return "";
@@ -393,7 +460,7 @@
     if (!s || typeof s !== "string") return "";
     const trimmed = s.trim();
     if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
-    if (trimmed.length <= MAX_VOICE_DATAURL_LEN && /^data:audio\/(webm|ogg|mp3|mpeg|wav|mp4)(;codecs=[a-zA-Z0-9.-]+)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    if (trimmed.length <= MAX_VOICE_DATAURL_LEN && /^data:audio\/(webm|ogg|mp4|mpeg)(;codecs=[a-zA-Z0-9., -]+)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
       return trimmed;
     }
     return "";
@@ -741,16 +808,21 @@
   const renderProgressBar = document.getElementById("renderProgressBar");
   const btnRenderCancel = document.getElementById("btnRenderCancel");
 
-  // Secret Admin Preset Generator (?admin=odyssia)
-  const adminPanel = document.getElementById("adminPanel");
-  const btnToggleAdmin = document.getElementById("btnToggleAdmin");
-  const adminSlugInput = document.getElementById("adminSlugInput");
-  const adminUrlPreview = document.getElementById("adminUrlPreview");
-  const adminJsonOutput = document.getElementById("adminJsonOutput");
-  const btnCopyAdminJson = document.getElementById("btnCopyAdminJson");
-  const btnCopyAdminUrl = document.getElementById("btnCopyAdminUrl");
-  const isAdminMode = new URLSearchParams(window.location.search).get("admin") === "odyssia";
-  if (isAdminMode) document.body.classList.add("admin-mode");
+  // Master Volume & PWA Install Controls
+  const headerVolumeSlider = document.getElementById("headerVolumeSlider");
+  const drawerVolumeSlider = document.getElementById("drawerVolumeSlider");
+  const drawerVolumeVal = document.getElementById("drawerVolumeVal");
+  const btnInstallApp = document.getElementById("btnInstallApp");
+  const iosInstallModal = document.getElementById("iosInstallModal");
+  const btnIosInstallClose = document.getElementById("btnIosInstallClose");
+
+  // Secret Admin Preset Generator (?admin=odyssia) — ZERO static DOM; authenticated via SHA-256 + sessionStorage
+  const ADMIN_PASS_HASH = "8a3e0aac0962e3b4c7c015df09e24c9c4afd25f56f1e43d8586c8ecb1e03e9e2";
+  const ADMIN_SESSION_KEY = "fo_admin_session";
+  const isAdminParam = new URLSearchParams(window.location.search).get("admin") === "odyssia";
+  let adminAuthed = false;
+  let adminDom = null;
+  let adminAuthModalEl = null;
 
   const toastEl = document.getElementById("toast");
 
@@ -2876,6 +2948,7 @@
     muteLabel.textContent = audio.muted ? "Muted" : "Audio";
     if (mobileMuteLabel) mobileMuteLabel.textContent = audio.muted ? "Muted" : "Musik";
     btnMute.classList.toggle("active", audio.muted);
+    if (typeof syncVolumeUI === "function") syncVolumeUI();
     btnMuteDrawer.textContent = audio.muted ? "Unmute" : "Mute";
     if (customTrackStatus) {
       const showCustom = state.audio === "custom" && Boolean(audio.customName);
@@ -3110,8 +3183,8 @@
     const safeVn = sanitizeVoiceSource(state.voiceUrl);
     if (safePh) payload.ph = safePh;
     if (safeVn) payload.vn = safeVn;
-    if (state.pinAnswer.trim()) {
-      payload.pa = state.pinAnswer.trim();
+    if (state.pinHash) {
+      payload.phash = state.pinHash;
       if (state.pinQuestion.trim()) payload.pq = state.pinQuestion.trim();
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
@@ -3148,6 +3221,7 @@
   }
 
   async function ensureShortShareUrl() {
+    try { await pinHashPending; } catch (_) {}
     const payload = buildSharePayloadObject();
     const sig = getSharePayloadSignature(payload);
     if (cachedShortUrl && cachedShortSig === sig) return cachedShortUrl;
@@ -3204,7 +3278,7 @@
       `• Teks Kelopak: ${(state.word || "CRIMSON").trim().toUpperCase()}`,
       `• Lagu: ${audio.getTrackLabel()}`,
     ];
-    if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
+    if (state.pinHash || state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
     if (sanitizePhotoSource(state.photoUrl)) lines.push("• Foto Polaroid: Ada");
     if (sanitizeVoiceSource(state.voiceUrl)) lines.push("• Voice Note: Ada");
     if (state.signature) lines.push("• Tanda Tangan Digital: Ada");
@@ -3258,8 +3332,8 @@
       x: Date.now() + FREE_LINK_MS,
       dt: /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate(),
     };
-    if (state.pinAnswer.trim()) {
-      compact.pa = state.pinAnswer.trim();
+    if (state.pinHash) {
+      compact.phash = state.pinHash;
       if (state.pinQuestion.trim()) compact.pq = state.pinQuestion.trim();
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) compact.ul = state.unlockAt;
@@ -3330,7 +3404,7 @@
     }
 
     renderGiftQRCode();
-    if (isAdminMode) updateAdminPanel();
+    if (adminAuthed) updateAdminPanel();
   }
 
   // -------------------------------------------------------------------------
@@ -3371,9 +3445,9 @@
     const safeVn = sanitizeVoiceSource(state.voiceUrl);
     if (safePh) obj.photoUrl = safePh;
     if (safeVn) obj.voiceUrl = safeVn;
-    if (state.pinAnswer.trim()) {
+    if (state.pinHash) {
       obj.pinQuestion = state.pinQuestion.trim();
-      obj.pinAnswer = state.pinAnswer.trim();
+      obj.pinHash = state.pinHash;
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) obj.unlockAt = state.unlockAt;
     if (state.signature) obj.signature = state.signature;
@@ -3393,29 +3467,209 @@
   }
 
   function updateAdminPanel() {
-    if (!adminPanel || !isAdminMode) return;
-    const slug = slugifyAdmin(adminSlugInput.value || state.recipient || "pesanan-baru");
+    if (!adminAuthed || !adminDom) return;
+    const slug = slugifyAdmin(adminDom.slugInput.value || state.recipient || "pesanan-baru");
     const url = `${CANONICAL_ORIGIN}/?to=${slug}`;
-    adminUrlPreview.textContent = url;
+    adminDom.urlPreview.textContent = url;
     const snippet = `"${slug}": ${JSON.stringify(buildAdminPresetObj(), null, 2).replace(/\n/g, "\n  ")}`;
-    adminJsonOutput.value = snippet;
+    adminDom.jsonOutput.value = snippet;
   }
 
-  if (isAdminMode && adminPanel) {
-    setModalOpen(adminPanel, true);
-    btnToggleAdmin.addEventListener("click", () => adminPanel.classList.toggle("collapsed"));
-    adminSlugInput.addEventListener("input", updateAdminPanel);
-    btnCopyAdminJson.addEventListener("click", async () => {
-      updateAdminPanel();
-      try { await navigator.clipboard.writeText(adminJsonOutput.value); showToast("Kode JSON permanen disalin!"); }
-      catch (_) { adminJsonOutput.select(); document.execCommand("copy"); showToast("Kode JSON disalin!"); }
+  function unmountAdminPanel() {
+    if (adminDom && adminDom.root && adminDom.root.parentNode) adminDom.root.parentNode.removeChild(adminDom.root);
+    adminDom = null;
+    adminAuthed = false;
+    document.body.classList.remove("admin-mode");
+  }
+
+  function mountAdminPanel() {
+    if (adminDom) return;
+    adminAuthed = true;
+    document.body.classList.add("admin-mode");
+    const aside = document.createElement("aside");
+    aside.id = "adminPanel";
+    aside.className = "admin-panel";
+    aside.setAttribute("aria-label", "Admin Quick-Publish Panel");
+
+    const head = document.createElement("div");
+    head.className = "admin-head";
+    const headText = document.createElement("div");
+    const eyebrow = document.createElement("div");
+    eyebrow.className = "admin-eyebrow";
+    eyebrow.textContent = "Admin Verified · ?admin=odyssia";
+    const title = document.createElement("div");
+    title.className = "admin-title";
+    title.textContent = "Quick-Publish (presets.json)";
+    headText.appendChild(eyebrow);
+    headText.appendChild(title);
+
+    const headBtns = document.createElement("div");
+    headBtns.className = "admin-head-btns";
+    const btnToggle = document.createElement("button");
+    btnToggle.type = "button";
+    btnToggle.className = "msg-toggle-btn";
+    btnToggle.textContent = "Lipat";
+    btnToggle.addEventListener("click", () => aside.classList.toggle("collapsed"));
+    const btnLogout = document.createElement("button");
+    btnLogout.type = "button";
+    btnLogout.className = "msg-toggle-btn admin-logout-btn";
+    btnLogout.textContent = "Keluar";
+    btnLogout.addEventListener("click", () => {
+      try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (_) {}
+      unmountAdminPanel();
+      showToast("Sesi admin ditutup");
     });
-    btnCopyAdminUrl.addEventListener("click", async () => {
+    headBtns.appendChild(btnToggle);
+    headBtns.appendChild(btnLogout);
+    head.appendChild(headText);
+    head.appendChild(headBtns);
+
+    const body = document.createElement("div");
+    body.className = "admin-body";
+    const field = document.createElement("div");
+    field.className = "field compact-field";
+    const label = document.createElement("label");
+    label.setAttribute("for", "adminSlugInputDyn");
+    label.textContent = "Nama Slug URL (?to=slug)";
+    const slugInput = document.createElement("input");
+    slugInput.id = "adminSlugInputDyn";
+    slugInput.type = "text";
+    slugInput.maxLength = 42;
+    slugInput.placeholder = "Misal: mawar-abadi";
+    const urlPreview = document.createElement("div");
+    urlPreview.className = "admin-url-preview";
+    urlPreview.textContent = `${CANONICAL_ORIGIN}/?to=pesanan-baru`;
+    field.appendChild(label);
+    field.appendChild(slugInput);
+    field.appendChild(urlPreview);
+
+    const jsonOutput = document.createElement("textarea");
+    jsonOutput.className = "admin-json-box";
+    jsonOutput.rows = 6;
+    jsonOutput.readOnly = true;
+    jsonOutput.setAttribute("aria-label", "Kode JSON permanen");
+
+    const actions = document.createElement("div");
+    actions.className = "admin-actions";
+    const btnCopyJson = document.createElement("button");
+    btnCopyJson.type = "button";
+    btnCopyJson.className = "btn-primary";
+    btnCopyJson.textContent = "Salin Kode JSON Permanen";
+    btnCopyJson.addEventListener("click", async () => {
       updateAdminPanel();
-      try { await navigator.clipboard.writeText(adminUrlPreview.textContent); showToast("URL ?to= permanent disalin!"); }
-      catch (_) { showToast(adminUrlPreview.textContent); }
+      try { await navigator.clipboard.writeText(jsonOutput.value); showToast("Kode JSON permanen disalin!"); }
+      catch (_) { jsonOutput.select(); document.execCommand("copy"); showToast("Kode JSON disalin!"); }
     });
+    const btnCopyUrl = document.createElement("button");
+    btnCopyUrl.type = "button";
+    btnCopyUrl.className = "btn-outline";
+    btnCopyUrl.textContent = "Salin URL ?to=";
+    btnCopyUrl.addEventListener("click", async () => {
+      updateAdminPanel();
+      try { await navigator.clipboard.writeText(urlPreview.textContent); showToast("URL ?to= permanent disalin!"); }
+      catch (_) { showToast(urlPreview.textContent); }
+    });
+    actions.appendChild(btnCopyJson);
+    actions.appendChild(btnCopyUrl);
+
+    body.appendChild(field);
+    body.appendChild(jsonOutput);
+    body.appendChild(actions);
+    aside.appendChild(head);
+    aside.appendChild(body);
+    document.body.appendChild(aside);
+
+    adminDom = { root: aside, slugInput, urlPreview, jsonOutput };
+    slugInput.addEventListener("input", updateAdminPanel);
     setTimeout(updateAdminPanel, 50);
+  }
+
+  function closeAdminAuthModal() {
+    if (adminAuthModalEl && adminAuthModalEl.parentNode) adminAuthModalEl.parentNode.removeChild(adminAuthModalEl);
+    adminAuthModalEl = null;
+  }
+
+  function showAdminAuthModal() {
+    if (adminAuthModalEl || adminAuthed) return;
+    const overlay = document.createElement("div");
+    overlay.id = "adminAuthModal";
+    overlay.className = "curtain";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "adminAuthTitle");
+
+    const card = document.createElement("div");
+    card.className = "curtain-card modal-compact admin-auth-card";
+    const eyebrow = document.createElement("div");
+    eyebrow.className = "curtain-eyebrow";
+    eyebrow.textContent = "Proteksi Atelier · SHA-256";
+    const title = document.createElement("h2");
+    title.id = "adminAuthTitle";
+    title.className = "curtain-title modal-title";
+    title.textContent = "Verifikasi Admin";
+    const sub = document.createElement("p");
+    sub.className = "curtain-sub modal-sub";
+    sub.textContent = "Masukkan kata sandi admin untuk membuka panel Quick-Publish.";
+
+    const field = document.createElement("div");
+    field.className = "field";
+    const input = document.createElement("input");
+    input.type = "password";
+    input.autocomplete = "current-password";
+    input.placeholder = "Kata sandi admin...";
+    const errEl = document.createElement("div");
+    errEl.className = "admin-auth-error hidden";
+    errEl.textContent = "Kata sandi salah. Akses ditolak.";
+    field.appendChild(input);
+    field.appendChild(errEl);
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const btnCancel = document.createElement("button");
+    btnCancel.type = "button";
+    btnCancel.className = "btn-outline";
+    btnCancel.textContent = "Batal";
+    btnCancel.addEventListener("click", closeAdminAuthModal);
+    const btnSubmit = document.createElement("button");
+    btnSubmit.type = "button";
+    btnSubmit.className = "btn-primary";
+    btnSubmit.textContent = "Masuk Admin";
+    const verifyPass = async () => {
+      const digest = await sha256Hex("fo-admin:" + input.value.trim());
+      if (safeEqual(digest, ADMIN_PASS_HASH)) {
+        try { sessionStorage.setItem(ADMIN_SESSION_KEY, ADMIN_PASS_HASH); } catch (_) {}
+        closeAdminAuthModal();
+        mountAdminPanel();
+        showToast("✦ Mode Admin terverifikasi");
+      } else {
+        errEl.classList.remove("hidden");
+        input.value = "";
+        input.focus();
+      }
+    };
+    btnSubmit.addEventListener("click", verifyPass);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); verifyPass(); }
+    });
+    actions.appendChild(btnCancel);
+    actions.appendChild(btnSubmit);
+
+    card.appendChild(eyebrow);
+    card.appendChild(title);
+    card.appendChild(sub);
+    card.appendChild(field);
+    card.appendChild(actions);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+    adminAuthModalEl = overlay;
+    setTimeout(() => input.focus(), 60);
+  }
+
+  if (isAdminParam) {
+    let savedAdmin = "";
+    try { savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY) || ""; } catch (_) {}
+    if (safeEqual(savedAdmin, ADMIN_PASS_HASH)) mountAdminPanel();
+    else showAdminAuthModal();
   }
 
   let currentTab = "flower";
@@ -3571,7 +3825,7 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "theme-card" + (th.id === state.theme ? " active" : "");
-        b.innerHTML = `<span class="theme-swatch" style="background:${th.swatch}"></span><span class="theme-name">${escapeHTML(th.name)}</span>`;
+        b.innerHTML = `<span class="theme-swatch" style="background:${escapeHTML(th.swatch)}"></span><span class="theme-name">${escapeHTML(th.name)}</span>`;
         b.addEventListener("click", () => {
           state.theme = th.id;
           rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
@@ -4120,7 +4374,23 @@
     });
   }
   inputPinQuestion.addEventListener("input", () => { state.pinQuestion = inputPinQuestion.value; updateShareOutputs(); });
-  inputPinAnswer.addEventListener("input", () => { state.pinAnswer = inputPinAnswer.value; updateShareOutputs(); });
+  inputPinAnswer.addEventListener("input", () => {
+    const raw = inputPinAnswer.value.trim();
+    state.pinAnswer = inputPinAnswer.value;
+    if (!raw) {
+      state.pinHash = "";
+      pinHashPending = Promise.resolve();
+      updateShareOutputs();
+      return;
+    }
+    const captured = raw.toLowerCase();
+    pinHashPending = sha256Hex("fo-pin-v1:" + captured).then((hex) => {
+      if (inputPinAnswer.value.trim().toLowerCase() === captured) {
+        state.pinHash = "sha256:" + hex;
+        updateShareOutputs();
+      }
+    }).catch(() => {});
+  });
   inputUnlockAt.addEventListener("change", () => {
     const val = inputUnlockAt.value;
     if (!val) { state.unlockAt = null; }
@@ -4596,7 +4866,7 @@
     }
 
     timeCapsuleBox.classList.add("hidden");
-    if (state.pinAnswer.trim() && !pinUnlocked) {
+    if (state.pinHash && !pinUnlocked) {
       pinGate.classList.remove("hidden");
       pinQuestionText.textContent = state.pinQuestion.trim() || "Masukkan PIN Rahasia untuk membuka hadiah:";
       inputPinGuess.value = "";
@@ -4614,10 +4884,17 @@
     waxCaption.textContent = "Ketuk untuk Membuka";
   }
 
-  function tryUnlockPin() {
+  async function tryUnlockPin() {
     const guess = inputPinGuess.value.trim().toLowerCase();
-    const expected = state.pinAnswer.trim().toLowerCase();
-    if (guess && guess === expected) {
+    if (!guess || !state.pinHash) {
+      pinError.classList.remove("hidden");
+      pinGate.classList.remove("shake");
+      void pinGate.offsetWidth;
+      pinGate.classList.add("shake");
+      return;
+    }
+    const guessHash = "sha256:" + await sha256Hex("fo-pin-v1:" + guess);
+    if (safeEqual(guessHash, state.pinHash)) {
       pinUnlocked = true;
       refreshGiftCurtainLocks();
       showToast("✦ Kunci terbuka! Pecahkan segel lilin maroon");
@@ -4899,6 +5176,8 @@
     if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
     inputPinQuestion.value = "";
     inputPinAnswer.value = "";
+    state.pinHash = "";
+    pinHashPending = Promise.resolve();
     inputUnlockAt.value = "";
     sigStrokes = [];
     redrawSigPad();
@@ -5175,7 +5454,7 @@
     else if (e.key === "h" || e.key === "H") toggleUI();
     else if (e.key === "l" || e.key === "L") spawnLanternBurst();
     else if (e.key === "o" || e.key === "O") audioInput.click();
-    else if (e.key === "Escape") { setModalOpen(exportModal, false); setModalOpen(resetModal, false); closeCatalogModal(); closeHcModal(); if (state.giftMode) setRoyalLetterOpen(false); }
+    else if (e.key === "Escape") { setModalOpen(exportModal, false); setModalOpen(resetModal, false); setModalOpen(iosInstallModal, false); closeAdminAuthModal(); closeCatalogModal(); closeHcModal(); if (state.giftMode) setRoyalLetterOpen(false); }
   });
 
   // -------------------------------------------------------------------------
@@ -5337,7 +5616,20 @@
     state.photoUrl = sanitizePhotoSource(cfg.photoUrl || cfg.ph || "");
     state.voiceUrl = sanitizeVoiceSource(cfg.voiceUrl || cfg.vn || "");
     state.pinQuestion = clampText(cfg.pinQuestion || cfg.pq, 80);
-    state.pinAnswer = clampText(cfg.pinAnswer || cfg.pa, 32);
+    const incomingPinHash = String(cfg.pinHash || cfg.phash || "").trim().toLowerCase();
+    const legacyPlainPin = clampText(cfg.pinAnswer || cfg.pa, 32).trim();
+    state.pinAnswer = "";
+    if (/^sha256:[0-9a-f]{64}$/.test(incomingPinHash)) {
+      state.pinHash = incomingPinHash;
+    } else if (legacyPlainPin) {
+      state.pinHash = "pending";
+      sha256Hex("fo-pin-v1:" + legacyPlainPin.toLowerCase()).then((hex) => {
+        state.pinHash = "sha256:" + hex;
+        refreshGiftCurtainLocks();
+      }).catch(() => { state.pinHash = ""; });
+    } else {
+      state.pinHash = "";
+    }
     const ulVal = Number(cfg.unlockAt || cfg.ul);
     state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
     state.signature = clampText(cfg.signature || cfg.sg, 240);
@@ -5400,7 +5692,7 @@
     }
     if (inputMusicStart) inputMusicStart.value = String(state.musicStart || 0);
     inputPinQuestion.value = state.pinQuestion;
-    inputPinAnswer.value = state.pinAnswer;
+    inputPinAnswer.value = "";
     inputUnlockAt.value = state.unlockAt
       ? new Date(state.unlockAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
       : "";
@@ -6392,17 +6684,188 @@
     }
 
     frameErrCount = 0;
-    requestAnimationFrame(frame);
+    // Master Volume Sync (0%–100% + localStorage + Lana Del Rey / YouTube / URL Audio)
+  function syncVolumeUI() {
+    const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
+    if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
+    if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
+    if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
+  }
+  function handleMasterVolumeInput(el) {
+    const pct = clamp(Math.round(Number(el.value) || 0), 0, 100);
+    if (audio.setMasterVolume) audio.setMasterVolume(pct / 100);
+    if (!audio.started && pct > 0) audio.startActiveMusic({ fadeIn: false });
+    syncActiveUI();
+  }
+  if (headerVolumeSlider) headerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(headerVolumeSlider));
+  if (drawerVolumeSlider) drawerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(drawerVolumeSlider));
+  syncVolumeUI();
+
+  // PWA Service Worker (Network-First) & Install App Button + iOS Safari Guide
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+  let deferredInstallPrompt = null;
+  const isStandaloneApp = Boolean(
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true
+  );
+  const isIosSafari = /iPad|iPhone|iPod/.test(navigator.userAgent || "") && !window.MSStream;
+  if (isIosSafari && !isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
+  });
+  if (btnInstallApp) {
+    btnInstallApp.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try {
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") setModalOpen(btnInstallApp, false);
+        } catch (_) {}
+        deferredInstallPrompt = null;
+      } else if (isIosSafari && iosInstallModal) {
+        setModalOpen(iosInstallModal, true);
+      }
+    });
+  }
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (btnInstallApp) setModalOpen(btnInstallApp, false);
+    showToast("✦ Florist Odyssia berhasil dipasang sebagai Aplikasi!");
+  });
+  if (btnIosInstallClose) btnIosInstallClose.addEventListener("click", () => setModalOpen(iosInstallModal, false));
+  if (iosInstallModal) iosInstallModal.addEventListener("click", (e) => { if (e.target === iosInstallModal) setModalOpen(iosInstallModal, false); });
+
+  requestAnimationFrame(frame);
     } catch (err) {
       frameErrCount++;
       if (frameErrCount <= 3) console.error("Render frame error:", err);
       if (frameErrCount <= 10) {
-        requestAnimationFrame(frame);
+        // Master Volume Sync (0%–100% + localStorage + Lana Del Rey / YouTube / URL Audio)
+  function syncVolumeUI() {
+    const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
+    if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
+    if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
+    if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
+  }
+  function handleMasterVolumeInput(el) {
+    const pct = clamp(Math.round(Number(el.value) || 0), 0, 100);
+    if (audio.setMasterVolume) audio.setMasterVolume(pct / 100);
+    if (!audio.started && pct > 0) audio.startActiveMusic({ fadeIn: false });
+    syncActiveUI();
+  }
+  if (headerVolumeSlider) headerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(headerVolumeSlider));
+  if (drawerVolumeSlider) drawerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(drawerVolumeSlider));
+  syncVolumeUI();
+
+  // PWA Service Worker (Network-First) & Install App Button + iOS Safari Guide
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+  let deferredInstallPrompt = null;
+  const isStandaloneApp = Boolean(
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true
+  );
+  const isIosSafari = /iPad|iPhone|iPod/.test(navigator.userAgent || "") && !window.MSStream;
+  if (isIosSafari && !isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
+  });
+  if (btnInstallApp) {
+    btnInstallApp.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try {
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") setModalOpen(btnInstallApp, false);
+        } catch (_) {}
+        deferredInstallPrompt = null;
+      } else if (isIosSafari && iosInstallModal) {
+        setModalOpen(iosInstallModal, true);
+      }
+    });
+  }
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (btnInstallApp) setModalOpen(btnInstallApp, false);
+    showToast("✦ Florist Odyssia berhasil dipasang sebagai Aplikasi!");
+  });
+  if (btnIosInstallClose) btnIosInstallClose.addEventListener("click", () => setModalOpen(iosInstallModal, false));
+  if (iosInstallModal) iosInstallModal.addEventListener("click", (e) => { if (e.target === iosInstallModal) setModalOpen(iosInstallModal, false); });
+
+  requestAnimationFrame(frame);
       } else {
         showToast("Animasi dijeda karena kendala grafis — muat ulang halaman");
       }
     }
   }
+
+  // Master Volume Sync (0%–100% + localStorage + Lana Del Rey / YouTube / URL Audio)
+  function syncVolumeUI() {
+    const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
+    if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
+    if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
+    if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
+  }
+  function handleMasterVolumeInput(el) {
+    const pct = clamp(Math.round(Number(el.value) || 0), 0, 100);
+    if (audio.setMasterVolume) audio.setMasterVolume(pct / 100);
+    if (!audio.started && pct > 0) audio.startActiveMusic({ fadeIn: false });
+    syncActiveUI();
+  }
+  if (headerVolumeSlider) headerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(headerVolumeSlider));
+  if (drawerVolumeSlider) drawerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(drawerVolumeSlider));
+  syncVolumeUI();
+
+  // PWA Service Worker (Network-First) & Install App Button + iOS Safari Guide
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+  let deferredInstallPrompt = null;
+  const isStandaloneApp = Boolean(
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true
+  );
+  const isIosSafari = /iPad|iPhone|iPod/.test(navigator.userAgent || "") && !window.MSStream;
+  if (isIosSafari && !isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (!isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
+  });
+  if (btnInstallApp) {
+    btnInstallApp.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try {
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === "accepted") setModalOpen(btnInstallApp, false);
+        } catch (_) {}
+        deferredInstallPrompt = null;
+      } else if (isIosSafari && iosInstallModal) {
+        setModalOpen(iosInstallModal, true);
+      }
+    });
+  }
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (btnInstallApp) setModalOpen(btnInstallApp, false);
+    showToast("✦ Florist Odyssia berhasil dipasang sebagai Aplikasi!");
+  });
+  if (btnIosInstallClose) btnIosInstallClose.addEventListener("click", () => setModalOpen(iosInstallModal, false));
+  if (iosInstallModal) iosInstallModal.addEventListener("click", (e) => { if (e.target === iosInstallModal) setModalOpen(iosInstallModal, false); });
 
   requestAnimationFrame(frame);
 

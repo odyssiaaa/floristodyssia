@@ -4128,3 +4128,90 @@ body.gift-mode .dedication-msg {
 }
 #vipAccordion .pkg-catalog { gap: 7px; }
 #vipAccordion .pkg-card { padding: 9px 10px; }
+
+/* Header & Drawer Master Volume Sliders (0%–100%) */
+.header-vol-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.vol-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  accent-color: var(--rose);
+  outline: none;
+  cursor: pointer;
+}
+.vol-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffd6de;
+  border: 1.5px solid var(--rose);
+  box-shadow: 0 0 8px rgba(255, 77, 109, 0.45);
+}
+.vol-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffd6de;
+  border: 1.5px solid var(--rose);
+  box-shadow: 0 0 8px rgba(255, 77, 109, 0.45);
+}
+.header-vol-slider { width: 68px; }
+@media (max-width: 640px) {
+  .header-vol-slider { display: none; }
+}
+.master-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(190, 45, 75, 0.18);
+  background: rgba(14, 3, 7, 0.56);
+}
+.master-vol-label {
+  font-size: 10.5px;
+  color: var(--mauve);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.master-vol-row .vol-slider { flex: 1 1 auto; min-width: 60px; }
+.master-vol-val {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10px;
+  color: var(--ivory);
+  width: 34px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* PWA Install Guide (iOS Safari) & Dynamic Admin Auth Modal */
+.ios-install-card, .admin-auth-card { max-width: 380px; text-align: left; }
+.ios-steps {
+  margin: 0 0 16px;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ios-steps li {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 119, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ivory);
+}
+.admin-auth-error { margin: 6px 0 0; font-size: 11px; color: #ff6b86; }
+.admin-head-btns { display: inline-flex; align-items: center; gap: 6px; }
+.admin-logout-btn { color: #ffb3c1; border-color: rgba(255, 77, 109, 0.36); }

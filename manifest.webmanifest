@@ -1,0 +1,25 @@
+{
+  "name": "Florist Odyssia — Maison de Sang",
+  "short_name": "Florist Odyssia",
+  "description": "Studio Bunga 3D Kata-Kata & Hadiah Digital Interaktif dengan Musik dan Kartu Ucapan Bangsawan.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0E0A0C",
+  "theme_color": "#140D10",
+  "icons": [
+    {
+      "src": "/Logo%20floristodyssia.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/Logo%20floristodyssia.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

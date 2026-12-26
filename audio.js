@@ -189,7 +189,12 @@
       this.customUrl = "";
       this.vizTime = 0;
 
-      // Base gain & exact 20% ducking gain
+      // Base gain & exact 20% ducking gain + persisted Master Volume (0%–100%)
+      this.masterVolume = 1.0;
+      try {
+        const savedVol = Number(localStorage.getItem("fo_master_vol"));
+        if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 1) this.masterVolume = savedVol;
+      } catch (_) {}
       this.bgmBaseGain = 0.72;
       this.bgmDuckGain = 0.144;
       this.voiceDucking = false;
@@ -220,9 +225,27 @@
       }
     }
 
+    getMasterVolume() {
+      return this.masterVolume;
+    }
+
+    setMasterVolume(vol01) {
+      const n = Number(vol01);
+      const v = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1.0;
+      this.masterVolume = v;
+      try { localStorage.setItem("fo_master_vol", String(v)); } catch (_) {}
+      if (v > 0 && this.muted) this.muted = false;
+      this._clearFadeTimer();
+      this._applyBgmGain(0.04);
+      this.voiceEl.muted = this.muted;
+      this.voiceEl.volume = this.muted ? 0 : Math.max(0, Math.min(1, v));
+      return v;
+    }
+
     _applyBgmGain(tc = 0.08) {
       const duckMul = this.voiceDucking ? 0.20 : 1.0;
-      const localTarget = this.muted ? 0 : (this.voiceDucking ? this.bgmDuckGain : this.bgmBaseGain);
+      const effVol = this.muted ? 0 : this.masterVolume * duckMul;
+      const localTarget = this.bgmBaseGain * effVol;
 
       if (this.gain && this.ctx) {
         try {
@@ -231,19 +254,19 @@
         } catch (_) {}
       }
       if (!this.mediaSrc) {
-        this.audioEl.muted = this.muted;
+        this.audioEl.muted = this.muted || effVol === 0;
         this.audioEl.volume = localTarget;
       }
-      this.remoteAudioEl.muted = this.muted;
-      this.remoteAudioEl.volume = this.muted ? 0 : duckMul;
+      this.remoteAudioEl.muted = this.muted || effVol === 0;
+      this.remoteAudioEl.volume = effVol;
       if (this._ytPlayer && this._ytReady) {
         try {
-          if (this.muted) {
+          if (this.muted || effVol === 0) {
             this._ytPlayer.mute();
             this._ytPlayer.setVolume(0);
           } else {
             this._ytPlayer.unMute();
-            this._ytPlayer.setVolume(this.voiceDucking ? 20 : 100);
+            this._ytPlayer.setVolume(Math.round(effVol * 100));
           }
         } catch (_) {}
       }
@@ -251,11 +274,12 @@
 
     _fadeInLocalBgm(durationSec = 1.4) {
       this._clearFadeTimer();
-      if (this.muted) {
+      const effVol = this.muted ? 0 : this.masterVolume * (this.voiceDucking ? 0.20 : 1.0);
+      if (effVol === 0) {
         this._applyBgmGain(0.02);
         return;
       }
-      const target = this.voiceDucking ? this.bgmDuckGain : this.bgmBaseGain;
+      const target = this.bgmBaseGain * effVol;
       if (this.gain && this.ctx) {
         try {
           const now = this.ctx.currentTime;
@@ -273,9 +297,10 @@
         let cur = 0;
         this._fadeTimer = setInterval(() => {
           cur++;
-          const finalTarget = this.muted ? 0 : (this.voiceDucking ? this.bgmDuckGain : this.bgmBaseGain);
+          const curEff = this.muted ? 0 : this.masterVolume * (this.voiceDucking ? 0.20 : 1.0);
+          const finalTarget = this.bgmBaseGain * curEff;
           this.audioEl.volume = Math.min(finalTarget, finalTarget * (cur / steps));
-          if (cur >= steps || this.muted) this._clearFadeTimer();
+          if (cur >= steps || curEff === 0) this._clearFadeTimer();
         }, stepMs);
       }
     }
@@ -336,12 +361,13 @@
       if (!this._ytPlayer || !this._ytReady) return false;
       const start = clampStartSeconds(startSec);
       try {
-        if (this.muted) {
+        const ytVol = Math.round(this.masterVolume * (this.voiceDucking ? 20 : 100));
+        if (this.muted || ytVol === 0) {
           this._ytPlayer.mute();
           this._ytPlayer.setVolume(0);
         } else {
           this._ytPlayer.unMute();
-          this._ytPlayer.setVolume(this.voiceDucking ? 20 : 100);
+          this._ytPlayer.setVolume(ytVol);
         }
         const sameVideo = this._ytActiveVideoId === videoId;
         this._ytActiveVideoId = videoId;
@@ -620,7 +646,7 @@
 
       if (type === "url") {
         const clean = String(source || "").trim();
-        if (!/^https?:\/\//i.test(clean)) return false;
+        if (!/^https:\/\//i.test(clean) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(clean)) return false;
         this.musicType = "url";
         this.musicSource = clean;
         this.musicStart = start;
@@ -678,7 +704,7 @@
       this.voiceEl.src = clean;
       try { this.voiceEl.currentTime = 0; } catch (_) {}
       this.voiceEl.muted = this.muted;
-      this.voiceEl.volume = this.muted ? 0 : 1.0;
+      this.voiceEl.volume = this.muted ? 0 : Math.max(0, Math.min(1, this.masterVolume));
       this.voiceDucking = true;
       this._applyBgmGain(0.10);
       this._voiceOnEnd = typeof opts.onEnd === "function" ? opts.onEnd : null;
@@ -781,7 +807,7 @@
       this._clearFadeTimer();
       this._applyBgmGain(0.04);
       this.voiceEl.muted = this.muted;
-      this.voiceEl.volume = this.muted ? 0 : 1.0;
+      this.voiceEl.volume = this.muted ? 0 : Math.max(0, Math.min(1, this.masterVolume));
       return this.muted;
     }
 

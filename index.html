@@ -4,10 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="description" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif. 18 bunga 3D, buket campuran modular, DNA lab kelopak, 14 tema sinematik, 6 wadah, kotak kado 3D, rasi bintang nama, 100% gratis." />
-  <meta name="theme-color" content="#080305" />
+  <meta name="theme-color" content="#140D10" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Florist Odyssia" />
   <link rel="canonical" href="https://floristodyssia.vercel.app/" />
   <link rel="icon" type="image/png" href="./stemp%20floristodyssia.png" />
-  <link rel="apple-touch-icon" href="./stemp%20floristodyssia.png" />
+  <link rel="apple-touch-icon" href="./Logo%20floristodyssia.png" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://floristodyssia.vercel.app/" />
   <meta property="og:title" content="Florist Odyssia — Maison de Sang | Hadiah Bunga 3D &amp; Musik Interaktif" />
@@ -24,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261239" />
+  <link rel="stylesheet" href="style.css?v=20261240" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -52,9 +57,16 @@
       <button type="button" class="lang-btn" data-lang="jp" aria-label="日本語">JP</button>
       <button type="button" class="lang-btn" data-lang="ar" aria-label="العربية">AR</button>
     </div>
-    <button id="btnMute" type="button" class="icon-pill gift-keep" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
-      <span id="muteLabel" class="hide-xs" data-i18n="audio">Audio</span>
+    <div class="header-vol-group gift-keep" role="group" aria-label="Kontrol Audio dan Volume">
+      <button id="btnMute" type="button" class="icon-pill gift-keep" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+        <span id="muteLabel" class="hide-xs" data-i18n="audio">Audio</span>
+      </button>
+      <input id="headerVolumeSlider" class="vol-slider header-vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master" title="Volume Master (0%–100%)" />
+    </div>
+    <button id="btnInstallApp" type="button" class="icon-pill hide-gift hidden" hidden title="Install Aplikasi Florist Odyssia" aria-label="Install Aplikasi">
+      <span aria-hidden="true">📲</span>
+      <span class="hide-xs">Install App</span>
     </button>
     <button id="btnGiftReplay" type="button" class="icon-pill gift-only gift-keep" title="Putar Ulang Animasi Mekar" aria-label="Putar Ulang Animasi Mekar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
@@ -649,6 +661,11 @@
               <input id="audioInput" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac" hidden />
             </div>
             <div id="customTrackStatus" class="custom-track-status hidden" aria-live="polite"></div>
+            <div class="master-vol-row">
+              <span class="master-vol-label">🔊 Volume Master</span>
+              <input id="drawerVolumeSlider" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master" />
+              <span id="drawerVolumeVal" class="master-vol-val">100%</span>
+            </div>
             <canvas id="drawerViz" class="drawer-viz" width="320" height="44"></canvas>
           </div>
         </details>
@@ -1026,34 +1043,27 @@
     </div>
   </div>
 
-  <!-- Secret Admin Quick-Publish Panel (Only visible on ?admin=odyssia) -->
-  <aside id="adminPanel" class="admin-panel hidden" hidden aria-label="Admin Quick-Publish Panel">
-    <div class="admin-head">
-      <div>
-        <div class="admin-eyebrow">Admin Only &middot; ?admin=odyssia</div>
-        <div class="admin-title">Quick-Publish (<code>presets.json</code>)</div>
-      </div>
-      <button id="btnToggleAdmin" type="button" class="msg-toggle-btn" title="Lipat / Buka Panel Admin">Lipat</button>
-    </div>
-    <div class="admin-body">
-      <div class="field compact-field">
-        <label for="adminSlugInput">Nama Slug URL (<code>?to=slug</code>)</label>
-        <input id="adminSlugInput" type="text" maxlength="42" placeholder="Misal: mawar-abadi" />
-        <div id="adminUrlPreview" class="admin-url-preview">https://floristodyssia.vercel.app/?to=pesanan-baru</div>
-      </div>
-      <textarea id="adminJsonOutput" class="admin-json-box" rows="6" readonly aria-label="Kode JSON permanen"></textarea>
-      <div class="admin-actions">
-        <button id="btnCopyAdminJson" type="button" class="btn-primary">Salin Kode JSON Permanen</button>
-        <button id="btnCopyAdminUrl" type="button" class="btn-outline">Salin URL ?to=</button>
+  <!-- iOS Safari 2-Step Install Guide Modal -->
+  <div id="iosInstallModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+    <div class="curtain-card modal-compact ios-install-card">
+      <div class="curtain-eyebrow">Aplikasi Butik &middot; iOS Safari</div>
+      <h2 id="iosInstallTitle" class="curtain-title modal-title">Install Florist Odyssia</h2>
+      <p class="curtain-sub modal-sub">Pasang aplikasi ke Layar Utama iPhone / iPad Anda dalam 2 langkah mudah:</p>
+      <ol class="ios-steps">
+        <li><strong>1. Ketuk Ikon Bagikan (Share ⬆️)</strong> di bagian bawah layar Safari.</li>
+        <li><strong>2. Pilih &ldquo;Tambah ke Layar Utama&rdquo;</strong> (Add to Home Screen ➕), lalu ketuk <strong>Tambah</strong>.</li>
+      </ol>
+      <div class="modal-actions">
+        <button id="btnIosInstallClose" type="button" class="btn-primary">Mengerti</button>
       </div>
     </div>
-  </aside>
+  </div>
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261239"></script>
-  <script src="qr.js?v=20261239"></script>
-  <script src="audio.js?v=20261239"></script>
-  <script src="app.js?v=20261239"></script>
+  <script src="flowers.js?v=20261240"></script>
+  <script src="qr.js?v=20261240"></script>
+  <script src="audio.js?v=20261240"></script>
+  <script src="app.js?v=20261240"></script>
 </body>
 </html>

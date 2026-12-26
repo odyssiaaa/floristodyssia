@@ -84,8 +84,6 @@
   }
   const FREE_LINK_DAYS = 7;
   const FREE_LINK_MS = FREE_LINK_DAYS * 24 * 60 * 60 * 1000;
-  const ASCII_RAMP = ".,:;+*#%@";
-  const RAMP_LEN = ASCII_RAMP.length;
   function setModalOpen(el, open) {
     if (!el) return;
     el.hidden = !open;
@@ -158,7 +156,7 @@
   // -------------------------------------------------------------------------
   const DEFAULT_STATE = {
     flower: "peony_higanbana",
-    arrangement: "single",
+    arrangement: "lantern_dome",
     addon: "ring",
     stemCount: 1,
     secondaryFlower: "none",
@@ -607,7 +605,6 @@
 
   const inputRecipient = document.getElementById("inputRecipient");
   const inputMessage = document.getElementById("inputMessage");
-  const inputWord = document.getElementById("inputWord");
   const photoFileInput = document.getElementById("photoFileInput");
   const btnPickPhoto = document.getElementById("btnPickPhoto");
   const photoPreviewWrap = document.getElementById("photoPreviewWrap");
@@ -1356,7 +1353,7 @@
     liveFontSpec = mob
       ? '5.2px "JetBrains Mono", Consolas, "Courier New", monospace'
       : '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
-    const dpr = Math.min(window.devicePixelRatio || 1, state.giftMode ? 2.5 : (mob ? 2.0 : 2.5));
+    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 2.0 : 2.5);
     const rect = canvas.getBoundingClientRect();
     viewW = Math.max(1, Math.round(rect.width || window.innerWidth));
     viewH = Math.max(1, Math.round(rect.height || (window.visualViewport ? window.visualViewport.height : window.innerHeight)));
@@ -1444,12 +1441,13 @@
   // Drawing Helpers (Watermark, Visualizer, Ambient DoF, Story Card)
   // -------------------------------------------------------------------------
   function drawWatermark(tCtx, w, h, centerX = false, hdScale = 1) {
+    const isLiveGift = state.giftMode && !centerX;
+    if (isLiveGift && w < 768) return;
     tCtx.save();
     tCtx.textAlign = centerX ? "center" : "left";
     tCtx.textBaseline = "bottom";
-    const isLiveGift = state.giftMode && !centerX;
-    const x = (centerX || isLiveGift) ? w * 0.5 : Math.round(24 * hdScale);
-    const y = isLiveGift ? Math.max(82, Math.round(h * 0.115)) : h - Math.round((centerX ? 48 : 40) * hdScale);
+    const x = centerX ? w * 0.5 : Math.round(24 * hdScale);
+    const y = isLiveGift ? h - Math.round(22 * hdScale) : h - Math.round((centerX ? 48 : 40) * hdScale);
     tCtx.fillStyle = "rgba(248, 236, 238, 0.62)";
     tCtx.font = `italic 500 ${Math.round(17 * hdScale)}px "Cormorant Garamond", Georgia, serif`;
     tCtx.fillText("Florist Odyssia", x, y);
@@ -1538,6 +1536,209 @@
   // -------------------------------------------------------------------------
   // Unified 4-Pass Retina HD 3D Scene Renderer
   // -------------------------------------------------------------------------
+  // Single Unified 3D Volumetric Renderer (shared 100% by Editor, Recipient, PNG & Video)
+  function renderBouquet3D(tCtx, p) {
+    const {
+      t, fState, pp, w, h, cx, cy, fov, effCamDist,
+      curRotM, dlx, dly, dlz, stride, sparks,
+    } = p;
+    const rgbCache = new Map();
+    const toRgb = (colStr) => {
+      let cached = rgbCache.get(colStr);
+      if (cached) return cached;
+      if (typeof colStr === "string" && colStr[0] === "#") {
+        const hx = colStr.length === 4 ? colStr[1]+colStr[1]+colStr[2]+colStr[2]+colStr[3]+colStr[3] : colStr.slice(1, 7);
+        cached = [parseInt(hx.slice(0, 2), 16) || 180, parseInt(hx.slice(2, 4), 16) || 24, parseInt(hx.slice(4, 6), 16) || 56];
+      } else {
+        const m = String(colStr || "").match(/\d+/g);
+        cached = m && m.length >= 3 ? [Number(m[0]), Number(m[1]), Number(m[2])] : [180, 24, 56];
+      }
+      rgbCache.set(colStr, cached);
+      return cached;
+    };
+    const proj3D = (wx, wy, wz) => {
+      const rx = curRotM[0] * wx + curRotM[1] * wy + curRotM[2] * wz;
+      const ry = curRotM[3] * wx + curRotM[4] * wy + curRotM[5] * wz;
+      const rz = curRotM[6] * wx + curRotM[7] * wy + curRotM[8] * wz;
+      const z = rz + effCamDist;
+      if (z <= 0.25) return null;
+      const sc = fov / z;
+      return [cx + rx * sc, cy - ry * sc, z, sc];
+    };
+    const gBeat = audio.beatPulse * 0.24;
+    const folDraw = [];
+    const pushDisc = (wx, wy, wz, nx, ny, nz, mat, rim, ao, radMul = 1.0, alphaMul = 1.0, sparkFlag = 0) => {
+      const pr = proj3D(wx, wy, wz);
+      if (!pr || pr[0] < -24 || pr[0] > w + 24 || pr[1] < -24 || pr[1] > h + 24) return;
+      const rnx = curRotM[0] * nx + curRotM[1] * ny + curRotM[2] * nz;
+      const rny = curRotM[3] * nx + curRotM[4] * ny + curRotM[5] * nz;
+      const rnz = curRotM[6] * nx + curRotM[7] * ny + curRotM[8] * nz;
+      const ndotl = rnx * dlx + rny * dly + rnz * dlz;
+      const fres = Math.pow(clamp(1.0 - Math.abs(rnz), 0, 1), 1.85);
+      const diff = Math.max(ndotl, 0.20);
+      const isGlass = mat === MAT_GLASS;
+      const lum = isGlass
+        ? clamp(0.24 + 0.44 * fres + 0.36 * rim, 0, 0.92)
+        : clamp(((0.22 + 0.54 * diff + 0.26 * fres) * ao + 0.32 * rim) * clamp(effCamDist / pr[2], 0.72, 1.15), 0, 1);
+      const pal = palettes[mat] || palettes[MAT_STEM];
+      const pM = palMax[mat] || (pal.length - 1);
+      const col = pal[clamp(Math.round(lum * pM), 0, pM)];
+      const r = clamp(pr[3] * 0.022 * radMul, 1.1, isGlass ? 4.2 : 5.6);
+      const a = isGlass ? clamp((0.18 + 0.42 * fres + 0.28 * rim) * alphaMul, 0.14, 0.78) : clamp((0.68 + 0.28 * ao) * alphaMul, 0.25, 0.96);
+      folDraw.push({ x: pr[0], y: pr[1], z: pr[2], r, col, a, sparkFlag });
+    };
+    if (fState.stemEase > 0.005) {
+      const fol = flower.foliage, fullG = t >= 3.15, fStep = Math.max(1, stride);
+      for (let i = 0; i < fol.count; i += fStep) {
+        const k = i * 3;
+        let px, py, pz;
+        if (fullG) { px = fol.pts[k] + fState.swayX * fol.spow[i]; py = fol.pts[k + 1]; pz = fol.pts[k + 2] + fState.swayZ * fol.spow[i]; }
+        else {
+          const g = smoothstep(fol.g0[i], fol.g1[i], t);
+          if (g <= 0.02) continue;
+          const pvx = fol.piv[k], pvy = fol.piv[k + 1], pvz = fol.piv[k + 2];
+          px = pvx + (fol.pts[k] - pvx) * g + fState.swayX * fol.spow[i];
+          py = pvy + (fol.pts[k + 1] - pvy) * g;
+          pz = pvz + (fol.pts[k + 2] - pvz) * g + fState.swayZ * fol.spow[i];
+        }
+        const m = fol.mat[i];
+        pushDisc(px, py, pz, fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], m, fol.rim[i], fol.ao[i], m === MAT_VESSEL ? 1.35 : m === MAT_GLASS ? 0.9 : 1.15, m === MAT_GLASS ? 0.68 : 0.94, m === MAT_GOLD ? 1 : 0);
+      }
+      if (flower.hasLid) {
+        const lid = flower.lid, hy = -1.06, hz = -1.18, cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
+        for (let i = 0; i < lid.count; i += fStep) {
+          const k = i * 3, dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
+          pushDisc(lid.pts[k], dy * cL - dz * sL + hy, dy * sL + dz * cL + hz, lid.nrm[k], lid.nrm[k + 1] * cL - lid.nrm[k + 2] * sL, lid.nrm[k + 1] * sL + lid.nrm[k + 2] * cL, lid.mat[i], lid.rim[i], lid.ao[i], 1.25, 0.94, 0);
+        }
+      }
+    }
+    for (let i = 0; i < magicPetals.length; i++) {
+      const mp = magicPetals[i];
+      pushDisc(mp.x, mp.y, mp.z, Math.sin(mp.phase), 0.7, Math.cos(mp.phase), mp.wish ? MAT_TIP : MAT_PETAL, 0.95, 1.0, mp.wish ? 1.3 : 1.1, 0.9, mp.wish ? 2 : 0);
+    }
+    if ((state.effect === "blood" || state.effect === "dew") && state.arrangement !== "gift_box") {
+      const poolEase = smoothstep(2.6, 4.8, t);
+      if (poolEase > 0.01) {
+        const baseR = (1.05 + 0.25 * smoothstep(5.0, 12.0, t) + poolBonus) * poolEase;
+        for (let i = 0; i < poolUx.length; i += 2) {
+          const px = poolUx[i] * baseR, pz = poolUz[i] * baseR;
+          let py = POOL_Y;
+          for (let r = 0; r < ripples.length; r++) {
+            const rp = ripples[r], dist = Math.hypot(px - rp.x, pz - rp.z) + 1e-4, wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
+            py += Math.sin((dist - wr) * 28) * Math.exp(-Math.pow((dist - wr) / 0.14, 2)) * fade * 0.05;
+          }
+          pushDisc(px, py, pz, 0, 1, 0, MAT_EFFECT, clamp((1 - poolRn[i]) * 0.5 + 0.25, 0, 0.9), 0.9, 1.35, 0.62, 0);
+        }
+        for (let r = 0; r < ripples.length; r++) {
+          const rp = ripples[r], wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
+          if (wr > 0.04 && fade > 0.08) for (let k = 0; k < RING_SEGS; k += 2) pushDisc(rp.x + ringCos[k] * wr, POOL_Y + 0.03 * fade, rp.z + ringSin[k] * wr, 0, 0.92, -0.38, MAT_EFFECT, 0.55 + 0.45 * fade, 1.0, 0.95, 0.72 * fade, 0);
+        }
+      }
+      for (let i = 0; i < drips.length; i++) {
+        const d = drips[i];
+        if (d.state === "forming") pushDisc(d.x, d.y - 0.12 * Math.pow(d.charge, 1.6), d.z, 0.2, 0.4, -0.88, MAT_EFFECT, 0.75 + 0.25 * d.charge, 1.0, 1.1 + d.charge * 0.7, 0.95, 2);
+        else if (d.state === "falling") {
+          pushDisc(d.x, d.y, d.z, 0.25, 0.35, -0.9, MAT_EFFECT, 1.0, 1.0, 1.35, 0.98, 2);
+          for (let k = 1; k <= 3; k++) pushDisc(d.x, d.y + 0.075 * k, d.z, 0.15, 0.2, -0.96, MAT_EFFECT, 0.85 - 0.18 * k, 1.0, Math.max(0.5, 1.0 - 0.2 * k), 0.75 - 0.15 * k, 0);
+        } else if (d.state === "splash") for (let k = 0; k < d.parts.length; k++) { const dp = d.parts[k]; pushDisc(dp.x, dp.y, dp.z, 0.3, 0.6, -0.74, MAT_EFFECT, 0.5 + 0.5 * dp.life, 1.0, 0.85, 0.9 * dp.life, 0); }
+      }
+    } else if (state.effect === "petals") {
+      for (let i = 0; i < petalDrops.length; i++) { const dp = petalDrops[i]; pushDisc(dp.x, dp.y, dp.z, Math.sin(dp.phase), 0.7, Math.cos(dp.phase), MAT_PETAL, 0.85, 0.95, 1.25, 0.88, 0); }
+    }
+    folDraw.sort((a, b) => b.z - a.z);
+    let folSplit = 0;
+    while (folSplit < folDraw.length && folDraw[folSplit].z > effCamDist + 0.06) folSplit++;
+    for (let i = 0; i < folSplit; i++) {
+      const d = folDraw[i]; tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
+      tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
+      if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
+    }
+    tCtx.globalAlpha = 1;
+    if (fState.hasPetals && pp && pp.petalCount && pp.U >= 2 && pp.V >= 2) {
+      const U = pp.U, V = pp.V, perP = U * V, midV = V >> 1, petalList = [];
+      for (let pi = 0; pi < pp.petalCount; pi++) {
+        const baseIdx = pi * perP, cIdx = (baseIdx + ((U >> 1) * V + midV)) * 3;
+        const cPr = proj3D(pp.pPts[cIdx], pp.pPts[cIdx + 1], pp.pPts[cIdx + 2]);
+        if (!cPr) continue;
+        petalList.push({
+          baseIdx, z: cPr[2], mat: pp.pMat[baseIdx],
+          rnx: curRotM[0] * pp.pNrm[cIdx] + curRotM[1] * pp.pNrm[cIdx + 1] + curRotM[2] * pp.pNrm[cIdx + 2],
+          rny: curRotM[3] * pp.pNrm[cIdx] + curRotM[4] * pp.pNrm[cIdx + 1] + curRotM[5] * pp.pNrm[cIdx + 2],
+          rnz: curRotM[6] * pp.pNrm[cIdx] + curRotM[7] * pp.pNrm[cIdx + 1] + curRotM[8] * pp.pNrm[cIdx + 2],
+        });
+      }
+      petalList.sort((a, b) => b.z - a.z);
+      for (const item of petalList) {
+        const { baseIdx, rnx, rny, rnz, mat } = item;
+        const bI = (baseIdx + midV) * 3, tI = (baseIdx + (U - 1) * V + midV) * 3;
+        const bPr = proj3D(pp.pPts[bI], pp.pPts[bI + 1], pp.pPts[bI + 2]);
+        const tPr = proj3D(pp.pPts[tI], pp.pPts[tI + 1], pp.pPts[tI + 2]);
+        if (!bPr || !tPr) continue;
+        const outline = [];
+        for (let iu = 0; iu < U; iu += 2) { const k = (baseIdx + iu * V) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
+        for (let iv = 1; iv < V; iv += 2) { const k = (baseIdx + (U - 1) * V + iv) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
+        for (let iu = U - 1; iu >= 0; iu -= 2) { const k = (baseIdx + iu * V + (V - 1)) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
+        if (outline.length < 4) continue;
+        const ndl = rnx * dlx + rny * dly + rnz * dlz;
+        const diff = Math.max(Math.max(0, ndl), Math.max(0, -ndl) * 0.42);
+        const fres = Math.pow(clamp(1 - Math.abs(rnz), 0, 1), 1.9);
+        const pal = palettes[mat] || palettes[MAT_PETAL], pM = palMax[mat] || (pal.length - 1);
+        const cBase = toRgb(pal[clamp(Math.round((0.10 + diff * 0.28) * pM), 0, pM)]);
+        const cMid = toRgb(pal[clamp(Math.round((0.38 + diff * 0.40) * pM), 0, pM)]);
+        const cTip = toRgb(pal[clamp(Math.round((0.70 + diff * 0.26 + fres * 0.22 + gBeat * 0.4) * pM), 0, pM)]);
+        const grad = tCtx.createLinearGradient(bPr[0], bPr[1], tPr[0], tPr[1]);
+        grad.addColorStop(0.0, `rgba(${cBase[0]},${cBase[1]},${cBase[2]},0.95)`);
+        grad.addColorStop(0.55, `rgba(${cMid[0]},${cMid[1]},${cMid[2]},0.92)`);
+        grad.addColorStop(1.0, `rgba(${cTip[0]},${cTip[1]},${cTip[2]},0.96)`);
+        tCtx.beginPath(); tCtx.moveTo(outline[0][0], outline[0][1]);
+        for (let i = 1; i < outline.length; i++) { const pv = outline[i - 1], cr = outline[i]; tCtx.quadraticCurveTo(pv[0], pv[1], (pv[0] + cr[0]) * 0.5, (pv[1] + cr[1]) * 0.5); }
+        tCtx.closePath(); tCtx.fillStyle = grad; tCtx.fill();
+        tCtx.strokeStyle = `rgba(${Math.min(255, cTip[0] + 34)},${Math.min(255, cTip[1] + 24)},${Math.min(255, cTip[2] + 30)},${(0.32 + 0.50 * fres + gBeat * 0.35).toFixed(2)})`;
+        tCtx.lineWidth = Math.max(0.85, 1.35 * (bPr[3] / 145)); tCtx.stroke();
+        const mI = (baseIdx + (U >> 1) * V + midV) * 3, mPr = proj3D(pp.pPts[mI], pp.pPts[mI + 1], pp.pPts[mI + 2]);
+        tCtx.strokeStyle = `rgba(${Math.min(255, cBase[0] + 44)},${Math.min(255, cBase[1] + 24)},${Math.min(255, cBase[2] + 34)},0.22)`;
+        tCtx.lineWidth = 0.7; tCtx.beginPath(); tCtx.moveTo(bPr[0], bPr[1]);
+        if (mPr) tCtx.quadraticCurveTo(mPr[0], mPr[1], tPr[0], tPr[1]); else tCtx.lineTo(tPr[0], tPr[1]);
+        tCtx.stroke();
+        if (fres > 0.35 || gBeat > 0.08) sparks.push(tPr[0], tPr[1], 0);
+      }
+    }
+    for (let i = folSplit; i < folDraw.length; i++) {
+      const d = folDraw[i]; tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
+      tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
+      if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
+    }
+    tCtx.globalAlpha = 1;
+    if (fState.hasFil && flower.fCount > 0 && Array.isArray(flower.fLens)) {
+      const filPal = palettes[MAT_FILAMENT];
+      const filCol = filPal ? filPal[Math.min(filPal.length - 1, Math.round((palMax[MAT_FILAMENT] || 1) * 0.85))] : "rgba(255,148,168,0.85)";
+      tCtx.save(); tCtx.strokeStyle = filCol; tCtx.globalAlpha = 0.82; tCtx.lineWidth = 1.25; tCtx.lineCap = "round";
+      let offset = 0;
+      for (const len of flower.fLens) {
+        if (len < 2) { offset += len; continue; }
+        tCtx.beginPath(); let started = false;
+        for (let i = 0; i < len; i++) {
+          const k = (offset + i) * 3, pt = proj3D(flower.fDynPts[k], flower.fDynPts[k + 1], flower.fDynPts[k + 2]);
+          if (!pt) continue;
+          if (!started) { tCtx.moveTo(pt[0], pt[1]); started = true; } else tCtx.lineTo(pt[0], pt[1]);
+        }
+        tCtx.stroke(); offset += len;
+      }
+      tCtx.restore();
+    }
+    if (fState.hasTip && flower.tCount > 0) {
+      const tipPal = palettes[MAT_TIP], tipCol = tipPal ? tipPal[palMax[MAT_TIP] || (tipPal.length - 1)] : "#ffdca8";
+      tCtx.save(); tCtx.fillStyle = tipCol;
+      for (let i = 0; i < flower.tCount; i++) {
+        const k = i * 3, pt = proj3D(flower.tDynPts[k], flower.tDynPts[k + 1], flower.tDynPts[k + 2]);
+        if (!pt) continue;
+        tCtx.beginPath(); tCtx.arc(pt[0], pt[1], clamp(pt[3] * 0.022, 1.5, 4.2), 0, TAU); tCtx.fill();
+        sparks.push(pt[0], pt[1], 1);
+      }
+      tCtx.restore();
+    }
+  }
+
   function renderSceneToTarget(tCtx, w, h, zb, opts) {
     const {
       t, fState, cellW, cellH, fontSpec, cx, cy, fov,
@@ -1549,10 +1750,7 @@
     } = opts;
 
     const effCamDist = camDistOverride !== null ? camDistOverride : camDist;
-    const cols = zb.cols, rows = zb.rows;
-    const gridOx = Math.floor((w - cols * cellW) / 2);
-    const gridOy = Math.floor((h - rows * cellH) / 2);
-    const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
+    const pp = flower.petalPool;
 
     tCtx.imageSmoothingEnabled = true;
     tCtx.imageSmoothingQuality = "high";
@@ -1567,114 +1765,7 @@
     const dlLen = Math.hypot(dlx, dly, dlz) || 1;
     dlx /= dlLen; dly /= dlLen; dlz /= dlLen;
 
-    // ---- Build Single Unified Z-Buffer (Smart LOD stride adjusts load, NEVER DPR!) ----
-    beginZBufferFrame(zb);
-
-    if (fState.stemEase > 0.005) {
-      const fol = flower.foliage, fullG = t >= 3.15;
-      for (let i = 0; i < fol.count; i += stride) {
-        const k = i * 3;
-        let px, py, pz;
-        if (fullG) {
-          px = fol.pts[k] + fState.swayX * fol.spow[i];
-          py = fol.pts[k + 1];
-          pz = fol.pts[k + 2] + fState.swayZ * fol.spow[i];
-        } else {
-          const g = smoothstep(fol.g0[i], fol.g1[i], t);
-          if (g <= 0.02) continue;
-          const pvx = fol.piv[k], pvy = fol.piv[k + 1], pvz = fol.piv[k + 2];
-          px = pvx + (fol.pts[k] - pvx) * g + fState.swayX * fol.spow[i];
-          py = pvy + (fol.pts[k + 1] - pvy) * g;
-          pz = pvz + (fol.pts[k + 2] - pvz) * g + fState.swayZ * fol.spow[i];
-        }
-        plotPointToBuf(zb, cam, px, py, pz, fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
-      }
-      if (flower.hasLid) {
-        const lid = flower.lid, hy = -1.06, hz = -1.18;
-        const cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
-        for (let i = 0; i < lid.count; i += stride) {
-          const k = i * 3;
-          const dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
-          const ry = dy * cL - dz * sL + hy, rz = dy * sL + dz * cL + hz;
-          const nry = lid.nrm[k + 1] * cL - lid.nrm[k + 2] * sL;
-          const nrz = lid.nrm[k + 1] * sL + lid.nrm[k + 2] * cL;
-          plotPointToBuf(zb, cam, lid.pts[k], ry, rz, lid.nrm[k], nry, nrz, lid.mat[i], lid.rim[i], lid.ao[i], lid.ov[i], false);
-        }
-      }
-    }
-
-    const pp = flower.petalPool;
-    if (fState.hasPetals) {
-      for (let i = 0; i < pp.pCount; i += stride) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], clamp(pp.pRim[i] + bloomPulse * 0.45, 0, 1), pp.pAo[i], null, false);
-      }
-    }
-    if (fState.hasFil) {
-      for (let i = 0; i < flower.fCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, flower.fDynPts[k], flower.fDynPts[k + 1], flower.fDynPts[k + 2], flower.fRestNrm[k], flower.fRestNrm[k + 1], flower.fRestNrm[k + 2], MAT_FILAMENT, flower.fRim[i], 1.0, null, false);
-      }
-    }
-    if (fState.hasTip) {
-      for (let i = 0; i < flower.tCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, flower.tDynPts[k], flower.tDynPts[k + 1], flower.tDynPts[k + 2], flower.tRestNrm[k], flower.tRestNrm[k + 1], flower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "'", true);
-      }
-    }
-
-    for (let i = 0; i < magicPetals.length; i++) {
-      const p = magicPetals[i];
-      plotPointToBuf(zb, cam, p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), p.wish ? MAT_TIP : MAT_PETAL, 0.95, 1.0, p.wish ? "*" : "~", p.wish);
-    }
-
-    if ((state.effect === "blood" || state.effect === "dew") && state.arrangement !== "gift_box") {
-      const poolEase = smoothstep(2.6, 4.8, t);
-      if (poolEase > 0.01) {
-        const baseR = (1.05 + 0.25 * smoothstep(5.0, 12.0, t) + poolBonus) * poolEase;
-        for (let i = 0; i < poolUx.length; i++) {
-          const px = poolUx[i] * baseR, pz = poolUz[i] * baseR;
-          let py = POOL_Y, nx = 0, ny = 1, nz = 0;
-          for (let r = 0; r < ripples.length; r++) {
-            const rp = ripples[r], dx = px - rp.x, dz = pz - rp.z, dist = Math.hypot(dx, dz) + 1e-4, wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-            const env = Math.exp(-Math.pow((dist - wr) / 0.14, 2)) * fade;
-            py += Math.sin((dist - wr) * 28) * env * 0.05;
-            nx -= (dx / dist) * Math.cos((dist - wr) * 28) * env * 0.85;
-            nz -= (dz / dist) * Math.cos((dist - wr) * 28) * env * 0.85;
-          }
-          const amb = Math.sin(px * 4.2 + t * 1.4) * Math.cos(pz * 3.9 - t * 1.1);
-          const nl = Math.hypot(nx + amb * 0.08, ny, nz) || 1e-6;
-          plotPointToBuf(zb, cam, px, py, pz, (nx + amb * 0.08) / nl, ny / nl, nz / nl, MAT_EFFECT, clamp((1 - poolRn[i]) * 0.28 + Math.abs(amb) * 0.35, 0, 0.85), 1.0, (i & 1) ? "~" : "=", false);
-        }
-        for (let r = 0; r < ripples.length; r++) {
-          const rp = ripples[r], wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-          if (wr > 0.04 && fade > 0.08) {
-            const ch = fade > 0.45 ? "=" : "~";
-            for (let k = 0; k < RING_SEGS; k++) plotPointToBuf(zb, cam, rp.x + ringCos[k] * wr, POOL_Y + 0.03 * fade, rp.z + ringSin[k] * wr, 0, 0.92, -0.38, MAT_EFFECT, 0.45 + 0.55 * fade, 1.0, ch, false);
-          }
-        }
-      }
-      for (let i = 0; i < drips.length; i++) {
-        const d = drips[i];
-        if (d.state === "forming") plotPointToBuf(zb, cam, d.x, d.y - 0.12 * Math.pow(d.charge, 1.6), d.z, 0.2, 0.4, -0.88, MAT_EFFECT, 0.65 + 0.35 * d.charge, 1.0, d.charge < 0.45 ? "o" : "O", false);
-        else if (d.state === "falling") {
-          plotPointToBuf(zb, cam, d.x, d.y, d.z, 0.25, 0.35, -0.9, MAT_EFFECT, 1.0, 1.0, state.effect === "dew" ? "o" : "V", true);
-          for (let k = 1; k <= 3; k++) plotPointToBuf(zb, cam, d.x, d.y + 0.075 * k, d.z, 0.15, 0.2, -0.96, MAT_EFFECT, Math.max(0.25, 0.8 - 0.18 * k), 1.0, "|", false);
-        } else if (d.state === "splash") {
-          for (let k = 0; k < d.parts.length; k++) {
-            const p = d.parts[k];
-            plotPointToBuf(zb, cam, p.x, p.y, p.z, 0.3, 0.6, -0.74, MAT_EFFECT, 0.42 + 0.58 * p.life, 1.0, p.life > 0.45 ? "*" : ".", false);
-          }
-        }
-      }
-    } else if (state.effect === "petals") {
-      for (let i = 0; i < petalDrops.length; i++) {
-        const p = petalDrops[i];
-        plotPointToBuf(zb, cam, p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), MAT_PETAL, 0.85, 0.9, p.life > 0.45 ? "*" : "~", false);
-      }
-    }
-
-    // ---- PASS 1: Theme Backdrop + Living World (sky untouched!) ----
+    // ---- PASS 1: Theme Backdrop + Living World ----
     const activeWorld = state.world === "land" || state.world === "underwater" ? state.world : "sky";
     if (activeWorld === "sky") {
       const bgG = tCtx.createRadialGradient(w * 0.44, h * 0.46, w * 0.06, w * 0.5, h * 0.5, w * 0.78);
@@ -1702,8 +1793,6 @@
 
     if (moonEase > 0.004 && activeWorld !== "underwater") {
       tCtx.save();
-      tCtx.font = `bold ${Math.round(Math.max(10, cellH * 1.22))}px "JetBrains Mono", Consolas, monospace`;
-      tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
       const stRgb = currentTheme.starTint;
       const cap = Math.min(skyStars.length, starCap);
       const moonMaskR = 96 * moonScale;
@@ -1717,18 +1806,13 @@
         if (moonVisible && Math.hypot(sx - moonX, sy - moonY) < moonMaskR) continue;
         const b = moonEase * (0.24 + 0.76 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase)));
         if (b < 0.16) continue;
-        if (state.giftMode) {
-          const sr = (0.75 + (i % 4) * 0.36) * clamp(w / 1000, 0.85, 1.5);
-          if (b > 0.62 && (i % 5 === 0)) {
-            tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${(b * 0.22).toFixed(2)})`;
-            tCtx.beginPath(); tCtx.arc(sx, sy, sr * 3.0, 0, TAU); tCtx.fill();
-          }
-          tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
-          tCtx.beginPath(); tCtx.arc(sx, sy, sr, 0, TAU); tCtx.fill();
-        } else {
-          tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
-          tCtx.fillText(s.ch, sx, sy);
+        const sr = (0.75 + (i % 4) * 0.36) * clamp(w / 1000, 0.85, 1.5);
+        if (b > 0.62 && (i % 5 === 0)) {
+          tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${(b * 0.22).toFixed(2)})`;
+          tCtx.beginPath(); tCtx.arc(sx, sy, sr * 3.0, 0, TAU); tCtx.fill();
         }
+        tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
+        tCtx.beginPath(); tCtx.arc(sx, sy, sr, 0, TAU); tCtx.fill();
       }
       tCtx.restore();
 
@@ -1858,14 +1942,22 @@
       }
     }
 
-    // ---- Royal Stage Ambient Spotlight (Recipient Exhibition Lighting) ----
-    if (state.giftMode) {
+    // ---- Ambient Radial Spotlight (Unified Exhibition Lighting for Editor & Recipient) ----
+    {
       const spBreath = 0.5 + 0.5 * Math.sin(t * 1.15);
       const spR = Math.min(w, h) * (0.42 + 0.03 * spBreath);
       const spY = cy - h * 0.05;
       const sg1 = tCtx.createRadialGradient(cx, spY, spR * 0.06, cx, spY, spR);
-      sg1.addColorStop(0.0, `rgba(212, 175, 119, ${(0.11 + 0.04 * spBreath).toFixed(3)})`);
-      sg1.addColorStop(0.45, `rgba(184, 29, 58, ${(0.18 + 0.05 * spBreath).toFixed(3)})`);
+      if (activeWorld === "underwater") {
+        sg1.addColorStop(0.0, `rgba(116, 232, 238, ${(0.10 + 0.035 * spBreath).toFixed(3)})`);
+        sg1.addColorStop(0.45, `rgba(18, 92, 132, ${(0.17 + 0.045 * spBreath).toFixed(3)})`);
+      } else if (activeWorld === "land") {
+        sg1.addColorStop(0.0, `rgba(226, 184, 108, ${(0.10 + 0.035 * spBreath).toFixed(3)})`);
+        sg1.addColorStop(0.45, `rgba(38, 76, 58, ${(0.16 + 0.04 * spBreath).toFixed(3)})`);
+      } else {
+        sg1.addColorStop(0.0, `rgba(212, 175, 119, ${(0.11 + 0.04 * spBreath).toFixed(3)})`);
+        sg1.addColorStop(0.45, `rgba(184, 29, 58, ${(0.18 + 0.05 * spBreath).toFixed(3)})`);
+      }
       sg1.addColorStop(1.0, "rgba(0,0,0,0)");
       tCtx.save();
       tCtx.fillStyle = sg1;
@@ -1873,291 +1965,12 @@
       tCtx.restore();
     }
 
-    // ---- PASS 2 & 3: Branch cleanly — Smooth Volumetric 3D for Recipient Mode, 3D Klasik untouched for Editor! ----
+    // ---- PASS 2 & 3: Single Unified Volumetric 3D Render (Editor === Recipient) ----
     const sparks = [];
-    if (state.giftMode) {
-      const rgbCache = new Map();
-      const toRgb = (colStr) => {
-        let cached = rgbCache.get(colStr);
-        if (cached) return cached;
-        if (typeof colStr === "string" && colStr[0] === "#") {
-          const hx = colStr.length === 4 ? colStr[1]+colStr[1]+colStr[2]+colStr[2]+colStr[3]+colStr[3] : colStr.slice(1, 7);
-          cached = [parseInt(hx.slice(0, 2), 16) || 180, parseInt(hx.slice(2, 4), 16) || 24, parseInt(hx.slice(4, 6), 16) || 56];
-        } else {
-          const m = String(colStr || "").match(/\d+/g);
-          cached = m && m.length >= 3 ? [Number(m[0]), Number(m[1]), Number(m[2])] : [180, 24, 56];
-        }
-        rgbCache.set(colStr, cached);
-        return cached;
-      };
-      const proj3D = (wx, wy, wz) => {
-        const rx = curRotM[0] * wx + curRotM[1] * wy + curRotM[2] * wz;
-        const ry = curRotM[3] * wx + curRotM[4] * wy + curRotM[5] * wz;
-        const rz = curRotM[6] * wx + curRotM[7] * wy + curRotM[8] * wz;
-        const z = rz + effCamDist;
-        if (z <= 0.25) return null;
-        const sc = fov / z;
-        return [cx + rx * sc, cy - ry * sc, z, sc];
-      };
-      const gBeat = audio.beatPulse * 0.24;
-      const folDraw = [];
-      const pushDisc = (wx, wy, wz, nx, ny, nz, mat, rim, ao, radMul = 1.0, alphaMul = 1.0, sparkFlag = 0) => {
-        const pr = proj3D(wx, wy, wz);
-        if (!pr || pr[0] < -24 || pr[0] > w + 24 || pr[1] < -24 || pr[1] > h + 24) return;
-        const rnx = curRotM[0] * nx + curRotM[1] * ny + curRotM[2] * nz;
-        const rny = curRotM[3] * nx + curRotM[4] * ny + curRotM[5] * nz;
-        const rnz = curRotM[6] * nx + curRotM[7] * ny + curRotM[8] * nz;
-        const ndotl = rnx * dlx + rny * dly + rnz * dlz;
-        const fres = Math.pow(clamp(1.0 - Math.abs(rnz), 0, 1), 1.85);
-        const diff = Math.max(ndotl, 0.20);
-        const isGlass = mat === MAT_GLASS;
-        const lum = isGlass
-          ? clamp(0.24 + 0.44 * fres + 0.36 * rim, 0, 0.92)
-          : clamp(((0.22 + 0.54 * diff + 0.26 * fres) * ao + 0.32 * rim) * clamp(effCamDist / pr[2], 0.72, 1.15), 0, 1);
-        const pal = palettes[mat] || palettes[MAT_STEM];
-        const pM = palMax[mat] || (pal.length - 1);
-        const col = pal[clamp(Math.round(lum * pM), 0, pM)];
-        const r = clamp(pr[3] * 0.022 * radMul, 1.1, isGlass ? 4.2 : 5.6);
-        const a = isGlass ? clamp((0.18 + 0.42 * fres + 0.28 * rim) * alphaMul, 0.14, 0.78) : clamp((0.68 + 0.28 * ao) * alphaMul, 0.25, 0.96);
-        folDraw.push({ x: pr[0], y: pr[1], z: pr[2], r, col, a, sparkFlag });
-      };
-      if (fState.stemEase > 0.005) {
-        const fol = flower.foliage, fullG = t >= 3.15, fStep = Math.max(1, stride);
-        for (let i = 0; i < fol.count; i += fStep) {
-          const k = i * 3;
-          let px, py, pz;
-          if (fullG) { px = fol.pts[k] + fState.swayX * fol.spow[i]; py = fol.pts[k + 1]; pz = fol.pts[k + 2] + fState.swayZ * fol.spow[i]; }
-          else {
-            const g = smoothstep(fol.g0[i], fol.g1[i], t);
-            if (g <= 0.02) continue;
-            const pvx = fol.piv[k], pvy = fol.piv[k + 1], pvz = fol.piv[k + 2];
-            px = pvx + (fol.pts[k] - pvx) * g + fState.swayX * fol.spow[i];
-            py = pvy + (fol.pts[k + 1] - pvy) * g;
-            pz = pvz + (fol.pts[k + 2] - pvz) * g + fState.swayZ * fol.spow[i];
-          }
-          const m = fol.mat[i];
-          pushDisc(px, py, pz, fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], m, fol.rim[i], fol.ao[i], m === MAT_VESSEL ? 1.35 : m === MAT_GLASS ? 0.9 : 1.15, m === MAT_GLASS ? 0.68 : 0.94, m === MAT_GOLD ? 1 : 0);
-        }
-        if (flower.hasLid) {
-          const lid = flower.lid, hy = -1.06, hz = -1.18, cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
-          for (let i = 0; i < lid.count; i += fStep) {
-            const k = i * 3, dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
-            pushDisc(lid.pts[k], dy * cL - dz * sL + hy, dy * sL + dz * cL + hz, lid.nrm[k], lid.nrm[k + 1] * cL - lid.nrm[k + 2] * sL, lid.nrm[k + 1] * sL + lid.nrm[k + 2] * cL, lid.mat[i], lid.rim[i], lid.ao[i], 1.25, 0.94, 0);
-          }
-        }
-      }
-      for (let i = 0; i < magicPetals.length; i++) {
-        const p = magicPetals[i];
-        pushDisc(p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), p.wish ? MAT_TIP : MAT_PETAL, 0.95, 1.0, p.wish ? 1.3 : 1.1, 0.9, p.wish ? 2 : 0);
-      }
-      if ((state.effect === "blood" || state.effect === "dew") && state.arrangement !== "gift_box") {
-        const poolEase = smoothstep(2.6, 4.8, t);
-        if (poolEase > 0.01) {
-          const baseR = (1.05 + 0.25 * smoothstep(5.0, 12.0, t) + poolBonus) * poolEase;
-          for (let i = 0; i < poolUx.length; i += 2) {
-            const px = poolUx[i] * baseR, pz = poolUz[i] * baseR;
-            let py = POOL_Y;
-            for (let r = 0; r < ripples.length; r++) {
-              const rp = ripples[r], dist = Math.hypot(px - rp.x, pz - rp.z) + 1e-4, wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-              py += Math.sin((dist - wr) * 28) * Math.exp(-Math.pow((dist - wr) / 0.14, 2)) * fade * 0.05;
-            }
-            pushDisc(px, py, pz, 0, 1, 0, MAT_EFFECT, clamp((1 - poolRn[i]) * 0.5 + 0.25, 0, 0.9), 0.9, 1.35, 0.62, 0);
-          }
-          for (let r = 0; r < ripples.length; r++) {
-            const rp = ripples[r], wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-            if (wr > 0.04 && fade > 0.08) for (let k = 0; k < RING_SEGS; k += 2) pushDisc(rp.x + ringCos[k] * wr, POOL_Y + 0.03 * fade, rp.z + ringSin[k] * wr, 0, 0.92, -0.38, MAT_EFFECT, 0.55 + 0.45 * fade, 1.0, 0.95, 0.72 * fade, 0);
-          }
-        }
-        for (let i = 0; i < drips.length; i++) {
-          const d = drips[i];
-          if (d.state === "forming") pushDisc(d.x, d.y - 0.12 * Math.pow(d.charge, 1.6), d.z, 0.2, 0.4, -0.88, MAT_EFFECT, 0.75 + 0.25 * d.charge, 1.0, 1.1 + d.charge * 0.7, 0.95, 2);
-          else if (d.state === "falling") {
-            pushDisc(d.x, d.y, d.z, 0.25, 0.35, -0.9, MAT_EFFECT, 1.0, 1.0, 1.35, 0.98, 2);
-            for (let k = 1; k <= 3; k++) pushDisc(d.x, d.y + 0.075 * k, d.z, 0.15, 0.2, -0.96, MAT_EFFECT, 0.85 - 0.18 * k, 1.0, Math.max(0.5, 1.0 - 0.2 * k), 0.75 - 0.15 * k, 0);
-          } else if (d.state === "splash") for (let k = 0; k < d.parts.length; k++) { const p = d.parts[k]; pushDisc(p.x, p.y, p.z, 0.3, 0.6, -0.74, MAT_EFFECT, 0.5 + 0.5 * p.life, 1.0, 0.85, 0.9 * p.life, 0); }
-        }
-      } else if (state.effect === "petals") {
-        for (let i = 0; i < petalDrops.length; i++) { const p = petalDrops[i]; pushDisc(p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), MAT_PETAL, 0.85, 0.95, 1.25, 0.88, 0); }
-      }
-      folDraw.sort((a, b) => b.z - a.z);
-      let folSplit = 0;
-      while (folSplit < folDraw.length && folDraw[folSplit].z > effCamDist + 0.06) folSplit++;
-      for (let i = 0; i < folSplit; i++) {
-        const d = folDraw[i]; tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
-        tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
-        if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
-      }
-      tCtx.globalAlpha = 1;
-      if (fState.hasPetals && pp && pp.petalCount && pp.U >= 2 && pp.V >= 2) {
-        const U = pp.U, V = pp.V, perP = U * V, midV = V >> 1, petalList = [];
-        for (let p = 0; p < pp.petalCount; p++) {
-          const baseIdx = p * perP, cIdx = (baseIdx + ((U >> 1) * V + midV)) * 3;
-          const cPr = proj3D(pp.pPts[cIdx], pp.pPts[cIdx + 1], pp.pPts[cIdx + 2]);
-          if (!cPr) continue;
-          petalList.push({
-            baseIdx, z: cPr[2], mat: pp.pMat[baseIdx],
-            rnx: curRotM[0] * pp.pNrm[cIdx] + curRotM[1] * pp.pNrm[cIdx + 1] + curRotM[2] * pp.pNrm[cIdx + 2],
-            rny: curRotM[3] * pp.pNrm[cIdx] + curRotM[4] * pp.pNrm[cIdx + 1] + curRotM[5] * pp.pNrm[cIdx + 2],
-            rnz: curRotM[6] * pp.pNrm[cIdx] + curRotM[7] * pp.pNrm[cIdx + 1] + curRotM[8] * pp.pNrm[cIdx + 2],
-          });
-        }
-        petalList.sort((a, b) => b.z - a.z);
-        for (const item of petalList) {
-          const { baseIdx, rnx, rny, rnz, mat } = item;
-          const bI = (baseIdx + midV) * 3, tI = (baseIdx + (U - 1) * V + midV) * 3;
-          const bPr = proj3D(pp.pPts[bI], pp.pPts[bI + 1], pp.pPts[bI + 2]);
-          const tPr = proj3D(pp.pPts[tI], pp.pPts[tI + 1], pp.pPts[tI + 2]);
-          if (!bPr || !tPr) continue;
-          const outline = [];
-          for (let iu = 0; iu < U; iu += 2) { const k = (baseIdx + iu * V) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
-          for (let iv = 1; iv < V; iv += 2) { const k = (baseIdx + (U - 1) * V + iv) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
-          for (let iu = U - 1; iu >= 0; iu -= 2) { const k = (baseIdx + iu * V + (V - 1)) * 3, pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]); if (pt) outline.push(pt); }
-          if (outline.length < 4) continue;
-          const ndl = rnx * dlx + rny * dly + rnz * dlz;
-          const diff = Math.max(Math.max(0, ndl), Math.max(0, -ndl) * 0.42);
-          const fres = Math.pow(clamp(1 - Math.abs(rnz), 0, 1), 1.9);
-          const pal = palettes[mat] || palettes[MAT_PETAL], pM = palMax[mat] || (pal.length - 1);
-          const cBase = toRgb(pal[clamp(Math.round((0.10 + diff * 0.28) * pM), 0, pM)]);
-          const cMid = toRgb(pal[clamp(Math.round((0.38 + diff * 0.40) * pM), 0, pM)]);
-          const cTip = toRgb(pal[clamp(Math.round((0.70 + diff * 0.26 + fres * 0.22 + gBeat * 0.4) * pM), 0, pM)]);
-          const grad = tCtx.createLinearGradient(bPr[0], bPr[1], tPr[0], tPr[1]);
-          grad.addColorStop(0.0, `rgba(${cBase[0]},${cBase[1]},${cBase[2]},0.95)`);
-          grad.addColorStop(0.55, `rgba(${cMid[0]},${cMid[1]},${cMid[2]},0.92)`);
-          grad.addColorStop(1.0, `rgba(${cTip[0]},${cTip[1]},${cTip[2]},0.96)`);
-          tCtx.beginPath(); tCtx.moveTo(outline[0][0], outline[0][1]);
-          for (let i = 1; i < outline.length; i++) { const pv = outline[i - 1], cr = outline[i]; tCtx.quadraticCurveTo(pv[0], pv[1], (pv[0] + cr[0]) * 0.5, (pv[1] + cr[1]) * 0.5); }
-          tCtx.closePath(); tCtx.fillStyle = grad; tCtx.fill();
-          tCtx.strokeStyle = `rgba(${Math.min(255, cTip[0] + 34)},${Math.min(255, cTip[1] + 24)},${Math.min(255, cTip[2] + 30)},${(0.32 + 0.50 * fres + gBeat * 0.35).toFixed(2)})`;
-          tCtx.lineWidth = Math.max(0.85, 1.35 * (bPr[3] / 145)); tCtx.stroke();
-          const mI = (baseIdx + (U >> 1) * V + midV) * 3, mPr = proj3D(pp.pPts[mI], pp.pPts[mI + 1], pp.pPts[mI + 2]);
-          tCtx.strokeStyle = `rgba(${Math.min(255, cBase[0] + 44)},${Math.min(255, cBase[1] + 24)},${Math.min(255, cBase[2] + 34)},0.22)`;
-          tCtx.lineWidth = 0.7; tCtx.beginPath(); tCtx.moveTo(bPr[0], bPr[1]);
-          if (mPr) tCtx.quadraticCurveTo(mPr[0], mPr[1], tPr[0], tPr[1]); else tCtx.lineTo(tPr[0], tPr[1]);
-          tCtx.stroke();
-          if (fres > 0.35 || gBeat > 0.08) sparks.push(tPr[0], tPr[1], 0);
-        }
-      }
-      for (let i = folSplit; i < folDraw.length; i++) {
-        const d = folDraw[i]; tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
-        tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
-        if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
-      }
-      tCtx.globalAlpha = 1;
-      if (fState.hasFil && flower.fCount > 0 && Array.isArray(flower.fLens)) {
-        const filPal = palettes[MAT_FILAMENT];
-        const filCol = filPal ? filPal[Math.min(filPal.length - 1, Math.round((palMax[MAT_FILAMENT] || 1) * 0.85))] : "rgba(255,148,168,0.85)";
-        tCtx.save(); tCtx.strokeStyle = filCol; tCtx.globalAlpha = 0.82; tCtx.lineWidth = 1.25; tCtx.lineCap = "round";
-        let offset = 0;
-        for (const len of flower.fLens) {
-          if (len < 2) { offset += len; continue; }
-          tCtx.beginPath(); let started = false;
-          for (let i = 0; i < len; i++) {
-            const k = (offset + i) * 3, pt = proj3D(flower.fDynPts[k], flower.fDynPts[k + 1], flower.fDynPts[k + 2]);
-            if (!pt) continue;
-            if (!started) { tCtx.moveTo(pt[0], pt[1]); started = true; } else tCtx.lineTo(pt[0], pt[1]);
-          }
-          tCtx.stroke(); offset += len;
-        }
-        tCtx.restore();
-      }
-      if (fState.hasTip && flower.tCount > 0) {
-        const tipPal = palettes[MAT_TIP], tipCol = tipPal ? tipPal[palMax[MAT_TIP] || (tipPal.length - 1)] : "#ffdca8";
-        tCtx.save(); tCtx.fillStyle = tipCol;
-        for (let i = 0; i < flower.tCount; i++) {
-          const k = i * 3, pt = proj3D(flower.tDynPts[k], flower.tDynPts[k + 1], flower.tDynPts[k + 2]);
-          if (!pt) continue;
-          tCtx.beginPath(); tCtx.arc(pt[0], pt[1], clamp(pt[3] * 0.022, 1.5, 4.2), 0, TAU); tCtx.fill();
-          sparks.push(pt[0], pt[1], 1);
-        }
-        tCtx.restore();
-      }
-    } else {
-    // ---- PASS 2: Solid 3D Silhouette Occlusion (Editor Mode untouched!) ----
-    tCtx.save();
-    tCtx.fillStyle = currentTheme.bgMid;
-    tCtx.globalAlpha = 0.88;
-    const occW = cellW + 0.55, occH = cellH + 0.55;
-    for (let j = 0; j < zb.occCount; j++) {
-      const idx = zb.occList[j];
-      if (!isOpaqueOcclusionMat(zb.cellMat[idx])) continue;
-      const gx = idx % cols, gy = (idx / cols) | 0;
-      tCtx.fillRect(gridOx + gx * cellW, gridOy + gy * cellH, occW, occH);
-    }
-    tCtx.restore();
-
-    // ---- PASS 3: Micro-Typography 3D Surface Pass ----
-    tCtx.font = fontSpec; tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
-    const wordStr = (state.word || "CRIMSON").trim().toUpperCase() || "CRIMSON";
-    const wordLen = wordStr.length, halfW = cellW * 0.5, halfH = cellH * 0.5;
-    const beatRim = audio.beatPulse * 0.28;
-    let lastCol = "";
-
-    for (let j = 0; j < zb.occCount; j++) {
-      const idx = zb.occList[j];
-      const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
-      const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
-      const ndotl = nx * dlx + ny * dly + nz * dlz;
-      const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.3);
-      const moonSide = 0.44 + 0.56 * clamp(ndotl * 0.5 + 0.5, 0, 1);
-      const moonRim = fresnel * moonSide;
-      const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
-      const isStamen = mat === MAT_FILAMENT || mat === MAT_TIP;
-      const isGlassBack = mat === MAT_GLASS;
-      const backLit = Math.max(0, -ndotl) * 0.42;
-      const diff = isP ? Math.max(Math.max(0, ndotl), backLit) : Math.max(ndotl, 0.16);
-      const depthCue = clamp((zb.cellInvZ[idx] * effCamDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
-
-      const lum = isP
-        ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + (0.78 + beatRim) * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
-        : isGlassBack
-          ? clamp((0.12 + 0.34 * fresnel + 0.38 * rim) * depthCue, 0, 0.72)
-          : mat === MAT_VESSEL
-            ? clamp(((0.20 + 0.54 * diff + 0.26 * rim) * ao + Math.pow(fresnel, 1.7) * 0.34 + Math.pow(Math.max(0, Math.sin(nx * 3.8 + ny * 2.0 + t * 0.85)), 6) * 0.28) * depthCue, 0, 1)
-            : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + (0.30 + (isStamen ? beatRim : 0)) * rim + (mat === MAT_STEM || isStamen ? Math.pow(Math.max(0, Math.sin(t * 1.65 + (((idx / cols) | 0) / Math.max(1, rows)) * 7.5)), 8) * 0.34 : 0)) * ao * depthCue, 0, 1);
-
-      const sIdx = clamp(Math.round(lum * palMax[mat]), 0, palMax[mat]);
-      const col = palettes[mat][sIdx];
-      if (col !== lastCol) { tCtx.fillStyle = col; lastCol = col; }
-
-      const gx = idx % cols, gy = (idx / cols) | 0;
-      let ch = zb.cellOv[idx];
-      if (ch === null) {
-        if (mat === MAT_FILAMENT) {
-          if (rim > 0.90) ch = ":";
-          else if (Math.abs(nx) > 0.85) ch = "-";
-          else if (Math.abs(nx) < 0.22) ch = "|";
-          else ch = nx * ny > 0 ? "/" : "\\";
-        } else if (isP && lum >= 0.42) {
-          const wp = (gx + gy) % (wordLen + 2);
-          ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-        } else {
-          ch = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-        }
-      }
-      const px = gridOx + gx * cellW + halfW, py = gridOy + gy * cellH + halfH;
-      tCtx.fillText(ch, px, py);
-      if (zb.cellSpark[idx]) sparks.push(px, py, mat === MAT_EFFECT ? 1 : 0);
-    }
-
-    // Front Translucent Crystal Vase Glass (Z-tested)
-    if (zb.glassFront.length > 0) {
-      tCtx.save();
-      const gPal = palettes[MAT_GLASS], gMax = palMax[MAT_GLASS];
-      for (let i = 0; i < zb.glassFront.length; i++) {
-        const gf = zb.glassFront[i];
-        const occluded = zb.cellStamp[gf.idx] === zb.frameStamp && gf.invZ < zb.cellInvZ[gf.idx] && zb.cellMat[gf.idx] !== MAT_GLASS;
-        if (occluded) continue;
-        const fresnel = Math.pow(clamp(1.0 - Math.abs(gf.nz), 0, 1), 1.9);
-        const ndotl = Math.max(0, gf.nx * dlx + gf.ny * dly + gf.nz * dlz);
-        const spec = Math.min(1, fresnel * 0.72 + ndotl * 0.28 + gf.rim * 0.55);
-        tCtx.globalAlpha = clamp(0.26 + 0.62 * spec, 0.24, 0.90);
-        tCtx.fillStyle = gPal[clamp(Math.round(spec * gMax), 0, gMax)];
-        tCtx.fillText(gf.ov || ".", gridOx + gf.gx * cellW + halfW, gridOy + gf.gy * cellH + halfH);
-      }
-      tCtx.restore();
-    }
-
-    } // end else (Editor Mode PASS 2 & 3)
+    renderBouquet3D(tCtx, {
+      t, fState, pp, w, h, cx, cy, fov, effCamDist,
+      curRotM, dlx, dly, dlz, stride, sparks,
+    });
 
     // Controlled Retina Screen Bloom & Glint Pass (crisp halo without blurring petals)
     tCtx.save();
@@ -2580,7 +2393,6 @@
     state.tipColor = pr.tipColor || "#FF2A55";
     state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
     state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || "unethical";
-    inputWord.value = state.word; inputWord.dataset.dirty = "";
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     simTime = Math.max(simTime, 3.2);
     audio.selectTrack(state.audio, true);
@@ -2683,7 +2495,7 @@
     state.color = hc.color || "default";
     state.effect = hc.effect || "dew";
     state.audio = hc.audio || "unethical";
-    if (hc.word) { state.word = hc.word; inputWord.value = hc.word; }
+    if (hc.word) state.word = hc.word;
     if (hc.greeting) { state.message = hc.greeting; inputMessage.value = hc.greeting; }
     activeHolidayFx = hc.fxOverride || null;
     if (hc.world) state.world = hc.world;
@@ -2770,7 +2582,7 @@
       btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name-row"><div class="f-name">${escapeHTML(f.short)}</div><span class="f-badge">${escapeHTML(flowerCategoryBadge(f))}</span></div><div class="f-latin">${escapeHTML(f.latin || "")}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
       btn.addEventListener("click", () => {
         state.flower = f.id;
-        if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
+        state.word = f.defaultWord;
         rebuildGeometry(); rebuildThemeAssets(); resetEffects();
         simTime = Math.max(simTime, 2.2);
         syncActiveUI(); updateShareOutputs();
@@ -3317,7 +3129,6 @@
       `• Tema: ${tm.name}`,
       `• Warna: ${cm.name}`,
       `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
-      `• Teks Kelopak: ${(state.word || "CRIMSON").trim().toUpperCase()}`,
       `• Lagu: ${audio.getTrackLabel()}`,
     ];
     if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
@@ -3651,7 +3462,7 @@
         b.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${escapeHTML(f.short)}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
         b.addEventListener("click", () => {
           state.flower = f.id;
-          if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
+          state.word = f.defaultWord;
           rebuildGeometry(); rebuildThemeAssets(); resetEffects();
           simTime = Math.max(simTime, 2.2);
           syncActiveUI(); updateShareOutputs();
@@ -3877,11 +3688,6 @@
   inputRecipient.addEventListener("input", () => { state.recipient = inputRecipient.value; updateDedicationCard(); updateShareOutputs(); });
   if (inputSender) inputSender.addEventListener("input", () => { state.sender = inputSender.value; updateDedicationCard(); updateShareOutputs(); });
   inputMessage.addEventListener("input", () => { state.message = inputMessage.value; updateDedicationCard(); updateShareOutputs(); });
-  inputWord.addEventListener("input", () => {
-    inputWord.dataset.dirty = "1";
-    state.word = inputWord.value.trim().toUpperCase() || "CRIMSON";
-    updateShareOutputs();
-  });
   // -------------------------------------------------------------------------
   // Direct Gallery Photo Compression (Polaroid Data-URL ~4-8 KB)
   // & In-Browser Voice Note Recorder (MediaRecorder API, max 6s, 12 kbps)
@@ -4884,7 +4690,6 @@
     inputRecipient.value = "";
     if (inputSender) inputSender.value = "";
     inputMessage.value = "";
-    if (inputWord) { inputWord.value = DEFAULT_STATE.word; inputWord.dataset.dirty = ""; }
     if (voiceRecorder && voiceRecorder.state === "recording") stopVoiceRecording();
     if (photoFileInput) photoFileInput.value = "";
     if (voiceFileInput) voiceFileInput.value = "";
@@ -5295,7 +5100,7 @@
   function applyGiftConfig(cfg, isPermanent, expiresAt) {
     if (!cfg || typeof cfg !== "object") return;
     state.flower = validId(cfg.flower || cfg.f, FLOWER_META, DEFAULT_STATE.flower);
-    state.arrangement = validId(cfg.arrangement || cfg.ar, ARRANGEMENT_META, "single");
+    state.arrangement = validId(cfg.arrangement || cfg.ar, ARRANGEMENT_META, DEFAULT_STATE.arrangement);
     state.addon = validId(cfg.addon || cfg.ad, ADDON_META, "ring");
     state.theme = validId(cfg.theme || cfg.t, THEME_META, DEFAULT_STATE.theme);
     state.color = validId(cfg.color || cfg.c, COLOR_META, "default");
@@ -5365,7 +5170,6 @@
     inputRecipient.value = state.recipient;
     if (inputSender) inputSender.value = state.sender;
     inputMessage.value = state.message;
-    inputWord.value = state.word;
     inputPinQuestion.value = state.pinQuestion;
     inputPinAnswer.value = state.pinAnswer;
     inputUnlockAt.value = state.unlockAt
@@ -5394,7 +5198,6 @@
   async function initRoutes() {
     try {
       renderStudioControls();
-      inputWord.value = state.word;
       syncActiveUI();
       syncMediaPreviews();
       updateShareOutputs();
@@ -5869,13 +5672,12 @@
       worldWater: "Underwater", worldWaterSub: "Abyssal Biolume",
       fxDramaticTitle: "Kontrol Efek Dramatis", bloomLabel: "Intensitas Kilau / Bloom",
       orbitSpeedLabel: "Kecepatan Orbit 360°", petalRainBtn: "🌸 Hujan Kelopak", releaseLanternBtn: "🏮 Lepas Lentera",
-      atmosTitle: "Atmosfer Sinematik (14 Tema)", cardPreviewTitle: "Kartu Ucapan & Teks Kelopak",
+      atmosTitle: "Atmosfer Sinematik (14 Tema)", cardPreviewTitle: "Kartu Ucapan",
       paperColorTitle: "Warna Kertas Kartu", cardFontTitle: "Gaya Font Kartu",
       lblRecipient: "Nama Penerima", phRecipient: "Misal: Untuk Kamu",
       lblSender: "Nama Pengirim (Opsional)", phSender: "Misal: Odyssia / Florist Odyssia / Pengagum Rahasia",
       lblMessage: "Kartu Pesan / Kutipan", phMessage: "Tulis pesan hangat atau puisi singkat...",
-      inspireBtn: "✨ Inspirasi Kalimat", lblWord: "Teks Mikro Pembentuk Kelopak 3D",
-      wordHint: "Seluruh permukaan kelopak 3D tersusun dari teks ini.",
+      inspireBtn: "✨ Inspirasi Kalimat",
       quotes: [
         "Bunga ini mungkin terbuat dari cahaya, namun rasa syukurku padamu nyata dan abadi.",
         "Untukmu yang selalu menghangatkan hari-hariku tanpa banyak kata.",
@@ -5906,13 +5708,12 @@
       worldWater: "Underwater", worldWaterSub: "Abyssal Biolume",
       fxDramaticTitle: "Dramatic FX Controls", bloomLabel: "Bloom / Glow Intensity",
       orbitSpeedLabel: "360° Orbit Speed", petalRainBtn: "🌸 Petal Rain", releaseLanternBtn: "🏮 Release Lantern",
-      atmosTitle: "Cinematic Atmospheres (14)", cardPreviewTitle: "Greeting Card & Petal Word",
+      atmosTitle: "Cinematic Atmospheres (14)", cardPreviewTitle: "Greeting Card",
       paperColorTitle: "Card Paper Finish", cardFontTitle: "Typography Style",
       lblRecipient: "Recipient Name", phRecipient: "e.g., Dearest You",
       lblSender: "Sender Name (Optional)", phSender: "e.g., Secret Admirer",
       lblMessage: "Card Message / Note", phMessage: "Write a poetic note...",
-      inspireBtn: "✨ Inspire Me", lblWord: "Micro-Text Woven Into Petals",
-      wordHint: "The 3D flower petals shimmer with this signature word.",
+      inspireBtn: "✨ Inspire Me",
       quotes: [
         "Like these timeless blossoms of light, may every quiet joy stay close to you.",
         "For the grace you bring into ordinary days — crafted to never fade.",
@@ -5943,13 +5744,12 @@
       worldWater: "Abysses", worldWaterSub: "Bioluminescence",
       fxDramaticTitle: "Effets Cinématiques", bloomLabel: "Intensité Lumineuse / Bloom",
       orbitSpeedLabel: "Vitesse Orbite 360°", petalRainBtn: "🌸 Pluie de Pétales", releaseLanternBtn: "🏮 Lanterne",
-      atmosTitle: "Atmosphères (14 Thèmes)", cardPreviewTitle: "Carte Parfumée & Mot",
+      atmosTitle: "Atmosphères (14 Thèmes)", cardPreviewTitle: "Carte Parfumée",
       paperColorTitle: "Papier de la Carte", cardFontTitle: "Typographie",
       lblRecipient: "Destinataire", phRecipient: "ex., Pour Vous",
       lblSender: "Expéditeur (Optionnel)", phSender: "ex., Avec Tendresse",
       lblMessage: "Message Poétique", phMessage: "Écrivez quelques mots...",
-      inspireBtn: "✨ Inspiration", lblWord: "Mot Tissé dans les Pétales",
-      wordHint: "Ce mot précieux illumine la surface 3D des pétales.",
+      inspireBtn: "✨ Inspiration",
       quotes: [
         "Telles ces fleurs de velours et de lumière, mon affection pour vous ne fanera jamais.",
         "À la douceur que vous semez chaque jour, une création de la Maison de Sang.",
@@ -5984,8 +5784,7 @@
       lblRecipient: "お相手の名前", phRecipient: "例：大切なあなたへ",
       lblSender: "差出人（任意）", phSender: "例：いつも見守る人",
       lblMessage: "メッセージ", phMessage: "心を込めた言葉を...",
-      inspireBtn: "✨ 文例を提案", lblWord: "花びらに刻む言葉",
-      wordHint: "この言葉が3Dの花びら表面を彩ります。",
+      inspireBtn: "✨ 文例を提案",
       quotes: [
         "光で編んだこの花束のように、あなたへの想いが永遠に枯れませんように。",
         "何気ない日々にそっと寄り添う優しさへ、心からの感謝を込めて。",
@@ -6020,8 +5819,7 @@
       lblRecipient: "اسم المستلم", phRecipient: "مثال: إلى من أحب",
       lblSender: "اسم المرسل (اختياري)", phSender: "مثال: مع كل الود",
       lblMessage: "رسالة البطاقة", phMessage: "اكتب رسالة دافئة...",
-      inspireBtn: "✨ إلهام عبارة", lblWord: "الكلمة المنقوشة على البتلات",
-      wordHint: "تتشكل بتلات الوردة ثلاثية الأبعاد بهذه الكلمة.",
+      inspireBtn: "✨ إلهام عبارة",
       quotes: [
         "كما لا تذبل هذه الأزهار المضيئة، تبقى محبتنا لك نابضة بالدفء والصفاء.",
         "كل عام وأنت بخير وسعادة، باقة من النور صيغت خصيصاً لقلبك.",

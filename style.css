@@ -61,6 +61,7 @@ html, body {
 #scene.dragging { cursor: grabbing; }
 .hidden { display: none !important; }
 .gift-only { display: none; }
+body:not(.gift-mode) .gift-only { display: none !important; }
 body.gift-mode .gift-only { display: inline-flex; }
 
 /* Brand HUD — Minimalist Editorial (telemetry hidden unless ?admin=odyssia) */

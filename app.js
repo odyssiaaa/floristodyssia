@@ -3171,7 +3171,6 @@
     const payload = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
-      r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
       w: (state.word || "CRIMSON").trim().toUpperCase(),
       a: shareAudioId,
       musicType: shareMusicType,
@@ -3179,9 +3178,15 @@
       musicStart: shareMusicStart,
       x: Date.now() + FREE_LINK_MS,
     };
+    const rTrim = state.recipient.trim();
+    const frTrim = state.sender.trim();
+    const mTrim = state.message.trim();
+    if (rTrim) payload.r = rTrim;
+    if (frTrim) payload.fr = frTrim;
+    if (mTrim) payload.m = mTrim;
     const safePh = sanitizePhotoSource(state.photoUrl);
     const safeVn = sanitizeVoiceSource(state.voiceUrl);
-    if (safePh) payload.ph = safePh;
+    if (safePh && safePh.length <= 30720) payload.ph = safePh;
     if (safeVn) payload.vn = safeVn;
     if (state.pinHash) {
       payload.phash = state.pinHash;
@@ -3227,9 +3232,12 @@
     if (cachedShortUrl && cachedShortSig === sig) return cachedShortUrl;
     if (shortUrlInFlight && shortUrlInFlight.sig === sig) return shortUrlInFlight.promise;
 
+    if (shortLinkBadge) shortLinkBadge.textContent = "⏳ Membuat tautan pendek...";
+    if (shareUrlInput && !shareUrlInput.value) shareUrlInput.value = "Membuat tautan pendek...";
+
     const promise = (async () => {
       const ctrl = typeof AbortController === "function" ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
       try {
         const res = await fetch("/api/bouquet", {
           method: "POST",
@@ -3240,21 +3248,28 @@
         if (res.ok) {
           const data = await res.json();
           if (data && data.ok && typeof data.id === "string" && /^[A-Za-z0-9_-]{5,16}$/.test(data.id)) {
-            cachedShortUrl = `${getShareBaseUrl()}?g=${data.id}`;
+            const candidate = (typeof data.shortUrl === "string" && /^https:\/\//i.test(data.shortUrl))
+              ? data.shortUrl
+              : ((typeof data.url === "string" && /^https:\/\//i.test(data.url)) ? data.url : `${getShareBaseUrl()}?g=${data.id}`);
+            cachedShortUrl = candidate;
             cachedShortSig = sig;
             if (shareUrlInput) shareUrlInput.value = cachedShortUrl;
             if (shortLinkBadge) shortLinkBadge.textContent = "✦ Link Pendek · 7 Hari";
             renderGiftQRCode();
             return cachedShortUrl;
           }
+          console.error("[Florist Odyssia] POST /api/bouquet response tidak valid:", data);
+        } else {
+          const errText = await res.text().catch(() => "");
+          console.error("[Florist Odyssia] POST /api/bouquet gagal:", res.status, errText.slice(0, 240));
         }
-      } catch (_) {
-        // Seamless automatic fallback to #g=... hash URL
+      } catch (err) {
+        console.error("[Florist Odyssia] POST /api/bouquet network/timeout error:", err && err.message ? err.message : err);
       } finally {
         if (timer) clearTimeout(timer);
         if (shortUrlInFlight && shortUrlInFlight.sig === sig) shortUrlInFlight = null;
       }
-      if (shortLinkBadge) shortLinkBadge.textContent = "✦ Aktif 7 Hari · Gratis";
+      if (shortLinkBadge) shortLinkBadge.textContent = "✦ Mode Offline · 7 Hari";
       return buildShareUrl();
     })();
     shortUrlInFlight = { sig, promise };
@@ -3378,10 +3393,11 @@
     const sig = getSharePayloadSignature(payloadObj);
     if (cachedShortSig !== sig) {
       cachedShortUrl = "";
-      if (shortLinkBadge) shortLinkBadge.textContent = "✦ Aktif 7 Hari · Gratis";
+      if (shortLinkBadge) shortLinkBadge.textContent = "✦ Link Pendek · 7 Hari";
     }
-    const url = (cachedShortUrl && cachedShortSig === sig) ? cachedShortUrl : `${getShareBaseUrl()}#g=${encodeGiftPayload(payloadObj)}`;
-    shareUrlInput.value = url;
+    if (shareUrlInput) {
+      shareUrlInput.value = (cachedShortUrl && cachedShortSig === sig) ? cachedShortUrl : "";
+    }
 
     const uCustomBunga = buildPackageWhatsAppUrl("custom_bunga");
     const uBasic = buildPackageWhatsAppUrl("perm_basic");
@@ -3569,6 +3585,48 @@
       try { await navigator.clipboard.writeText(urlPreview.textContent); showToast("URL ?to= permanent disalin!"); }
       catch (_) { showToast(urlPreview.textContent); }
     });
+    const btnPublishPerm = document.createElement("button");
+    btnPublishPerm.type = "button";
+    btnPublishPerm.className = "btn-primary";
+    btnPublishPerm.textContent = "⚡ Publish Permanen (Supabase)";
+    btnPublishPerm.addEventListener("click", async () => {
+      let adminToken = "";
+      try { adminToken = sessionStorage.getItem(ADMIN_SESSION_KEY) || ""; } catch (_) {}
+      const rawSlug = slugifyAdmin(slugInput.value || "").slice(0, 16);
+      const customSlug = /^[A-Za-z0-9_-]{5,16}$/.test(rawSlug) ? rawSlug : "";
+      const origTxt = btnPublishPerm.textContent;
+      btnPublishPerm.disabled = true;
+      btnPublishPerm.textContent = "⏳ Menyimpan ke Supabase...";
+      try {
+        try { await pinHashPending; } catch (_) {}
+        const res = await fetch("/api/bouquet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            payload: buildSharePayloadObject(),
+            customSlug: customSlug || undefined,
+            isPermanent: true,
+            adminToken,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.ok && data.shortUrl) {
+          urlPreview.textContent = data.shortUrl;
+          try { await navigator.clipboard.writeText(data.shortUrl); } catch (_) {}
+          showToast(`✦ Link permanen aktif & disalin: ${data.shortUrl}`);
+        } else {
+          console.error("[Florist Odyssia] Admin permanent publish gagal:", res.status, data);
+          showToast(data && data.error ? `Gagal: ${data.error}` : `Gagal publish (${res.status})`);
+        }
+      } catch (err) {
+        console.error("[Florist Odyssia] Admin permanent publish error:", err);
+        showToast("Gagal menghubungi API Supabase");
+      } finally {
+        btnPublishPerm.disabled = false;
+        btnPublishPerm.textContent = origTxt;
+      }
+    });
+    actions.appendChild(btnPublishPerm);
     actions.appendChild(btnCopyJson);
     actions.appendChild(btnCopyUrl);
 
@@ -4506,19 +4564,26 @@
 
   btnCopyLink.addEventListener("click", async () => {
     const orig = "📋 Salin Link";
-    btnCopyLink.textContent = "Menyiapkan...";
+    btnCopyLink.disabled = true;
+    btnCopyLink.textContent = "Membuat tautan pendek...";
     const url = await ensureShortShareUrl();
     if (shareUrlInput) shareUrlInput.value = url;
     try { await navigator.clipboard.writeText(url); }
     catch (_) { shareUrlInput.select(); document.execCommand("copy"); }
+    btnCopyLink.disabled = false;
     btnCopyLink.textContent = "✓ Tersalin";
     btnCopyLink.classList.add("is-copied");
-    showToast(cachedShortUrl ? "Link pendek disalin!" : "Tautan 7 hari disalin!");
+    showToast(cachedShortUrl ? "Link pendek disalin!" : "Tautan darurat (#g=) disalin — API sedang offline");
     setTimeout(() => { btnCopyLink.textContent = orig; btnCopyLink.classList.remove("is-copied"); }, 2200);
   });
   if (btnNativeShare) {
     btnNativeShare.addEventListener("click", async () => {
+      const orig = btnNativeShare.textContent;
+      btnNativeShare.disabled = true;
+      btnNativeShare.textContent = "⏳ Membuat tautan pendek...";
       const url = await ensureShortShareUrl();
+      btnNativeShare.disabled = false;
+      btnNativeShare.textContent = orig;
       if (shareUrlInput) shareUrlInput.value = url;
       const title = "Florist Odyssia — Maison de Sang";
       const text = `Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨ (aktif 7 hari)`;
@@ -4531,12 +4596,17 @@
           if (err && err.name === "AbortError") return;
         }
       }
-      try { await navigator.clipboard.writeText(url); showToast("Tautan disalin ke clipboard!"); }
+      try { await navigator.clipboard.writeText(url); showToast(cachedShortUrl ? "Link pendek disalin ke clipboard!" : "Tautan darurat (#g=) disalin!"); }
       catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin!"); }
     });
   }
   btnShareWA.addEventListener("click", async () => {
+    const orig = btnShareWA.textContent;
+    btnShareWA.disabled = true;
+    btnShareWA.textContent = "⏳ Menyiapkan...";
     const url = await ensureShortShareUrl();
+    btnShareWA.disabled = false;
+    btnShareWA.textContent = orig;
     if (shareUrlInput) shareUrlInput.value = url;
     const text = `Florist Odyssia — Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨\nBuka di sini (aktif 7 hari): ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
@@ -4816,8 +4886,14 @@
     showToast(`🪪 Kartu Kado ${th.label}${mysteryCardMode ? " (Kejutan)" : ""} diunduh!`);
   }
 
-  btnDownloadQR.addEventListener("click", downloadStyledQrPng);
-  if (btnDownloadGiftCard) btnDownloadGiftCard.addEventListener("click", downloadPrintableGiftCard);
+  btnDownloadQR.addEventListener("click", async () => {
+    await ensureShortShareUrl();
+    downloadStyledQrPng();
+  });
+  if (btnDownloadGiftCard) btnDownloadGiftCard.addEventListener("click", async () => {
+    await ensureShortShareUrl();
+    downloadPrintableGiftCard();
+  });
   if (btnLantern) btnLantern.addEventListener("click", () => spawnLanternBurst());
   if (btnMobileLantern) btnMobileLantern.addEventListener("click", () => spawnLanternBurst());
   if (btnGiftLantern) btnGiftLantern.addEventListener("click", () => spawnLanternBurst());
@@ -5782,10 +5858,17 @@
               return;
             }
           } else if (res.status === 404) {
+            console.error("[Florist Odyssia] GET /api/bouquet 404 — ID tidak ditemukan:", shortId);
             showToast("Tautan hadiah tidak ditemukan atau telah berakhir");
             return;
+          } else {
+            const errText = await res.text().catch(() => "");
+            console.error("[Florist Odyssia] GET /api/bouquet gagal:", res.status, errText.slice(0, 240));
+            showToast("Gagal memuat tautan hadiah — membuka studio");
+            return;
           }
-        } catch (_) {
+        } catch (err) {
+          console.error("[Florist Odyssia] GET /api/bouquet network error:", err && err.message ? err.message : err);
           showToast("Gagal memuat tautan hadiah — membuka studio");
           return;
         }

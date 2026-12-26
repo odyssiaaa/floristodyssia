@@ -2,11 +2,15 @@
 
 const crypto = require("crypto");
 
-const ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ID_RE = /^[A-Za-z0-9_-]{5,16}$/;
 const MAX_PAYLOAD_BYTES = 60000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const CANONICAL_BASE = "https://floristodyssia.vercel.app";
+const ADMIN_PASS_HASH = String(
+  process.env.ADMIN_PASS_HASH ||
+  "8a3e0aac0962e3b4c7c015df09e24c9c4afd25f56f1e43d8586c8ecb1e03e9e2"
+).trim().toLowerCase();
 
 function getSupabaseConfig() {
   const url = String(
@@ -15,6 +19,7 @@ function getSupabaseConfig() {
     ""
   ).trim().replace(/\/+$/, "");
   const key = String(
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
@@ -22,6 +27,16 @@ function getSupabaseConfig() {
     ""
   ).trim();
   return { url, key };
+}
+
+function isValidAdminToken(token) {
+  const t = String(token || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(t) || !/^[0-9a-f]{64}$/.test(ADMIN_PASS_HASH)) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(t, "hex"), Buffer.from(ADMIN_PASS_HASH, "hex"));
+  } catch (_) {
+    return false;
+  }
 }
 
 function generateShortId(len = 6) {
@@ -54,7 +69,7 @@ async function readJsonBody(req) {
     });
     req.on("end", () => {
       try { resolve(raw ? JSON.parse(raw) : {}); }
-      catch (err) { reject(Object.assign(new Error("Invalid JSON"), { code: 400 })); }
+      catch (_) { reject(Object.assign(new Error("Invalid JSON"), { code: 400 })); }
     });
     req.on("error", reject);
   });
@@ -96,7 +111,15 @@ module.exports = async function handler(req, res) {
         },
       });
       if (!resp.ok) {
-        return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream read error" });
+        const detail = await resp.text().catch(() => "");
+        console.error("[api/bouquet] Supabase GET error:", resp.status, detail.slice(0, 200));
+        return sendJson(res, 502, {
+          ok: false,
+          fallback: true,
+          error: "Upstream read error",
+          status: resp.status,
+          detail: detail.slice(0, 200),
+        });
       }
       const rows = await resp.json();
       if (!Array.isArray(rows) || rows.length === 0) {
@@ -110,12 +133,13 @@ module.exports = async function handler(req, res) {
         expires_at: row.expires_at,
         created_at: row.created_at,
       });
-    } catch (_) {
+    } catch (err) {
+      console.error("[api/bouquet] GET network error:", err && err.message ? err.message : err);
       return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
     }
   }
 
-  // POST — store immutable 7-day bouquet snapshot & return short link
+  // POST — store bouquet snapshot in Supabase & return short link (?g=XXXXXX)
   const { url, key } = getSupabaseConfig();
   if (!url || !key) {
     return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
@@ -138,10 +162,16 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 413, { ok: false, error: "Payload exceeds 60KB limit" });
   }
 
-  const expiresAt = new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
+  const isAdmin = isValidAdminToken(body && body.adminToken);
+  const rawCustomSlug = isAdmin ? String((body && body.customSlug) || "").trim() : "";
+  const useCustomSlug = Boolean(rawCustomSlug && ID_RE.test(rawCustomSlug));
+  const expiresAt = isAdmin && body && body.isPermanent === true
+    ? null
+    : new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
 
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const id = generateShortId(6);
+  const maxAttempts = useCustomSlug ? 1 : 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const id = useCustomSlug ? rawCustomSlug : generateShortId(6);
     try {
       const resp = await fetch(`${url}/rest/v1/bouquets`, {
         method: "POST",
@@ -153,18 +183,35 @@ module.exports = async function handler(req, res) {
         },
         body: JSON.stringify({ id, payload, expires_at: expiresAt }),
       });
-      if (resp.status === 409) continue; // Rare short ID collision — retry
-      if (!resp.ok) {
-        return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error" });
+      if (resp.status === 409) {
+        if (useCustomSlug) {
+          return sendJson(res, 409, { ok: false, error: "Custom slug already exists" });
+        }
+        continue;
       }
+      if (!resp.ok) {
+        const detail = await resp.text().catch(() => "");
+        console.error("[api/bouquet] Supabase POST error:", resp.status, detail.slice(0, 200));
+        return sendJson(res, 502, {
+          ok: false,
+          fallback: true,
+          error: "Upstream write error",
+          status: resp.status,
+          detail: detail.slice(0, 200),
+        });
+      }
+      const shortUrl = `${CANONICAL_BASE}/?g=${id}`;
       return sendJson(res, 201, {
         ok: true,
         id,
-        url: `${CANONICAL_BASE}/?g=${id}`,
+        shortUrl,
+        url: shortUrl,
         shortPath: `/g/${id}`,
+        expires_at: expiresAt,
         expiresAt,
       });
-    } catch (_) {
+    } catch (err) {
+      console.error("[api/bouquet] POST network error:", err && err.message ? err.message : err);
       return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
     }
   }

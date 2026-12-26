@@ -38,7 +38,7 @@
   const TAU = Math.PI * 2;
   const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
   const MAX_DPR_DESKTOP = 2.5;
-  const MAX_DPR_MOBILE = 2.0;
+  const MAX_DPR_MOBILE = 2.5;
 
   // Painter 3x5 Sub-Cell Constants (mirrored from aset/*.py)
   const CELL_SAMPLES_X = 3;
@@ -65,9 +65,41 @@
   const LUMA_G = 0.59;
   const LUMA_B = 0.11;
 
-  // Calibrated ~7px monospace grid with ~0.90 line rhythm
-  const GRID_DESKTOP = { cellW: 5.6, cellH: 7.2, fontSize: 7.2 };
-  const GRID_MOBILE = { cellW: 6.2, cellH: 8.0, fontSize: 7.6 };
+  // 3-Tier Ultra-Sharp HD Quality Presets with automatic FPS step-down
+  const QUALITY_TIERS = {
+    ultra: {
+      id: "ultra",
+      desktop: { cellW: 5.0, cellH: 6.4, fontSize: 6.6 },
+      mobile: { cellW: 5.4, cellH: 6.8, fontSize: 6.8 },
+      bloomScale: 3,
+      mobileGeo: false,
+    },
+    high: {
+      id: "high",
+      desktop: { cellW: 5.6, cellH: 7.2, fontSize: 7.2 },
+      mobile: { cellW: 6.0, cellH: 7.6, fontSize: 7.4 },
+      bloomScale: 4,
+      mobileGeo: true,
+    },
+    balanced: {
+      id: "balanced",
+      desktop: { cellW: 6.6, cellH: 8.4, fontSize: 8.0 },
+      mobile: { cellW: 6.8, cellH: 8.6, fontSize: 8.0 },
+      bloomScale: 5,
+      mobileGeo: true,
+    },
+  };
+  const QUALITY_ORDER = ["ultra", "high", "balanced"];
+
+  const COMPOSITION_SCALES = {
+    petite: 0.86,
+    signature: 1.0,
+    grand: 1.12,
+  };
+
+  // Default calibrated monospace grid references
+  const GRID_DESKTOP = QUALITY_TIERS.high.desktop;
+  const GRID_MOBILE = QUALITY_TIERS.high.mobile;
 
   const MAT = {
     NONE: 0,
@@ -1003,9 +1035,15 @@
   // -------------------------------------------------------------------------
   // 13 Multi-Bloom Bouquet Builders
   // -------------------------------------------------------------------------
-  function buildPresetGeometry(presetId, isMobile, wrapOverride) {
-    const preset = getPreset(presetId);
-    const wrapStyle = wrapOverride || preset.wrapStyle;
+  function buildPresetGeometry(presetId, isMobile, wrapOverride, atmoOverride) {
+    const basePreset = getPreset(presetId);
+    const preset = atmoOverride
+      ? Object.assign({}, basePreset, {
+          wrapColors: atmoOverride.wrapColors || basePreset.wrapColors,
+          ribbonColors: atmoOverride.ribbonColors || basePreset.ribbonColors,
+        })
+      : basePreset;
+    const wrapStyle = wrapOverride || (atmoOverride && atmoOverride.wrapStyle) || basePreset.wrapStyle;
     const C = createCollector();
     const knotY = 0.90;
 
@@ -1572,8 +1610,26 @@
     const opts = options || {};
     const ctx = canvas && canvas.getContext ? canvas.getContext("2d", { alpha: false }) : null;
     let presetId = mapFlowerToAsciiPreset(opts.presetId || opts.flowerId || "rose");
-    let preset = getPreset(presetId);
+    let basePreset = getPreset(presetId);
+    let atmoOverride = opts.atmosphere ? Object.assign({}, opts.atmosphere) : null;
     let wrapOverride = opts.wrapStyle || null;
+
+    function getEffectivePreset() {
+      if (!atmoOverride) return basePreset;
+      return Object.assign({}, basePreset, {
+        bgInner: atmoOverride.bgInner || basePreset.bgInner,
+        bgOuter: atmoOverride.bgOuter || basePreset.bgOuter,
+        auraColor: atmoOverride.auraColor || basePreset.auraColor,
+        bloomTint: atmoOverride.bloomTint || basePreset.bloomTint,
+        bloomMult: Number.isFinite(atmoOverride.bloomMult) ? atmoOverride.bloomMult : 1.0,
+        wrapStyle: atmoOverride.wrapStyle || basePreset.wrapStyle,
+        wrapColors: atmoOverride.wrapColors || basePreset.wrapColors,
+        ribbonColors: atmoOverride.ribbonColors || basePreset.ribbonColors,
+        accentHex: atmoOverride.accentHex || basePreset.accentHex,
+      });
+    }
+
+    let preset = getEffectivePreset();
     let personal = {
       recipient: (opts.recipient || "").trim(),
       sender: (opts.sender || "").trim(),
@@ -1586,7 +1642,22 @@
     let dpr = 1;
     let isMobile = width < 768;
 
-    let geo = buildPresetGeometry(presetId, isMobile, wrapOverride);
+    let qualityTier = QUALITY_TIERS[opts.quality] ? opts.quality : "high";
+    let adaptiveQuality = opts.adaptiveQuality !== false;
+    let lowFpsSeconds = 0;
+
+    let compositionId = COMPOSITION_SCALES[opts.composition] ? opts.composition : "signature";
+    let compScale = COMPOSITION_SCALES[compositionId];
+    let beatPulse = 0;
+
+    let targetCenterX = Number.isFinite(opts.centerXFrac) ? clamp(opts.centerXFrac, 0.2, 0.8) : 0.5;
+    let targetCenterY = Number.isFinite(opts.centerYFrac) ? clamp(opts.centerYFrac, 0.2, 0.8) : (isMobile ? 0.42 : 0.48);
+    let curCenterX = targetCenterX;
+    let curCenterY = targetCenterY;
+
+    let activeBloomScale = QUALITY_TIERS[qualityTier].bloomScale;
+    let useMobileGeo = isMobile ? QUALITY_TIERS[qualityTier].mobileGeo : false;
+    let geo = buildPresetGeometry(presetId, useMobileGeo, wrapOverride, atmoOverride);
     let fxOverride = opts.fxOverride || null;
 
     let autoOrbit = opts.autoOrbit !== undefined ? Boolean(opts.autoOrbit) : true;
@@ -1606,7 +1677,7 @@
     const edgeLen = EDGE_CHARS.length;
 
     // Stage 1 sub-pixel buffers (cols*3 x rows*5)
-    let bufCols = 0, bufRows = 0, bufSubW = 0, bufSubH = 0, bufBW = 0, bufBH = 0;
+    let bufCols = 0, bufRows = 0, bufSubW = 0, bufSubH = 0, bufBW = 0, bufBH = 0, bufBloomScale = 0;
     let subZ = new Float32Array(0);
     let subR = new Float32Array(0), subG = new Float32Array(0), subB = new Float32Array(0);
     let subM = new Uint8Array(0);
@@ -1641,9 +1712,10 @@
       return s;
     }
 
-    function ensureBuffers(cols, rows) {
-      if (cols === bufCols && rows === bufRows) return;
-      bufCols = cols; bufRows = rows;
+    function ensureBuffers(cols, rows, bloomScale) {
+      const bs = bloomScale || activeBloomScale || BLOOM_SCALE;
+      if (cols === bufCols && rows === bufRows && bs === bufBloomScale) return;
+      bufCols = cols; bufRows = rows; bufBloomScale = bs;
       const cells = cols * rows;
       bufSubW = cols * CELL_SAMPLES_X;
       bufSubH = rows * CELL_SAMPLES_Y;
@@ -1655,8 +1727,8 @@
       subM = new Uint8Array(subTotal);
       cellActive = new Uint8Array(cells);
 
-      bufBW = Math.max(16, Math.ceil(bufSubW / BLOOM_SCALE));
-      bufBH = Math.max(16, Math.ceil(bufSubH / BLOOM_SCALE));
+      bufBW = Math.max(16, Math.ceil(bufSubW / bs));
+      bufBH = Math.max(16, Math.ceil(bufSubH / bs));
       const bTotal = bufBW * bufBH;
       blR = new Float32Array(bTotal); blG = new Float32Array(bTotal); blB = new Float32Array(bTotal);
       glR = new Float32Array(bTotal); glG = new Float32Array(bTotal); glB = new Float32Array(bTotal);
@@ -1684,9 +1756,11 @@
       const rawDpr = (typeof window !== "undefined" && window.devicePixelRatio) ? window.devicePixelRatio : 1;
       const mob = cssW < 768;
       dpr = Math.min(rawDpr, mob ? MAX_DPR_MOBILE : MAX_DPR_DESKTOP);
-      if (mob !== isMobile) {
+      const nextMobileGeo = mob ? QUALITY_TIERS[qualityTier].mobileGeo : false;
+      if (mob !== isMobile || nextMobileGeo !== useMobileGeo) {
         isMobile = mob;
-        geo = buildPresetGeometry(presetId, isMobile, wrapOverride);
+        useMobileGeo = nextMobileGeo;
+        geo = buildPresetGeometry(presetId, useMobileGeo, wrapOverride, atmoOverride);
       }
       width = cssW; height = cssH;
       const tw = Math.round(cssW * dpr), th = Math.round(cssH * dpr);
@@ -1712,14 +1786,15 @@
 
     function compute3RadiusBloom() {
       const bw = bufBW, bh = bufBH, subW = bufSubW, subH = bufSubH;
+      const bs = bufBloomScale || BLOOM_SCALE;
       blR.fill(0); blG.fill(0); blB.fill(0);
       glR.fill(0); glG.fill(0); glB.fill(0);
 
-      const invScaleArea = 1 / (BLOOM_SCALE * BLOOM_SCALE);
+      const invScaleArea = 1 / (bs * bs);
       const tSpan = Math.max(1e-4, BLOOM_CEILING - BLOOM_THRESHOLD);
       // Downscale sub-pixel buffer & extract highlights above BLOOM_THRESHOLD
       for (let sy = 0; sy < subH; sy++) {
-        const by = (sy / BLOOM_SCALE) | 0;
+        const by = (sy / bs) | 0;
         const sRow = sy * subW;
         const bRow = by * bw;
         for (let sx = 0; sx < subW; sx++) {
@@ -1729,7 +1804,7 @@
           const peak = r > g ? (r > b ? r : b) : (g > b ? g : b);
           if (peak <= BLOOM_THRESHOLD) continue;
           const weight = clamp((peak - BLOOM_THRESHOLD) / tSpan, 0, 1) * invScaleArea;
-          const bi = bRow + ((sx / BLOOM_SCALE) | 0);
+          const bi = bRow + ((sx / bs) | 0);
           blR[bi] += r * weight;
           blG[bi] += g * weight;
           blB[bi] += b * weight;
@@ -1756,7 +1831,9 @@
       const t = fo.time !== undefined ? fo.time : simTime;
       const localDpr = fo.dpr !== undefined ? fo.dpr : 1;
       const mob = fo.isMobile !== undefined ? fo.isMobile : w < 768;
-      const gridSpec = mob ? GRID_MOBILE : GRID_DESKTOP;
+      const tier = QUALITY_TIERS[fo.quality] || QUALITY_TIERS[qualityTier] || QUALITY_TIERS.high;
+      const gridSpec = mob ? tier.mobile : tier.desktop;
+      const bs = tier.bloomScale;
 
       const exportMul = fo.cellScale || (w > 1600 ? 1.35 : 1.0);
       const cellW = fo.cellW || (gridSpec.cellW * exportMul);
@@ -1765,27 +1842,30 @@
 
       const cols = Math.max(32, Math.floor(w / cellW));
       const rows = Math.max(32, Math.floor(h / cellH));
-      ensureBuffers(cols, rows);
+      ensureBuffers(cols, rows, bs);
 
       const subW = bufSubW, subH = bufSubH;
       subZ.fill(-1e9); subR.fill(0); subG.fill(0); subB.fill(0); subM.fill(0);
       cellActive.fill(0);
 
-      const cx = fo.cx !== undefined ? fo.cx : w * 0.5;
-      const cy = fo.cy !== undefined ? fo.cy : (mob ? h * 0.42 : h * 0.48);
+      const cx = fo.cx !== undefined ? fo.cx : w * curCenterX;
+      const cy = fo.cy !== undefined ? fo.cy : h * curCenterY;
+      const bloomMult = Number.isFinite(preset.bloomMult) ? preset.bloomMult : 1.0;
 
       // Background + Radial Ambient Aura Glow centered on bouquet
       targetCtx.save();
-      if (localDpr !== 1 && targetCtx.setTransform) targetCtx.setTransform(localDpr, 0, 0, localDpr, 0, 0);
+      if (targetCtx.setTransform) targetCtx.setTransform(localDpr, 0, 0, localDpr, 0, 0);
+      targetCtx.imageSmoothingEnabled = true;
+      if ("imageSmoothingQuality" in targetCtx) targetCtx.imageSmoothingQuality = "high";
       targetCtx.globalCompositeOperation = "source-over";
       targetCtx.fillStyle = preset.bgOuter;
       targetCtx.fillRect(0, 0, w, h);
       if (targetCtx.createRadialGradient) {
-        const breath = 0.94 + 0.08 * Math.sin(t * 1.45);
+        const breath = 0.94 + 0.08 * Math.sin(t * 1.45) + beatPulse * 0.06;
         const auraR = Math.min(w, h) * 0.68 * breath;
         const g = targetCtx.createRadialGradient(cx, cy - h * 0.04, 0, cx, cy - h * 0.04, auraR);
         const [ar, ag, ab] = preset.auraColor;
-        g.addColorStop(0.0, `rgba(${ar},${ag},${ab},0.22)`);
+        g.addColorStop(0.0, `rgba(${ar},${ag},${ab},${clamp(0.22 * bloomMult + beatPulse * 0.06, 0.1, 0.36).toFixed(3)})`);
         g.addColorStop(0.38, preset.bgInner);
         g.addColorStop(1.0, preset.bgOuter);
         targetCtx.fillStyle = g;
@@ -1803,7 +1883,8 @@
       const m3 = rotM[3], m4 = rotM[4], m5 = rotM[5];
       const m6 = rotM[6], m7 = rotM[7], m8 = rotM[8];
 
-      const camDist = 6.2 / clamp(fo.zoom !== undefined ? fo.zoom : zoom, 0.58, 1.9);
+      const effZoom = clamp((fo.zoom !== undefined ? fo.zoom : zoom) * compScale, 0.56, 2.05);
+      const camDist = 6.2 / effZoom;
       const fitScale = Math.min(w / 5.2, h / 5.6);
       const fov = fitScale * (camDist * 0.88);
       const subSX = CELL_SAMPLES_X / cellW;
@@ -1813,7 +1894,7 @@
       const wrapGrow = smoothstep(0.5, 2.0, t);
       const bloomGrow = smoothstep(1.0, 3.3, t);
       const sparkAwake = smoothstep(1.6, 3.6, t);
-      const breathGlow = 0.94 + 0.12 * Math.sin(t * 1.85);
+      const breathGlow = 0.94 + 0.12 * Math.sin(t * 1.85) + beatPulse * 0.14;
       const L = norm3(preset.light[0], preset.light[1], preset.light[2]);
       const sapWaveY = 1.9 - ((t * 0.85) % 4.0);
 
@@ -1985,14 +2066,15 @@
           let domMat = MAT.NONE, domCnt = 0, occCnt = 0;
           matHits.fill(0);
 
+          const activeBS = bufBloomScale || BLOOM_SCALE;
           for (let py = 0; py < 5; py++) {
             const sy = syBase + py;
             const sRowOff = sy * subW;
-            const by = ((sy / BLOOM_SCALE) | 0) * bufBW;
+            const by = ((sy / activeBS) | 0) * bufBW;
             for (let px = 0; px < 3; px++) {
               const sx = sxBase + px;
               const si = sRowOff + sx;
-              const bi = by + ((sx / BLOOM_SCALE) | 0);
+              const bi = by + ((sx / activeBS) | 0);
               const mt = subM[si];
               const r = subR[si] + GLOW_TINT * glR[bi];
               const g = subG[si] + GLOW_TINT * glG[bi];
@@ -2094,7 +2176,7 @@
         targetCtx.restore();
       }
 
-      // Composite 3-Radius Additive Glow behind crisp foreground characters
+      // Composite 3-Radius Smooth Bloom (screen soft wash + lighter rim luminance)
       if (bloomCanvas && bloomCtx && bloomImgData && typeof bloomCtx.putImageData === "function") {
         const bd = bloomImgData.data;
         const bTotal = bufBW * bufBH;
@@ -2107,10 +2189,13 @@
         }
         bloomCtx.putImageData(bloomImgData, 0, 0);
         targetCtx.save();
-        targetCtx.globalCompositeOperation = "lighter";
-        targetCtx.globalAlpha = 0.52;
         targetCtx.imageSmoothingEnabled = true;
         if ("imageSmoothingQuality" in targetCtx) targetCtx.imageSmoothingQuality = "high";
+        targetCtx.globalCompositeOperation = "screen";
+        targetCtx.globalAlpha = clamp(0.34 * bloomMult + beatPulse * 0.08, 0.12, 0.62);
+        targetCtx.drawImage(bloomCanvas, 0, 0, w, h);
+        targetCtx.globalCompositeOperation = "lighter";
+        targetCtx.globalAlpha = clamp(0.38 * bloomMult + beatPulse * 0.08, 0.14, 0.68);
         targetCtx.drawImage(bloomCanvas, 0, 0, w, h);
         targetCtx.restore();
       }
@@ -2317,6 +2402,39 @@
       try { return off.toDataURL("image/png"); } catch (_) { return ""; }
     }
 
+    function setQualityMode(nextTier) {
+      if (!QUALITY_TIERS[nextTier]) return qualityTier;
+      qualityTier = nextTier;
+      lowFpsSeconds = 0;
+      activeBloomScale = QUALITY_TIERS[qualityTier].bloomScale;
+      const nextMobGeo = isMobile ? QUALITY_TIERS[qualityTier].mobileGeo : false;
+      if (nextMobGeo !== useMobileGeo) {
+        useMobileGeo = nextMobGeo;
+        geo = buildPresetGeometry(presetId, useMobileGeo, wrapOverride, atmoOverride);
+      }
+      if (typeof opts.onQualityChange === "function") opts.onQualityChange(qualityTier);
+      return qualityTier;
+    }
+
+    function stepAdaptiveFps(dt, measuredFps) {
+      if (!adaptiveQuality || dt <= 0) return qualityTier;
+      if (Number.isFinite(measuredFps) && measuredFps > 0) fpsSmooth = measuredFps;
+      if (fpsSmooth < 30) {
+        lowFpsSeconds += dt;
+        if (lowFpsSeconds >= 1.5) {
+          const idx = QUALITY_ORDER.indexOf(qualityTier);
+          if (idx >= 0 && idx < QUALITY_ORDER.length - 1) {
+            setQualityMode(QUALITY_ORDER[idx + 1]);
+          } else {
+            lowFpsSeconds = 0;
+          }
+        }
+      } else {
+        lowFpsSeconds = Math.max(0, lowFpsSeconds - dt * 0.5);
+      }
+      return qualityTier;
+    }
+
     function tick(now) {
       if (!running || destroyed) return;
       const rawDt = lastMs ? (now - lastMs) / 1000 : 1 / 60;
@@ -2324,6 +2442,13 @@
       const dt = clamp(rawDt, 0, 0.05);
       if (rawDt > 0.0005) fpsSmooth += (1 / rawDt - fpsSmooth) * 0.08;
       simTime += dt;
+      if (simTime > 1.2) stepAdaptiveFps(dt, fpsSmooth);
+
+      // Smooth center glide when dock opens/collapses
+      const cLerp = 1 - Math.exp(-8.5 * dt);
+      curCenterX += (targetCenterX - curCenterX) * cLerp;
+      curCenterY += (targetCenterY - curCenterY) * cLerp;
+
       if (autoOrbit) autoYaw += 0.34 * dt;
       if (Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002) {
         userYaw += velYaw * dt;
@@ -2332,7 +2457,7 @@
         velYaw *= damp; velPitch *= damp;
       }
       if (ctx) renderFrame(ctx, width, height, { dpr, isMobile });
-      if (typeof opts.onFrame === "function") opts.onFrame({ time: simTime, fps: fpsSmooth, charsLit: lastCharsLit });
+      if (typeof opts.onFrame === "function") opts.onFrame({ time: simTime, dt, fps: fpsSmooth, charsLit: lastCharsLit, qualityTier });
       if (typeof requestAnimationFrame === "function") rafId = requestAnimationFrame(tick);
     }
 
@@ -2358,17 +2483,51 @@
     function setPreset(nextId) {
       const resolved = mapFlowerToAsciiPreset(nextId);
       if (resolved === presetId && geo) return preset;
-      presetId = resolved; preset = getPreset(presetId);
+      presetId = resolved;
+      basePreset = getPreset(presetId);
+      preset = getEffectivePreset();
       tokens = buildSemanticTokens(preset, personal);
-      geo = buildPresetGeometry(presetId, isMobile, wrapOverride);
+      geo = buildPresetGeometry(presetId, useMobileGeo, wrapOverride, atmoOverride);
       return preset;
+    }
+    function setAtmosphere(atmo) {
+      const prevWrapStyle = atmoOverride ? atmoOverride.wrapStyle : null;
+      const prevWrapCol = atmoOverride && atmoOverride.wrapColors ? JSON.stringify(atmoOverride.wrapColors) : "";
+      const prevRibCol = atmoOverride && atmoOverride.ribbonColors ? JSON.stringify(atmoOverride.ribbonColors) : "";
+      atmoOverride = atmo && typeof atmo === "object" ? Object.assign({}, atmo) : null;
+      preset = getEffectivePreset();
+      tokens = buildSemanticTokens(preset, personal);
+      const nextWrapStyle = atmoOverride ? atmoOverride.wrapStyle : null;
+      const nextWrapCol = atmoOverride && atmoOverride.wrapColors ? JSON.stringify(atmoOverride.wrapColors) : "";
+      const nextRibCol = atmoOverride && atmoOverride.ribbonColors ? JSON.stringify(atmoOverride.ribbonColors) : "";
+      if (prevWrapStyle !== nextWrapStyle || prevWrapCol !== nextWrapCol || prevRibCol !== nextRibCol) {
+        geo = buildPresetGeometry(presetId, useMobileGeo, wrapOverride, atmoOverride);
+      }
+      return preset;
+    }
+    function setComposition(compId) {
+      if (!COMPOSITION_SCALES[compId]) compId = "signature";
+      compositionId = compId;
+      compScale = COMPOSITION_SCALES[compId];
+      return compositionId;
+    }
+    function setBeatPulse(val) {
+      beatPulse = Number.isFinite(val) ? clamp(val, 0, 1) : 0;
+    }
+    function setCenterOffset(xFrac, yFrac, immediate) {
+      if (Number.isFinite(xFrac)) targetCenterX = clamp(xFrac, 0.2, 0.8);
+      if (Number.isFinite(yFrac)) targetCenterY = clamp(yFrac, 0.2, 0.8);
+      if (immediate) {
+        curCenterX = targetCenterX;
+        curCenterY = targetCenterY;
+      }
     }
     function setWrapStyle(nextWrap) {
       const map = { frosted: "cellophane", lace_tulle: "cellophane", vintage_kraft: "newspaper", obsidian_gold: "pleated", velvet_maroon: "pleated", blush_silk: "pleated", winter: "winter", none: "none", cellophane: "cellophane", newspaper: "newspaper", pleated: "pleated" };
       const resolved = map[nextWrap] || null;
       if (resolved === wrapOverride) return;
       wrapOverride = resolved;
-      geo = buildPresetGeometry(presetId, isMobile, wrapOverride);
+      geo = buildPresetGeometry(presetId, useMobileGeo, wrapOverride, atmoOverride);
     }
     function setPersonalText(np) {
       if (!np) return;
@@ -2399,9 +2558,13 @@
       fxOverride = nextFx && typeof nextFx === "object" ? { ...nextFx } : null;
     }
     function getStats() {
+      const tier = QUALITY_TIERS[qualityTier] || QUALITY_TIERS.high;
       return {
         presetId,
         preset,
+        qualityTier,
+        compositionId,
+        dpr,
         charsLit: lastCharsLit,
         edgeCells: lastEdgeCells,
         interiorCells: lastInteriorCells,
@@ -2410,7 +2573,7 @@
         fps: Math.round(fpsSmooth),
         bloomPct: Math.round(smoothstep(1.0, 3.3, simTime) * 100),
         pointCount: geo.cloud.count,
-        grid: isMobile ? GRID_MOBILE : GRID_DESKTOP,
+        grid: isMobile ? tier.mobile : tier.desktop,
         isRunning: running,
         isDestroyed: destroyed,
         fxOverride,
@@ -2418,13 +2581,16 @@
     }
 
     return {
-      start, stop, destroy, setPreset, setWrapStyle, setFxOverride, setPersonalText, setCamera, nudgeCamera, zoomBy, resetCamera, setAutoOrbit, replayIntro, renderFrame, capturePhotoDataUrl, getStats,
+      start, stop, destroy, setPreset, setAtmosphere, setComposition, setBeatPulse, setCenterOffset,
+      setQualityMode, stepAdaptiveFps, setWrapStyle, setFxOverride, setPersonalText,
+      setCamera, nudgeCamera, zoomBy, resetCamera, setAutoOrbit, replayIntro,
+      renderFrame, capturePhotoDataUrl, getStats,
       getTokenStreams: () => ({ ...tokens }),
     };
   }
 
   return {
     MAT, GOLDEN_ANGLE, CELL_FILL, LINE_HEIGHT, EDGE_CHARS, BLOOM_SCALE, BLOOM_RADII, BLOOM_GAINS, BLOOM_THRESHOLD, GLOW_TINT,
-    GRID_DESKTOP, GRID_MOBILE, PRESETS, getPreset, mapFlowerToAsciiPreset, create,
+    QUALITY_TIERS, COMPOSITION_SCALES, GRID_DESKTOP, GRID_MOBILE, PRESETS, getPreset, mapFlowerToAsciiPreset, create,
   };
 });

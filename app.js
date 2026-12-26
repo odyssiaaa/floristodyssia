@@ -1,396 +1,173 @@
 /**
- * Florist Odyssia — Maison de Sang HD 3D Botanical Studio & Digital Gift Atelier
- * Features:
- * - True Retina HD (dpr <= 2.5, zero mobile downscale) + Smart LOD stride
- * - HD Volumetric 3D rendering (5x7 crisp grid + bilinear micro-splat)
- * - True 3D World-Space Sky Dome + 4-pass occlusion + 2-layer Z-tested crystal glass
- * - Polaroid Velvet Maroon Memory Frame & CORS-safe Voice Note URL playback
- * - Secret PIN / Riddle Lock & Time-Capsule Unlock Schedule gating the Wax Seal
- * - Long-Press Wish (1.5s charging ring) & Triple-Tap Bloom Shockwave + floating wishes
- * - Instant 9:16 1080x1920 Story Moment Share (Web Share API / PNG fallback)
- * - 4 HD Export Presets + 10s/15s/30s Video Recorder with baked caption & signature
- * - Handwritten Signature Pad, Botanical Certificate, Beat-Reactive pulse & Shake meteors
- * - 100% Free 7-day links (#g=...) + 4-Tier Package Catalog (Rp2k–Rp50k)
+ * Florist Odyssia — Unified Luxury Minimalist Editorial Controller
+ * Single responsive architecture for Desktop & Mobile + Ultra-Sharp HD Recipient View.
  */
 (() => {
   "use strict";
 
-  const WHATSAPP_NUMBER = "6281211713200";
   const CANONICAL_ORIGIN = "https://floristodyssia.vercel.app";
-  const brandLogoImg = new Image();
-  brandLogoImg.crossOrigin = "anonymous";
-  brandLogoImg.src = "./stemp%20floristodyssia.png";
+  const DESKTOP_BREAKPOINT = 900;
 
-  function getShareBaseUrl() {
-    if (window.location.origin === "null" || window.location.protocol === "file:") {
-      return `${CANONICAL_ORIGIN}/`;
-    }
-    return `${window.location.origin}${window.location.pathname}`;
-  }
-
-  function safeCanvasToDataUrl(c) {
-    try { return c.toDataURL("image/png"); }
-    catch (_) { return ""; }
-  }
-
-  function drawVectorFallbackEmblem(g, cx, cy, r) {
-    g.save();
-    const grad = g.createRadialGradient(cx - r * 0.25, cy - r * 0.25, r * 0.1, cx, cy, r);
-    grad.addColorStop(0, "#b81d3a");
-    grad.addColorStop(0.65, "#6b0d22");
-    grad.addColorStop(1, "#2a050d");
-    g.fillStyle = grad;
-    g.beginPath();
-    g.arc(cx, cy, r, 0, TAU);
-    g.fill();
-    g.strokeStyle = "rgba(243, 201, 139, 0.85)";
-    g.lineWidth = Math.max(1.5, r * 0.08);
-    g.stroke();
-    g.fillStyle = "#f8ecee";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.font = `600 ${Math.round(r * 0.72)}px "Cormorant Garamond", Georgia, serif`;
-    g.fillText("F✦O", cx, cy + r * 0.04);
-    g.restore();
-  }
-
-  function drawBrandEmblem(g, cx, cy, r) {
-    if (window.location.protocol === "file:" || !brandLogoImg.complete || brandLogoImg.naturalWidth <= 0) {
-      drawVectorFallbackEmblem(g, cx, cy, r);
-      return;
-    }
-    const nw = brandLogoImg.naturalWidth, nh = brandLogoImg.naturalHeight;
-    const sq = Math.min(nw, nh);
-    const sx = (nw - sq) * 0.5, sy = (nh - sq) * 0.5;
-    g.save();
-    g.beginPath();
-    g.arc(cx, cy, r, 0, TAU);
-    g.clip();
-    const d = r * 2 * 1.22;
-    g.drawImage(brandLogoImg, sx, sy, sq, sq, cx - d * 0.5, cy - d * 0.5, d, d);
-    const vig = g.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
-    vig.addColorStop(0, "rgba(8, 2, 5, 0)");
-    vig.addColorStop(1, "rgba(8, 2, 5, 0.86)");
-    g.fillStyle = vig;
-    g.fillRect(cx - r, cy - r, r * 2, r * 2);
-    g.restore();
-    g.save();
-    g.strokeStyle = "rgba(243, 201, 139, 0.78)";
-    g.lineWidth = Math.max(1.5, r * 0.07);
-    g.beginPath();
-    g.arc(cx, cy, r, 0, TAU);
-    g.stroke();
-    g.restore();
-  }
-  const FREE_LINK_DAYS = 7;
-  const FREE_LINK_MS = FREE_LINK_DAYS * 24 * 60 * 60 * 1000;
-  const ASCII_RAMP = ".,:;+*#%@";
-  const RAMP_LEN = ASCII_RAMP.length;
-  const TAU = Math.PI * 2.0;
-
-  const DEFAULT_CAM_DIST = 7.0;
-  const MIN_CAM_DIST = 3.6;
-  const MAX_CAM_DIST = 13.0;
-  const DEFAULT_PITCH = 0.22;
-  const MIN_PITCH = -1.45;
-  const MAX_PITCH = 1.45;
-  const AUTO_YAW_SPEED = 0.42;
-  const CAM_TARGET_Y = -0.25;
-
-  // Moon 3D world-space unit vector
-  const MOON_EL = 0.12;
-  const MOON_AZ = 0.36;
-  const MOON_WX = Math.cos(MOON_EL) * Math.sin(MOON_AZ);
-  const MOON_WY = Math.sin(MOON_EL);
-  const MOON_WZ = Math.cos(MOON_EL) * Math.cos(MOON_AZ);
-
-  const EXPORT_PRESETS = [
-    { id: "story",     label: "Story / TikTok / Reels", ratio: "9:16", w: 1080, h: 1920 },
-    { id: "square",    label: "Instagram Feed",         ratio: "1:1",  w: 1080, h: 1080 },
-    { id: "portrait",  label: "Portrait Feed",          ratio: "4:5",  w: 1080, h: 1350 },
-    { id: "wallpaper", label: "Desktop / Wallpaper",    ratio: "16:9", w: 1920, h: 1080 },
-  ];
-
-  const PERMANENT_PACKAGES = {
-    custom_bunga: {
-      name: "Rp2.000 — Custom Bunga (Hemat)",
-      price: "Rp2.000",
-      desc: "Request penyesuaian warna, kombinasi kelopak, atau racikan bunga khusus sesuai keinginan (tautan aktif 7 hari / basic)",
-    },
-    perm_basic: {
-      name: "Rp5.000 — Link Permanen Basic",
-      price: "Rp5.000",
-      desc: "Tautan aktif selamanya (?to=nama) tanpa batas waktu 7 hari + seluruh template bunga, wadah & tema studio",
-    },
-    perm_melodi: {
-      name: "Rp15.000 — Permanen Melodi & Kenangan (Populer)",
-      price: "Rp15.000",
-      desc: "Tautan aktif selamanya (?to=nama) + hosting file lagu MP3 pilihan sendiri + bingkai foto kenangan, tanda tangan digital & pesan panjang",
-    },
-    vip_custom: {
-      name: "Rp25.000 – Rp50.000 — Full Custom Eksklusif (VIP Custom)",
-      price: "Rp25.000 – Rp50.000",
-      desc: "Request bentuk bunga 3D baru / tema langit & efek khusus dari nol + hosting lagu MP3 + PIN rahasia & Time-Capsule + tautan permanen selamanya",
-    },
+  // Safe inline fallback catalog (used only if fetch('./presets.json') is blocked on file://)
+  const FALLBACK_CATALOG = {
+    collections: [
+      {
+        id: "midnight_rose",
+        name: "Midnight Rose",
+        occasion: "Romantis",
+        subtitle: "Mawar merah beludru di bawah pendar malam",
+        flower: "rose",
+        atmosphere: "noir_velvet",
+        composition: "signature",
+        audio: "unethical",
+        swatch: ["#5e0d24", "#ff5c8a"],
+        recipientPlaceholder: "Untuk Seseorang yang Istimewa",
+        message: "Di antara sunyi malam ini, setiap kelopak yang mekar menyimpan namamu — abadi dan tak tergantikan.",
+        fxOverride: { comets: true, petals: true },
+      },
+      {
+        id: "golden_eid",
+        name: "Golden Eid",
+        occasion: "Idul Fitri",
+        subtitle: "Lonceng lily putih, hijau zamrud & bulan sabit",
+        flower: "lily",
+        atmosphere: "emerald_night",
+        composition: "signature",
+        audio: "music_box",
+        swatch: ["#144d39", "#ffd98a"],
+        recipientPlaceholder: "Untuk Keluarga Tercinta",
+        message: "Selamat Hari Raya Idul Fitri. Mohon maaf lahir dan batin, semoga damai dan berkah selalu menyertai kita.",
+        fxOverride: { crescent: true, stars: true },
+      },
+      {
+        id: "mothers_grace",
+        name: "Mother's Grace",
+        occasion: "Hari Ibu",
+        subtitle: "Peoni sutra bercahaya & nuansa mutiara lembut",
+        flower: "silk_peony",
+        atmosphere: "soft_pearl",
+        composition: "grand",
+        audio: "rain_piano",
+        swatch: ["#8d3957", "#ffd4e6"],
+        recipientPlaceholder: "Untuk Ibu Tersayang",
+        message: "Terima kasih atas kasih yang tak bersyarat, doa yang tak pernah putus, dan hangatnya pelukanmu.",
+        fxOverride: { butterflies: true, petals: true },
+      },
+      {
+        id: "graduation_bloom",
+        name: "Graduation Bloom",
+        occasion: "Wisuda",
+        subtitle: "Bunga matahari emas & cahaya lilin hangat",
+        flower: "sunflower",
+        atmosphere: "warm_candlelight",
+        composition: "grand",
+        audio: "rain_piano",
+        swatch: ["#6e4312", "#ffbe2e"],
+        recipientPlaceholder: "Untuk Peraih Gelar Hebat",
+        message: "Selamat atas kelulusanmu! Bangga melihat langkah besarmu hingga hari ini. Terus bersinar di babak berikutnya.",
+        fxOverride: { petals: true, stars: true },
+      },
+    ],
+    atmospheres: [
+      {
+        id: "noir_velvet",
+        name: "Noir Velvet",
+        paperLabel: "Pleated Velvet",
+        desc: "Maroon obsidian & pendar mawar pekat",
+        bgInner: "#1b060d",
+        bgOuter: "#050204",
+        auraColor: [224, 58, 96],
+        bloomTint: [1.0, 0.62, 0.68],
+        bloomMult: 1.0,
+        wrapStyle: "pleated",
+        wrapColors: [[0.28, 0.08, 0.14], [0.84, 0.56, 0.62]],
+        ribbonColors: [[0.38, 0.10, 0.18], [0.86, 0.38, 0.48], [1.0, 0.84, 0.82]],
+        accentHex: "#ff5c82",
+      },
+      {
+        id: "warm_candlelight",
+        name: "Warm Candlelight",
+        paperLabel: "Artisan Kraft",
+        desc: "Cahaya amber hangat & kertas kraft editorial",
+        bgInner: "#1c1006",
+        bgOuter: "#050301",
+        auraColor: [244, 174, 84],
+        bloomTint: [1.0, 0.82, 0.54],
+        bloomMult: 1.12,
+        wrapStyle: "newspaper",
+        wrapColors: [[0.54, 0.44, 0.32], [0.94, 0.84, 0.68]],
+        ribbonColors: [[0.52, 0.36, 0.20], [0.84, 0.66, 0.42], [0.98, 0.88, 0.68]],
+        accentHex: "#f0c27b",
+      },
+      {
+        id: "soft_pearl",
+        name: "Soft Pearl",
+        paperLabel: "Frosted Silk",
+        desc: "Selofan lembut berbias ivory & blush",
+        bgInner: "#1c1118",
+        bgOuter: "#070407",
+        auraColor: [242, 206, 218],
+        bloomTint: [1.0, 0.86, 0.90],
+        bloomMult: 1.05,
+        wrapStyle: "cellophane",
+        wrapColors: [[0.62, 0.52, 0.58], [0.98, 0.94, 0.96]],
+        ribbonColors: [[0.58, 0.46, 0.52], [0.88, 0.76, 0.82], [1.0, 0.95, 0.97]],
+        accentHex: "#f2cfd9",
+      },
+      {
+        id: "emerald_night",
+        name: "Emerald Night",
+        paperLabel: "Silk Pine",
+        desc: "Hijau zamrud gelap berpadu aksen emas",
+        bgInner: "#061812",
+        bgOuter: "#020605",
+        auraColor: [92, 198, 152],
+        bloomTint: [0.76, 1.0, 0.86],
+        bloomMult: 1.0,
+        wrapStyle: "pleated",
+        wrapColors: [[0.10, 0.28, 0.22], [0.74, 0.88, 0.76]],
+        ribbonColors: [[0.46, 0.36, 0.16], [0.86, 0.72, 0.40], [1.0, 0.92, 0.72]],
+        accentHex: "#7fdcb8",
+      },
+      {
+        id: "moonlit_violet",
+        name: "Moonlit Violet",
+        paperLabel: "Opal Veil",
+        desc: "Senja indigo berbias lavender & perak",
+        bgInner: "#100922",
+        bgOuter: "#030208",
+        auraColor: [166, 134, 255],
+        bloomTint: [0.84, 0.72, 1.0],
+        bloomMult: 1.15,
+        wrapStyle: "cellophane",
+        wrapColors: [[0.38, 0.34, 0.68], [0.92, 0.90, 1.0]],
+        ribbonColors: [[0.38, 0.32, 0.68], [0.72, 0.66, 0.98], [0.94, 0.92, 1.0]],
+        accentHex: "#c4a8ff",
+      },
+    ],
+    flowers: [],
   };
 
-  if (!window.BotanicalLibrary || !window.AudioStudio) {
-    console.error("Core modules failed to load.");
-    return;
-  }
-
-  const {
-    POOL_Y, MAT_PETAL, MAT_PETAL_ALT, MAT_FILAMENT, MAT_TIP, MAT_STEM, MAT_THORN, MAT_LEAF, MAT_EFFECT, MAT_VESSEL, MAT_ADDON, MAT_GOLD, MAT_GLASS,
-    OCCASION_META, HOLIDAY_COLLECTIONS, FLOWER_META, ARRANGEMENT_META, ADDON_META, THEME_META, COLOR_META, EFFECT_META, CURATED_PRESETS,
-    STEM_COUNT_META, FILLER_META, WRAP_META, RIBBON_COLOR_META, RIBBON_STYLE_META, DUAL_TONE_PRESETS,
-    getFlowerMeta, getThemeMeta, getColorMeta, getArrangementMeta, getAddonMeta,
-    getWrapMeta, getRibbonColorMeta, getRibbonStyleMeta, getFillerMeta,
-    buildPalettes, buildSceneGeometry,
-  } = window.BotanicalLibrary;
-
-  // -------------------------------------------------------------------------
-  // State, Safe URL Helper & Backwards-Compatible UTF-8 Base64URL Gift Codec
-  // -------------------------------------------------------------------------
-  const DEFAULT_STATE = {
-    flower: "peony_higanbana",
-    arrangement: "single",
-    addon: "ring",
-    stemCount: 1,
-    secondaryFlower: "none",
-    filler: "none",
-    wrapPaper: "velvet_maroon",
-    ribbonColor: "gold",
-    ribbonStyle: "classic_bow",
-    dnaOpen: 1.0,
-    dnaDroop: 0.5,
-    dnaDensity: 1.0,
-    dnaScale: 1.0,
-    dualTone: false,
-    coreColor: "#1E0308",
-    tipColor: "#FF2A55",
-    theme: "blood_moon",
-    color: "default",
-    effect: "blood",
-    camMode: "orbit",
-    recipient: "",
-    sender: "",
-    message: "",
-    word: "CRIMSON",
-    audio: "unethical",
-    photoUrl: "",
-    voiceUrl: "",
-    pinQuestion: "",
-    pinAnswer: "",
-    unlockAt: null,
-    signature: "",
-    craftedAt: "",
+  // Map legacy theme IDs from v1 share links to the 5 unified atmospheres
+  const LEGACY_THEME_TO_ATMO = {
+    blood_moon: "noir_velvet",
+    crimson_eclipse: "noir_velvet",
+    velvet_noir: "noir_velvet",
+    candlelight_cathedral: "warm_candlelight",
+    golden_hour: "warm_candlelight",
+    rose_gold_dawn: "soft_pearl",
+    misty_pine: "emerald_night",
+    emerald_garden: "emerald_night",
+    sakura_night: "moonlit_violet",
+    violet_dusk: "moonlit_violet",
+    midnight_starlight: "moonlit_violet",
+    celestial_nebula: "moonlit_violet",
+    aurora_night: "emerald_night",
   };
 
-  function todayIsoDate() {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  }
-
-  function generateSerialNumber(flowerId, recipient, word, craftedAt) {
-    const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(craftedAt || "") ? craftedAt : todayIsoDate();
-    const year = dateStr.slice(0, 4);
-    const seedStr = `${flowerId}|${(recipient || "").trim().toLowerCase()}|${(word || "").trim().toUpperCase()}|${dateStr}`;
-    let h = 2166136261 >>> 0;
-    for (let i = 0; i < seedStr.length; i++) {
-      h ^= seedStr.charCodeAt(i);
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    const num = String((h % 900) + 100);
-    return `#FO-${year}-${num}`;
-  }
-
   // -------------------------------------------------------------------------
-  // Compact Handwritten Digital Signature Vector Codec ("g|x,y.x,y;x,y.x,y")
+  // Gift Codec (supports both new v2 payloads & legacy #g=... links)
   // -------------------------------------------------------------------------
-  const SIG_MAX_POINTS = 42;
-  const SIG_MAX_BYTES = 220;
-
-  function serializeSignature(strokes, ink) {
-    if (!Array.isArray(strokes) || strokes.length === 0) return "";
-    const valid = strokes.filter((s) => Array.isArray(s) && s.length >= 2);
-    if (valid.length === 0) return "";
-    const prefix = ink === "crimson" ? "c" : "g";
-    let totalPts = 0;
-    for (let i = 0; i < valid.length; i++) totalPts += valid[i].length;
-    let step = totalPts > SIG_MAX_POINTS ? Math.ceil(totalPts / SIG_MAX_POINTS) : 1;
-    let encoded = "";
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const parts = [];
-      for (let i = 0; i < valid.length; i++) {
-        const s = valid[i];
-        const coords = [];
-        for (let j = 0; j < s.length; j++) {
-          if (j !== 0 && j !== s.length - 1 && j % step !== 0) continue;
-          const x = clamp(Math.round(s[j][0]), 0, 99);
-          const y = clamp(Math.round(s[j][1]), 0, 35);
-          if (coords.length > 0 && coords[coords.length - 1] === `${x},${y}`) continue;
-          coords.push(`${x},${y}`);
-        }
-        if (coords.length >= 2) parts.push(coords.join("."));
-      }
-      if (parts.length === 0) return "";
-      encoded = `${prefix}|${parts.join(";")}`;
-      if (encoded.length <= SIG_MAX_BYTES) break;
-      step += 1;
-    }
-    return encoded;
-  }
-
-  function parseSignature(str) {
-    if (!str || typeof str !== "string") return null;
-    const trimmed = str.trim();
-    const pipe = trimmed.indexOf("|");
-    if (pipe !== 1) return null;
-    const prefix = trimmed[0];
-    if (prefix !== "g" && prefix !== "c") return null;
-    const body = trimmed.slice(2);
-    if (!body) return null;
-    const strokes = [];
-    let totalPoints = 0;
-    const rawStrokes = body.split(";");
-    for (let i = 0; i < rawStrokes.length; i++) {
-      const seg = rawStrokes[i];
-      if (!seg) continue;
-      const pts = [];
-      const rawPts = seg.split(".");
-      for (let j = 0; j < rawPts.length; j++) {
-        const pair = rawPts[j].split(",");
-        if (pair.length !== 2) continue;
-        const x = Number(pair[0]), y = Number(pair[1]);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-        pts.push([clamp(x, 0, 99), clamp(y, 0, 35)]);
-      }
-      if (pts.length >= 2) {
-        strokes.push(pts);
-        totalPoints += pts.length;
-      }
-    }
-    if (strokes.length === 0) return null;
-    return {
-      ink: prefix === "c" ? "crimson" : "gold",
-      color: prefix === "c" ? "#ff4d6d" : "#f3c98b",
-      strokes,
-      totalPoints,
-    };
-  }
-
-  function drawSignatureVector(tCtx, parsed, x, y, w, h, progress = 1.0, colorOverride = "") {
-    if (!parsed || !parsed.strokes || parsed.strokes.length === 0) return;
-    const p = clamp(progress, 0, 1);
-    if (p <= 0.001) return;
-    const sx = w / 99;
-    const sy = h / 35;
-    const maxSegs = parsed.strokes.reduce((acc, s) => acc + Math.max(0, s.length - 1), 0);
-    if (maxSegs <= 0) return;
-    let remaining = maxSegs * p;
-
-    tCtx.save();
-    tCtx.strokeStyle = colorOverride || parsed.color;
-    tCtx.lineWidth = Math.max(1.6, h * 0.048);
-    tCtx.lineCap = "round";
-    tCtx.lineJoin = "round";
-    tCtx.shadowColor = colorOverride ? "rgba(0,0,0,0)" : (parsed.ink === "crimson" ? "rgba(255,77,109,0.55)" : "rgba(243,201,139,0.48)");
-    tCtx.shadowBlur = colorOverride ? 0 : Math.max(4, h * 0.14);
-
-    for (let i = 0; i < parsed.strokes.length && remaining > 0; i++) {
-      const s = parsed.strokes[i];
-      tCtx.beginPath();
-      tCtx.moveTo(x + s[0][0] * sx, y + s[0][1] * sy);
-      for (let j = 1; j < s.length && remaining > 0; j++) {
-        const px = x + s[j - 1][0] * sx, py = y + s[j - 1][1] * sy;
-        const cxPt = x + s[j][0] * sx, cyPt = y + s[j][1] * sy;
-        if (remaining >= 1) {
-          const mx = (px + cxPt) * 0.5, my = (py + cyPt) * 0.5;
-          if (j === s.length - 1) tCtx.quadraticCurveTo(px, py, cxPt, cyPt);
-          else tCtx.quadraticCurveTo(px, py, mx, my);
-          remaining -= 1;
-        } else {
-          const tx = px + (cxPt - px) * remaining;
-          const ty = py + (cyPt - py) * remaining;
-          tCtx.lineTo(tx, ty);
-          remaining = 0;
-        }
-      }
-      tCtx.stroke();
-    }
-    tCtx.restore();
-  }
-
-  const state = {
-    ...DEFAULT_STATE,
-    giftMode: false,
-    permanent: false,
-    expiresAt: null,
-  };
-
-  const MAX_PHOTO_DATAURL_LEN = 32000;
-  const MAX_VOICE_DATAURL_LEN = 32000;
-  const MAX_VOICE_SECONDS = 6;
-  const MAX_HTTP_URL_LEN = 512;
-  const MAX_GIFT_PAYLOAD_LEN = 48000;
-
-  function escapeHTML(str) {
-    return String(str == null ? "" : str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
-  function clampText(val, maxLen) {
-    return typeof val === "string" ? val.trim().slice(0, maxLen) : "";
-  }
-
-  function validId(val, list, fallback) {
-    if (typeof val !== "string" || !Array.isArray(list)) return fallback;
-    return list.some((x) => x && x.id === val) ? val : fallback;
-  }
-
-  function sanitizeHttpUrl(u) {
-    if (!u || typeof u !== "string") return "";
-    const trimmed = u.trim();
-    if (!trimmed || trimmed.length > MAX_HTTP_URL_LEN) return "";
-    if (/[\s\u0000-\u001F\u007F]/.test(trimmed)) return "";
-    if (!/^https?:\/\//i.test(trimmed)) return "";
-    return trimmed;
-  }
-
-  function sanitizePhotoSource(s) {
-    if (!s || typeof s !== "string") return "";
-    const trimmed = s.trim();
-    if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
-    if (trimmed.length <= MAX_PHOTO_DATAURL_LEN && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
-      return trimmed;
-    }
-    return "";
-  }
-
-  function sanitizeVoiceSource(s) {
-    if (!s || typeof s !== "string") return "";
-    const trimmed = s.trim();
-    if (/^https?:\/\//i.test(trimmed)) return sanitizeHttpUrl(trimmed);
-    if (trimmed.length <= MAX_VOICE_DATAURL_LEN && /^data:audio\/(webm|ogg|mp3|mpeg|wav|mp4)(;codecs=[a-zA-Z0-9.-]+)?;base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
-      return trimmed;
-    }
-    return "";
-  }
-
-  function formatDataUrlKb(dataUrl) {
-    if (!dataUrl || typeof dataUrl !== "string") return "0 KB";
-    const comma = dataUrl.indexOf(",");
-    const b64Len = comma >= 0 ? dataUrl.length - comma - 1 : dataUrl.length;
-    return `${Math.max(0.1, (b64Len * 0.75) / 1024).toFixed(1)} KB`;
-  }
-
   function encodeGiftPayload(obj) {
     const bytes = new TextEncoder().encode(JSON.stringify(obj));
     let bin = "";
@@ -400,7 +177,7 @@
 
   function decodeGiftPayload(str) {
     try {
-      if (!str || typeof str !== "string" || str.length > MAX_GIFT_PAYLOAD_LEN) return null;
+      if (!str || typeof str !== "string" || str.length > 48000) return null;
       const bin = atob(str.replace(/-/g, "+").replace(/_/g, "/"));
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -419,4935 +196,954 @@
     }
   }
 
-  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
-  function smoothstep(e0, e1, x) {
-    if (e1 === e0) return x >= e1 ? 1 : 0;
-    const t = clamp((x - e0) / (e1 - e0), 0, 1);
-    return t * t * (3 - 2 * t);
-  }
-  function mulberry32(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a |= 0; a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function buildRotMatrix(pitch, yaw, roll, out) {
-    const cx = Math.cos(-pitch), sx = Math.sin(-pitch);
-    const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const cz = Math.cos(roll), sz = Math.sin(roll);
-    const r00 = cy, r01 = 0, r02 = sy;
-    const r10 = sx * sy, r11 = cx, r12 = -sx * cy;
-    out[0] = cz * r00 - sz * r10; out[1] = cz * r01 - sz * r11; out[2] = cz * r02 - sz * r12;
-    out[3] = sz * r00 + cz * r10; out[4] = sz * r01 + cz * r11; out[5] = sz * r02 + cz * r12;
-    out[6] = -cx * sy; out[7] = sx; out[8] = cx * cy;
+  function clampText(val, maxLen) {
+    return typeof val === "string" ? val.trim().slice(0, maxLen) : "";
   }
 
-  // -------------------------------------------------------------------------
-  // DOM References
-  // -------------------------------------------------------------------------
-  const canvas = document.getElementById("scene");
-  const ctx = canvas.getContext("2d", { alpha: false });
-  const miniViz = document.getElementById("miniViz");
-  const miniVizCtx = miniViz.getContext("2d");
-  const drawerViz = document.getElementById("drawerViz");
-  const drawerVizCtx = drawerViz.getContext("2d");
-  const qrCanvas = document.getElementById("qrCanvas");
-
-  const brandHud = document.getElementById("brandHud");
-  const hudTelemetry = document.getElementById("hudTelemetry");
-  const activeFlowerPill = document.getElementById("activeFlowerPill");
-  const studioDrawer = document.getElementById("studioDrawer");
-  const drawerHandle = document.getElementById("drawerHandle");
-  const btnSheetCycle = document.getElementById("btnSheetCycle");
-  const btnSheetOpen = document.getElementById("btnSheetOpen");
-  const btnSheetCollapse = document.getElementById("btnSheetCollapse");
-  const sheetFlowerName = document.getElementById("sheetFlowerName");
-  const sheetOpenFlowerName = document.getElementById("sheetOpenFlowerName");
-  const addonSection = document.getElementById("addonSection");
-
-  const btnCamMode = document.getElementById("btnCamMode");
-  const camModeLabel = document.getElementById("camModeLabel");
-  const btnRecord = document.getElementById("btnRecord");
-  const recordLabel = document.getElementById("recordLabel");
-  const recBanner = document.getElementById("recBanner");
-  const recCountdown = document.getElementById("recCountdown");
-  const btnStopRec = document.getElementById("btnStopRec");
-  const btnMute = document.getElementById("btnMute");
-  const muteLabel = document.getElementById("muteLabel");
-  const btnMuteDrawer = document.getElementById("btnMuteDrawer");
-  const btnPause = document.getElementById("btnPause");
-  const pauseLabel = document.getElementById("pauseLabel");
-  const btnReset = document.getElementById("btnReset");
-  const btnResetZero = document.getElementById("btnResetZero");
-  const btnSave = document.getElementById("btnSave");
-  const btnSaveMobile = document.getElementById("btnSaveMobile");
-  const btnToggleUI = document.getElementById("btnToggleUI");
-  const btnShowUI = document.getElementById("btnShowUI");
-  const btnGiftReplay = document.getElementById("btnGiftReplay");
-  const btnOpenBouquet = document.getElementById("btnOpenBouquet");
-  const giftSenderLine = document.getElementById("giftSenderLine");
-  const dedicationSender = document.getElementById("dedicationSender");
-  const dedicationMeaning = document.getElementById("dedicationMeaning");
-  const btnGiftPhoto = document.getElementById("btnGiftPhoto");
-  const btnGiftVideo = document.getElementById("btnGiftVideo");
-  const btnGiftShare = document.getElementById("btnGiftShare");
-  const btnGiftMakeOwnFooter = document.getElementById("btnGiftMakeOwnFooter");
-  const btnSwitchAsciiView = document.getElementById("btnSwitchAsciiView");
-  const recipientAsciiMount = document.getElementById("recipientAsciiMount");
-  const btnRenderEngine = document.getElementById("btnRenderEngine");
-  const renderEngineLabel = document.getElementById("renderEngineLabel");
-  const inputSender = document.getElementById("inputSender");
-  const pngOptionsBlock = document.getElementById("pngOptionsBlock");
-  const chkPngCard = document.getElementById("chkPngCard");
-
-  const mobileDock = document.getElementById("mobileDock");
-  const mobileOnboardTip = document.getElementById("mobileOnboardTip");
-  const btnAllFlowers = document.getElementById("btnAllFlowers");
-  const btnAllHolidays = document.getElementById("btnAllHolidays");
-  const btnAllThemes = document.getElementById("btnAllThemes");
-  const catalogModal = document.getElementById("catalogModal");
-  const catalogModalTitle = document.getElementById("catalogModalTitle");
-  const catalogModalGrid = document.getElementById("catalogModalGrid");
-  const btnCatalogClose = document.getElementById("btnCatalogClose");
-  const drawerBodyEl = studioDrawer ? studioDrawer.querySelector(".drawer-body") : null;
-  const btnMobileCamMode = document.getElementById("btnMobileCamMode");
-  const mobileCamModeLabel = document.getElementById("mobileCamModeLabel");
-  const btnMobileMute = document.getElementById("btnMobileMute");
-  const mobileMuteLabel = document.getElementById("mobileMuteLabel");
-  const btnExportModeVideo = document.getElementById("btnExportModeVideo");
-  const btnExportModePng = document.getElementById("btnExportModePng");
-  const customTrackStatus = document.getElementById("customTrackStatus");
-
-  const dedicationCard = document.getElementById("dedicationCard");
-  const btnCollapseMsg = document.getElementById("btnCollapseMsg");
-  const btnCertToggle = document.getElementById("btnCertToggle");
-  const giftBadge = document.getElementById("giftBadge");
-  const polaroidFrame = document.getElementById("polaroidFrame");
-  const polaroidImg = document.getElementById("polaroidImg");
-  const polaroidCaption = document.getElementById("polaroidCaption");
-  const dedicationName = document.getElementById("dedicationName");
-  const dedicationMsg = document.getElementById("dedicationMsg");
-  const dedicationSigCanvas = document.getElementById("dedicationSigCanvas");
-  const certCard = document.getElementById("certCard");
-  const certSpecies = document.getElementById("certSpecies");
-  const certLatin = document.getElementById("certLatin");
-  const certSerial = document.getElementById("certSerial");
-  const certMeaning = document.getElementById("certMeaning");
-  const certDate = document.getElementById("certDate");
-  const certValidity = document.getElementById("certValidity");
-  const btnMakeOwnCard = document.getElementById("btnMakeOwnCard");
-  const btnShareMoment = document.getElementById("btnShareMoment");
-  const btnMakeOwnCorner = document.getElementById("btnMakeOwnCorner");
-
-  const sigCanvas = document.getElementById("sigCanvas");
-  const btnSigGold = document.getElementById("btnSigGold");
-  const btnSigCrimson = document.getElementById("btnSigCrimson");
-  const btnClearSig = document.getElementById("btnClearSig");
-
-  const inputRecipient = document.getElementById("inputRecipient");
-  const inputMessage = document.getElementById("inputMessage");
-  const inputWord = document.getElementById("inputWord");
-  const photoFileInput = document.getElementById("photoFileInput");
-  const btnPickPhoto = document.getElementById("btnPickPhoto");
-  const photoPreviewWrap = document.getElementById("photoPreviewWrap");
-  const photoPreviewThumb = document.getElementById("photoPreviewThumb");
-  const photoPreviewInfo = document.getElementById("photoPreviewInfo");
-  const btnRemovePhoto = document.getElementById("btnRemovePhoto");
-  const voiceFileInput = document.getElementById("voiceFileInput");
-  const btnPickVoiceFile = document.getElementById("btnPickVoiceFile");
-  const btnRecordVoice = document.getElementById("btnRecordVoice");
-  const voiceRecStatus = document.getElementById("voiceRecStatus");
-  const voiceRecTimer = document.getElementById("voiceRecTimer");
-  const voicePreviewWrap = document.getElementById("voicePreviewWrap");
-  const voicePreviewInfo = document.getElementById("voicePreviewInfo");
-  const btnPlayVoice = document.getElementById("btnPlayVoice");
-  const btnRemoveVoice = document.getElementById("btnRemoveVoice");
-  const btnReplayVoiceGift = document.getElementById("btnReplayVoiceGift");
-  const inputPinQuestion = document.getElementById("inputPinQuestion");
-  const inputPinAnswer = document.getElementById("inputPinAnswer");
-  const inputUnlockAt = document.getElementById("inputUnlockAt");
-
-  const btnUploadAudio = document.getElementById("btnUploadAudio");
-  const audioInput = document.getElementById("audioInput");
-  const shareUrlInput = document.getElementById("shareUrlInput");
-  const btnCopyLink = document.getElementById("btnCopyLink");
-  const btnNativeShare = document.getElementById("btnNativeShare");
-  const btnShareWA = document.getElementById("btnShareWA");
-  const btnPreviewGift = document.getElementById("btnPreviewGift");
-  const btnDownloadQR = document.getElementById("btnDownloadQR");
-  const btnDownloadGiftCard = document.getElementById("btnDownloadGiftCard");
-  const giftCardStyleRow = document.getElementById("giftCardStyleRow");
-  const chkMysteryCard = document.getElementById("chkMysteryCard");
-  const qrNote = document.getElementById("qrNote");
-  const qrAccordion = document.getElementById("qrAccordion");
-  const btnLantern = document.getElementById("btnLantern");
-  const btnMobileLantern = document.getElementById("btnMobileLantern");
-  const btnGiftLantern = document.getElementById("btnGiftLantern");
-
-  const occasionStrip = document.getElementById("occasionStrip");
-  const florioLatin = document.getElementById("florioLatin");
-  const florioName = document.getElementById("florioName");
-  const florioMeaning = document.getElementById("florioMeaning");
-  const florioRecText = document.getElementById("florioRecText");
-  const btnApplyRecVessel = document.getElementById("btnApplyRecVessel");
-  const slipOrderNo = document.getElementById("slipOrderNo");
-  const slipSpecies = document.getElementById("slipSpecies");
-  const slipVessel = document.getElementById("slipVessel");
-  const slipAddonRow = document.getElementById("slipAddonRow");
-  const slipAddon = document.getElementById("slipAddon");
-  const slipRecipient = document.getElementById("slipRecipient");
-  const dispatchStage = document.getElementById("dispatchStage");
-  const dispatchStatusText = document.getElementById("dispatchStatusText");
-  const curtainReadyBody = document.getElementById("curtainReadyBody");
-  const btnConsultFloristWA = document.getElementById("btnConsultFloristWA");
-
-  const stemCountGrid = document.getElementById("stemCountGrid");
-  const selectSecondaryFlower = document.getElementById("selectSecondaryFlower");
-  const fillerGrid = document.getElementById("fillerGrid");
-  const wrapPaperGrid = document.getElementById("wrapPaperGrid");
-  const ribbonColorGrid = document.getElementById("ribbonColorGrid");
-  const ribbonStyleGrid = document.getElementById("ribbonStyleGrid");
-  const sliderOpen = document.getElementById("sliderOpen");
-  const sliderDroop = document.getElementById("sliderDroop");
-  const sliderDensity = document.getElementById("sliderDensity");
-  const sliderScale = document.getElementById("sliderScale");
-  const valOpen = document.getElementById("valOpen");
-  const valDroop = document.getElementById("valDroop");
-  const valDensity = document.getElementById("valDensity");
-  const valScale = document.getElementById("valScale");
-  const chkDualTone = document.getElementById("chkDualTone");
-  const dualToneQuickGrid = document.getElementById("dualToneQuickGrid");
-  const inputCoreColor = document.getElementById("inputCoreColor");
-  const inputTipColor = document.getElementById("inputTipColor");
-  const btnResetDna = document.getElementById("btnResetDna");
-  const myPresetsWrap = document.getElementById("myPresetsWrap");
-  const myPresetStrip = document.getElementById("myPresetStrip");
-  const inputPresetName = document.getElementById("inputPresetName");
-  const btnSaveMyPreset = document.getElementById("btnSaveMyPreset");
-
-  const pkgCustomBungaWA = document.getElementById("pkgCustomBungaWA");
-  const pkgBasicWA = document.getElementById("pkgBasicWA");
-  const pkgMelodiWA = document.getElementById("pkgMelodiWA");
-  const pkgVipWA = document.getElementById("pkgVipWA");
-  const expPkgCustomBungaWA = document.getElementById("expPkgCustomBungaWA");
-  const expPkgBasicWA = document.getElementById("expPkgBasicWA");
-  const expPkgMelodiWA = document.getElementById("expPkgMelodiWA");
-  const expPkgVipWA = document.getElementById("expPkgVipWA");
-
-  const giftCurtain = document.getElementById("giftCurtain");
-  const giftRecipientSpan = document.getElementById("giftRecipientSpan");
-  const giftCurtainMeta = document.getElementById("giftCurtainMeta");
-  const timeCapsuleBox = document.getElementById("timeCapsuleBox");
-  const timeCapsuleClock = document.getElementById("timeCapsuleClock");
-  const timeCapsuleDate = document.getElementById("timeCapsuleDate");
-  const pinGate = document.getElementById("pinGate");
-  const pinQuestionText = document.getElementById("pinQuestionText");
-  const inputPinGuess = document.getElementById("inputPinGuess");
-  const btnUnlockPin = document.getElementById("btnUnlockPin");
-  const pinError = document.getElementById("pinError");
-  const btnWaxSeal = document.getElementById("btnWaxSeal");
-  const waxCaption = document.getElementById("waxCaption");
-
-  const expiredCurtain = document.getElementById("expiredCurtain");
-  const btnCreateNew = document.getElementById("btnCreateNew");
-
-  const exportModal = document.getElementById("exportModal");
-  const exportModalTitle = document.getElementById("exportModalTitle");
-  const exportModalSub = document.getElementById("exportModalSub");
-  const exportPresetGrid = document.getElementById("exportPresetGrid");
-  const videoOptionsBlock = document.getElementById("videoOptionsBlock");
-  const chkVideoCaption = document.getElementById("chkVideoCaption");
-  const btnExportCancel = document.getElementById("btnExportCancel");
-  const btnExportConfirm = document.getElementById("btnExportConfirm");
-
-  const resetModal = document.getElementById("resetModal");
-  const btnResetCancel = document.getElementById("btnResetCancel");
-  const btnResetConfirm = document.getElementById("btnResetConfirm");
-
-  // Cinematic Render Progress Overlay
-  const renderOverlay = document.getElementById("renderOverlay");
-  const renderOverlayTitle = document.getElementById("renderOverlayTitle");
-  const renderOverlaySub = document.getElementById("renderOverlaySub");
-  const renderProgressBar = document.getElementById("renderProgressBar");
-  const btnRenderCancel = document.getElementById("btnRenderCancel");
-
-  // Secret Admin Preset Generator (?admin=odyssia)
-  const adminPanel = document.getElementById("adminPanel");
-  const btnToggleAdmin = document.getElementById("btnToggleAdmin");
-  const adminSlugInput = document.getElementById("adminSlugInput");
-  const adminUrlPreview = document.getElementById("adminUrlPreview");
-  const adminJsonOutput = document.getElementById("adminJsonOutput");
-  const btnCopyAdminJson = document.getElementById("btnCopyAdminJson");
-  const btnCopyAdminUrl = document.getElementById("btnCopyAdminUrl");
-  const isAdminMode = new URLSearchParams(window.location.search).get("admin") === "odyssia";
-  if (isAdminMode) document.body.classList.add("admin-mode");
-
-  const toastEl = document.getElementById("toast");
-
-  let toastTimer = 0;
-  function showToast(msg, dur = 2.4) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("visible");
-    toastTimer = dur;
+  function formatRecipientTitle(raw) {
+    const clean = (raw || "").trim();
+    if (!clean) return "Untukmu";
+    return /^(untuk|for)\b/i.test(clean) ? clean : `Untuk ${clean}`;
   }
 
-  polaroidImg.addEventListener("error", () => {
-    polaroidFrame.classList.add("hidden");
-  });
-
-  const audio = new window.AudioStudio.AudioStudio();
-  const isMobile = () => window.innerWidth <= 768;
-  const isMobileUA = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || window.innerWidth <= 820;
-
-  // -------------------------------------------------------------------------
-  // 3D Sky Constellation Name (Vector Stroke Font on Celestial Sphere)
-  // -------------------------------------------------------------------------
-  const CONSTELLATION_FONT = {
-    A: { p: [[0,6],[2,0],[4,6],[1,4],[3,4]], e: [[0,1],[1,2],[3,4]] },
-    B: { p: [[0,0],[0,6],[3,0],[3.5,1.5],[3,3],[3.8,4.5],[3,6]], e: [[0,1],[0,2],[2,3],[3,4],[4,5],[5,6],[6,1],[0,4]] },
-    C: { p: [[4,1],[2.5,0],[1,0.5],[0,3],[1,5.5],[2.5,6],[4,5]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
-    D: { p: [[0,0],[0,6],[2.5,0.5],[4,3],[2.5,5.5]], e: [[0,1],[0,2],[2,3],[3,4],[4,1]] },
-    E: { p: [[4,0],[0,0],[0,3],[3,3],[0,6],[4,6]], e: [[0,1],[1,2],[2,3],[2,4],[4,5]] },
-    F: { p: [[4,0],[0,0],[0,3],[3,3],[0,6]], e: [[0,1],[1,2],[2,3],[2,4]] },
-    G: { p: [[4,1],[2,0],[0,2],[0,4.5],[2,6],[4,4.5],[4,3],[2.2,3]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
-    H: { p: [[0,0],[0,6],[0,3],[4,3],[4,0],[4,6]], e: [[0,1],[2,3],[4,5]] },
-    I: { p: [[0.5,0],[3.5,0],[2,0],[2,6],[0.5,6],[3.5,6]], e: [[0,1],[2,3],[4,5]] },
-    J: { p: [[3.5,0],[3.5,4.5],[2.5,6],[1,6],[0,4.5]], e: [[0,1],[1,2],[2,3],[3,4]] },
-    K: { p: [[0,0],[0,6],[0,3],[4,0],[4,6]], e: [[0,1],[2,3],[2,4]] },
-    L: { p: [[0,0],[0,6],[4,6]], e: [[0,1],[1,2]] },
-    M: { p: [[0,6],[0,0],[2,3.2],[4,0],[4,6]], e: [[0,1],[1,2],[2,3],[3,4]] },
-    N: { p: [[0,6],[0,0],[4,6],[4,0]], e: [[0,1],[1,2],[2,3]] },
-    O: { p: [[2,0],[4,2],[4,4],[2,6],[0,4],[0,2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0]] },
-    P: { p: [[0,6],[0,0],[3.2,0],[4,1.5],[3.2,3],[0,3]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
-    Q: { p: [[2,0],[4,2],[4,4],[2,6],[0,4],[0,2],[2.6,4.2],[4.2,6.2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[6,7]] },
-    R: { p: [[0,6],[0,0],[3.2,0],[4,1.5],[3.2,3],[0,3],[4,6]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[4,6]] },
-    S: { p: [[4,1],[2.5,0],[0.5,0.6],[0.2,2.2],[3.8,3.8],[3.5,5.4],[1.5,6],[0,5]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
-    T: { p: [[0,0],[4,0],[2,0],[2,6]], e: [[0,1],[2,3]] },
-    U: { p: [[0,0],[0,4.5],[1.2,6],[2.8,6],[4,4.5],[4,0]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
-    V: { p: [[0,0],[2,6],[4,0]], e: [[0,1],[1,2]] },
-    W: { p: [[0,0],[0.8,6],[2,3.4],[3.2,6],[4,0]], e: [[0,1],[1,2],[2,3],[3,4]] },
-    X: { p: [[0,0],[4,6],[4,0],[0,6]], e: [[0,1],[2,3]] },
-    Y: { p: [[0,0],[2,3],[4,0],[2,6]], e: [[0,1],[2,1],[1,3]] },
-    Z: { p: [[0,0],[4,0],[0,6],[4,6]], e: [[0,1],[1,2],[2,3]] },
-    "0": { p: [[2,0],[4,1.8],[4,4.2],[2,6],[0,4.2],[0,1.8]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[1,4]] },
-    "1": { p: [[1,1.2],[2.2,0],[2.2,6],[0.8,6],[3.5,6]], e: [[0,1],[1,2],[3,4]] },
-    "2": { p: [[0,1.4],[1.5,0],[3.5,0.6],[3.8,2.2],[0,6],[4,6]], e: [[0,1],[1,2],[2,3],[3,4],[4,5]] },
-    "3": { p: [[0,0.8],[2,0],[3.8,1.3],[2.4,3],[3.8,4.7],[2,6],[0,5.2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
-    "4": { p: [[3.2,6],[3.2,0],[0,4],[4,4]], e: [[0,1],[1,2],[2,3]] },
-    "5": { p: [[4,0],[0.2,0],[0.2,2.6],[3.2,2.6],[4,4.2],[2.6,6],[0,5.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
-    "6": { p: [[3.6,0.6],[2,0],[0,2.4],[0,4.6],[2,6],[3.8,4.6],[2.8,3],[0,3.2]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
-    "7": { p: [[0,0],[4,0],[1.4,6]], e: [[0,1],[1,2]] },
-    "8": { p: [[2,0],[3.6,1.4],[2,3],[0.4,1.4],[3.8,4.6],[2,6],[0.2,4.6]], e: [[0,1],[1,2],[2,3],[3,0],[2,4],[4,5],[5,6],[6,2]] },
-    "9": { p: [[4,2.8],[1.2,3],[0.2,1.4],[2,0],[4,1.8],[4,4.4],[2,6],[0.4,5.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7]] },
-    "-": { p: [[0.8,3],[3.2,3]], e: [[0,1]] },
-    "&": { p: [[3.8,6],[0.6,2.2],[1.4,0],[3,1],[0.4,4.6],[2,6],[4,3.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]] },
-  };
-
-  let constellationCache = { text: "", stars: [], edges: [] };
-  function buildConstellation3D(rawText) {
-    const clean = String(rawText || "").trim().toUpperCase().slice(0, 14);
-    if (clean === constellationCache.text) return constellationCache;
-    if (!clean) {
-      constellationCache = { text: "", stars: [], edges: [] };
-      return constellationCache;
+  function getShareBaseUrl() {
+    if (typeof window === "undefined" || window.location.protocol === "file:" || window.location.origin === "null") {
+      return `${CANONICAL_ORIGIN}/`;
     }
-    const chars = clean.split("");
-    const stepX = 5.4;
-    const totalW = Math.max(4, chars.length * stepX - 1.4);
-    const scale = clamp(0.72 / Math.max(totalW, 18), 0.012, 0.022);
-    const az0 = -0.34, el0 = 0.27;
-    const stars = [], edges = [];
-    const rng = mulberry32(clean.length * 913 + clean.charCodeAt(0));
-
-    chars.forEach((ch, ci) => {
-      const def = CONSTELLATION_FONT[ch];
-      if (!def) return;
-      const baseIdx = stars.length;
-      const ox = ci * stepX - totalW * 0.5;
-      def.p.forEach(([px, py]) => {
-        const az = az0 + (ox + px) * scale;
-        const el = el0 + (3.0 - py) * scale * 1.15;
-        const ce = Math.cos(el);
-        stars.push({
-          dx: ce * Math.sin(az),
-          dy: Math.sin(el),
-          dz: ce * Math.cos(az),
-          phase: rng() * TAU,
-          mag: 0.72 + rng() * 0.28,
-        });
-      });
-      def.e.forEach(([a, b]) => edges.push([baseIdx + a, baseIdx + b]));
-    });
-    constellationCache = { text: clean, stars, edges };
-    return constellationCache;
+    return `${window.location.origin}${window.location.pathname}`;
   }
 
-  // -------------------------------------------------------------------------
-  // Reusable Z-Buffer Factory (Live Viewport + Offscreen HD Exports)
-  // -------------------------------------------------------------------------
-  function createZBuffer(cols, rows) {
-    const need = Math.max(1, cols * rows);
+  function normalizeAtmosphereId(raw, fallback) {
+    if (!raw || typeof raw !== "string") return fallback || "noir_velvet";
+    const id = raw.trim().toLowerCase();
+    return LEGACY_THEME_TO_ATMO[id] || id;
+  }
+
+  function normalizeIncomingPayload(raw, Engine, atmospheres) {
+    if (!raw || typeof raw !== "object") return null;
+    const validAtmoIds = new Set(atmospheres.map((a) => a.id));
+    const flowerRaw = raw.f || raw.flower || "rose";
+    const flower = Engine ? Engine.mapFlowerToAsciiPreset(flowerRaw) : String(flowerRaw);
+
+    const atmoCandidate = normalizeAtmosphereId(raw.at || raw.t || raw.theme, "noir_velvet");
+    const atmosphere = validAtmoIds.has(atmoCandidate) ? atmoCandidate : "noir_velvet";
+
+    const compRaw = raw.cp || raw.composition || "signature";
+    const composition = ["petite", "signature", "grand"].includes(compRaw) ? compRaw : "signature";
+
+    const typoRaw = raw.ty || raw.typo || "serif";
+    const typo = ["serif", "italic", "clean"].includes(typoRaw) ? typoRaw : "serif";
+
+    const audioRaw = raw.a || raw.audio || "unethical";
+    const audio = ["unethical", "music_box", "rain_piano", "dark_cello"].includes(audioRaw) ? audioRaw : "unethical";
+
     return {
-      cols, rows, cap: need,
-      cellInvZ: new Float32Array(need),
-      cellStamp: new Int32Array(need),
-      cellMat: new Uint8Array(need),
-      cellRim: new Float32Array(need),
-      cellAo: new Float32Array(need),
-      cellNx: new Float32Array(need),
-      cellNy: new Float32Array(need),
-      cellNz: new Float32Array(need),
-      cellOv: new Array(need),
-      cellSpark: new Uint8Array(need),
-      occList: new Int32Array(need),
-      occCount: 0,
-      frameStamp: 0,
-      glassFront: [],
+      flower,
+      atmosphere,
+      composition,
+      typo,
+      audio,
+      recipient: clampText(raw.r || raw.recipient || "", 44),
+      sender: clampText(raw.fr || raw.sender || "", 36),
+      message: clampText(raw.m || raw.message || "", 240),
+      fxOverride: raw.fx && typeof raw.fx === "object" && !Array.isArray(raw.fx) ? raw.fx : null,
     };
   }
 
-  function ensureZBufferSize(zb, cols, rows) {
-    zb.cols = cols;
-    zb.rows = rows;
-    const need = Math.max(1, cols * rows);
-    if (need > zb.cap) {
-      zb.cap = need;
-      zb.cellInvZ = new Float32Array(need);
-      zb.cellStamp = new Int32Array(need);
-      zb.cellMat = new Uint8Array(need);
-      zb.cellRim = new Float32Array(need);
-      zb.cellAo = new Float32Array(need);
-      zb.cellNx = new Float32Array(need);
-      zb.cellNy = new Float32Array(need);
-      zb.cellNz = new Float32Array(need);
-      zb.cellOv = new Array(need);
-      zb.cellSpark = new Uint8Array(need);
-      zb.occList = new Int32Array(need);
-      zb.frameStamp = 0;
-    }
-  }
-
-  function beginZBufferFrame(zb) {
-    zb.frameStamp++;
-    if (zb.frameStamp > 0x7ffffff0) {
-      zb.cellStamp.fill(0);
-      zb.frameStamp = 1;
-    }
-    zb.occCount = 0;
-    zb.glassFront.length = 0;
-  }
-
-  // -------------------------------------------------------------------------
-  // High-DPI 2x Offscreen Theme Assets & True 3D Sky Dome Stars
-  // -------------------------------------------------------------------------
-  function buildSparkCanvas(size, rgb, peakAlpha) {
-    const c = document.createElement("canvas");
-    c.width = size; c.height = size;
-    const gctx = c.getContext("2d");
-    const h = size * 0.5;
-    const g = gctx.createRadialGradient(h, h, 0, h, h, h);
-    g.addColorStop(0.0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${peakAlpha})`);
-    g.addColorStop(0.42, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(peakAlpha * 0.30).toFixed(2)})`);
-    g.addColorStop(1.0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
-    gctx.fillStyle = g;
-    gctx.fillRect(0, 0, size, size);
-    return c;
-  }
-
-  function buildMistCanvas(w, h, alphaMax, tint, seed, fadeX) {
-    const c = document.createElement("canvas");
-    c.width = w; c.height = h;
-    const mctx = c.getContext("2d");
-    const img = mctx.createImageData(w, h);
-    const data = img.data;
-    for (let y = 0; y < h; y++) {
-      const v = y / h, envY = Math.pow(Math.sin(v * Math.PI), 1.35);
-      for (let x = 0; x < w; x++) {
-        const u = (x / w) * TAU;
-        const fog = 0.42 * (0.5 + 0.5 * Math.sin(u * 2 + seed + Math.sin(v * 5) * 1.4))
-          + 0.33 * (0.5 + 0.5 * Math.sin(u * 3 - seed * 1.6 + v * 6))
-          + 0.25 * (0.5 + 0.5 * Math.cos(u * 5 + seed * 0.7 - Math.cos(v * 4) * 1.8));
-        const envX = fadeX ? Math.pow(Math.sin((x / w) * Math.PI), 1.15) : 1.0;
-        const i = (y * w + x) * 4;
-        data[i] = tint[0]; data[i + 1] = tint[1]; data[i + 2] = tint[2];
-        data[i + 3] = Math.round(Math.pow(clamp((fog - 0.28) / 0.72, 0, 1), 1.3) * envY * envX * alphaMax);
-      }
-    }
-    mctx.putImageData(img, 0, 0);
-    return c;
-  }
-
-  function buildOrbTexture(tm) {
-    const r = 84, half = Math.round(r * 4.5), size = half * 2;
-    const c = document.createElement("canvas");
-    c.width = size; c.height = size;
-    const octx = c.getContext("2d");
-
-    if (tm.orbType === "ring") {
-      const g = octx.createRadialGradient(half, half, r * 0.7, half, half, half * 0.9);
-      g.addColorStop(0.0, "rgba(0,229,255,0.24)");
-      g.addColorStop(0.45, "rgba(255,30,86,0.14)");
-      g.addColorStop(1.0, "rgba(0,0,0,0)");
-      octx.fillStyle = g; octx.fillRect(0, 0, size, size);
-      octx.strokeStyle = "rgba(0,229,255,0.92)"; octx.lineWidth = 3.2;
-      octx.beginPath(); octx.arc(half, half, r, 0, TAU); octx.stroke();
-      octx.strokeStyle = "rgba(255,30,86,0.78)"; octx.lineWidth = 2.0;
-      octx.beginPath(); octx.arc(half, half, r * 1.2, 0, TAU); octx.stroke();
-      return c;
-    }
-    if (tm.orbType === "eclipse") {
-      const g = octx.createRadialGradient(half, half, r * 0.9, half, half, half * 0.92);
-      g.addColorStop(0.0, "rgba(255,42,72,0.88)");
-      g.addColorStop(0.22, "rgba(188,18,46,0.42)");
-      g.addColorStop(1.0, "rgba(0,0,0,0)");
-      octx.fillStyle = g; octx.fillRect(0, 0, size, size);
-      octx.fillStyle = "#0a0206";
-      octx.beginPath(); octx.arc(half, half, r * 0.96, 0, TAU); octx.fill();
-      octx.strokeStyle = "rgba(255,82,108,0.95)"; octx.lineWidth = 3.0;
-      octx.beginPath(); octx.arc(half, half, r * 0.98, 0, TAU); octx.stroke();
-      return c;
-    }
-    if (tm.orbType === "rose_window") {
-      const g = octx.createRadialGradient(half, half, r * 0.25, half, half, half * 0.94);
-      g.addColorStop(0.0, "rgba(255,222,152,0.58)");
-      g.addColorStop(0.26, "rgba(218,118,48,0.34)");
-      g.addColorStop(0.58, "rgba(128,26,20,0.18)");
-      g.addColorStop(1.0, "rgba(0,0,0,0)");
-      octx.fillStyle = g; octx.fillRect(0, 0, size, size);
-      octx.save();
-      octx.translate(half, half);
-      octx.strokeStyle = "rgba(255,214,142,0.52)"; octx.lineWidth = 2.0;
-      octx.beginPath(); octx.arc(0, 0, r * 1.15, 0, TAU); octx.stroke();
-      octx.beginPath(); octx.arc(0, 0, r * 0.72, 0, TAU); octx.stroke();
-      octx.lineWidth = 1.4;
-      for (let i = 0; i < 12; i++) {
-        const a = (TAU * i) / 12;
-        octx.beginPath(); octx.moveTo(Math.cos(a) * r * 0.22, Math.sin(a) * r * 0.22); octx.lineTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15); octx.stroke();
-      }
-      octx.fillStyle = "rgba(255,226,162,0.78)";
-      octx.beginPath(); octx.arc(0, 0, r * 0.22, 0, TAU); octx.fill();
-      octx.restore();
-      return c;
-    }
-    if (tm.orbType === "nebula") {
-      const g1 = octx.createRadialGradient(half - r * 0.35, half - r * 0.15, r * 0.15, half, half, half * 0.94);
-      g1.addColorStop(0.0, "rgba(255,142,208,0.52)");
-      g1.addColorStop(0.32, "rgba(156,56,214,0.34)");
-      g1.addColorStop(0.68, "rgba(42,102,198,0.14)");
-      g1.addColorStop(1.0, "rgba(0,0,0,0)");
-      octx.fillStyle = g1; octx.fillRect(0, 0, size, size);
-      const g2 = octx.createRadialGradient(half + r * 0.55, half + r * 0.28, r * 0.1, half + r * 0.55, half + r * 0.28, half * 0.55);
-      g2.addColorStop(0.0, "rgba(128,224,255,0.40)");
-      g2.addColorStop(0.55, "rgba(118,52,188,0.18)");
-      g2.addColorStop(1.0, "rgba(0,0,0,0)");
-      octx.fillStyle = g2; octx.fillRect(0, 0, size, size);
-      octx.fillStyle = "rgba(255,244,255,0.92)";
-      octx.beginPath(); octx.arc(half, half, r * 0.14, 0, TAU); octx.fill();
-      return c;
-    }
-
-    const g = octx.createRadialGradient(half, half, r * 0.6, half, half, half * 0.95);
-    g.addColorStop(0.0, `rgba(${tm.orbRim[0]},${tm.orbRim[1]},${tm.orbRim[2]},0.48)`);
-    g.addColorStop(0.32, `rgba(${tm.haloColor[0]},${tm.haloColor[1]},${tm.haloColor[2]},0.28)`);
-    g.addColorStop(1.0, `rgba(${tm.haloColor[0]},${tm.haloColor[1]},${tm.haloColor[2]},0)`);
-    octx.fillStyle = g; octx.fillRect(0, 0, size, size);
-    if (tm.orbType === "glow") return c;
-
-    const img = octx.getImageData(half - r, half - r, r * 2, r * 2), d = img.data;
-    for (let y = 0; y < r * 2; y++) {
-      const dy = y - r;
-      for (let x = 0; x < r * 2; x++) {
-        const dx = x - r, dist = Math.hypot(dx, dy);
-        if (dist > r + 1) continue;
-        const nx = dx / r, ny = dy / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-        const maria = tm.orbType === "sun" ? 0 : 0.55 * Math.sin(nx * 2.8 + 0.3) * Math.cos(ny * 2.4 - 0.6) + 0.3 * Math.sin((nx * 1.5 - ny * 1.7) * 3.0 + 1.1);
-        const crater = tm.orbType === "sun" ? 0 : 0.16 * Math.exp(-((nx + 0.26) ** 2 + (ny - 0.16) ** 2) / 0.036) + 0.13 * Math.exp(-((nx - 0.22) ** 2 + (ny + 0.24) ** 2) / 0.052);
-        const shade = clamp((0.9 + 0.1 * maria - crater) * (0.68 + 0.32 * Math.pow(nz, 0.56)), 0.44, 1.0);
-        const i = (y * r * 2 + x) * 4;
-        d[i] = clamp(tm.orbColor[0] * shade + 10, 0, 255);
-        d[i + 1] = clamp(tm.orbColor[1] * Math.pow(shade, 1.15) + 4, 0, 255);
-        d[i + 2] = clamp(tm.orbColor[2] * Math.pow(shade, 1.1) + 6, 0, 255);
-        d[i + 3] = Math.round(clamp((r + 0.9 - dist) / 1.8, 0, 1) * 255);
-      }
-    }
-    octx.putImageData(img, half - r, half - r);
-    return c;
-  }
-
-  let currentTheme = getThemeMeta(state.theme);
-  let orbCanvas = null, pulseCanvas = null, mistMoonCanvas = null, mistFloorCanvas = null, sparkCanvas = null, glintCanvas = null;
-  let palettes = [], palMax = [];
-  function getGeoOpts() {
-    return {
-      stemCount: state.stemCount,
-      secondaryFlower: state.secondaryFlower,
-      filler: state.filler,
-      wrapPaper: state.wrapPaper,
-      ribbonStyle: state.ribbonStyle,
-      dna: {
-        open: state.dnaOpen,
-        droop: state.dnaDroop,
-        density: state.dnaDensity,
-        scale: state.dnaScale,
-      },
-    };
-  }
-  let flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
-
-  function rebuildThemeAssets() {
-    currentTheme = getThemeMeta(state.theme);
-    orbCanvas = buildOrbTexture(currentTheme);
-    pulseCanvas = buildSparkCanvas(360, currentTheme.haloColor, 0.46);
-    mistMoonCanvas = buildMistCanvas(420, 180, currentTheme.mistAlpha, currentTheme.mistRgb, 1.1, true);
-    mistFloorCanvas = buildMistCanvas(1280, 128, currentTheme.mistAlpha, currentTheme.mistRgb, 2.7, false);
-    const fm = getFlowerMeta(state.flower), cm = getColorMeta(state.color);
-    let sparkRgb = cm && cm.stops ? cm.stops[3][1] : fm.tipStops[fm.tipStops.length - 1][1];
-    if (state.dualTone && /^#[0-9a-f]{6}$/i.test(state.tipColor || "")) {
-      const h = state.tipColor.slice(1);
-      sparkRgb = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-    }
-    // 2x Retina sparks & glints drawn down to logical px
-    sparkCanvas = buildSparkCanvas(36, sparkRgb, 0.76);
-    glintCanvas = buildSparkCanvas(44, currentTheme.poolStops[2][1], 0.84);
-    palettes = buildPalettes(state.flower, state.color, state.theme, state.arrangement, state.addon, {
-      dualTone: { enabled: Boolean(state.dualTone), core: state.coreColor, tip: state.tipColor },
-      secondaryFlower: state.secondaryFlower,
-      wrapPaper: state.wrapPaper,
-      ribbonColor: state.ribbonColor,
-    });
-    palMax = palettes.map((p) => p.length - 1);
-  }
-  rebuildThemeAssets();
-
-  // True 3D World-Space Spherical Sky Dome Stars
-  const rngAtmos = mulberry32(2026);
-  const skyStars = Array.from({ length: 240 }, () => {
-    const theta = rngAtmos() * TAU;
-    const phi = -0.15 + rngAtmos() * 1.50;
-    const cp = Math.cos(phi);
-    return {
-      dx: cp * Math.sin(theta),
-      dy: Math.sin(phi),
-      dz: cp * Math.cos(theta),
-      phase: rngAtmos() * TAU,
-      speed: 0.9 + rngAtmos() * 1.9,
-      ch: rngAtmos() > 0.86 ? "*" : rngAtmos() > 0.58 ? "+" : ".",
-    };
-  });
-  const shootingStars = [];
-  const lanterns = [];
-  const magicPetals = [];
-  const shockwaves = [];
-  const wishTexts = [];
-  let bloomPulse = 0;
-
-  // Rising Luminous Pollen / Scent Dust (Halil Çolak-inspired organic breath)
-  const pollenDust = Array.from({ length: 32 }, (_, i) => ({
-    xOff: (rngAtmos() - 0.5) * 0.52,
-    yFrac: rngAtmos(),
-    speed: 0.032 + rngAtmos() * 0.055,
-    amp: 12 + rngAtmos() * 28,
-    phase: rngAtmos() * TAU,
-    size: 1.4 + rngAtmos() * 2.4,
-    warm: (i & 1) === 0,
-  }));
-
-  // Long-Press Wish, Triple-Tap Flower & Double-Tap Sky Lantern state
-  let holdActive = false, holdElapsed = 0, holdTriggered = false, holdX = 0, holdY = 0;
-  let flowerTapCount = 0, lastFlowerTapTime = 0, lastSkyTapTime = 0;
-
-  const ambient = Array.from({ length: 48 }, (_, i) => {
-    const fg = i >= 28;
-    return {
-      x: rngAtmos(), y: rngAtmos(),
-      vx: fg ? -(0.006 + rngAtmos() * 0.01) : -(0.002 + rngAtmos() * 0.006),
-      vy: fg ? 0.026 + rngAtmos() * 0.032 : 0.013 + rngAtmos() * 0.016,
-      phase: rngAtmos() * TAU, amp: fg ? 0.015 : 0.008,
-      fg, isPetal: (i & 1) === 1,
-      size: fg ? (i & 1 ? 7 : 3.2) : (i & 1 ? 4.5 : 2),
-    };
-  });
-
-  let mistMoonX = 0, mistFloorX = 0, lightTimer = 6.0, lightFlash = 0, lightSub = 0;
-  let parallaxX = 0, parallaxY = 0;
-
-  // Effects pool & ripples
-  const poolRng = mulberry32(17);
-  const poolUx = [], poolUz = [], poolRn = [];
-  for (let ri = 0; ri < 15; ri++) {
-    const rn = (ri + 0.5) / 15, cnt = Math.max(12, Math.round(12 + 46 * rn));
-    for (let j = 0; j < cnt; j++) {
-      const ang = (TAU * j) / cnt + (poolRng() * 0.14 - 0.07);
-      const rw = 1.0 + 0.14 * Math.sin(ang * 3 + 0.6) + 0.08 * Math.cos(ang * 5 - 0.8);
-      poolUx.push(Math.cos(ang) * rn * rw); poolUz.push(Math.sin(ang) * rn * rw); poolRn.push(rn);
-    }
-  }
-  const RING_SEGS = 36;
-  const ringCos = Float32Array.from({ length: RING_SEGS }, (_, k) => Math.cos((TAU * k) / RING_SEGS));
-  const ringSin = Float32Array.from({ length: RING_SEGS }, (_, k) => Math.sin((TAU * k) / RING_SEGS));
-  let drips = [], ripples = [], petalDrops = [], dripCooldown = 0, poolBonus = 0;
-
-  function resetEffects() {
-    drips = []; ripples = []; petalDrops = []; magicPetals.length = 0;
-    shockwaves.length = 0; wishTexts.length = 0; lanterns.length = 0;
-    dripCooldown = 0; poolBonus = 0; bloomPulse = 0;
-  }
-
-  function spawnLanternBurst(originX = null, originY = null, count = 7) {
-    const baseX = originX !== null ? originX : curCx;
-    const baseY = originY !== null ? originY : Math.min(viewH * 0.72, curCy + 40);
-    for (let i = 0; i < count; i++) {
-      const sc = 0.65 + Math.random() * 0.60;
-      const spreadX = (Math.random() - 0.5) * Math.min(viewW * 0.72, 340);
-      lanterns.push({
-        x: clamp(baseX + spreadX, 24, viewW - 24),
-        y: clamp(baseY + Math.random() * 80, viewH * 0.28, viewH + 30),
-        vx: (Math.random() - 0.5) * 14,
-        vy: (32 + Math.random() * 28) * sc,
-        scale: sc,
-        phase: Math.random() * TAU,
-        life: 1.0,
-        flicker: Math.random() * TAU,
-      });
-    }
-    if (lanterns.length > 28) lanterns.splice(0, lanterns.length - 28);
-    spawnFlowerMagic();
-    bloomPulse = Math.max(bloomPulse, 0.85);
-    showToast("🏮 Lentera harapan dilepaskan ke langit malam");
-  }
-
-  function spawnShootingStar(sx, sy) {
-    const angle = 0.35 + Math.random() * 0.45;
-    shootingStars.push({
-      x: sx, y: sy,
-      vx: Math.cos(angle) * (460 + Math.random() * 240),
-      vy: Math.sin(angle) * (320 + Math.random() * 180),
-      life: 1.0,
-    });
-    if (currentTheme.lightning) lightFlash = Math.max(lightFlash, 0.55);
-  }
-
-  function spawnMeteorShower(count = 4) {
-    for (let i = 0; i < count; i++) {
-      const sx = viewW * (0.08 + Math.random() * 0.62);
-      const sy = viewH * (0.04 + Math.random() * 0.32);
-      spawnShootingStar(sx, sy);
-    }
-  }
-
-  function spawnFlowerMagic() {
-    bloomPulse = 1.0;
-    const isWish = state.flower === "blue_dandelion";
-    const count = isWish ? 20 : 12;
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * TAU;
-      const spd = isWish ? 0.6 + Math.random() * 1.1 : 0.35 + Math.random() * 0.7;
-      magicPetals.push({
-        x: Math.cos(a) * 0.35, y: 0.35 + (Math.random() - 0.5) * 0.4, z: Math.sin(a) * 0.35,
-        vx: Math.cos(a) * spd, vy: isWish ? 0.45 + Math.random() * 0.9 : 0.15 + Math.random() * 0.45,
-        vz: Math.sin(a) * spd, phase: Math.random() * TAU, life: 1.0, wish: isWish,
-      });
-    }
-  }
-
-  function triggerWishShockwave(sx, sy) {
-    bloomPulse = 1.65;
-    if (currentTheme.lightning) lightFlash = Math.max(lightFlash, 0.7);
-    shockwaves.push({ x: sx, y: sy, age: 0 });
-    const isWish = state.flower === "blue_dandelion";
-    for (let i = 0; i < 48; i++) {
-      const a = Math.random() * TAU;
-      const spd = 0.7 + Math.random() * 1.65;
-      magicPetals.push({
-        x: Math.cos(a) * 0.28, y: 0.25 + (Math.random() - 0.5) * 0.55, z: Math.sin(a) * 0.28,
-        vx: Math.cos(a) * spd, vy: 0.55 + Math.random() * 1.25,
-        vz: Math.sin(a) * spd, phase: Math.random() * TAU, life: 1.25 + Math.random() * 0.35, wish: isWish || i % 3 === 0,
-      });
-    }
-    const phrases = [
-      "✦ HARAPAN TERKIRIM ✦",
-      (state.word || "CRIMSON").trim().toUpperCase(),
-      state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "WISH",
-      "ALWAYS",
-      "ETERNAL",
-    ];
-    for (let i = 0; i < phrases.length; i++) {
-      wishTexts.push({
-        text: phrases[i],
-        x: clamp(sx + (i - 2) * 58 + (Math.random() - 0.5) * 28, 70, viewW - 70),
-        y: clamp(sy - i * 16, 120, viewH - 90),
-        vy: 38 + Math.random() * 26,
-        phase: Math.random() * TAU,
-        life: 1.0,
-        main: i === 0,
-      });
-    }
-    showToast("✦ Harapan diterbangkan ke langit malam");
-  }
-
-  function updateEffects(t, dt, anchor) {
-    bloomPulse = Math.max(0, bloomPulse - dt * 1.35);
-    for (let i = shootingStars.length - 1; i >= 0; i--) {
-      const s = shootingStars[i];
-      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt * 1.35;
-      if (s.life <= 0) shootingStars.splice(i, 1);
-    }
-    for (let i = lanterns.length - 1; i >= 0; i--) {
-      const ln = lanterns[i];
-      ln.phase += dt * 1.35;
-      ln.flicker += dt * 7.5;
-      ln.y -= ln.vy * dt;
-      ln.x += (ln.vx + Math.sin(ln.phase) * 16) * dt;
-      ln.life -= dt * 0.11;
-      if (ln.life <= 0 || ln.y < -80) lanterns.splice(i, 1);
-    }
-    for (let i = shockwaves.length - 1; i >= 0; i--) {
-      shockwaves[i].age += dt;
-      if (shockwaves[i].age >= 1.4) shockwaves.splice(i, 1);
-    }
-    for (let i = wishTexts.length - 1; i >= 0; i--) {
-      const w = wishTexts[i];
-      w.phase += dt * 2.0;
-      w.y -= w.vy * dt;
-      w.x += Math.sin(w.phase) * 18 * dt;
-      w.life -= dt * 0.28;
-      if (w.life <= 0) wishTexts.splice(i, 1);
-    }
-    for (let i = magicPetals.length - 1; i >= 0; i--) {
-      const p = magicPetals[i];
-      p.phase += dt * 2.4;
-      p.x += (p.vx + Math.sin(p.phase) * 0.35) * dt;
-      p.y += (p.vy - (p.wish ? -0.15 : 0.38)) * dt;
-      p.z += (p.vz + Math.cos(p.phase) * 0.25) * dt;
-      p.life -= dt * 0.30;
-      if (p.life <= 0) magicPetals.splice(i, 1);
-    }
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      ripples[i].age += dt;
-      if (ripples[i].age >= 2.4) ripples.splice(i, 1);
-    }
-    if (state.effect === "none") return;
-    if (state.effect === "petals") {
-      if (t >= 3.2) {
-        dripCooldown -= dt;
-        if (dripCooldown <= 0 && petalDrops.length < 24) {
-          const a = Math.random() * TAU, r = 0.4 + Math.random() * 1.1;
-          petalDrops.push({ x: Math.cos(a) * r, y: 0.4 + Math.random() * 0.6, z: Math.sin(a) * r, vx: (Math.random() - 0.5) * 0.4, vy: -(0.35 + Math.random() * 0.42), vz: (Math.random() - 0.5) * 0.4, phase: Math.random() * TAU, life: 1.0 });
-          dripCooldown = 0.32;
-        }
-      }
-      for (let i = petalDrops.length - 1; i >= 0; i--) {
-        const p = petalDrops[i]; p.phase += dt * 2.2;
-        p.x += (p.vx + Math.sin(p.phase) * 0.3) * dt; p.y += p.vy * dt; p.z += (p.vz + Math.cos(p.phase) * 0.24) * dt; p.life -= dt * 0.16;
-        if (p.y <= POOL_Y || p.life <= 0) petalDrops.splice(i, 1);
-      }
-      return;
-    }
-    if (state.arrangement === "gift_box") return;
-    if (t >= 5.0) {
-      dripCooldown -= dt;
-      if (dripCooldown <= 0) {
-        drips.push({ x: anchor[0], y: anchor[1], z: anchor[2], state: "forming", charge: 0, vy: 0, parts: [] });
-        dripCooldown = state.effect === "dew" ? 2.1 : 1.75;
-      }
-    }
-    for (let i = drips.length - 1; i >= 0; i--) {
-      const d = drips[i];
-      if (d.state === "forming") {
-        d.x = anchor[0]; d.y = anchor[1]; d.z = anchor[2]; d.charge += dt / 1.25;
-        if (d.charge >= 1.0) { d.charge = 1.0; d.state = "falling"; d.y -= 0.1; d.vy = -0.18; }
-      } else if (d.state === "falling") {
-        d.vy -= 5.8 * dt; d.y += d.vy * dt;
-        if (d.y <= POOL_Y) {
-          d.y = POOL_Y; d.state = "splash";
-          ripples.push({ x: d.x, z: d.z, age: 0 });
-          poolBonus = Math.min(0.45, poolBonus + 0.04);
-          for (let k = 0; k < 14; k++) {
-            const a = Math.random() * TAU, spd = 0.45 + Math.random() * 0.85;
-            d.parts.push({ x: d.x, y: POOL_Y + 0.02, z: d.z, vx: Math.cos(a) * spd, vy: 1.0 + Math.random() * 1.15, vz: Math.sin(a) * spd, life: 1.0 });
-          }
-        }
-      } else if (d.state === "splash") {
-        for (let k = d.parts.length - 1; k >= 0; k--) {
-          const p = d.parts[k];
-          p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vy -= 6.4 * dt; p.life -= dt * 1.45;
-          if (p.y < POOL_Y) { p.y = POOL_Y; p.vy *= -0.18; p.vx *= 0.65; p.vz *= 0.65; }
-          if (p.life <= 0) d.parts.splice(k, 1);
-        }
-        if (d.parts.length === 0) drips.splice(i, 1);
-      }
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // True Retina HD Viewport (Full devicePixelRatio up to 2, Zero Downscale!)
-  // -------------------------------------------------------------------------
-  let viewW = window.innerWidth, viewH = window.innerHeight;
-  let liveCellW = 4.75, liveCellH = 6.5;
-  let liveFontSpec = '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
-  let smartLodStride = 1;
-  const liveZbuf = createZBuffer(160, 100);
-
-  function resize() {
-    const mob = isMobile();
-    liveCellW = mob ? 3.25 : 4.75;
-    liveCellH = mob ? 4.5 : 6.5;
-    liveFontSpec = mob
-      ? '5.2px "JetBrains Mono", Consolas, "Courier New", monospace'
-      : '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = canvas.getBoundingClientRect();
-    viewW = Math.max(1, Math.round(rect.width || window.innerWidth));
-    viewH = Math.max(1, Math.round(rect.height || (window.visualViewport ? window.visualViewport.height : window.innerHeight)));
-    canvas.width = Math.floor(viewW * dpr);
-    canvas.height = Math.floor(viewH * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = Math.max(40, Math.floor(viewW / liveCellW));
-    const rows = Math.max(30, Math.floor(viewH / liveCellH));
-    ensureZBufferSize(liveZbuf, cols, rows);
-  }
-  resize();
-  window.addEventListener("resize", resize);
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
-
-  // Camera & Recording State
-  let simTime = 0, autoYaw = 0, userYaw = 0, pitch = DEFAULT_PITCH, camDist = DEFAULT_CAM_DIST;
-  let velYaw = 0, velPitch = 0;
-  let paused = false, uiHidden = false, dragging = false;
-  let lastPtrX = 0, lastPtrY = 0, downPtrX = 0, downPtrY = 0, pinchDist = null, lastPtrTime = 0;
-  const activePointers = new Map();
-  let fpsSmooth = 60.0, curFov = 860, curCx = 500, curCy = 400, curCxFrac = 0.36;
-  const rotM = new Float32Array(9);
-  const skyRotM = new Float32Array(9);
-
-  // -------------------------------------------------------------------------
-  // Unified Z-Buffer Plotter (Bilinear Micro-Splat + Two-Layer Crystal Glass)
-  // -------------------------------------------------------------------------
-  function isSolidSurfaceMat(m) {
-    return m === MAT_PETAL || m === MAT_PETAL_ALT || m === MAT_LEAF || m === MAT_STEM || m === MAT_VESSEL || m === MAT_ADDON || m === MAT_GOLD;
-  }
-  function isOpaqueOcclusionMat(m) {
-    return m !== MAT_GLASS && m !== MAT_FILAMENT && m !== MAT_TIP && m !== MAT_EFFECT;
-  }
-
-  function writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, spark) {
-    if (gx < 0 || gx >= zb.cols || gy < 0 || gy >= zb.rows) return;
-    const idx = gy * zb.cols + gx;
-    if (zb.cellStamp[idx] === zb.frameStamp) {
-      if (invZ <= zb.cellInvZ[idx]) return;
-    } else {
-      zb.cellStamp[idx] = zb.frameStamp;
-      zb.occList[zb.occCount++] = idx;
-    }
-    zb.cellInvZ[idx] = invZ; zb.cellMat[idx] = m; zb.cellRim[idx] = r; zb.cellAo[idx] = a;
-    zb.cellNx[idx] = rnx; zb.cellNy[idx] = rny; zb.cellNz[idx] = rnz;
-    zb.cellOv[idx] = ovCh; zb.cellSpark[idx] = spark;
-  }
-
-  function plotPointToBuf(zb, cam, wx, wy, wz, nx, ny, nz, m, r, a, ovCh, spark) {
-    const rm = cam.rotM;
-    const sy = wy - CAM_TARGET_Y;
-    const rx = rm[0] * wx + rm[1] * sy + rm[2] * wz;
-    const ry = rm[3] * wx + rm[4] * sy + rm[5] * wz;
-    const rz = rm[6] * wx + rm[7] * sy + rm[8] * wz;
-    const zCam = cam.camDist + rz;
-    if (zCam <= 0.55) return;
-    const invZ = 1.0 / zCam, sc = cam.fov * invZ;
-    const fx = (cam.cx + rx * sc - cam.gridOx - cam.cellW * 0.5) / cam.cellW;
-    const fy = (cam.cy - ry * sc - cam.gridOy - cam.cellH * 0.5) / cam.cellH;
-    const gx = Math.round(fx), gy = Math.round(fy);
-    if (gx < -1 || gx > zb.cols || gy < -1 || gy > zb.rows) return;
-
-    const rnx = rm[0] * nx + rm[1] * ny + rm[2] * nz;
-    const rny = rm[3] * nx + rm[4] * ny + rm[5] * nz;
-    const rnz = rm[6] * nx + rm[7] * ny + rm[8] * nz;
-
-    if (m === MAT_GLASS) {
-      if (gx < 0 || gx >= zb.cols || gy < 0 || gy >= zb.rows) return;
-      if (rnz > 0) writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, 0);
-      else zb.glassFront.push({ idx: gy * zb.cols + gx, gx, gy, invZ, rim: r, nx: rnx, ny: rny, nz: rnz, ov: ovCh });
-      return;
-    }
-
-    writeCell(zb, gx, gy, invZ, m, r, a, rnx, rny, rnz, ovCh, spark ? 1 : 0);
-
-    if (isSolidSurfaceMat(m) && sc > 46) {
-      const fracX = fx - gx, fracY = fy - gy;
-      const sx = fracX >= 0 ? 1 : -1, sgy = fracY >= 0 ? 1 : -1;
-      if (Math.abs(fracX) > 0.22) writeCell(zb, gx + sx, gy, invZ - 0.0005, m, r, a, rnx, rny, rnz, ovCh, 0);
-      if (Math.abs(fracY) > 0.22) writeCell(zb, gx, gy + sgy, invZ - 0.0005, m, r, a, rnx, rny, rnz, ovCh, 0);
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // Drawing Helpers (Watermark, Visualizer, Ambient DoF, Story Card)
-  // -------------------------------------------------------------------------
-  function drawWatermark(tCtx, w, h, centerX = false, hdScale = 1) {
-    tCtx.save();
-    tCtx.textAlign = centerX ? "center" : "left";
-    tCtx.textBaseline = "bottom";
-    const x = centerX ? w * 0.5 : Math.round(24 * hdScale);
-    const y = h - Math.round((centerX ? 48 : 40) * hdScale);
-    tCtx.fillStyle = "rgba(248, 236, 238, 0.62)";
-    tCtx.font = `italic 500 ${Math.round(17 * hdScale)}px "Cormorant Garamond", Georgia, serif`;
-    tCtx.fillText("Florist Odyssia", x, y);
-    tCtx.fillStyle = "rgba(196, 155, 163, 0.50)";
-    tCtx.font = `500 ${Math.round(8.5 * hdScale)}px "JetBrains Mono", Consolas, monospace`;
-    tCtx.fillText("MAISON DE SANG · BOTANICAL ATELIER", x, y + Math.round(12 * hdScale));
-    tCtx.restore();
-  }
-
-  function wrapCanvasText(tCtx, text, x, y, maxW, lineH, maxLines = 4) {
-    const words = String(text).split(/\s+/);
-    let line = "", lines = [];
-    for (let i = 0; i < words.length; i++) {
-      const test = line ? `${line} ${words[i]}` : words[i];
-      if (tCtx.measureText(test).width > maxW && line) {
-        lines.push(line);
-        line = words[i];
-        if (lines.length === maxLines - 1) break;
-      } else line = test;
-    }
-    if (line) lines.push(line);
-    lines.forEach((ln, idx) => tCtx.fillText(ln, x, y + idx * lineH));
-  }
-
-  function drawVisualizer(vctx, w, h, bars) {
-    vctx.clearRect(0, 0, w, h);
-    const n = bars.length, gap = 2, bw = Math.max(2, Math.floor((w - gap * (n - 1)) / n));
-    const x0 = Math.floor((w - (bw * n + gap * (n - 1))) / 2);
-    for (let i = 0; i < n; i++) {
-      const amp = bars[i], bh = Math.max(2, Math.round(2 + amp * (h - 6)));
-      vctx.fillStyle = `rgb(${138 + Math.round(amp * 117)},${22 + Math.round(amp * 55)},${46 + Math.round(amp * 63)})`;
-      vctx.fillRect(x0 + i * (bw + gap), h - bh - 2, bw, bh);
-    }
-  }
-
-  function drawAmbientTo(tCtx, w, h, wantFg, maxCount, scale = 1) {
-    const pt = currentTheme.particleType;
-    tCtx.save();
-    for (let i = 0; i < Math.min(ambient.length, maxCount); i++) {
-      const p = ambient[i];
-      if (p.fg !== wantFg) continue;
-      const x = p.x * w + parallaxX * (wantFg ? -24 : -10) * scale;
-      const y = p.y * h + parallaxY * (wantFg ? -14 : -6) * scale;
-      const sz = p.size * scale;
-      if (pt === "bokeh") {
-        tCtx.fillStyle = wantFg ? "rgba(255,212,118,0.22)" : "rgba(255,180,82,0.12)";
-        tCtx.beginPath(); tCtx.arc(x, y, sz * 2.1, 0, TAU); tCtx.fill();
-      } else if (pt === "firefly") {
-        const tw = 0.45 + 0.55 * Math.sin(p.phase * 2.5);
-        tCtx.fillStyle = `rgba(255,232,148,${(wantFg ? 0.78 : 0.4) * tw})`;
-        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.55, 0, TAU); tCtx.fill();
-      } else if (pt === "neon") {
-        tCtx.fillStyle = (i & 1) ? "rgba(0,229,255,0.75)" : "rgba(255,30,86,0.75)";
-        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.5, 0, TAU); tCtx.fill();
-      } else if (pt === "aurora") {
-        const tw = 0.45 + 0.55 * Math.sin(p.phase * 2.1);
-        tCtx.fillStyle = (i % 3 === 0) ? `rgba(110,255,220,${(wantFg ? 0.65 : 0.34) * tw})` : (i % 3 === 1) ? `rgba(128,196,255,${(wantFg ? 0.6 : 0.32) * tw})` : `rgba(176,124,255,${(wantFg ? 0.58 : 0.30) * tw})`;
-        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.72, 0, TAU); tCtx.fill();
-      } else if (pt === "rain") {
-        const len = (wantFg ? 18 : 11) * scale;
-        tCtx.strokeStyle = wantFg ? "rgba(218,226,246,0.42)" : "rgba(164,178,214,0.22)";
-        tCtx.lineWidth = wantFg ? 1.2 : 0.85;
-        tCtx.beginPath(); tCtx.moveTo(x, y); tCtx.lineTo(x - len * 0.22, y + len); tCtx.stroke();
-      } else if (pt === "stardust") {
-        const tw = 0.40 + 0.60 * Math.sin(p.phase * 3.0);
-        tCtx.fillStyle = (i % 3 === 0) ? `rgba(255,148,212,${0.72 * tw})` : (i % 3 === 1) ? `rgba(168,220,255,${0.72 * tw})` : `rgba(255,226,158,${0.68 * tw})`;
-        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.54, 0, TAU); tCtx.fill();
-      } else if (p.isPetal && (pt === "sakura" || pt === "violet_petal" || pt === "ember")) {
-        tCtx.save(); tCtx.translate(x, y); tCtx.rotate(p.phase * 0.65);
-        tCtx.fillStyle = pt === "sakura"
-          ? (wantFg ? "rgba(255,192,212,0.82)" : "rgba(220,148,176,0.45)")
-          : pt === "violet_petal"
-            ? (wantFg ? "rgba(198,128,255,0.78)" : "rgba(128,68,188,0.45)")
-            : (wantFg ? "rgba(192,18,38,0.80)" : "rgba(118,10,24,0.46)");
-        tCtx.beginPath(); tCtx.ellipse(0, 0, sz, sz * 0.48, 0, 0, TAU); tCtx.fill(); tCtx.restore();
-      } else {
-        tCtx.fillStyle = pt === "gold_dust"
-          ? (wantFg ? "rgba(255,204,124,0.75)" : "rgba(202,138,78,0.4)")
-          : (wantFg ? "rgba(255,46,78,0.80)" : "rgba(148,20,38,0.46)");
-        tCtx.beginPath(); tCtx.arc(x, y, sz * 0.46, 0, TAU); tCtx.fill();
-      }
-    }
-    tCtx.restore();
-  }
-
-  // -------------------------------------------------------------------------
-  // Unified 4-Pass Retina HD 3D Scene Renderer
-  // -------------------------------------------------------------------------
-  function renderSceneToTarget(tCtx, w, h, zb, opts) {
-    const {
-      t, fState, cellW, cellH, fontSpec, cx, cy, fov,
-      curRotM, curSkyRotM, starCap, ambMax, stride = 1,
-      camDistOverride = null,
-      bakeWatermark, centerWatermark, watermarkScale, showRecipientCaption,
-      showFullStoryCard = false, showLiveFX = false, isLiveMobile = false,
-      showVideoOverlay = false, videoOverlayAlpha = 0, videoSigProgress = 1,
-    } = opts;
-
-    const effCamDist = camDistOverride !== null ? camDistOverride : camDist;
-    const cols = zb.cols, rows = zb.rows;
-    const gridOx = Math.floor((w - cols * cellW) / 2);
-    const gridOy = Math.floor((h - rows * cellH) / 2);
-    const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
-
-    tCtx.imageSmoothingEnabled = true;
-    tCtx.imageSmoothingQuality = "high";
-
-    const mrx = curSkyRotM[0] * MOON_WX + curSkyRotM[1] * MOON_WY + curSkyRotM[2] * MOON_WZ;
-    const mry = curSkyRotM[3] * MOON_WX + curSkyRotM[4] * MOON_WY + curSkyRotM[5] * MOON_WZ;
-    const mrz = curSkyRotM[6] * MOON_WX + curSkyRotM[7] * MOON_WY + curSkyRotM[8] * MOON_WZ;
-
-    let dlx = mrx * 0.65 + 0.45 * 0.35;
-    let dly = mry * 0.65 + 0.55 * 0.35;
-    let dlz = (-mrz) * 0.65 + (-0.70) * 0.35;
-    const dlLen = Math.hypot(dlx, dly, dlz) || 1;
-    dlx /= dlLen; dly /= dlLen; dlz /= dlLen;
-
-    // ---- Build Single Unified Z-Buffer (Smart LOD stride adjusts load, NEVER DPR!) ----
-    beginZBufferFrame(zb);
-
-    if (fState.stemEase > 0.005) {
-      const fol = flower.foliage, fullG = t >= 3.15;
-      for (let i = 0; i < fol.count; i += stride) {
-        const k = i * 3;
-        let px, py, pz;
-        if (fullG) {
-          px = fol.pts[k] + fState.swayX * fol.spow[i];
-          py = fol.pts[k + 1];
-          pz = fol.pts[k + 2] + fState.swayZ * fol.spow[i];
-        } else {
-          const g = smoothstep(fol.g0[i], fol.g1[i], t);
-          if (g <= 0.02) continue;
-          const pvx = fol.piv[k], pvy = fol.piv[k + 1], pvz = fol.piv[k + 2];
-          px = pvx + (fol.pts[k] - pvx) * g + fState.swayX * fol.spow[i];
-          py = pvy + (fol.pts[k + 1] - pvy) * g;
-          pz = pvz + (fol.pts[k + 2] - pvz) * g + fState.swayZ * fol.spow[i];
-        }
-        plotPointToBuf(zb, cam, px, py, pz, fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
-      }
-      if (flower.hasLid) {
-        const lid = flower.lid, hy = -1.06, hz = -1.18;
-        const cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
-        for (let i = 0; i < lid.count; i += stride) {
-          const k = i * 3;
-          const dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
-          const ry = dy * cL - dz * sL + hy, rz = dy * sL + dz * cL + hz;
-          const nry = lid.nrm[k + 1] * cL - lid.nrm[k + 2] * sL;
-          const nrz = lid.nrm[k + 1] * sL + lid.nrm[k + 2] * cL;
-          plotPointToBuf(zb, cam, lid.pts[k], ry, rz, lid.nrm[k], nry, nrz, lid.mat[i], lid.rim[i], lid.ao[i], lid.ov[i], false);
-        }
-      }
-    }
-
-    const pp = flower.petalPool;
-    if (fState.hasPetals) {
-      for (let i = 0; i < pp.pCount; i += stride) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], clamp(pp.pRim[i] + bloomPulse * 0.45, 0, 1), pp.pAo[i], null, false);
-      }
-    }
-    if (fState.hasFil) {
-      for (let i = 0; i < flower.fCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, flower.fDynPts[k], flower.fDynPts[k + 1], flower.fDynPts[k + 2], flower.fRestNrm[k], flower.fRestNrm[k + 1], flower.fRestNrm[k + 2], MAT_FILAMENT, flower.fRim[i], 1.0, null, false);
-      }
-    }
-    if (fState.hasTip) {
-      for (let i = 0; i < flower.tCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, flower.tDynPts[k], flower.tDynPts[k + 1], flower.tDynPts[k + 2], flower.tRestNrm[k], flower.tRestNrm[k + 1], flower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "'", true);
-      }
-    }
-
-    for (let i = 0; i < magicPetals.length; i++) {
-      const p = magicPetals[i];
-      plotPointToBuf(zb, cam, p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), p.wish ? MAT_TIP : MAT_PETAL, 0.95, 1.0, p.wish ? "*" : "~", p.wish);
-    }
-
-    if ((state.effect === "blood" || state.effect === "dew") && state.arrangement !== "gift_box") {
-      const poolEase = smoothstep(2.6, 4.8, t);
-      if (poolEase > 0.01) {
-        const baseR = (1.05 + 0.25 * smoothstep(5.0, 12.0, t) + poolBonus) * poolEase;
-        for (let i = 0; i < poolUx.length; i++) {
-          const px = poolUx[i] * baseR, pz = poolUz[i] * baseR;
-          let py = POOL_Y, nx = 0, ny = 1, nz = 0;
-          for (let r = 0; r < ripples.length; r++) {
-            const rp = ripples[r], dx = px - rp.x, dz = pz - rp.z, dist = Math.hypot(dx, dz) + 1e-4, wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-            const env = Math.exp(-Math.pow((dist - wr) / 0.14, 2)) * fade;
-            py += Math.sin((dist - wr) * 28) * env * 0.05;
-            nx -= (dx / dist) * Math.cos((dist - wr) * 28) * env * 0.85;
-            nz -= (dz / dist) * Math.cos((dist - wr) * 28) * env * 0.85;
-          }
-          const amb = Math.sin(px * 4.2 + t * 1.4) * Math.cos(pz * 3.9 - t * 1.1);
-          const nl = Math.hypot(nx + amb * 0.08, ny, nz) || 1e-6;
-          plotPointToBuf(zb, cam, px, py, pz, (nx + amb * 0.08) / nl, ny / nl, nz / nl, MAT_EFFECT, clamp((1 - poolRn[i]) * 0.28 + Math.abs(amb) * 0.35, 0, 0.85), 1.0, (i & 1) ? "~" : "=", false);
-        }
-        for (let r = 0; r < ripples.length; r++) {
-          const rp = ripples[r], wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-          if (wr > 0.04 && fade > 0.08) {
-            const ch = fade > 0.45 ? "=" : "~";
-            for (let k = 0; k < RING_SEGS; k++) plotPointToBuf(zb, cam, rp.x + ringCos[k] * wr, POOL_Y + 0.03 * fade, rp.z + ringSin[k] * wr, 0, 0.92, -0.38, MAT_EFFECT, 0.45 + 0.55 * fade, 1.0, ch, false);
-          }
-        }
-      }
-      for (let i = 0; i < drips.length; i++) {
-        const d = drips[i];
-        if (d.state === "forming") plotPointToBuf(zb, cam, d.x, d.y - 0.12 * Math.pow(d.charge, 1.6), d.z, 0.2, 0.4, -0.88, MAT_EFFECT, 0.65 + 0.35 * d.charge, 1.0, d.charge < 0.45 ? "o" : "O", false);
-        else if (d.state === "falling") {
-          plotPointToBuf(zb, cam, d.x, d.y, d.z, 0.25, 0.35, -0.9, MAT_EFFECT, 1.0, 1.0, state.effect === "dew" ? "o" : "V", true);
-          for (let k = 1; k <= 3; k++) plotPointToBuf(zb, cam, d.x, d.y + 0.075 * k, d.z, 0.15, 0.2, -0.96, MAT_EFFECT, Math.max(0.25, 0.8 - 0.18 * k), 1.0, "|", false);
-        } else if (d.state === "splash") {
-          for (let k = 0; k < d.parts.length; k++) {
-            const p = d.parts[k];
-            plotPointToBuf(zb, cam, p.x, p.y, p.z, 0.3, 0.6, -0.74, MAT_EFFECT, 0.42 + 0.58 * p.life, 1.0, p.life > 0.45 ? "*" : ".", false);
-          }
-        }
-      }
-    } else if (state.effect === "petals") {
-      for (let i = 0; i < petalDrops.length; i++) {
-        const p = petalDrops[i];
-        plotPointToBuf(zb, cam, p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), MAT_PETAL, 0.85, 0.9, p.life > 0.45 ? "*" : "~", false);
-      }
-    }
-
-    // ---- PASS 1: Theme Backdrop + True 3D World-Space Sky Dome ----
-    const bgG = tCtx.createRadialGradient(w * 0.44, h * 0.46, w * 0.06, w * 0.5, h * 0.5, w * 0.78);
-    bgG.addColorStop(0, currentTheme.bgTop);
-    bgG.addColorStop(0.65, currentTheme.bgMid);
-    bgG.addColorStop(1, currentTheme.bgBot);
-    tCtx.fillStyle = bgG;
-    tCtx.fillRect(0, 0, w, h);
-
-    const glG = tCtx.createLinearGradient(0, h * 0.64, 0, h);
-    glG.addColorStop(0, "rgba(0,0,0,0)");
-    glG.addColorStop(1, currentTheme.gloom);
-    tCtx.fillStyle = glG;
-    tCtx.fillRect(0, h * 0.64, w, h * 0.36);
-
-    const moonEase = smoothstep(0.0, 2.2, t);
-    const moonVisible = mrz > 0.12;
-    const moonX = moonVisible ? cx + (mrx / mrz) * fov - parallaxX * 12 : -9999;
-    const moonY = moonVisible ? cy - (mry / mrz) * fov - parallaxY * 8 : -9999;
-    // Compensate for higher r=84 orb texture (84/64) so apparent diameter stays crisp & proportional
-    const moonScale = moonVisible ? clamp((fov / Math.max(0.45, mrz)) * 0.00088, 0.28, 1.25) : 0;
-
-    if (moonEase > 0.004) {
-      tCtx.save();
-      tCtx.font = `bold ${Math.round(Math.max(10, cellH * 1.22))}px "JetBrains Mono", Consolas, monospace`;
-      tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
-      const stRgb = currentTheme.starTint;
-      const cap = Math.min(skyStars.length, starCap);
-      const moonMaskR = 96 * moonScale;
-      for (let i = 0; i < cap; i++) {
-        const s = skyStars[i];
-        const sz = curSkyRotM[6] * s.dx + curSkyRotM[7] * s.dy + curSkyRotM[8] * s.dz;
-        if (sz <= 0.12) continue;
-        const sx = cx + ((curSkyRotM[0] * s.dx + curSkyRotM[1] * s.dy + curSkyRotM[2] * s.dz) / sz) * fov - parallaxX * 10;
-        const sy = cy - ((curSkyRotM[3] * s.dx + curSkyRotM[4] * s.dy + curSkyRotM[5] * s.dz) / sz) * fov - parallaxY * 7;
-        if (sx < 0 || sx > w || sy < 0 || sy > h * 0.92) continue;
-        if (moonVisible && Math.hypot(sx - moonX, sy - moonY) < moonMaskR) continue;
-        const b = moonEase * (0.24 + 0.76 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase)));
-        if (b < 0.16) continue;
-        tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
-        tCtx.fillText(s.ch, sx, sy);
-      }
-      tCtx.restore();
-
-      // ---- 3D Sky Constellation Name (orbits with 3D Sky Dome & occluded by flower!) ----
-      const recName = state.recipient.trim();
-      if (recName) {
-        const cst = buildConstellation3D(recName);
-        if (cst.stars.length > 0) {
-          const proj = new Array(cst.stars.length);
-          for (let i = 0; i < cst.stars.length; i++) {
-            const st = cst.stars[i];
-            const sz = curSkyRotM[6] * st.dx + curSkyRotM[7] * st.dy + curSkyRotM[8] * st.dz;
-            if (sz <= 0.12) { proj[i] = null; continue; }
-            const sx = cx + ((curSkyRotM[0] * st.dx + curSkyRotM[1] * st.dy + curSkyRotM[2] * st.dz) / sz) * fov - parallaxX * 11;
-            const sy = cy - ((curSkyRotM[3] * st.dx + curSkyRotM[4] * st.dy + curSkyRotM[5] * st.dz) / sz) * fov - parallaxY * 8;
-            proj[i] = [sx, sy, sz, st.phase, st.mag];
-          }
-          tCtx.save();
-          tCtx.strokeStyle = `rgba(255, 204, 174, ${(0.36 * moonEase).toFixed(2)})`;
-          tCtx.lineWidth = clamp(w / 1000, 0.9, 2.0);
-          tCtx.beginPath();
-          for (let i = 0; i < cst.edges.length; i++) {
-            const pa = proj[cst.edges[i][0]], pb = proj[cst.edges[i][1]];
-            if (!pa || !pb) continue;
-            tCtx.moveTo(pa[0], pa[1]);
-            tCtx.lineTo(pb[0], pb[1]);
-          }
-          tCtx.stroke();
-
-          const dotR = clamp(w / 620, 1.4, 2.9);
-          for (let i = 0; i < proj.length; i++) {
-            const pr = proj[i];
-            if (!pr) continue;
-            const [sx, sy, , ph, mag] = pr;
-            if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) continue;
-            const tw = moonEase * mag * (0.62 + 0.38 * Math.sin(t * 2.1 + ph));
-            tCtx.fillStyle = `rgba(255, 196, 176, ${(tw * 0.28).toFixed(2)})`;
-            tCtx.beginPath(); tCtx.arc(sx, sy, dotR * 2.6, 0, TAU); tCtx.fill();
-            tCtx.fillStyle = `rgba(255, 246, 232, ${clamp(tw, 0, 1).toFixed(2)})`;
-            tCtx.beginPath(); tCtx.arc(sx, sy, dotR, 0, TAU); tCtx.fill();
-          }
-          tCtx.restore();
-        }
-      }
-
-      if (moonVisible && moonX > -380 && moonX < w + 380 && moonY > -380 && moonY < h + 380) {
-        const visFade = clamp((mrz - 0.12) / 0.28, 0, 1);
-        tCtx.save();
-        const pulseA = moonEase * visFade * (0.08 + audio.beatPulse * 0.55 + bloomPulse * 0.22);
-        if (pulseA > 0.02) {
-          tCtx.globalAlpha = pulseA;
-          const ps = pulseCanvas.width * moonScale * 1.2;
-          tCtx.drawImage(pulseCanvas, moonX - ps * 0.5, moonY - ps * 0.5, ps, ps);
-        }
-        tCtx.globalAlpha = moonEase * visFade;
-        const ms = orbCanvas.width * moonScale;
-        tCtx.drawImage(orbCanvas, moonX - ms * 0.5, moonY - ms * 0.5, ms, ms);
-        const mw = mistMoonCanvas.width * moonScale * 1.25, mh = mistMoonCanvas.height * moonScale * 1.25;
-        tCtx.drawImage(mistMoonCanvas, moonX - (410 - mistMoonX * 1.25) * moonScale, moonY - mh * 0.5, mw, mh);
-        tCtx.restore();
-      }
-
-      if (lightFlash > 0.01) {
-        tCtx.save(); tCtx.globalAlpha = lightFlash * 0.20; tCtx.fillStyle = "#a51022"; tCtx.fillRect(0, 0, w, h); tCtx.restore();
-      }
-
-      // Softly animated Aurora Borealis ribbons across upper sky
-      if (currentTheme.aurora) {
-        tCtx.save();
-        for (let b = 0; b < 2; b++) {
-          const baseY = h * (0.20 + b * 0.09);
-          const ag = tCtx.createLinearGradient(0, baseY - 60, w, baseY + 60);
-          if (b === 0) {
-            ag.addColorStop(0.0, "rgba(42,232,196,0)");
-            ag.addColorStop(0.35, `rgba(68,242,202,${(0.14 * moonEase).toFixed(3)})`);
-            ag.addColorStop(0.70, `rgba(116,138,255,${(0.12 * moonEase).toFixed(3)})`);
-            ag.addColorStop(1.0, "rgba(156,92,255,0)");
-          } else {
-            ag.addColorStop(0.0, "rgba(136,92,255,0)");
-            ag.addColorStop(0.45, `rgba(128,224,255,${(0.10 * moonEase).toFixed(3)})`);
-            ag.addColorStop(0.80, `rgba(56,216,178,${(0.10 * moonEase).toFixed(3)})`);
-            ag.addColorStop(1.0, "rgba(42,232,196,0)");
-          }
-          tCtx.strokeStyle = ag;
-          tCtx.lineWidth = Math.max(24, h * 0.085);
-          tCtx.lineCap = "round";
-          tCtx.beginPath();
-          for (let sx = 0; sx <= w; sx += Math.max(24, w / 18)) {
-            const wy = baseY + Math.sin(sx * 0.0045 + t * (0.38 + b * 0.14) + b * 1.9) * (24 + b * 10);
-            if (sx === 0) tCtx.moveTo(sx, wy);
-            else tCtx.lineTo(sx, wy);
-          }
-          tCtx.stroke();
-        }
-        tCtx.restore();
-      }
-
-      tCtx.save();
-      for (let i = 0; i < shootingStars.length; i++) {
-        const ss = shootingStars[i];
-        const grad = tCtx.createLinearGradient(ss.x, ss.y, ss.x - ss.vx * 0.16, ss.y - ss.vy * 0.16);
-        grad.addColorStop(0, `rgba(255,232,238,${ss.life})`);
-        grad.addColorStop(1, "rgba(255,77,109,0)");
-        tCtx.strokeStyle = grad; tCtx.lineWidth = 2;
-        tCtx.beginPath(); tCtx.moveTo(ss.x, ss.y); tCtx.lineTo(ss.x - ss.vx * 0.16, ss.y - ss.vy * 0.16); tCtx.stroke();
-      }
-      tCtx.restore();
-    }
-
-    drawAmbientTo(tCtx, w, h, false, ambMax, w / Math.max(800, viewW));
-
-    // Soft Breathing Bouquet Aura Halo behind silhouette (Halil Çolak-inspired luminous glow)
-    {
-      const breath = 0.5 + 0.5 * Math.sin(t * 1.35);
-      const auraR = Math.min(w, h) * (0.34 + 0.04 * breath);
-      const auraRgb = currentTheme.haloColor || [184, 29, 58];
-      const auraA = (0.11 + 0.06 * breath + audio.beatPulse * 0.09) * smoothstep(0.5, 2.8, t);
-      if (auraA > 0.01) {
-        const ag = tCtx.createRadialGradient(cx, cy - h * 0.04, auraR * 0.08, cx, cy - h * 0.04, auraR);
-        ag.addColorStop(0.0, `rgba(${auraRgb[0]},${auraRgb[1]},${auraRgb[2]},${auraA.toFixed(3)})`);
-        ag.addColorStop(0.55, `rgba(${auraRgb[0]},${auraRgb[1]},${auraRgb[2]},${(auraA * 0.36).toFixed(3)})`);
-        ag.addColorStop(1.0, `rgba(${auraRgb[0]},${auraRgb[1]},${auraRgb[2]},0)`);
-        tCtx.save();
-        tCtx.fillStyle = ag;
-        tCtx.fillRect(cx - auraR, cy - h * 0.04 - auraR, auraR * 2, auraR * 2);
-        tCtx.restore();
-      }
-    }
-
-    // ---- PASS 2: Solid 3D Silhouette Occlusion ----
-    tCtx.save();
-    tCtx.fillStyle = currentTheme.bgMid;
-    tCtx.globalAlpha = 0.88;
-    const occW = cellW + 0.55, occH = cellH + 0.55;
-    for (let j = 0; j < zb.occCount; j++) {
-      const idx = zb.occList[j];
-      if (!isOpaqueOcclusionMat(zb.cellMat[idx])) continue;
-      const gx = idx % cols, gy = (idx / cols) | 0;
-      tCtx.fillRect(gridOx + gx * cellW, gridOy + gy * cellH, occW, occH);
-    }
-    tCtx.restore();
-
-    // ---- PASS 3: Micro-Typography 3D Surface Pass ----
-    tCtx.font = fontSpec; tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
-    const wordStr = (state.word || "CRIMSON").trim().toUpperCase() || "CRIMSON";
-    const wordLen = wordStr.length, halfW = cellW * 0.5, halfH = cellH * 0.5;
-    const beatRim = audio.beatPulse * 0.28;
-    let lastCol = "";
-    const sparks = [];
-
-    for (let j = 0; j < zb.occCount; j++) {
-      const idx = zb.occList[j];
-      const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
-      const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
-      const ndotl = nx * dlx + ny * dly + nz * dlz;
-      const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.3);
-      const moonSide = 0.44 + 0.56 * clamp(ndotl * 0.5 + 0.5, 0, 1);
-      const moonRim = fresnel * moonSide;
-      const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
-      const isStamen = mat === MAT_FILAMENT || mat === MAT_TIP;
-      const isGlassBack = mat === MAT_GLASS;
-      const backLit = Math.max(0, -ndotl) * 0.42;
-      const diff = isP ? Math.max(Math.max(0, ndotl), backLit) : Math.max(ndotl, 0.16);
-      const depthCue = clamp((zb.cellInvZ[idx] * effCamDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
-
-      const lum = isP
-        ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + (0.78 + beatRim) * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
-        : isGlassBack
-          ? clamp((0.12 + 0.34 * fresnel + 0.38 * rim) * depthCue, 0, 0.72)
-          : mat === MAT_VESSEL
-            ? clamp(((0.20 + 0.54 * diff + 0.26 * rim) * ao + Math.pow(fresnel, 1.7) * 0.34 + Math.pow(Math.max(0, Math.sin(nx * 3.8 + ny * 2.0 + t * 0.85)), 6) * 0.28) * depthCue, 0, 1)
-            : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + (0.30 + (isStamen ? beatRim : 0)) * rim + (mat === MAT_STEM || isStamen ? Math.pow(Math.max(0, Math.sin(t * 1.65 + (((idx / cols) | 0) / Math.max(1, rows)) * 7.5)), 8) * 0.34 : 0)) * ao * depthCue, 0, 1);
-
-      const sIdx = clamp(Math.round(lum * palMax[mat]), 0, palMax[mat]);
-      const col = palettes[mat][sIdx];
-      if (col !== lastCol) { tCtx.fillStyle = col; lastCol = col; }
-
-      const gx = idx % cols, gy = (idx / cols) | 0;
-      let ch = zb.cellOv[idx];
-      if (ch === null) {
-        if (mat === MAT_FILAMENT) {
-          if (rim > 0.90) ch = ":";
-          else if (Math.abs(nx) > 0.85) ch = "-";
-          else if (Math.abs(nx) < 0.22) ch = "|";
-          else ch = nx * ny > 0 ? "/" : "\\";
-        } else if (isP && lum >= 0.42) {
-          const wp = (gx + gy) % (wordLen + 2);
-          ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-        } else {
-          ch = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-        }
-      }
-      const px = gridOx + gx * cellW + halfW, py = gridOy + gy * cellH + halfH;
-      tCtx.fillText(ch, px, py);
-      if (zb.cellSpark[idx]) sparks.push(px, py, mat === MAT_EFFECT ? 1 : 0);
-    }
-
-    // Front Translucent Crystal Vase Glass (Z-tested)
-    if (zb.glassFront.length > 0) {
-      tCtx.save();
-      const gPal = palettes[MAT_GLASS], gMax = palMax[MAT_GLASS];
-      for (let i = 0; i < zb.glassFront.length; i++) {
-        const gf = zb.glassFront[i];
-        const occluded = zb.cellStamp[gf.idx] === zb.frameStamp && gf.invZ < zb.cellInvZ[gf.idx] && zb.cellMat[gf.idx] !== MAT_GLASS;
-        if (occluded) continue;
-        const fresnel = Math.pow(clamp(1.0 - Math.abs(gf.nz), 0, 1), 1.9);
-        const ndotl = Math.max(0, gf.nx * dlx + gf.ny * dly + gf.nz * dlz);
-        const spec = Math.min(1, fresnel * 0.72 + ndotl * 0.28 + gf.rim * 0.55);
-        tCtx.globalAlpha = clamp(0.26 + 0.62 * spec, 0.24, 0.90);
-        tCtx.fillStyle = gPal[clamp(Math.round(spec * gMax), 0, gMax)];
-        tCtx.fillText(gf.ov || ".", gridOx + gf.gx * cellW + halfW, gridOy + gf.gy * cellH + halfH);
-      }
-      tCtx.restore();
-    }
-
-    // Controlled Retina Screen Bloom & Glint Pass (crisp halo without blurring petals)
-    tCtx.save();
-    tCtx.globalCompositeOperation = "screen";
-    tCtx.globalAlpha = 0.34;
-    const spSize = Math.max(10, Math.round(cellW * 3.4));
-    const glSize = Math.max(13, Math.round(cellW * 4.2));
-    const spHalf = spSize * 0.5, glHalf = glSize * 0.5;
-    const maxSparks = isLiveMobile ? Math.min(sparks.length, 64 * 3) : sparks.length;
-    for (let s = 0; s < maxSparks; s += 3) {
-      if (sparks[s + 2] === 1) tCtx.drawImage(glintCanvas, sparks[s] - glHalf, sparks[s + 1] - glHalf, glSize, glSize);
-      else tCtx.drawImage(sparkCanvas, sparks[s] - spHalf, sparks[s + 1] - spHalf, spSize, spSize);
-    }
-    tCtx.restore();
-
-    // ---- PASS 4: Foreground Mist, Ambient, Shockwaves, Wishes & Story Card ----
-    const fx = (mistFloorX / 1280) * w, fh = 128 * clamp(h / 800, 0.7, 1.8);
-    tCtx.drawImage(mistFloorCanvas, fx - w, h - fh - 4, w, fh);
-    tCtx.drawImage(mistFloorCanvas, fx, h - fh - 4, w, fh);
-    drawAmbientTo(tCtx, w, h, true, ambMax, w / Math.max(800, viewW));
-
-    // Rising Luminous Pollen / Scent Dust Particles (capped for crisp 60fps on mobile)
-    {
-      const pCap = isLiveMobile ? 18 : pollenDust.length;
-      const pEase = smoothstep(1.2, 3.6, t);
-      if (pEase > 0.02) {
-        const starC = currentTheme.starTint || [255, 224, 198];
-        tCtx.save();
-        tCtx.globalCompositeOperation = "screen";
-        for (let i = 0; i < pCap; i++) {
-          const pd = pollenDust[i];
-          const px = cx + pd.xOff * Math.min(w, h) * 0.92 + Math.sin(pd.phase + i) * pd.amp * (w / 1000);
-          const py = h * pd.yFrac;
-          const fade = Math.sin(clamp(pd.yFrac / 0.88, 0, 1) * Math.PI);
-          const tw = (0.32 + 0.68 * (0.5 + 0.5 * Math.sin(pd.phase * 2.1))) * fade * pEase;
-          if (tw < 0.06) continue;
-          const rad = pd.size * clamp(w / 900, 0.75, 1.45);
-          tCtx.fillStyle = pd.warm
-            ? `rgba(255, 226, 176, ${(tw * 0.72).toFixed(2)})`
-            : `rgba(${starC[0]}, ${starC[1]}, ${starC[2]}, ${(tw * 0.68).toFixed(2)})`;
-          tCtx.beginPath();
-          tCtx.arc(px, py, rad, 0, TAU);
-          tCtx.fill();
-        }
-        tCtx.restore();
-      }
-    }
-
-    if (showLiveFX) {
-      // Expanding bloom shockwaves
-      for (let i = 0; i < shockwaves.length; i++) {
-        const sw = shockwaves[i], p = sw.age / 1.4, fade = Math.max(0, 1 - p);
-        tCtx.save();
-        tCtx.strokeStyle = `rgba(255,77,109,${(fade * 0.78).toFixed(2)})`;
-        tCtx.lineWidth = Math.max(1, 5 * fade);
-        tCtx.beginPath(); tCtx.arc(sw.x, sw.y, 18 + p * Math.min(w, h) * 0.62, 0, TAU); tCtx.stroke();
-        tCtx.strokeStyle = `rgba(255,212,162,${(fade * 0.56).toFixed(2)})`;
-        tCtx.lineWidth = Math.max(0.8, 2.5 * fade);
-        tCtx.beginPath(); tCtx.arc(sw.x, sw.y, 8 + p * Math.min(w, h) * 0.42, 0, TAU); tCtx.stroke();
-        tCtx.restore();
-      }
-      // Floating warm sky lanterns & trailing crimson fireflies
-      for (let i = 0; i < lanterns.length; i++) {
-        const ln = lanterns[i];
-        const alpha = clamp(ln.life * 1.25, 0, 1);
-        const s = ln.scale;
-        const flick = 0.85 + 0.15 * Math.sin(ln.flicker);
-        const lw = 15 * s, lh = 21 * s;
-        const gx = ln.x, gy = ln.y;
-        tCtx.save();
-        tCtx.globalAlpha = alpha;
-        // Soft warm outer halo
-        const halo = tCtx.createRadialGradient(gx, gy, 1, gx, gy, lh * 2.2);
-        halo.addColorStop(0.0, `rgba(255, 206, 118, ${(0.52 * flick).toFixed(3)})`);
-        halo.addColorStop(0.42, `rgba(232, 92, 54, ${(0.22 * flick).toFixed(3)})`);
-        halo.addColorStop(1.0, "rgba(184, 29, 58, 0)");
-        tCtx.fillStyle = halo;
-        tCtx.beginPath(); tCtx.arc(gx, gy, lh * 2.2, 0, TAU); tCtx.fill();
-        // Paper lantern body
-        const body = tCtx.createLinearGradient(gx, gy - lh * 0.5, gx, gy + lh * 0.5);
-        body.addColorStop(0.0, "#ffd9a0");
-        body.addColorStop(0.55, "#f09042");
-        body.addColorStop(1.0, "#9e1c2e");
-        tCtx.fillStyle = body;
-        tCtx.beginPath();
-        if (tCtx.roundRect) tCtx.roundRect(gx - lw * 0.5, gy - lh * 0.5, lw, lh, 5 * s);
-        else tCtx.rect(gx - lw * 0.5, gy - lh * 0.5, lw, lh);
-        tCtx.fill();
-        // Inner candle flame core
-        tCtx.fillStyle = `rgba(255, 248, 214, ${flick.toFixed(2)})`;
-        tCtx.beginPath(); tCtx.arc(gx, gy + lh * 0.16, 3.2 * s, 0, TAU); tCtx.fill();
-        // Trailing crimson firefly spark beneath lantern
-        tCtx.fillStyle = "rgba(255, 77, 109, 0.78)";
-        tCtx.beginPath(); tCtx.arc(gx + Math.sin(ln.phase * 2.4) * 5 * s, gy + lh * 0.85, 1.8 * s, 0, TAU); tCtx.fill();
-        tCtx.restore();
-      }
-      // Floating glowing wish text
-      for (let i = 0; i < wishTexts.length; i++) {
-        const wt = wishTexts[i];
-        tCtx.save();
-        tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
-        tCtx.globalAlpha = clamp(wt.life, 0, 1);
-        tCtx.fillStyle = wt.main ? "#ffd4dc" : "#f8ecee";
-        tCtx.shadowColor = "rgba(255,77,109,0.75)"; tCtx.shadowBlur = 14;
-        tCtx.font = wt.main
-          ? '600 13px "JetBrains Mono", Consolas, monospace'
-          : 'italic 500 20px "Cormorant Garamond", Georgia, serif';
-        tCtx.fillText(wt.text, wt.x, wt.y);
-        tCtx.restore();
-      }
-      // Long-press wish charging ring
-      if (holdActive && holdElapsed > 0.22) {
-        const prog = clamp(holdElapsed / 1.5, 0, 1);
-        tCtx.save();
-        tCtx.strokeStyle = "rgba(255,180,196,0.28)";
-        tCtx.lineWidth = 3;
-        tCtx.beginPath(); tCtx.arc(holdX, holdY, 34, 0, TAU); tCtx.stroke();
-        tCtx.strokeStyle = "#ff4d6d";
-        tCtx.lineWidth = 3.5;
-        tCtx.beginPath(); tCtx.arc(holdX, holdY, 34, -Math.PI * 0.5, -Math.PI * 0.5 + prog * TAU); tCtx.stroke();
-        tCtx.fillStyle = "rgba(248,236,238,0.88)";
-        tCtx.font = '500 9px "JetBrains Mono", Consolas, monospace';
-        tCtx.textAlign = "center";
-        tCtx.fillText("KIRIM HARAPAN...", holdX, holdY + 52);
-        tCtx.restore();
-      }
-    }
-
-    if (showFullStoryCard && (state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature)) {
-      const parsedSig = parseSignature(state.signature);
-      const hasMsg = Boolean(state.message.trim());
-      const hasSender = Boolean(state.sender.trim());
-      const hasSig = Boolean(parsedSig);
-      const sc = clamp(Math.min(w / 1080, h / 1350), 0.72, 1.15);
-      const cardW = Math.round(Math.min(w * 0.84, 880 * sc));
-      const padV = Math.round(32 * sc);
-      const headH = Math.round(92 * sc);
-      const senderH = hasSender ? Math.round(36 * sc) : 0;
-      const msgH = hasMsg ? Math.round(132 * sc) : 0;
-      const sigH = hasSig ? Math.round(74 * sc) : 0;
-      const cardH = padV * 2 + headH + senderH + msgH + sigH;
-      const cardX = Math.round((w - cardW) * 0.5);
-      const cardY = h - cardH - Math.round((h > w * 1.4 ? 150 : 96) * sc);
-      tCtx.save();
-      tCtx.fillStyle = "rgba(22, 5, 11, 0.80)";
-      tCtx.strokeStyle = "rgba(243, 201, 139, 0.44)";
-      tCtx.lineWidth = Math.max(1.5, 2 * sc);
-      tCtx.beginPath();
-      if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, Math.round(28 * sc));
-      else tCtx.rect(cardX, cardY, cardW, cardH);
-      tCtx.fill(); tCtx.stroke();
-      tCtx.textAlign = "center";
-      tCtx.fillStyle = "#ff6b86";
-      tCtx.font = `500 ${Math.round(19 * sc)}px "JetBrains Mono", Consolas, monospace`;
-      tCtx.fillText("FLORIST ODYSSIA · SPECIAL BOUQUET", w * 0.5, cardY + padV + Math.round(12 * sc));
-      tCtx.fillStyle = "#f8ecee";
-      tCtx.font = `italic 500 ${Math.round(52 * sc)}px "Cormorant Garamond", Georgia, serif`;
-      tCtx.fillText(formatRecipientHeading(state.recipient), w * 0.5, cardY + padV + Math.round(68 * sc));
-      let cursorY = cardY + padV + headH;
-      if (hasSender) {
-        tCtx.fillStyle = "rgba(243, 201, 139, 0.90)";
-        tCtx.font = `500 ${Math.round(22 * sc)}px "Plus Jakarta Sans", sans-serif`;
-        tCtx.fillText(`Dari ${state.sender.trim()}`, w * 0.5, cursorY + Math.round(12 * sc));
-        cursorY += senderH;
-      }
-      if (hasMsg) {
-        tCtx.fillStyle = "rgba(248, 236, 238, 0.90)";
-        tCtx.font = `italic 400 ${Math.round(28 * sc)}px "Cormorant Garamond", Georgia, serif`;
-        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cursorY + Math.round(22 * sc), cardW - Math.round(72 * sc), Math.round(37 * sc), 3);
-      }
-      if (hasSig) {
-        const sigW = Math.min(Math.round(250 * sc), cardW * 0.46), sH = Math.round(58 * sc);
-        drawSignatureVector(tCtx, parsedSig, (w - sigW) * 0.5, cardY + cardH - sH - Math.round(20 * sc), sigW, sH, 1.0);
-      }
-      tCtx.restore();
-    } else if (showVideoOverlay && videoOverlayAlpha > 0.01 && (state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature)) {
-      const parsedSig = parseSignature(state.signature);
-      const hasMsg = Boolean(state.message.trim());
-      const hasSender = Boolean(state.sender.trim());
-      const hasSig = Boolean(parsedSig);
-      const u = clamp(Math.min(w, h) / 1080, 0.55, 1.25);
-      const wmReserve = Math.round(92 * clamp(h / 800, 1.0, 2.0) * 0.72);
-      const cardW = Math.round(Math.min(w * 0.86, 860 * u));
-      const padV = Math.round(24 * u);
-      const titleH = Math.round(54 * u);
-      const senderH = hasSender ? Math.round(32 * u) : 0;
-      const msgH = hasMsg ? Math.round(98 * u) : 0;
-      const sigH = hasSig ? Math.round(56 * u) : 0;
-      const cardH = padV * 2 + titleH + senderH + msgH + sigH;
-      const cardX = Math.round((w - cardW) * 0.5);
-      const cardY = h - wmReserve - cardH - Math.round(26 * u);
-
-      tCtx.save();
-      tCtx.globalAlpha = clamp(videoOverlayAlpha, 0, 1);
-      tCtx.fillStyle = "rgba(20, 4, 10, 0.74)";
-      tCtx.strokeStyle = "rgba(255, 92, 124, 0.42)";
-      tCtx.lineWidth = Math.max(1.2, 1.8 * u);
-      tCtx.beginPath();
-      if (tCtx.roundRect) tCtx.roundRect(cardX, cardY, cardW, cardH, Math.round(24 * u));
-      else tCtx.rect(cardX, cardY, cardW, cardH);
-      tCtx.fill(); tCtx.stroke();
-
-      tCtx.textAlign = "center";
-      tCtx.textBaseline = "middle";
-      tCtx.fillStyle = "#f8ecee";
-      tCtx.font = `italic 500 ${Math.round(44 * u)}px "Cormorant Garamond", Georgia, serif`;
-      tCtx.fillText(formatRecipientHeading(state.recipient), w * 0.5, cardY + padV + titleH * 0.44);
-      let cyTxt = cardY + padV + titleH;
-      if (hasSender) {
-        tCtx.fillStyle = "rgba(243, 201, 139, 0.88)";
-        tCtx.font = `500 ${Math.round(20 * u)}px "Plus Jakarta Sans", sans-serif`;
-        tCtx.fillText(`Dari ${state.sender.trim()}`, w * 0.5, cyTxt + Math.round(8 * u));
-        cyTxt += senderH;
-      }
-      if (hasMsg) {
-        tCtx.fillStyle = "rgba(248, 236, 238, 0.90)";
-        tCtx.font = `italic 400 ${Math.round(24 * u)}px "Cormorant Garamond", Georgia, serif`;
-        wrapCanvasText(tCtx, state.message.trim(), w * 0.5, cyTxt + Math.round(14 * u), cardW - Math.round(56 * u), Math.round(31 * u), 3);
-      }
-      if (hasSig) {
-        const sigW = Math.min(cardW * 0.52, Math.round(240 * u));
-        drawSignatureVector(
-          tCtx, parsedSig,
-          (w - sigW) * 0.5,
-          cardY + cardH - padV * 0.65 - sigH,
-          sigW, Math.round(48 * u),
-          videoSigProgress
-        );
-      }
-      tCtx.restore();
-    } else if (showRecipientCaption && state.recipient.trim()) {
-      tCtx.save();
-      tCtx.textAlign = "center";
-      tCtx.fillStyle = "rgba(248,236,238,0.88)";
-      tCtx.font = `italic 500 ${Math.round(Math.min(w, h) * 0.044)}px "Cormorant Garamond", Georgia, serif`;
-      tCtx.fillText(formatRecipientHeading(state.recipient), w * 0.5, Math.round(h * 0.09));
-      tCtx.restore();
-    }
-
-    if (bakeWatermark) {
-      drawWatermark(tCtx, w, h, centerWatermark, watermarkScale);
-    }
-
-    // 3D Silk Ribbon Banner mounted on Bouquet / Vase / Gift Box / Envelope neck
-    if (t >= 1.55 && (state.arrangement === "bouquet" || state.arrangement === "vase" || state.arrangement === "gift_box" || state.arrangement === "envelope_bouquet")) {
-      drawSilkRibbonBanner(tCtx, curRotM, cx, cy, fov, effCamDist, w, h);
-    }
-  }
-
-  function drawSilkRibbonBanner(tCtx, rm, cx, cy, fov, effCamDist, w, h) {
-    let ax = 0, ay = -1.25, az = -0.58, nx = 0, ny = 0.08, nz = -0.99;
-    if (state.arrangement === "vase") { ax = 0; ay = -1.06; az = 0.56; nx = 0; ny = 0.1; nz = 0.99; }
-    else if (state.arrangement === "gift_box") { ax = 0; ay = -1.46; az = 1.18; nx = 0; ny = 0.15; nz = 0.99; }
-    else if (state.arrangement === "envelope_bouquet") { ax = 0; ay = -1.56; az = 0.28; nx = 0; ny = 0.1; nz = 0.99; }
-
-    // Front-hemisphere visibility check so banner hides cleanly behind vessel when rotated
-    const rnz = rm[6] * nx + rm[7] * ny + rm[8] * nz;
-    if (rnz > -0.18) return;
-    const faceFade = clamp((-rnz - 0.18) / 0.34, 0, 1);
-
-    const sy = ay - CAM_TARGET_Y;
-    const rx = rm[0] * ax + rm[1] * sy + rm[2] * az;
-    const ry = rm[3] * ax + rm[4] * sy + rm[5] * az;
-    const rz = rm[6] * ax + rm[7] * sy + rm[8] * az;
-    const zCam = effCamDist + rz;
-    if (zCam <= 1.2) return;
-
-    const sc = fov / zCam;
-    const px = cx + rx * sc;
-    const py = cy - ry * sc;
-    if (px < -120 || px > w + 120 || py < -60 || py > h + 60) return;
-
-    const rawName = state.recipient.trim();
-    const label = rawName ? rawName.slice(0, 12).toUpperCase() : "F · O";
-    const unit = clamp(sc / 108, 0.58, 1.45);
-    const rw = Math.max(54, label.length * 7.8 + 26) * unit;
-    const rh = 19 * unit;
-    const notch = 7 * unit;
-
-    tCtx.save();
-    tCtx.translate(px, py);
-    tCtx.globalAlpha = faceFade * 0.94;
-    // Slight curved satin ribbon with swallowtail ends
-    tCtx.beginPath();
-    tCtx.moveTo(-rw * 0.5, -rh * 0.5);
-    tCtx.quadraticCurveTo(0, -rh * 0.5 - 3 * unit, rw * 0.5, -rh * 0.5);
-    tCtx.lineTo(rw * 0.5 - notch, 0);
-    tCtx.lineTo(rw * 0.5, rh * 0.5);
-    tCtx.quadraticCurveTo(0, rh * 0.5 - 3 * unit, -rw * 0.5, rh * 0.5);
-    tCtx.lineTo(-rw * 0.5 + notch, 0);
-    tCtx.closePath();
-
-    const grad = tCtx.createLinearGradient(-rw * 0.5, 0, rw * 0.5, 0);
-    grad.addColorStop(0.0, "#5a0b1e");
-    grad.addColorStop(0.5, "#8c1532");
-    grad.addColorStop(1.0, "#5a0b1e");
-    tCtx.fillStyle = grad;
-    tCtx.fill();
-    tCtx.strokeStyle = "rgba(243, 201, 139, 0.85)";
-    tCtx.lineWidth = Math.max(0.8, 1.15 * unit);
-    tCtx.stroke();
-
-    tCtx.fillStyle = "#fae4c2";
-    tCtx.textAlign = "center";
-    tCtx.textBaseline = "middle";
-    tCtx.font = `600 ${Math.round(9.2 * unit)}px "JetBrains Mono", Consolas, monospace`;
-    tCtx.fillText(label, 0, -0.5 * unit);
-
-    // Dangling Boutique Hang-Tag beneath the ribbon bow for Bouquet & Envelope
-    if (state.arrangement === "bouquet" || state.arrangement === "envelope_bouquet") {
-      const sway = Math.sin(simTime * 2.0) * 0.11;
-      const ribHex = getRibbonColorMeta(state.ribbonColor).swatch || "#E6B85C";
-      const tagText = rawName ? rawName.split(/\s+/)[0].slice(0, 7).toUpperCase() : "F·O";
-      tCtx.translate(rw * 0.24, rh * 0.45);
-      tCtx.rotate(sway);
-      tCtx.strokeStyle = ribHex;
-      tCtx.lineWidth = Math.max(0.8, 1.1 * unit);
-      tCtx.beginPath(); tCtx.moveTo(0, 0); tCtx.lineTo(0, 12 * unit); tCtx.stroke();
-      const tw = Math.max(26, tagText.length * 6.2 + 12) * unit, th = 14 * unit;
-      tCtx.fillStyle = "#F8ECEE";
-      tCtx.strokeStyle = ribHex;
-      tCtx.lineWidth = Math.max(0.7, 1.0 * unit);
-      tCtx.beginPath();
-      tCtx.rect(-tw * 0.5, 12 * unit, tw, th);
-      tCtx.fill(); tCtx.stroke();
-      tCtx.fillStyle = "#B81D3A";
-      tCtx.beginPath(); tCtx.arc(0, 14.2 * unit, 1.6 * unit, 0, TAU); tCtx.fill();
-      tCtx.fillStyle = "#3B0612";
-      tCtx.font = `600 ${Math.round(6.8 * unit)}px "JetBrains Mono", Consolas, monospace`;
-      tCtx.fillText(tagText, 0, 20.4 * unit);
-    }
-    tCtx.restore();
-  }
-
-  // -------------------------------------------------------------------------
-  // Desktop Horizontal Drag-to-Scroll, Mouse Wheel & Arrow Buttons
-  // -------------------------------------------------------------------------
-  const scrollTracks = [];
-
-  function initHorizontalScroller(wrapEl) {
-    if (!wrapEl) return;
-    const track = wrapEl.querySelector(".h-scroll-track");
-    const leftBtn = wrapEl.querySelector(".h-arrow-left");
-    const rightBtn = wrapEl.querySelector(".h-arrow-right");
-    if (!track) return;
-    scrollTracks.push(track);
-
-    const updateArrows = () => {
-      if (!leftBtn || !rightBtn) return;
-      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-      const overflows = maxScroll > 4;
-      leftBtn.classList.toggle("is-hidden", !overflows);
-      rightBtn.classList.toggle("is-hidden", !overflows);
-      leftBtn.classList.toggle("disabled", track.scrollLeft <= 2);
-      rightBtn.classList.toggle("disabled", track.scrollLeft >= maxScroll - 2);
-    };
-
-    let isDown = false, startX = 0, startScroll = 0, moved = false;
-    track.addEventListener("mousedown", (e) => {
-      if (isMobile() || e.button !== 0) return;
-      isDown = true; moved = false;
-      startX = e.clientX; startScroll = track.scrollLeft;
-      track.classList.add("is-dragging");
-    });
-    window.addEventListener("mousemove", (e) => {
-      if (!isDown) return;
-      const dx = e.clientX - startX;
-      if (Math.abs(dx) > 6) moved = true;
-      track.scrollLeft = startScroll - dx;
-    });
-    window.addEventListener("mouseup", () => {
-      if (!isDown) return;
-      isDown = false;
-      track.classList.remove("is-dragging");
-    });
-    track.addEventListener("click", (e) => {
-      if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
-    }, true);
-    track.addEventListener("wheel", (e) => {
-      if (isMobile() || track.scrollWidth <= track.clientWidth + 4) return;
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-        e.preventDefault();
-        track.scrollLeft += e.deltaY * 1.1;
-      }
-    }, { passive: false });
-
-    const stepScroll = (dir) => track.scrollBy({ left: dir * Math.max(160, track.clientWidth * 0.68), behavior: "smooth" });
-    if (leftBtn) leftBtn.addEventListener("click", () => stepScroll(-1));
-    if (rightBtn) rightBtn.addEventListener("click", () => stepScroll(1));
-    track.addEventListener("scroll", updateArrows, { passive: true });
-    window.addEventListener("resize", updateArrows);
-    setTimeout(updateArrows, 60);
-    wrapEl._updateArrows = updateArrows;
-  }
-
-  function refreshAllScrollArrows() {
-    document.querySelectorAll(".h-scroll-wrap").forEach((w) => {
-      if (typeof w._updateArrows === "function") w._updateArrows();
-    });
-  }
-
-  // -------------------------------------------------------------------------
-  // Studio Controls UI, Polaroid, QR, & 3-Tier Package Catalog
-  // -------------------------------------------------------------------------
-  function applyPreset(pr) {
-    state.flower = pr.flower; state.arrangement = pr.arrangement; state.addon = pr.addon || "ring";
-    state.stemCount = [1, 3, 7, 12].includes(Number(pr.stemCount)) ? Number(pr.stemCount) : 1;
-    state.secondaryFlower = pr.secondaryFlower || "none";
-    state.filler = pr.filler || "none";
-    state.wrapPaper = pr.wrapPaper || "velvet_maroon";
-    state.ribbonColor = pr.ribbonColor || "gold";
-    state.ribbonStyle = pr.ribbonStyle || "classic_bow";
-    state.dnaOpen = Number.isFinite(pr.dnaOpen) ? pr.dnaOpen : 1.0;
-    state.dnaDroop = Number.isFinite(pr.dnaDroop) ? pr.dnaDroop : 0.5;
-    state.dnaDensity = Number.isFinite(pr.dnaDensity) ? pr.dnaDensity : 1.0;
-    state.dnaScale = Number.isFinite(pr.dnaScale) ? pr.dnaScale : 1.0;
-    state.dualTone = Boolean(pr.dualTone && (typeof pr.dualTone === "boolean" ? pr.dualTone : pr.dualTone.enabled));
-    state.coreColor = (pr.dualTone && pr.dualTone.core) || pr.coreColor || "#1E0308";
-    state.tipColor = (pr.dualTone && pr.dualTone.tip) || pr.tipColor || "#FF2A55";
-    state.tipColor = pr.tipColor || "#FF2A55";
-    state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
-    state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || "unethical";
-    inputWord.value = state.word; inputWord.dataset.dirty = "";
-    rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-    simTime = Math.max(simTime, 3.2);
-    audio.selectTrack(state.audio, true);
-    syncActiveUI(); updateShareOutputs();
-    showToast(`Preset "${pr.label}" diterapkan`);
-  }
-
-  // Live Micro-ASCII High-Density Studio Engine (default ON for bouquet/single)
-  let studioRenderMode = window.AsciiBouquetEngine ? "ascii" : "classic";
-  const studioAsciiEngine = window.AsciiBouquetEngine
-    ? window.AsciiBouquetEngine.create(null, {
-        presetId: state.flower,
-        recipient: state.recipient,
-        sender: state.sender,
-        message: state.message,
-        autoOrbit: false,
-      })
-    : null;
-
-  function syncStudioAsciiEngine() {
-    if (!studioAsciiEngine) return;
-    studioAsciiEngine.setPreset(state.flower);
-    studioAsciiEngine.setWrapStyle(state.arrangement === "single" ? "none" : state.wrapPaper);
-    studioAsciiEngine.setPersonalText({
-      recipient: state.recipient,
-      sender: state.sender,
-      message: state.message || state.word,
-    });
-    if (renderEngineLabel) renderEngineLabel.textContent = studioRenderMode === "ascii" ? "Micro-ASCII" : "3D Klasik";
-    if (btnRenderEngine) btnRenderEngine.classList.toggle("active", studioRenderMode === "ascii");
-  }
-  if (btnRenderEngine) {
-    btnRenderEngine.addEventListener("click", () => {
-      studioRenderMode = studioRenderMode === "ascii" ? "classic" : "ascii";
-      syncStudioAsciiEngine();
-      showToast(studioRenderMode === "ascii" ? "✦ Mode Micro-ASCII High-Density aktif" : "🌸 Mode 3D Klasik aktif");
-    });
-  }
-
-  function rebuildGeometry() {
-    flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
-    syncStudioAsciiEngine();
-  }
-
-  // Personal Catalog (localStorage)
-  const MY_PRESETS_KEY = "florist_odyssia_my_presets_v1";
-  function loadMyPresets() {
-    try {
-      const raw = localStorage.getItem(MY_PRESETS_KEY);
-      const arr = raw ? JSON.parse(raw) : [];
-      return Array.isArray(arr) ? arr : [];
-    } catch (_) { return []; }
-  }
-  function saveMyPresetsList(list) {
-    try { localStorage.setItem(MY_PRESETS_KEY, JSON.stringify(list.slice(0, 12))); } catch (_) {}
-  }
-  function renderMyPresets() {
-    if (!myPresetsWrap || !myPresetStrip) return;
-    const list = loadMyPresets();
-    myPresetsWrap.classList.toggle("hidden", list.length === 0);
-    myPresetStrip.innerHTML = "";
-    list.forEach((pr) => {
-      const chip = document.createElement("div");
-      chip.className = "my-preset-chip";
-      const applyBtn = document.createElement("button");
-      applyBtn.type = "button"; applyBtn.className = "my-preset-apply";
-      applyBtn.textContent = pr.label || "Racikan";
-      applyBtn.addEventListener("click", () => applyPreset(pr));
-      const delBtn = document.createElement("button");
-      delBtn.type = "button"; delBtn.className = "my-preset-del";
-      delBtn.title = "Hapus dari katalogku"; delBtn.textContent = "×";
-      delBtn.addEventListener("click", () => {
-        saveMyPresetsList(loadMyPresets().filter((x) => x.id !== pr.id));
-        renderMyPresets();
-        showToast("Racikan dihapus dari katalog");
-      });
-      chip.appendChild(applyBtn); chip.appendChild(delBtn);
-      myPresetStrip.appendChild(chip);
-    });
-  }
-  if (btnSaveMyPreset) {
-    btnSaveMyPreset.addEventListener("click", () => {
-      const label = (inputPresetName && inputPresetName.value.trim()) || `${getFlowerMeta(state.flower).short}${state.stemCount > 1 ? ` · ${state.stemCount}` : ""}`;
-      const list = loadMyPresets();
-      list.unshift({
-        id: `my_${Date.now()}`, label,
-        flower: state.flower, arrangement: state.arrangement, addon: state.addon,
-        stemCount: state.stemCount, secondaryFlower: state.secondaryFlower, filler: state.filler,
-        wrapPaper: state.wrapPaper, ribbonColor: state.ribbonColor, ribbonStyle: state.ribbonStyle,
-        dnaOpen: state.dnaOpen, dnaDroop: state.dnaDroop, dnaDensity: state.dnaDensity, dnaScale: state.dnaScale,
-        dualTone: state.dualTone, coreColor: state.coreColor, tipColor: state.tipColor,
-        theme: state.theme, color: state.color, effect: state.effect,
-        camMode: state.camMode, word: state.word, audio: state.audio === "custom" ? "unethical" : state.audio,
-      });
-      saveMyPresetsList(list);
-      if (inputPresetName) inputPresetName.value = "";
-      renderMyPresets();
-      showToast(`💾 "${label}" disimpan ke Racikanku!`);
-    });
-  }
-
-  let activeOccasion = "all";
-  let activeHolidayFx = null;
-
-  function flowerMatchesCategory(fm, cat) {
-    if (cat === "all") return true;
-    const occ = Array.isArray(fm.occasions) ? fm.occasions : [];
-    if (cat === "holiday") return occ.includes("birthday") || occ.includes("graduation") || ["kokina_bouquet", "lily_of_the_valley", "golden_sunflower", "butterfly_blossoms", "peony_higanbana", "silk_peonies"].includes(fm.id);
-    if (cat === "romantic") return occ.includes("romantic") || fm.id === "ribbon_heart" || fm.id === "silk_peonies";
-    if (cat === "classic") return ["velvet_rose", "stargazer_lily", "moonlight_orchid", "calla_lily", "camellia", "daisy_bouquet", "lavender_sprigs"].includes(fm.id);
-    if (cat === "mix") return ["peony_higanbana", "silk_peonies", "hydrangea", "babys_breath", "butterfly_blossoms", "sakura", "golden_sunflower", "kokina_bouquet"].includes(fm.id);
-    return occ.includes(cat);
-  }
-
-  function flowerCategoryBadge(fm) {
-    if (fm.id === "kokina_bouquet" || fm.id === "lily_of_the_valley" || fm.id === "golden_sunflower") return "Hari Besar";
-    if (fm.id === "butterfly_blossoms" || fm.id === "ribbon_heart" || fm.id === "peony_higanbana" || fm.id === "silk_peonies") return "Luminous";
-    if (fm.id === "velvet_rose" || fm.id === "camellia" || fm.id === "midnight_tulip") return "Romantis";
-    return "Klasik";
-  }
-
-  function applyHolidayCollection(hc) {
-    if (!hc) return;
-    state.flower = hc.flower;
-    state.secondaryFlower = hc.secondaryFlower || "none";
-    state.stemCount = [1, 3, 7, 12].includes(Number(hc.stemCount)) ? Number(hc.stemCount) : 7;
-    state.filler = hc.filler || "none";
-    state.arrangement = hc.arrangement || "bouquet";
-    state.wrapPaper = hc.wrapPaper || "velvet_maroon";
-    state.ribbonColor = hc.ribbonColor || "gold";
-    state.ribbonStyle = hc.ribbonStyle || "classic_bow";
-    state.theme = hc.theme || "blood_moon";
-    state.color = hc.color || "default";
-    state.effect = hc.effect || "dew";
-    state.audio = hc.audio || "unethical";
-    if (hc.word) { state.word = hc.word; inputWord.value = hc.word; }
-    if (hc.greeting) { state.message = hc.greeting; inputMessage.value = hc.greeting; }
-    activeHolidayFx = hc.fxOverride || null;
-    if (studioAsciiEngine) {
-      studioRenderMode = "ascii";
-      studioAsciiEngine.setFxOverride(activeHolidayFx);
-      studioAsciiEngine.replayIntro();
-    }
-    rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-    simTime = 0.0;
-    audio.selectTrack(state.audio, true);
-    syncActiveUI(); updateShareOutputs();
-    showToast(hc.timeCapsuleHint
-      ? `🎆 ${hc.name} diracik! Tip: atur Time-Capsule di tab Pesan`
-      : `${hc.emoji} Koleksi ${hc.name} siap!`);
-  }
-
-  function applyOccasionFilter() {
-    document.querySelectorAll("[data-occasion]").forEach((el) => {
-      el.classList.toggle("active", el.dataset.occasion === activeOccasion);
-    });
-    document.querySelectorAll("#flowerGrid [data-flower]").forEach((el) => {
-      const fm = getFlowerMeta(el.dataset.flower);
-      el.classList.toggle("hidden", !flowerMatchesCategory(fm, activeOccasion));
-    });
-    setTimeout(refreshAllScrollArrows, 40);
-  }
-
-  function updateFloriographyCard() {
-    const fm = getFlowerMeta(state.flower);
-    const recArr = getArrangementMeta(fm.recommendedVessel || "bouquet");
-    if (florioLatin) florioLatin.textContent = fm.latin || "";
-    if (florioName) florioName.textContent = fm.name;
-    if (florioMeaning) florioMeaning.textContent = `"${fm.meaning || ""}"`;
-    if (florioRecText) florioRecText.textContent = `Rekomendasi wadah: ${recArr.name}`;
-    if (btnApplyRecVessel) {
-      const already = state.arrangement === recArr.id;
-      btnApplyRecVessel.textContent = already ? "✓ Terpasang" : "Pasangkan";
-      btnApplyRecVessel.disabled = already;
-    }
-  }
-
-  function renderStudioControls() {
-    const holidayStrip = document.getElementById("holidayStrip");
-    if (holidayStrip && Array.isArray(HOLIDAY_COLLECTIONS)) {
-      holidayStrip.innerHTML = "";
-      HOLIDAY_COLLECTIONS.forEach((hc) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "holiday-card";
-        b.innerHTML = `<div class="hc-top"><span>${escapeHTML(hc.emoji)}</span><span>${escapeHTML(hc.name)}</span></div><div class="hc-sub">${escapeHTML(hc.desc)}</div>`;
-        b.addEventListener("click", () => applyHolidayCollection(hc));
-        holidayStrip.appendChild(b);
-      });
-    }
-
-    const presetStrip = document.getElementById("presetStrip");
-    presetStrip.innerHTML = "";
-    CURATED_PRESETS.forEach((pr) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "preset-chip";
-      const badgeCls = pr.badge === "Luminous" ? "bestseller-tag luminous-tag" : "bestseller-tag";
-      const badgeHtml = pr.badge ? `<span class="${badgeCls}">${escapeHTML(pr.badge)}</span>` : "";
-      b.innerHTML = `<span>${escapeHTML(pr.label)}</span>${badgeHtml}`;
-      b.addEventListener("click", () => applyPreset(pr));
-      presetStrip.appendChild(b);
-    });
-
-    if (occasionStrip && Array.isArray(OCCASION_META)) {
-      occasionStrip.innerHTML = "";
-      OCCASION_META.forEach((oc) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "occasion-chip" + (oc.id === activeOccasion ? " active" : "");
-        b.dataset.occasion = oc.id;
-        b.textContent = oc.label;
-        b.addEventListener("click", () => {
-          activeOccasion = oc.id;
-          applyOccasionFilter();
-        });
-        occasionStrip.appendChild(b);
-      });
-    }
-
-    const flowerGrid = document.getElementById("flowerGrid");
-    flowerGrid.innerHTML = "";
-    FLOWER_META.forEach((f) => {
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "flower-card"; btn.dataset.flower = f.id;
-      btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name-row"><div class="f-name">${escapeHTML(f.short)}</div><span class="f-badge">${escapeHTML(flowerCategoryBadge(f))}</span></div><div class="f-latin">${escapeHTML(f.latin || "")}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
-      btn.addEventListener("click", () => {
-        state.flower = f.id;
-        if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
-        rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-        simTime = Math.max(simTime, 2.2);
-        syncActiveUI(); updateShareOutputs();
-      });
-      flowerGrid.appendChild(btn);
-    });
-
-    const arrGrid = document.getElementById("arrangementGrid");
-    arrGrid.innerHTML = "";
-    ARRANGEMENT_META.forEach((ar) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "choice-pill"; b.dataset.arr = ar.id; b.textContent = ar.name;
-      b.addEventListener("click", () => {
-        state.arrangement = ar.id;
-        if (ar.id === "vase" || ar.id === "gift_box" || ar.id === "envelope_bouquet" || ar.id === "lantern_dome") {
-          studioRenderMode = "classic";
-        } else if (studioAsciiEngine) {
-          studioRenderMode = "ascii";
-        }
-        rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-        simTime = Math.max(simTime, 1.2);
-        syncActiveUI(); updateShareOutputs();
-        setTimeout(refreshAllScrollArrows, 40);
-      });
-      arrGrid.appendChild(b);
-    });
-
-    const addGrid = document.getElementById("addonGrid");
-    addGrid.innerHTML = "";
-    ADDON_META.forEach((ad) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "choice-pill"; b.dataset.addon = ad.id; b.textContent = ad.name;
-      b.addEventListener("click", () => {
-        state.addon = ad.id;
-        rebuildGeometry(); rebuildThemeAssets();
-        syncActiveUI(); updateShareOutputs();
-      });
-      addGrid.appendChild(b);
-    });
-
-    const colorGrid = document.getElementById("colorGrid");
-    colorGrid.innerHTML = "";
-    COLOR_META.forEach((c) => {
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "color-orb"; btn.dataset.color = c.id;
-      btn.innerHTML = `<span class="orb-dot" style="background:${escapeHTML(c.swatch)}"></span><span>${escapeHTML(c.name.split(" ")[0])}</span>`;
-      btn.addEventListener("click", () => {
-        state.color = c.id; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
-      });
-      colorGrid.appendChild(btn);
-    });
-
-    const effectGrid = document.getElementById("effectGrid");
-    effectGrid.innerHTML = "";
-    EFFECT_META.forEach((ef) => {
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "choice-pill"; btn.dataset.effect = ef.id; btn.textContent = ef.name;
-      btn.addEventListener("click", () => {
-        state.effect = ef.id; resetEffects(); syncActiveUI(); updateShareOutputs();
-      });
-      effectGrid.appendChild(btn);
-    });
-
-    const themeList = document.getElementById("themeList");
-    themeList.innerHTML = "";
-    THEME_META.forEach((th) => {
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "theme-card"; btn.dataset.theme = th.id;
-      btn.innerHTML = `<span class="theme-swatch" style="background:${escapeHTML(th.swatch)}"></span><span class="theme-name">${escapeHTML(th.name)}</span>`;
-      btn.addEventListener("click", () => {
-        state.theme = th.id; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
-      });
-      themeList.appendChild(btn);
-    });
-
-    const trackList = document.getElementById("trackList");
-    trackList.innerHTML = "";
-    window.AudioStudio.TRACKS.forEach((tr) => {
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = "track-card"; btn.dataset.track = tr.id;
-      btn.innerHTML = `<div><div class="t-name">${escapeHTML(tr.name)}</div><div class="t-sub">${escapeHTML(tr.subtitle)}</div></div><span class="t-dot"></span>`;
-      btn.addEventListener("click", () => {
-        state.audio = tr.id; audio.selectTrack(tr.id, true); syncActiveUI(); updateShareOutputs();
-        showToast(`Memutar: ${tr.name}`);
-      });
-      trackList.appendChild(btn);
-    });
-
-    document.querySelectorAll(".h-scroll-wrap").forEach(initHorizontalScroller);
-
-    // Modular Bouquet Builder Controls
-    if (stemCountGrid && Array.isArray(STEM_COUNT_META)) {
-      stemCountGrid.innerHTML = "";
-      STEM_COUNT_META.forEach((sc) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "choice-pill"; b.dataset.stemCount = String(sc.count); b.textContent = sc.label;
-        b.addEventListener("click", () => {
-          state.stemCount = sc.count;
-          if (sc.count > 1 && state.arrangement === "single") state.arrangement = "bouquet";
-          rebuildGeometry(); rebuildThemeAssets();
-          simTime = Math.max(simTime, 3.2);
-          syncActiveUI(); updateShareOutputs();
-        });
-        stemCountGrid.appendChild(b);
-      });
-    }
-    if (selectSecondaryFlower) {
-      selectSecondaryFlower.innerHTML = '<option value="none">Tanpa Bunga Pendamping</option>';
-      FLOWER_META.forEach((f) => {
-        const opt = document.createElement("option");
-        opt.value = f.id; opt.textContent = f.name;
-        selectSecondaryFlower.appendChild(opt);
-      });
-      selectSecondaryFlower.addEventListener("change", () => {
-        state.secondaryFlower = selectSecondaryFlower.value;
-        if (state.secondaryFlower !== "none" && state.stemCount === 1) {
-          state.stemCount = 7;
-          if (state.arrangement === "single") state.arrangement = "bouquet";
-        }
-        rebuildGeometry(); rebuildThemeAssets();
-        simTime = Math.max(simTime, 3.2);
-        syncActiveUI(); updateShareOutputs();
-      });
-    }
-    if (fillerGrid && Array.isArray(FILLER_META)) {
-      fillerGrid.innerHTML = "";
-      FILLER_META.forEach((fl) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "choice-pill"; b.dataset.filler = fl.id; b.textContent = fl.name;
-        b.addEventListener("click", () => {
-          state.filler = fl.id;
-          if (fl.id !== "none" && state.arrangement === "single") state.arrangement = "bouquet";
-          rebuildGeometry(); rebuildThemeAssets();
-          simTime = Math.max(simTime, 3.2);
-          syncActiveUI(); updateShareOutputs();
-        });
-        fillerGrid.appendChild(b);
-      });
-    }
-    if (wrapPaperGrid && Array.isArray(WRAP_META)) {
-      wrapPaperGrid.innerHTML = "";
-      WRAP_META.forEach((wp) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "choice-pill"; b.dataset.wrapPaper = wp.id; b.textContent = wp.name;
-        b.addEventListener("click", () => {
-          state.wrapPaper = wp.id;
-          if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
-          rebuildGeometry(); rebuildThemeAssets();
-          simTime = Math.max(simTime, 2.2);
-          syncActiveUI(); updateShareOutputs();
-        });
-        wrapPaperGrid.appendChild(b);
-      });
-    }
-    if (ribbonColorGrid && Array.isArray(RIBBON_COLOR_META)) {
-      ribbonColorGrid.innerHTML = "";
-      RIBBON_COLOR_META.forEach((rc) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "color-orb"; b.dataset.ribbonColor = rc.id;
-        b.innerHTML = `<span class="orb-dot" style="background:${escapeHTML(rc.swatch)}"></span><span>${escapeHTML(rc.name.split(" ")[0])}</span>`;
-        b.addEventListener("click", () => {
-          state.ribbonColor = rc.id;
-          if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
-          rebuildGeometry(); rebuildThemeAssets();
-          syncActiveUI(); updateShareOutputs();
-        });
-        ribbonColorGrid.appendChild(b);
-      });
-    }
-    if (ribbonStyleGrid && Array.isArray(RIBBON_STYLE_META)) {
-      ribbonStyleGrid.innerHTML = "";
-      RIBBON_STYLE_META.forEach((rs) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "choice-pill"; b.dataset.ribbonStyle = rs.id; b.textContent = rs.name;
-        b.addEventListener("click", () => {
-          state.ribbonStyle = rs.id;
-          if (state.arrangement !== "bouquet") state.arrangement = "bouquet";
-          rebuildGeometry(); rebuildThemeAssets();
-          syncActiveUI(); updateShareOutputs();
-        });
-        ribbonStyleGrid.appendChild(b);
-      });
-    }
-    if (dualToneQuickGrid && Array.isArray(DUAL_TONE_PRESETS)) {
-      dualToneQuickGrid.innerHTML = "";
-      DUAL_TONE_PRESETS.forEach((dt) => {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "dt-pill";
-        b.innerHTML = `<span class="dt-dot" style="background:linear-gradient(135deg,${escapeHTML(dt.core)},${escapeHTML(dt.tip)})"></span><span>${escapeHTML(dt.label)}</span>`;
-        b.addEventListener("click", () => {
-          state.dualTone = true; state.coreColor = dt.core; state.tipColor = dt.tip;
-          rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
-        });
-        dualToneQuickGrid.appendChild(b);
-      });
-    }
-    renderMyPresets();
-  }
-
-  // Wire Custom Flower DNA Lab sliders & Dual-Tone color inputs
-  function wireDnaSlider(el, key, labelEl) {
-    if (!el) return;
-    el.addEventListener("input", () => {
-      const pct = Number(el.value);
-      state[key] = pct / 100;
-      if (labelEl) labelEl.textContent = `${pct}%`;
-      studioRenderMode = "classic";
-      rebuildGeometry();
-      simTime = Math.max(simTime, 5.25);
-      updateShareOutputs();
-    });
-  }
-  wireDnaSlider(sliderOpen, "dnaOpen", valOpen);
-  wireDnaSlider(sliderDroop, "dnaDroop", valDroop);
-  wireDnaSlider(sliderDensity, "dnaDensity", valDensity);
-  wireDnaSlider(sliderScale, "dnaScale", valScale);
-  if (chkDualTone) chkDualTone.addEventListener("change", () => { state.dualTone = Boolean(chkDualTone.checked); rebuildThemeAssets(); syncActiveUI(); updateShareOutputs(); });
-  if (inputCoreColor) inputCoreColor.addEventListener("input", () => { state.coreColor = inputCoreColor.value; state.dualTone = true; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs(); });
-  if (inputTipColor) inputTipColor.addEventListener("input", () => { state.tipColor = inputTipColor.value; state.dualTone = true; rebuildThemeAssets(); syncActiveUI(); updateShareOutputs(); });
-  if (btnResetDna) btnResetDna.addEventListener("click", () => {
-    state.dnaOpen = 1.0; state.dnaDroop = 0.5; state.dnaDensity = 1.0; state.dnaScale = 1.0; state.dualTone = false;
-    rebuildGeometry(); rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
-    showToast("DNA kelopak dikembalikan ke standar");
-  });
-
-  function syncActiveUI() {
-    const activeShort = getFlowerMeta(state.flower).short;
-    activeFlowerPill.textContent = activeShort;
-    if (sheetFlowerName) sheetFlowerName.textContent = activeShort;
-    if (sheetOpenFlowerName) sheetOpenFlowerName.textContent = activeShort;
-    document.querySelectorAll("[data-flower]").forEach((el) => el.classList.toggle("active", el.dataset.flower === state.flower));
-    document.querySelectorAll("[data-arr]").forEach((el) => el.classList.toggle("active", el.dataset.arr === state.arrangement));
-    document.querySelectorAll("[data-addon]").forEach((el) => el.classList.toggle("active", el.dataset.addon === state.addon));
-    addonSection.classList.toggle("hidden", state.arrangement !== "gift_box");
-    document.querySelectorAll("[data-color]").forEach((el) => el.classList.toggle("active", el.dataset.color === state.color));
-    document.querySelectorAll("[data-effect]").forEach((el) => el.classList.toggle("active", el.dataset.effect === state.effect));
-    document.querySelectorAll("[data-theme]").forEach((el) => el.classList.toggle("active", el.dataset.theme === state.theme));
-    document.querySelectorAll("[data-track]").forEach((el) => el.classList.toggle("active", el.dataset.track === state.audio));
-    document.querySelectorAll("[data-stem-count]").forEach((el) => el.classList.toggle("active", Number(el.dataset.stemCount) === state.stemCount));
-    document.querySelectorAll("[data-filler]").forEach((el) => el.classList.toggle("active", el.dataset.filler === state.filler));
-    document.querySelectorAll("[data-wrap-paper]").forEach((el) => el.classList.toggle("active", el.dataset.wrapPaper === state.wrapPaper));
-    document.querySelectorAll("[data-ribbon-color]").forEach((el) => el.classList.toggle("active", el.dataset.ribbonColor === state.ribbonColor));
-    document.querySelectorAll("[data-ribbon-style]").forEach((el) => el.classList.toggle("active", el.dataset.ribbonStyle === state.ribbonStyle));
-    if (selectSecondaryFlower) selectSecondaryFlower.value = state.secondaryFlower || "none";
-    if (sliderOpen) { sliderOpen.value = String(Math.round(state.dnaOpen * 100)); if (valOpen) valOpen.textContent = `${sliderOpen.value}%`; }
-    if (sliderDroop) { sliderDroop.value = String(Math.round(state.dnaDroop * 100)); if (valDroop) valDroop.textContent = `${sliderDroop.value}%`; }
-    if (sliderDensity) { sliderDensity.value = String(Math.round(state.dnaDensity * 100)); if (valDensity) valDensity.textContent = `${sliderDensity.value}%`; }
-    if (sliderScale) { sliderScale.value = String(Math.round(state.dnaScale * 100)); if (valScale) valScale.textContent = `${sliderScale.value}%`; }
-    if (chkDualTone) chkDualTone.checked = Boolean(state.dualTone);
-    if (inputCoreColor && /^#[0-9a-f]{6}$/i.test(state.coreColor || "")) inputCoreColor.value = state.coreColor;
-    if (inputTipColor && /^#[0-9a-f]{6}$/i.test(state.tipColor || "")) inputTipColor.value = state.tipColor;
-
-    camModeLabel.textContent = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
-    if (mobileCamModeLabel) mobileCamModeLabel.textContent = state.camMode === "orbit" ? "Orbit" : "Spin";
-    muteLabel.textContent = audio.muted ? "Muted" : "Audio";
-    if (mobileMuteLabel) mobileMuteLabel.textContent = audio.muted ? "Muted" : "Musik";
-    btnMute.classList.toggle("active", audio.muted);
-    btnMuteDrawer.textContent = audio.muted ? "Unmute" : "Mute";
-    if (customTrackStatus) {
-      const showCustom = state.audio === "custom" && Boolean(audio.customName);
-      customTrackStatus.classList.toggle("hidden", !showCustom);
-      if (showCustom) customTrackStatus.textContent = `♪ Sedang diputar: ${audio.customName}`;
-    }
-    updateFloriographyCard();
-    updateDedicationCard();
-  }
-
-  if (btnApplyRecVessel) {
-    btnApplyRecVessel.addEventListener("click", () => {
-      const fm = getFlowerMeta(state.flower);
-      const recId = fm.recommendedVessel || "bouquet";
-      state.arrangement = recId;
-      rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-      simTime = Math.max(simTime, 1.5);
-      syncActiveUI(); updateShareOutputs();
-      showToast(`Dipasangkan dengan ${getArrangementMeta(recId).name}`);
-    });
-  }
-
-  let sigRevealRaf = null;
-  function renderDedicationSignature(progress = 1.0) {
-    if (!dedicationSigCanvas) return;
-    const parsed = parseSignature(state.signature);
-    if (!parsed) {
-      dedicationSigCanvas.classList.add("hidden");
-      return;
-    }
-    dedicationSigCanvas.classList.remove("hidden");
-    const dctx = dedicationSigCanvas.getContext("2d");
-    const dw = dedicationSigCanvas.width, dh = dedicationSigCanvas.height;
-    dctx.clearRect(0, 0, dw, dh);
-    drawSignatureVector(dctx, parsed, 6, 4, dw - 12, dh - 8, progress);
-  }
-
-  function animateDedicationSignature() {
-    if (sigRevealRaf) { cancelAnimationFrame(sigRevealRaf); sigRevealRaf = null; }
-    const parsed = parseSignature(state.signature);
-    if (!parsed || !dedicationSigCanvas) return;
-    dedicationSigCanvas.classList.remove("hidden");
-    const t0 = performance.now();
-    const durMs = 1400;
-    const step = (now) => {
-      const p = clamp((now - t0) / durMs, 0, 1);
-      renderDedicationSignature(smoothstep(0, 1, p));
-      if (p < 1) sigRevealRaf = requestAnimationFrame(step);
-      else sigRevealRaf = null;
-    };
-    sigRevealRaf = requestAnimationFrame(step);
-  }
-
-  function updateCertificateCard() {
-    if (!certCard) return;
-    const fm = getFlowerMeta(state.flower);
-    const ar = getArrangementMeta(state.arrangement);
-    const ad = getAddonMeta(state.addon);
-    const crafted = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
-    const serial = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
-    if (certSpecies) certSpecies.textContent = fm.name;
-    if (certLatin) certLatin.textContent = fm.latin || "Botanica 3D";
-    if (certSerial) certSerial.textContent = serial;
-    if (certMeaning) certMeaning.textContent = fm.meaning || "Keindahan abadi dalam setiap kelopak.";
-    if (certDate) certDate.textContent = crafted;
-    if (certValidity) {
-      certValidity.textContent = state.permanent
-        ? "Permanen (Aktif Selamanya)"
-        : state.expiresAt
-          ? formatRemaining(state.expiresAt - Date.now())
-          : "Tautan Sementara (7 Hari)";
-    }
-    if (slipOrderNo) slipOrderNo.textContent = serial;
-    if (slipSpecies) slipSpecies.textContent = state.stemCount > 1 ? `${fm.short} (${state.stemCount}x)` : fm.short;
-    if (slipVessel) slipVessel.textContent = state.arrangement === "bouquet" ? `${ar.name} · ${getWrapMeta(state.wrapPaper).name}` : ar.name;
-    if (slipAddonRow) slipAddonRow.classList.toggle("hidden", state.arrangement !== "gift_box");
-    if (slipAddon) slipAddon.textContent = ad.name;
-    if (slipRecipient) slipRecipient.textContent = state.recipient.trim() || "Kamu";
-  }
-
-  function formatRecipientHeading(raw) {
-    const cleaned = clampText(raw, 48);
-    if (!cleaned) return "Untuk Kamu";
-    if (/^(untuk|for)\b/i.test(cleaned)) return cleaned;
-    return `Untuk ${cleaned}`;
-  }
-
-  function updateDocumentTitle() {
-    const rec = state.recipient.trim();
-    if (state.giftMode) {
-      document.title = `${formatRecipientHeading(rec)} — Florist Odyssia`;
-    } else {
-      document.title = rec
-        ? `${formatRecipientHeading(rec)} — Florist Odyssia Studio`
-        : "Florist Odyssia — Maison de Sang HD 3D Botanical Atelier";
-    }
-  }
-
-  function updateDedicationCard() {
-    updateDocumentTitle();
-    const hasRec = state.recipient.trim().length > 0;
-    const hasMsg = state.message.trim().length > 0;
-    const hasSig = Boolean(parseSignature(state.signature));
-    const safePhoto = sanitizePhotoSource(state.photoUrl);
-
-    if (safePhoto) {
-      if (polaroidImg.getAttribute("src") !== safePhoto) polaroidImg.src = safePhoto;
-      polaroidCaption.textContent = hasRec ? formatRecipientHeading(state.recipient) : "Kenangan Abadi";
-      polaroidFrame.classList.remove("hidden");
-    } else {
-      polaroidFrame.classList.add("hidden");
-    }
-    if (btnReplayVoiceGift) {
-      btnReplayVoiceGift.classList.toggle("hidden", !sanitizeVoiceSource(state.voiceUrl));
-    }
-
-    if (!hasRec && !hasMsg && !hasSig && !safePhoto && !state.giftMode) {
-      dedicationCard.classList.add("hidden");
-      return;
-    }
-    dedicationCard.classList.remove("hidden");
-    const fm = getFlowerMeta(state.flower);
-    dedicationName.textContent = hasRec ? formatRecipientHeading(state.recipient) : (state.giftMode ? "Untuk Kamu" : "");
-    if (dedicationSender) {
-      const sName = state.sender.trim();
-      dedicationSender.textContent = sName ? `Dari ${sName}` : "";
-      dedicationSender.classList.toggle("hidden", !sName);
-    }
-    if (dedicationMeaning) {
-      dedicationMeaning.textContent = `${fm.name} — "${fm.meaning || ""}"`;
-    }
-    dedicationMsg.textContent = hasMsg ? state.message : "";
-    if (!sigRevealRaf) renderDedicationSignature(1.0);
-    updateCertificateCard();
-    if (state.giftMode) { giftBadge.classList.remove("hidden"); updateCountdownBadge(); }
-    else giftBadge.classList.add("hidden");
-  }
-
-  function formatRemaining(ms) {
-    if (ms <= 0) return "Kedaluwarsa";
-    const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-    if (d > 0) return `Aktif ${d}h ${h}j lagi`;
-    if (h > 0) return `Aktif ${h}j ${m}m lagi`;
-    return `Aktif ${m}m ${s % 60}d lagi`;
-  }
-
-  function formatCapsuleClock(ms) {
-    const tot = Math.max(0, Math.floor(ms / 1000));
-    const d = Math.floor(tot / 86400);
-    const h = String(Math.floor((tot % 86400) / 3600)).padStart(2, "0");
-    const m = String(Math.floor((tot % 3600) / 60)).padStart(2, "0");
-    const s = String(tot % 60).padStart(2, "0");
-    return d > 0 ? `${d}h ${h}:${m}:${s}` : `${h}:${m}:${s}`;
-  }
-
-  function updateCountdownBadge() {
-    if (!state.giftMode) return;
-    if (state.permanent) { giftBadge.textContent = "✦ Tautan Permanen"; return; }
-    if (state.expiresAt) {
-      const rem = state.expiresAt - Date.now();
-      if (rem <= 0) { showExpiredScreen(); return; }
-      giftBadge.textContent = `◷ ${formatRemaining(rem)}`;
-    }
-  }
-
-  function buildShareUrl() {
+  function buildGiftHash(state) {
     const payload = {
-      f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
-      c: state.color, e: state.effect, cam: state.camMode,
-      r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
-      w: (state.word || "CRIMSON").trim().toUpperCase(),
+      v: 2,
+      f: state.flower,
+      at: state.atmosphere,
+      cp: state.composition,
+      ty: state.typo,
       a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
-      x: Date.now() + FREE_LINK_MS,
+      r: state.recipient.trim(),
+      fr: state.sender.trim(),
+      m: state.message.trim(),
     };
-    const safePh = sanitizePhotoSource(state.photoUrl);
-    const safeVn = sanitizeVoiceSource(state.voiceUrl);
-    if (safePh) payload.ph = safePh;
-    if (safeVn) payload.vn = safeVn;
-    if (state.pinAnswer.trim()) {
-      payload.pa = state.pinAnswer.trim();
-      if (state.pinQuestion.trim()) payload.pq = state.pinQuestion.trim();
+    if (state.fxOverride && typeof state.fxOverride === "object") {
+      payload.fx = state.fxOverride;
     }
-    if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
-    if (state.signature) payload.sg = state.signature;
-    if (state.stemCount > 1) payload.sc = state.stemCount;
-    if (state.secondaryFlower && state.secondaryFlower !== "none") payload.sf = state.secondaryFlower;
-    if (state.filler && state.filler !== "none") payload.fl = state.filler;
-    if (state.wrapPaper && state.wrapPaper !== "velvet_maroon") payload.wp = state.wrapPaper;
-    if (state.ribbonColor && state.ribbonColor !== "gold") payload.rc = state.ribbonColor;
-    if (state.ribbonStyle && state.ribbonStyle !== "classic_bow") payload.rs = state.ribbonStyle;
-    if (state.dnaOpen !== 1.0 || state.dnaDroop !== 0.5 || state.dnaDensity !== 1.0 || state.dnaScale !== 1.0) {
-      payload.dn = `${Math.round(state.dnaOpen * 100)},${Math.round(state.dnaDroop * 100)},${Math.round(state.dnaDensity * 100)},${Math.round(state.dnaScale * 100)}`;
-    }
-    if (state.dualTone) payload.dt2 = `${state.coreColor.replace("#", "")},${state.tipColor.replace("#", "")}`;
-    payload.dt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
-
     return `${getShareBaseUrl()}#g=${encodeGiftPayload(payload)}`;
   }
 
-  function buildPackageWhatsAppUrl(pkgId) {
-    const pkg = PERMANENT_PACKAGES[pkgId] || PERMANENT_PACKAGES.perm_basic;
-    const fm = getFlowerMeta(state.flower), ar = getArrangementMeta(state.arrangement);
-    const ad = getAddonMeta(state.addon), tm = getThemeMeta(state.theme), cm = getColorMeta(state.color);
-    const lines = [
-      `Halo Florist Odyssia! Saya ingin pesan *${pkg.name}*:`,
-      `• Bunga: ${fm.name}`,
-      `• Wadah: ${ar.name}${state.arrangement === "gift_box" ? ` (+ ${ad.name})` : ""}`,
-      ...(state.stemCount > 1 ? [`• Buket Campuran: ${state.stemCount} kuntum${state.secondaryFlower !== "none" ? ` + ${getFlowerMeta(state.secondaryFlower).short}` : ""}${state.filler !== "none" ? ` + ${getFillerMeta(state.filler).name}` : ""}`] : []),
-      ...(state.arrangement === "bouquet" ? [`• Kemasan & Pita: ${getWrapMeta(state.wrapPaper).name} · ${getRibbonColorMeta(state.ribbonColor).name} (${getRibbonStyleMeta(state.ribbonStyle).name})`] : []),
-      ...(state.dualTone ? [`• Dual-Tone Ombre: ${state.coreColor} → ${state.tipColor}`] : []),
-      `• Tema: ${tm.name}`,
-      `• Warna: ${cm.name}`,
-      `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
-      `• Teks Kelopak: ${(state.word || "CRIMSON").trim().toUpperCase()}`,
-      `• Lagu: ${audio.getTrackLabel()}`,
-    ];
-    if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
-    if (sanitizePhotoSource(state.photoUrl)) lines.push("• Foto Polaroid: Ada");
-    if (sanitizeVoiceSource(state.voiceUrl)) lines.push("• Voice Note: Ada");
-    if (state.signature) lines.push("• Tanda Tangan Digital: Ada");
-    lines.push("Mohon dibantu prosesnya ya!");
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+  // Expose codec helpers for Node VM verification if loaded via module
+  if (typeof module === "object" && module.exports) {
+    module.exports = { encodeGiftPayload, decodeGiftPayload, normalizeIncomingPayload, buildGiftHash, FALLBACK_CATALOG };
   }
 
-  function drawQrFallback(msg) {
-    const qctx = qrCanvas.getContext("2d");
-    qctx.fillStyle = "#2b0711";
-    qctx.fillRect(0, 0, qrCanvas.width, qrCanvas.height);
-    qctx.strokeStyle = "rgba(255,77,109,0.45)";
-    qctx.lineWidth = 2;
-    qctx.strokeRect(4, 4, qrCanvas.width - 8, qrCanvas.height - 8);
-    qctx.fillStyle = "#f8ecee";
-    qctx.font = '500 12px "Plus Jakarta Sans", sans-serif';
-    qctx.textAlign = "center";
-    wrapCanvasText(qctx, msg, qrCanvas.width * 0.5, 68, qrCanvas.width - 28, 18, 4);
+  if (typeof window === "undefined" || typeof document === "undefined") return;
+
+  // -------------------------------------------------------------------------
+  // Runtime Initialization
+  // -------------------------------------------------------------------------
+  const Engine = window.AsciiBouquetEngine;
+  const AudioMod = window.AudioStudio;
+  if (!Engine || !AudioMod) {
+    console.error("Florist Odyssia core modules missing.");
+    return;
   }
 
-  function buildQrPayloadUrl() {
-    const fullUrl = buildShareUrl();
-    const byteLen = new TextEncoder().encode(fullUrl).length;
-    if (byteLen <= 2940) return { url: fullUrl, strippedMedia: false };
+  const audio = new AudioMod.AudioStudio();
+  const canvas = document.getElementById("scene");
+  const topHeader = document.getElementById("topHeader");
+  const btnBrandReset = document.getElementById("btnBrandReset");
+  const btnSend = document.getElementById("btnSend");
 
-    const compact = {
-      f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
-      c: state.color, e: state.effect, cam: state.camMode,
-      r: state.recipient.trim(), fr: state.sender.trim(), m: state.message.trim(),
-      w: (state.word || "CRIMSON").trim().toUpperCase(),
-      a: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
-      x: Date.now() + FREE_LINK_MS,
-      dt: /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate(),
+  const curationDock = document.getElementById("curationDock");
+  const dockHandle = document.getElementById("dockHandle");
+  const dockSummary = document.getElementById("dockSummary");
+  const btnDockToggle = document.getElementById("btnDockToggle");
+  const dockTabs = Array.from(document.querySelectorAll(".dock-tab"));
+  const tabPanels = Array.from(document.querySelectorAll(".tab-panel"));
+
+  const collectionTrack = document.getElementById("collectionTrack");
+  const flowerTrack = document.getElementById("flowerTrack");
+  const flowerNote = document.getElementById("flowerNote");
+  const compositionGroup = document.getElementById("compositionGroup");
+
+  const atmosphereGrid = document.getElementById("atmosphereGrid");
+  const btnMusicToggle = document.getElementById("btnMusicToggle");
+  const musicPlayIcon = document.getElementById("musicPlayIcon");
+  const musicTrackName = document.getElementById("musicTrackName");
+  const musicStatus = document.getElementById("musicStatus");
+  const musicWave = document.getElementById("musicWave");
+  const trackList = document.getElementById("trackList");
+  const musicFileInput = document.getElementById("musicFileInput");
+
+  const paperCardPreview = document.getElementById("paperCardPreview");
+  const inputRecipient = document.getElementById("inputRecipient");
+  const inputMessage = document.getElementById("inputMessage");
+  const inputSender = document.getElementById("inputSender");
+  const typoGroup = document.getElementById("typoGroup");
+
+  const unboxingVeil = document.getElementById("unboxingVeil");
+  const unboxTitle = document.getElementById("unboxTitle");
+  const unboxSub = document.getElementById("unboxSub");
+  const btnOpenGift = document.getElementById("btnOpenGift");
+
+  const recipientBar = document.getElementById("recipientBar");
+  const btnOpenCard = document.getElementById("btnOpenCard");
+  const btnMakeOwn = document.getElementById("btnMakeOwn");
+
+  const recipientCardModal = document.getElementById("recipientCardModal");
+  const cardModalBackdrop = document.getElementById("cardModalBackdrop");
+  const recPaperCard = document.getElementById("recPaperCard");
+  const recCardRecipient = document.getElementById("recCardRecipient");
+  const recCardMessage = document.getElementById("recCardMessage");
+  const recCardSender = document.getElementById("recCardSender");
+  const recCardBotanical = document.getElementById("recCardBotanical");
+  const btnRecipientAudio = document.getElementById("btnRecipientAudio");
+  const btnRecipientPhoto = document.getElementById("btnRecipientPhoto");
+  const btnCloseCard = document.getElementById("btnCloseCard");
+
+  const shareSheet = document.getElementById("shareSheet");
+  const shareBackdrop = document.getElementById("shareBackdrop");
+  const shareUrlField = document.getElementById("shareUrlField");
+  const btnCopyLink = document.getElementById("btnCopyLink");
+  const btnPreviewRecipient = document.getElementById("btnPreviewRecipient");
+  const btnCloseShare = document.getElementById("btnCloseShare");
+  const toastEl = document.getElementById("toast");
+
+  let catalog = {
+    collections: FALLBACK_CATALOG.collections,
+    atmospheres: FALLBACK_CATALOG.atmospheres,
+    flowers: Engine.PRESETS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      short: p.shortName,
+      latin: "",
+      meaning: p.subtitle,
+      swatch: p.accentHex,
+    })),
+    rawPresets: {},
+  };
+
+  const state = {
+    collectionId: "midnight_rose",
+    flower: "rose",
+    atmosphere: "noir_velvet",
+    composition: "signature",
+    typo: "serif",
+    audio: "unethical",
+    recipient: "",
+    sender: "",
+    message: "",
+    customMessageEdited: false,
+    fxOverride: { comets: true, petals: true },
+    dockCollapsed: false,
+    recipientMode: false,
+    giftOpened: false,
+  };
+
+  let toastTimer = null;
+  function showToast(msg, ms) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("is-visible");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("is-visible"), ms || 2400);
+  }
+
+  function isDesktop() {
+    return window.innerWidth >= DESKTOP_BREAKPOINT;
+  }
+
+  function getAtmosphere(id) {
+    return catalog.atmospheres.find((a) => a.id === id) || catalog.atmospheres[0];
+  }
+
+  function getFlowerMeta(id) {
+    return catalog.flowers.find((f) => f.id === id) || {
+      id,
+      name: Engine.getPreset(id).name,
+      short: Engine.getPreset(id).shortName,
+      latin: "",
+      meaning: Engine.getPreset(id).subtitle,
+      swatch: Engine.getPreset(id).accentHex,
     };
-    if (state.pinAnswer.trim()) {
-      compact.pa = state.pinAnswer.trim();
-      if (state.pinQuestion.trim()) compact.pq = state.pinQuestion.trim();
-    }
-    if (state.unlockAt && Number.isFinite(state.unlockAt)) compact.ul = state.unlockAt;
-    if (state.signature) compact.sg = state.signature;
-    if (state.stemCount > 1) compact.sc = state.stemCount;
-    if (state.secondaryFlower && state.secondaryFlower !== "none") compact.sf = state.secondaryFlower;
-    if (state.filler && state.filler !== "none") compact.fl = state.filler;
-    if (state.wrapPaper && state.wrapPaper !== "velvet_maroon") compact.wp = state.wrapPaper;
-    if (state.ribbonColor && state.ribbonColor !== "gold") compact.rc = state.ribbonColor;
-    if (state.ribbonStyle && state.ribbonStyle !== "classic_bow") compact.rs = state.ribbonStyle;
-    if (state.dnaOpen !== 1.0 || state.dnaDroop !== 0.5 || state.dnaDensity !== 1.0 || state.dnaScale !== 1.0) {
-      compact.dn = `${Math.round(state.dnaOpen * 100)},${Math.round(state.dnaDroop * 100)},${Math.round(state.dnaDensity * 100)},${Math.round(state.dnaScale * 100)}`;
-    }
-    if (state.dualTone) compact.dt2 = `${state.coreColor.replace("#", "")},${state.tipColor.replace("#", "")}`;
-    return { url: `${getShareBaseUrl()}#g=${encodeGiftPayload(compact)}`, strippedMedia: true };
   }
 
-  function renderGiftQRCode() {
-    if (!window.MiniQR || !qrCanvas) return null;
-    const { url, strippedMedia } = buildQrPayloadUrl();
-    try {
-      const qr = window.MiniQR.renderToCanvas(qrCanvas, url, {
-        size: 256, quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24",
-      });
-      if (qrNote) {
-        if (strippedMedia) {
-          qrNote.textContent = "QR memuat bunga, pesan & tanda tangan (foto/VN via Salin Tautan).";
-          qrNote.classList.remove("hidden");
-        } else {
-          qrNote.classList.add("hidden");
-        }
+  function syncThemeAccent(atmo) {
+    if (!atmo || !document.documentElement) return;
+    document.documentElement.style.setProperty("--accent", atmo.accentHex || "#ff5c82");
+    const [ar, ag, ab] = atmo.auraColor || [224, 58, 96];
+    document.documentElement.style.setProperty("--accent-soft", `rgba(${ar}, ${ag}, ${ab}, 0.20)`);
+  }
+
+  // Create Engine instance
+  const engine = Engine.create(canvas, {
+    presetId: state.flower,
+    atmosphere: getAtmosphere(state.atmosphere),
+    composition: state.composition,
+    fxOverride: state.fxOverride,
+    quality: "high",
+    autoOrbit: true,
+    onFrame: ({ dt }) => {
+      if (dt > 0) {
+        audio.update(dt);
+        engine.setBeatPulse(audio.beatPulse);
       }
-      return { qr, url, strippedMedia };
-    } catch (_) {
-      drawQrFallback("Gagal membuat QR — coba perpendek pesan");
-      return null;
-    }
-  }
-
-  function updateShareOutputs() {
-    const url = buildShareUrl();
-    shareUrlInput.value = url;
-
-    const uCustomBunga = buildPackageWhatsAppUrl("custom_bunga");
-    const uBasic = buildPackageWhatsAppUrl("perm_basic");
-    const uMelodi = buildPackageWhatsAppUrl("perm_melodi");
-    const uVip = buildPackageWhatsAppUrl("vip_custom");
-    [pkgCustomBungaWA, expPkgCustomBungaWA].forEach((el) => { if (el) el.href = uCustomBunga; });
-    [pkgBasicWA, expPkgBasicWA].forEach((el) => { if (el) el.href = uBasic; });
-    [pkgMelodiWA, expPkgMelodiWA].forEach((el) => { if (el) el.href = uMelodi; });
-    [pkgVipWA, expPkgVipWA].forEach((el) => { if (el) el.href = uVip; });
-    if (btnConsultFloristWA) {
-      const fm = getFlowerMeta(state.flower);
-      const consultText = [
-        "Halo Florist Odyssia! Saya ingin konsultasi memilih rangkaian bunga 3D:",
-        `• Bunga yang sedang dilihat: ${fm.name}`,
-        `• Wadah: ${getArrangementMeta(state.arrangement).name}`,
-        `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
-        "Boleh rekomendasikan kombinasi terbaik / custom (Rp2.000 – Rp50.000)?",
-      ].join("\n");
-      btnConsultFloristWA.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(consultText)}`;
-    }
-
-    renderGiftQRCode();
-    if (isAdminMode) updateAdminPanel();
-  }
-
-  // -------------------------------------------------------------------------
-  // Secret Admin Preset Generator (?admin=odyssia)
-  // -------------------------------------------------------------------------
-  function slugifyAdmin(s) {
-    const cleaned = String(s || "")
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, "")
-      .trim()
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-")
-      .slice(0, 42);
-    return cleaned || "pesanan-baru";
-  }
-
-  function buildAdminPresetObj() {
-    const obj = {
-      flower: state.flower,
-      arrangement: state.arrangement,
-      addon: state.addon,
-      theme: state.theme,
-      color: state.color,
-      effect: state.effect,
-      camMode: state.camMode,
-      recipient: state.recipient.trim(),
-      sender: state.sender.trim(),
-      message: state.message.trim(),
-      word: (state.word || "CRIMSON").trim().toUpperCase(),
-      audio: state.audio === "custom" || state.audio === "url" ? "unethical" : state.audio,
-    };
-    const safePh = sanitizePhotoSource(state.photoUrl);
-    const safeVn = sanitizeVoiceSource(state.voiceUrl);
-    if (safePh) obj.photoUrl = safePh;
-    if (safeVn) obj.voiceUrl = safeVn;
-    if (state.pinAnswer.trim()) {
-      obj.pinQuestion = state.pinQuestion.trim();
-      obj.pinAnswer = state.pinAnswer.trim();
-    }
-    if (state.unlockAt && Number.isFinite(state.unlockAt)) obj.unlockAt = state.unlockAt;
-    if (state.signature) obj.signature = state.signature;
-    if (state.stemCount > 1) obj.stemCount = state.stemCount;
-    if (state.secondaryFlower && state.secondaryFlower !== "none") obj.secondaryFlower = state.secondaryFlower;
-    if (state.filler && state.filler !== "none") obj.filler = state.filler;
-    if (state.wrapPaper !== "velvet_maroon") obj.wrapPaper = state.wrapPaper;
-    if (state.ribbonColor !== "gold") obj.ribbonColor = state.ribbonColor;
-    if (state.ribbonStyle !== "classic_bow") obj.ribbonStyle = state.ribbonStyle;
-    if (state.dnaOpen !== 1.0 || state.dnaDroop !== 0.5 || state.dnaDensity !== 1.0 || state.dnaScale !== 1.0) {
-      obj.dnaOpen = state.dnaOpen; obj.dnaDroop = state.dnaDroop; obj.dnaDensity = state.dnaDensity; obj.dnaScale = state.dnaScale;
-    }
-    if (state.dualTone) { obj.dualTone = true; obj.coreColor = state.coreColor; obj.tipColor = state.tipColor; }
-    obj.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
-    obj.permanent = true;
-    return obj;
-  }
-
-  function updateAdminPanel() {
-    if (!adminPanel || !isAdminMode) return;
-    const slug = slugifyAdmin(adminSlugInput.value || state.recipient || "pesanan-baru");
-    const url = `${CANONICAL_ORIGIN}/?to=${slug}`;
-    adminUrlPreview.textContent = url;
-    const snippet = `"${slug}": ${JSON.stringify(buildAdminPresetObj(), null, 2).replace(/\n/g, "\n  ")}`;
-    adminJsonOutput.value = snippet;
-  }
-
-  if (isAdminMode && adminPanel) {
-    adminPanel.classList.remove("hidden");
-    btnToggleAdmin.addEventListener("click", () => adminPanel.classList.toggle("collapsed"));
-    adminSlugInput.addEventListener("input", updateAdminPanel);
-    btnCopyAdminJson.addEventListener("click", async () => {
-      updateAdminPanel();
-      try { await navigator.clipboard.writeText(adminJsonOutput.value); showToast("Kode JSON permanen disalin!"); }
-      catch (_) { adminJsonOutput.select(); document.execCommand("copy"); showToast("Kode JSON disalin!"); }
-    });
-    btnCopyAdminUrl.addEventListener("click", async () => {
-      updateAdminPanel();
-      try { await navigator.clipboard.writeText(adminUrlPreview.textContent); showToast("URL ?to= permanent disalin!"); }
-      catch (_) { showToast(adminUrlPreview.textContent); }
-    });
-    setTimeout(updateAdminPanel, 50);
-  }
-
-  let currentTab = "flower";
-  function syncDockActive() {
-    if (!mobileDock) return;
-    const open = sheetState !== "minimized";
-    mobileDock.querySelectorAll(".dock-btn").forEach((btn) => {
-      btn.classList.toggle("active", open && btn.dataset.dock === currentTab);
-    });
-  }
-
-  function switchTab(target) {
-    currentTab = target;
-    document.querySelectorAll(".seg-tab").forEach((el) => {
-      const on = el.dataset.tab === target;
-      el.classList.toggle("active", on); el.setAttribute("aria-selected", String(on));
-    });
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === target));
-    if (target === "share") updateShareOutputs();
-    syncDockActive();
-    setTimeout(refreshAllScrollArrows, 40);
-  }
-
-  // Tab, Drawer & Input Wiring
-  document.querySelectorAll(".seg-tab").forEach((tab) => {
-    tab.addEventListener("click", () => switchTab(tab.dataset.tab));
-  });
-  // 3-State Mobile Bottom Sheet Controller (minimized / half / expanded)
-  let sheetState = isMobile() ? "minimized" : "half";
-  function setSheetState(next) {
-    sheetState = next;
-    studioDrawer.classList.remove("sheet-minimized", "sheet-half", "sheet-expanded", "sheet-collapsed");
-    studioDrawer.classList.add(`sheet-${next}`);
-    document.body.classList.toggle("mobile-sheet-open", isMobile() && (next === "half" || next === "expanded"));
-    if (btnSheetCycle) {
-      btnSheetCycle.textContent = next === "minimized" ? "Buka \u25b4" : next === "half" ? "Penuh \u25b4" : "Setengah \u25be";
-    }
-    syncDockActive();
-    setTimeout(refreshAllScrollArrows, 80);
-  }
-  function cycleSheetState() {
-    if (sheetState === "minimized") setSheetState("half");
-    else if (sheetState === "half") setSheetState("expanded");
-    else setSheetState("half");
-  }
-  setSheetState(sheetState);
-  window.addEventListener("resize", () => {
-    document.body.classList.toggle("mobile-sheet-open", isMobile() && (sheetState === "half" || sheetState === "expanded"));
-    syncDockActive();
+    },
   });
 
-  // Mobile Floating Glass Bottom Dock Navbar Wiring
-  const ONBOARD_KEY = "fo_mobile_onboard_v1";
-  let onboardActive = false;
-  function dismissMobileOnboard() {
-    if (!onboardActive) return;
-    onboardActive = false;
-    document.body.classList.remove("mobile-onboard");
-    if (mobileOnboardTip) mobileOnboardTip.classList.add("hidden");
-    try { localStorage.setItem(ONBOARD_KEY, "1"); } catch (_) {}
-  }
-  function maybeShowMobileOnboard() {
-    if (!isMobile() || !mobileOnboardTip || state.giftMode) return;
-    const qs = new URLSearchParams(window.location.search);
-    if (qs.get("to") || (window.location.hash || "").startsWith("#g=")) return;
-    try { if (localStorage.getItem(ONBOARD_KEY) === "1") return; } catch (_) {}
-    onboardActive = true;
-    document.body.classList.add("mobile-onboard");
-    mobileOnboardTip.classList.remove("hidden");
-    const onFirstTouch = () => {
-      dismissMobileOnboard();
-      window.removeEventListener("pointerdown", onFirstTouch);
-      window.removeEventListener("touchstart", onFirstTouch);
-    };
-    window.addEventListener("pointerdown", onFirstTouch, { passive: true });
-    window.addEventListener("touchstart", onFirstTouch, { passive: true });
-  }
-  maybeShowMobileOnboard();
-
-  if (mobileDock) {
-    mobileDock.querySelectorAll(".dock-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        dismissMobileOnboard();
-        const dock = btn.dataset.dock;
-        if (dock === "record") {
-          openExportModal("video");
-          return;
-        }
-        if (sheetState !== "minimized" && currentTab === dock) {
-          setSheetState("minimized");
-        } else {
-          switchTab(dock);
-          setSheetState("half");
-        }
-      });
-    });
-  }
-
-  // Guided Next-Step Buttons (Bunga -> Tema -> Pesan -> Kirim)
-  document.querySelectorAll(".mobile-next-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const next = btn.dataset.nextTab;
-      if (!next) return;
-      switchTab(next);
-      if (sheetState === "minimized") setSheetState("half");
-      if (drawerBodyEl) drawerBodyEl.scrollTo({ top: 0, behavior: "smooth" });
-    });
-  });
-
-  // Mobile "Lihat Semua" Full Catalog Modal (Flowers / Themes)
-  function closeCatalogModal() {
-    if (catalogModal) catalogModal.classList.add("hidden");
-  }
-  function openCatalogModal(kind) {
-    if (!catalogModal || !catalogModalGrid || !catalogModalTitle) return;
-    catalogModalGrid.innerHTML = "";
-    if (kind === "holiday" && Array.isArray(HOLIDAY_COLLECTIONS)) {
-      catalogModalTitle.textContent = `Koleksi Hari Besar & Momen (${HOLIDAY_COLLECTIONS.length})`;
-      HOLIDAY_COLLECTIONS.forEach((hc) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "holiday-modal-card";
-        b.innerHTML = `<strong>${escapeHTML(hc.emoji)} ${escapeHTML(hc.name)}</strong><span>${escapeHTML(hc.desc)}</span>`;
-        b.addEventListener("click", () => {
-          applyHolidayCollection(hc);
-          closeCatalogModal();
-        });
-        catalogModalGrid.appendChild(b);
-      });
-    } else if (kind === "flower") {
-      catalogModalTitle.textContent = `Semua Bunga 3D (${FLOWER_META.length})`;
-      FLOWER_META.forEach((f) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "flower-card" + (f.id === state.flower ? " active" : "");
-        b.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${escapeHTML(f.short)}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
-        b.addEventListener("click", () => {
-          state.flower = f.id;
-          if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
-          rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-          simTime = Math.max(simTime, 2.2);
-          syncActiveUI(); updateShareOutputs();
-          closeCatalogModal();
-          const activeEl = document.querySelector(`#flowerGrid [data-flower="${f.id}"]`);
-          if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-        });
-        catalogModalGrid.appendChild(b);
-      });
+  function updateCanvasCenter(immediate) {
+    if (state.recipientMode) {
+      engine.setCenterOffset(0.5, 0.46, immediate);
+      return;
+    }
+    if (isDesktop()) {
+      if (state.dockCollapsed) {
+        engine.setCenterOffset(0.5, 0.49, immediate);
+      } else {
+        const w = Math.max(1, window.innerWidth);
+        const dockW = Math.min(360, w * 0.32);
+        const safeLeftW = Math.max(240, w - dockW - 24);
+        engine.setCenterOffset((safeLeftW * 0.5) / w, 0.49, immediate);
+      }
     } else {
-      catalogModalTitle.textContent = `Semua Tema Atmosfer (${THEME_META.length})`;
-      THEME_META.forEach((th) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "theme-card" + (th.id === state.theme ? " active" : "");
-        b.innerHTML = `<span class="theme-swatch" style="background:${th.swatch}"></span><span class="theme-name">${escapeHTML(th.name)}</span>`;
-        b.addEventListener("click", () => {
-          state.theme = th.id;
-          rebuildThemeAssets(); syncActiveUI(); updateShareOutputs();
-          closeCatalogModal();
-          const activeEl = document.querySelector(`#themeList [data-theme="${th.id}"]`);
-          if (activeEl && activeEl.scrollIntoView) activeEl.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      engine.setCenterOffset(0.5, state.dockCollapsed ? 0.46 : 0.31, immediate);
+    }
+  }
+
+  function syncDockSummary() {
+    if (!dockSummary) return;
+    const col = catalog.collections.find((c) => c.id === state.collectionId);
+    const fm = getFlowerMeta(state.flower);
+    dockSummary.textContent = col ? col.name : fm.name;
+  }
+
+  function syncActiveControls() {
+    const colBtns = collectionTrack ? collectionTrack.querySelectorAll(".collection-card") : [];
+    colBtns.forEach((b) => b.classList.toggle("active", b.dataset.collection === state.collectionId));
+
+    const flBtns = flowerTrack ? flowerTrack.querySelectorAll(".flower-chip") : [];
+    flBtns.forEach((b) => b.classList.toggle("active", b.dataset.flower === state.flower));
+
+    const fm = getFlowerMeta(state.flower);
+    if (flowerNote) {
+      flowerNote.textContent = fm.latin ? `${fm.latin} — ${fm.meaning}` : (fm.meaning || "");
+    }
+
+    const compBtns = compositionGroup ? compositionGroup.querySelectorAll(".seg-btn") : [];
+    compBtns.forEach((b) => b.classList.toggle("active", b.dataset.comp === state.composition));
+
+    const atmoBtns = atmosphereGrid ? atmosphereGrid.querySelectorAll(".atmo-card") : [];
+    atmoBtns.forEach((b) => b.classList.toggle("active", b.dataset.atmo === state.atmosphere));
+
+    const typoBtns = typoGroup ? typoGroup.querySelectorAll(".seg-btn") : [];
+    typoBtns.forEach((b) => b.classList.toggle("active", b.dataset.typo === state.typo));
+
+    if (paperCardPreview) {
+      paperCardPreview.classList.remove("typo-serif", "typo-italic", "typo-clean");
+      paperCardPreview.classList.add(`typo-${state.typo}`);
+    }
+    if (recPaperCard) {
+      recPaperCard.classList.remove("typo-serif", "typo-italic", "typo-clean");
+      recPaperCard.classList.add(`typo-${state.typo}`);
+    }
+
+    syncMusicUi();
+    syncDockSummary();
+  }
+
+  function syncMusicUi() {
+    const playing = audio.started && !audio.paused && !audio.muted;
+    if (musicPlayIcon) musicPlayIcon.innerHTML = playing ? "&#10074;&#10074;" : "&#9654;";
+    if (musicTrackName) musicTrackName.textContent = audio.getTrackLabel();
+    if (musicStatus) {
+      musicStatus.textContent = playing ? "Sedang berputar" : (audio.muted ? "Dibisukan" : "Ketuk untuk memutar");
+    }
+    if (musicWave) musicWave.classList.toggle("is-playing", playing);
+    if (btnRecipientAudio) btnRecipientAudio.textContent = audio.muted ? "Suara: Hening" : "Suara: Aktif";
+
+    const trackBtns = trackList ? trackList.querySelectorAll(".track-chip") : [];
+    trackBtns.forEach((b) => b.classList.toggle("active", b.dataset.track === audio.currentId));
+  }
+
+  function applyCollection(col) {
+    if (!col) return;
+    state.collectionId = col.id;
+    state.flower = Engine.mapFlowerToAsciiPreset(col.flower);
+    state.atmosphere = col.atmosphere || "noir_velvet";
+    state.composition = col.composition || "signature";
+    state.fxOverride = col.fxOverride ? Object.assign({}, col.fxOverride) : null;
+    if (col.audio && AudioMod.TRACKS.some((t) => t.id === col.audio)) {
+      state.audio = col.audio;
+      if (audio.started && !audio.paused) audio.selectTrack(col.audio, true);
+      else audio.currentId = col.audio;
+    }
+    if (!state.customMessageEdited && col.message) {
+      state.message = col.message;
+      if (inputMessage) {
+        inputMessage.value = col.message;
+        autoResizeTextarea(inputMessage);
+      }
+    }
+    if (inputRecipient && col.recipientPlaceholder && !state.recipient) {
+      inputRecipient.placeholder = col.recipientPlaceholder;
+    }
+
+    const atmo = getAtmosphere(state.atmosphere);
+    syncThemeAccent(atmo);
+    engine.setPreset(state.flower);
+    engine.setAtmosphere(atmo);
+    engine.setComposition(state.composition);
+    engine.setFxOverride(state.fxOverride);
+    engine.setPersonalText({ recipient: state.recipient, sender: state.sender, message: state.message });
+    engine.replayIntro();
+    syncActiveControls();
+  }
+
+  function renderCatalogUi() {
+    if (collectionTrack) {
+      collectionTrack.innerHTML = "";
+      catalog.collections.forEach((col) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "collection-card";
+        btn.dataset.collection = col.id;
+
+        const sw = document.createElement("span");
+        sw.className = "col-swatch";
+        const c0 = (col.swatch && col.swatch[0]) || "#5e0d24";
+        const c1 = (col.swatch && col.swatch[1]) || "#ff5c8a";
+        sw.style.background = `linear-gradient(90deg, ${c0}, ${c1})`;
+
+        const occ = document.createElement("span");
+        occ.className = "col-occasion";
+        occ.textContent = col.occasion || "Kurasi";
+
+        const nm = document.createElement("span");
+        nm.className = "col-name";
+        nm.textContent = col.name;
+
+        btn.append(sw, occ, nm);
+        btn.addEventListener("click", () => applyCollection(col));
+        collectionTrack.appendChild(btn);
+      });
+    }
+
+    if (flowerTrack) {
+      flowerTrack.innerHTML = "";
+      catalog.flowers.forEach((fl) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "flower-chip";
+        btn.dataset.flower = fl.id;
+
+        const dot = document.createElement("span");
+        dot.className = "flower-dot";
+        dot.style.background = fl.swatch || "#ff5c82";
+
+        const label = document.createElement("span");
+        label.textContent = fl.short || fl.name;
+
+        btn.append(dot, label);
+        btn.addEventListener("click", () => {
+          state.collectionId = "";
+          state.flower = Engine.mapFlowerToAsciiPreset(fl.id);
+          engine.setPreset(state.flower);
+          syncActiveControls();
         });
-        catalogModalGrid.appendChild(b);
+        flowerTrack.appendChild(btn);
       });
     }
-    catalogModal.classList.remove("hidden");
-  }
-  if (btnAllFlowers) btnAllFlowers.addEventListener("click", () => openCatalogModal("flower"));
-  if (btnAllHolidays) btnAllHolidays.addEventListener("click", () => openCatalogModal("holiday"));
-  if (btnAllThemes) btnAllThemes.addEventListener("click", () => openCatalogModal("theme"));
-  if (btnCatalogClose) btnCatalogClose.addEventListener("click", closeCatalogModal);
-  if (catalogModal) {
-    catalogModal.addEventListener("click", (e) => {
-      if (e.target === catalogModal) closeCatalogModal();
-    });
-  }
-  if (btnMobileCamMode) btnMobileCamMode.addEventListener("click", toggleCamMode);
-  if (btnMobileMute) btnMobileMute.addEventListener("click", toggleMute);
 
-  // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Sheet Bar
-  let handleTouchY = null;
-  let handleSwiped = false;
-  drawerHandle.addEventListener("touchstart", (e) => {
-    if (e.touches.length === 1) { handleTouchY = e.touches[0].clientY; handleSwiped = false; }
-  }, { passive: true });
-  drawerHandle.addEventListener("touchend", (e) => {
-    if (handleTouchY === null || e.changedTouches.length !== 1) return;
-    const dy = e.changedTouches[0].clientY - handleTouchY;
-    handleTouchY = null;
-    if (dy > 24) {
-      handleSwiped = true;
-      setSheetState(sheetState === "expanded" ? "half" : "minimized");
-    } else if (dy < -24) {
-      handleSwiped = true;
-      setSheetState(sheetState === "minimized" ? "half" : "expanded");
+    if (atmosphereGrid) {
+      atmosphereGrid.innerHTML = "";
+      catalog.atmospheres.forEach((atmo) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "atmo-card";
+        btn.dataset.atmo = atmo.id;
+
+        const orb = document.createElement("span");
+        orb.className = "atmo-orb";
+        const [ar, ag, ab] = atmo.auraColor || [224, 58, 96];
+        orb.style.background = `radial-gradient(circle at 35% 30%, rgba(${ar},${ag},${ab},0.92), ${atmo.bgInner} 62%, ${atmo.bgOuter})`;
+
+        const info = document.createElement("div");
+        info.className = "atmo-info";
+
+        const top = document.createElement("div");
+        top.className = "atmo-top";
+
+        const nm = document.createElement("span");
+        nm.className = "atmo-name";
+        nm.textContent = atmo.name;
+
+        const paper = document.createElement("span");
+        paper.className = "atmo-paper";
+        paper.textContent = atmo.paperLabel || "";
+
+        const desc = document.createElement("div");
+        desc.className = "atmo-desc";
+        desc.textContent = atmo.desc || "";
+
+        top.append(nm, paper);
+        info.append(top, desc);
+        btn.append(orb, info);
+
+        btn.addEventListener("click", () => {
+          state.atmosphere = atmo.id;
+          syncThemeAccent(atmo);
+          engine.setAtmosphere(atmo);
+          syncActiveControls();
+        });
+        atmosphereGrid.appendChild(btn);
+      });
     }
-  }, { passive: true });
-  drawerHandle.addEventListener("click", (e) => {
-    if (e.target && e.target.closest("button")) return;
-    if (handleSwiped) { handleSwiped = false; return; }
-    if (sheetState === "minimized") setSheetState("half");
-    else cycleSheetState();
-  });
-  if (btnSheetOpen) btnSheetOpen.addEventListener("click", (e) => { e.stopPropagation(); setSheetState("half"); });
-  if (btnSheetCollapse) btnSheetCollapse.addEventListener("click", (e) => { e.stopPropagation(); setSheetState("minimized"); });
-  if (btnSheetCycle) btnSheetCycle.addEventListener("click", (e) => { e.stopPropagation(); cycleSheetState(); });
 
-  // Refresh horizontal carousel arrows whenever an accordion opens
-  document.querySelectorAll("details.studio-acc").forEach((det) => {
-    det.addEventListener("toggle", () => {
-      if (det.open) {
-        setTimeout(refreshAllScrollArrows, 50);
-        if (det === qrAccordion) renderGiftQRCode();
-      }
-    });
-  });
-
-  btnCollapseMsg.addEventListener("click", () => {
-    const c = dedicationCard.classList.toggle("collapsed");
-    document.body.classList.toggle("gift-card-collapsed", c);
-    btnCollapseMsg.textContent = c ? "Baca Pesan" : "Lipat Kartu";
-  });
-  if (btnCertToggle && certCard) {
-    btnCertToggle.addEventListener("click", () => {
-      updateCertificateCard();
-      const hidden = certCard.classList.toggle("hidden");
-      btnCertToggle.classList.toggle("active", !hidden);
-    });
-  }
-
-  // -------------------------------------------------------------------------
-  // Handwritten Digital Signature Pad (Mouse & Touch)
-  // -------------------------------------------------------------------------
-  let sigInk = "gold";
-  let sigStrokes = [];
-  let sigDrawing = false;
-  let sigCurStroke = null;
-
-  function redrawSigPad() {
-    if (!sigCanvas) return;
-    const sctx = sigCanvas.getContext("2d");
-    sctx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
-    const parsed = parseSignature(serializeSignature(sigStrokes, sigInk));
-    if (parsed) {
-      drawSignatureVector(sctx, parsed, 8, 6, sigCanvas.width - 16, sigCanvas.height - 12, 1.0);
+    if (trackList) {
+      trackList.innerHTML = "";
+      const shortNames = {
+        unethical: "UNETHICAL",
+        music_box: "Music Box",
+        rain_piano: "Rain Piano",
+        dark_cello: "Dark Cello",
+      };
+      AudioMod.TRACKS.forEach((tr) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "track-chip";
+        btn.dataset.track = tr.id;
+        btn.textContent = shortNames[tr.id] || tr.name;
+        btn.addEventListener("click", () => {
+          state.audio = tr.id;
+          if (audio.muted) audio.toggleMute();
+          audio.selectTrack(tr.id, true);
+          syncMusicUi();
+        });
+        trackList.appendChild(btn);
+      });
     }
+
+    syncActiveControls();
   }
 
-  function loadSigPadFromState() {
-    const parsed = parseSignature(state.signature);
-    if (!parsed) {
-      sigStrokes = [];
-      redrawSigPad();
-      return;
+  // -------------------------------------------------------------------------
+  // Dock Collapse, Tabs, & Inline Card Editing
+  // -------------------------------------------------------------------------
+  function setDockCollapsed(collapsed) {
+    state.dockCollapsed = Boolean(collapsed);
+    if (curationDock) curationDock.classList.toggle("is-collapsed", state.dockCollapsed);
+    if (btnDockToggle) {
+      btnDockToggle.textContent = state.dockCollapsed ? "Kurasi" : "Tutup";
+      btnDockToggle.setAttribute("aria-expanded", String(!state.dockCollapsed));
     }
-    sigInk = parsed.ink;
-    sigStrokes = parsed.strokes.map((st) => st.map((p) => [p[0], p[1]]));
-    if (btnSigGold) btnSigGold.classList.toggle("active", sigInk === "gold");
-    if (btnSigCrimson) btnSigCrimson.classList.toggle("active", sigInk === "crimson");
-    redrawSigPad();
+    updateCanvasCenter(false);
   }
 
-  function commitSigPad() {
-    state.signature = serializeSignature(sigStrokes, sigInk);
-    redrawSigPad();
-    updateDedicationCard();
-    updateShareOutputs();
-  }
-
-  function getSigCoord(e) {
-    const r = sigCanvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return [
-      clamp(((clientX - r.left) / Math.max(1, r.width)) * 99, 0, 99),
-      clamp(((clientY - r.top) / Math.max(1, r.height)) * 35, 0, 35),
-    ];
-  }
-
-  if (sigCanvas) {
-    const startDraw = (e) => {
-      if (e.cancelable) e.preventDefault();
-      sigDrawing = true;
-      sigCurStroke = [getSigCoord(e)];
-      sigStrokes.push(sigCurStroke);
-    };
-    const moveDraw = (e) => {
-      if (!sigDrawing || !sigCurStroke) return;
-      if (e.cancelable) e.preventDefault();
-      const pt = getSigCoord(e);
-      const prev = sigCurStroke[sigCurStroke.length - 1];
-      if (!prev || Math.hypot(pt[0] - prev[0], pt[1] - prev[1]) >= 1.2) {
-        sigCurStroke.push(pt);
-        redrawSigPad();
-      }
-    };
-    const endDraw = () => {
-      if (!sigDrawing) return;
-      sigDrawing = false;
-      sigCurStroke = null;
-      commitSigPad();
-    };
-    sigCanvas.addEventListener("mousedown", startDraw);
-    window.addEventListener("mousemove", moveDraw);
-    window.addEventListener("mouseup", endDraw);
-    sigCanvas.addEventListener("touchstart", startDraw, { passive: false });
-    sigCanvas.addEventListener("touchmove", moveDraw, { passive: false });
-    sigCanvas.addEventListener("touchend", endDraw);
-    sigCanvas.addEventListener("touchcancel", endDraw);
-  }
-  if (btnSigGold) {
-    btnSigGold.addEventListener("click", () => {
-      sigInk = "gold";
-      btnSigGold.classList.add("active");
-      if (btnSigCrimson) btnSigCrimson.classList.remove("active");
-      commitSigPad();
+  if (btnDockToggle) {
+    btnDockToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setDockCollapsed(!state.dockCollapsed);
     });
   }
-  if (btnSigCrimson) {
-    btnSigCrimson.addEventListener("click", () => {
-      sigInk = "crimson";
-      btnSigCrimson.classList.add("active");
-      if (btnSigGold) btnSigGold.classList.remove("active");
-      commitSigPad();
-    });
-  }
-  if (btnClearSig) {
-    btnClearSig.addEventListener("click", () => {
-      sigStrokes = [];
-      state.signature = "";
-      redrawSigPad();
-      updateDedicationCard();
-      updateShareOutputs();
-      showToast("Tanda tangan dihapus");
+  if (dockHandle) {
+    dockHandle.addEventListener("click", () => {
+      if (state.dockCollapsed) setDockCollapsed(false);
+      else if (!isDesktop()) setDockCollapsed(true);
     });
   }
 
-  inputRecipient.addEventListener("input", () => { state.recipient = inputRecipient.value; updateDedicationCard(); updateShareOutputs(); });
-  if (inputSender) inputSender.addEventListener("input", () => { state.sender = inputSender.value; updateDedicationCard(); updateShareOutputs(); });
-  inputMessage.addEventListener("input", () => { state.message = inputMessage.value; updateDedicationCard(); updateShareOutputs(); });
-  inputWord.addEventListener("input", () => {
-    inputWord.dataset.dirty = "1";
-    state.word = inputWord.value.trim().toUpperCase() || "CRIMSON";
-    updateShareOutputs();
+  dockTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.tab;
+      dockTabs.forEach((t) => {
+        const active = t === tab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      tabPanels.forEach((p) => p.classList.toggle("active", p.dataset.panel === target));
+      if (state.dockCollapsed) setDockCollapsed(false);
+    });
   });
-  // -------------------------------------------------------------------------
-  // Direct Gallery Photo Compression (Polaroid Data-URL ~4-8 KB)
-  // & In-Browser Voice Note Recorder (MediaRecorder API, max 6s, 12 kbps)
-  // -------------------------------------------------------------------------
-  let voiceRecorder = null;
-  let voiceStream = null;
-  let voiceChunks = [];
-  let voiceRecInterval = null;
-  let voiceRecTimeout = null;
-  let voiceDurationSec = 0;
 
-  function syncMediaPreviews() {
-    const safePh = sanitizePhotoSource(state.photoUrl);
-    if (photoPreviewWrap && photoPreviewThumb && photoPreviewInfo) {
-      if (safePh) {
-        if (photoPreviewThumb.getAttribute("src") !== safePh) photoPreviewThumb.src = safePh;
-        photoPreviewInfo.textContent = safePh.startsWith("data:")
-          ? `Siap dikirim · ${formatDataUrlKb(safePh)}`
-          : "Foto URL aktif";
-        photoPreviewWrap.classList.remove("hidden");
+  if (compositionGroup) {
+    compositionGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.composition = btn.dataset.comp || "signature";
+        engine.setComposition(state.composition);
+        syncActiveControls();
+      });
+    });
+  }
+
+  if (typoGroup) {
+    typoGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.typo = btn.dataset.typo || "serif";
+        syncActiveControls();
+      });
+    });
+  }
+
+  function autoResizeTextarea(el) {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(160, Math.max(66, el.scrollHeight))}px`;
+  }
+
+  if (inputRecipient) {
+    inputRecipient.addEventListener("input", () => {
+      state.recipient = inputRecipient.value.slice(0, 44);
+      engine.setPersonalText({ recipient: state.recipient });
+    });
+  }
+  if (inputMessage) {
+    inputMessage.addEventListener("input", () => {
+      state.customMessageEdited = true;
+      state.message = inputMessage.value.slice(0, 240);
+      autoResizeTextarea(inputMessage);
+      engine.setPersonalText({ message: state.message });
+    });
+  }
+  if (inputSender) {
+    inputSender.addEventListener("input", () => {
+      state.sender = inputSender.value.slice(0, 36);
+      engine.setPersonalText({ sender: state.sender });
+    });
+  }
+
+  // Music Play / Pause & File Upload
+  if (btnMusicToggle) {
+    btnMusicToggle.addEventListener("click", () => {
+      if (!audio.started) {
+        audio.selectTrack(state.audio, true);
+      } else if (audio.paused) {
+        audio.setPaused(false);
       } else {
-        photoPreviewWrap.classList.add("hidden");
-        photoPreviewThumb.removeAttribute("src");
+        audio.setPaused(true);
       }
-    }
-
-    const safeVn = sanitizeVoiceSource(state.voiceUrl);
-    if (voicePreviewWrap && voicePreviewInfo) {
-      if (safeVn) {
-        const durTag = voiceDurationSec > 0 ? ` (${voiceDurationSec}d)` : "";
-        voicePreviewInfo.textContent = safeVn.startsWith("data:")
-          ? `Voice Note${durTag} · ${formatDataUrlKb(safeVn)}`
-          : "Audio URL aktif";
-        voicePreviewWrap.classList.remove("hidden");
-      } else {
-        voicePreviewWrap.classList.add("hidden");
-      }
-    }
-    if (btnReplayVoiceGift) {
-      btnReplayVoiceGift.classList.toggle("hidden", !safeVn);
-    }
-  }
-
-  async function loadImageSource(file) {
-    if (typeof createImageBitmap === "function") {
-      try {
-        const bmp = await createImageBitmap(file);
-        return { img: bmp, w: bmp.width, h: bmp.height, close: () => { if (bmp.close) bmp.close(); } };
-      } catch (_) {}
-    }
-    const dataUrl = await new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(fr.result);
-      fr.onerror = () => reject(fr.error);
-      fr.readAsDataURL(file);
+      syncMusicUi();
     });
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = dataUrl;
-    });
-    return { img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, close: () => {} };
   }
 
-  async function compressPhotoToDataUrl(file) {
-    const src = await loadImageSource(file);
-    try {
-      const side = Math.min(src.w, src.h);
-      const sx = Math.floor((src.w - side) * 0.5);
-      const sy = Math.floor((src.h - side) * 0.5);
-      const off = document.createElement("canvas");
-      const octx = off.getContext("2d");
-
-      const probeSize = Math.min(220, side);
-      off.width = probeSize; off.height = probeSize;
-      octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = "high";
-      octx.drawImage(src.img, sx, sy, side, side, 0, 0, probeSize, probeSize);
-      const webpOk = off.toDataURL("image/webp", 0.55).startsWith("data:image/webp");
-      const mime = webpOk ? "image/webp" : "image/jpeg";
-
-      const attempts = [
-        [220, 0.55],
-        [220, 0.44],
-        [180, 0.42],
-        [160, 0.36],
-      ];
-      let best = "";
-      for (let i = 0; i < attempts.length; i++) {
-        const [maxDim, q] = attempts[i];
-        const dim = Math.min(maxDim, side);
-        off.width = dim; off.height = dim;
-        octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = "high";
-        octx.drawImage(src.img, sx, sy, side, side, 0, 0, dim, dim);
-        best = off.toDataURL(mime, q);
-        if (best.length <= 11500) break;
-      }
-      return best;
-    } finally {
-      src.close();
-    }
-  }
-
-  if (btnPickPhoto && photoFileInput) {
-    btnPickPhoto.addEventListener("click", () => photoFileInput.click());
-    photoFileInput.addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      photoFileInput.value = "";
+  if (musicFileInput) {
+    musicFileInput.addEventListener("change", () => {
+      const file = musicFileInput.files && musicFileInput.files[0];
       if (!file) return;
-      try {
-        showToast("Mengompresi foto Polaroid...", 1.6);
-        const dataUrl = await compressPhotoToDataUrl(file);
-        const clean = sanitizePhotoSource(dataUrl);
-        if (!clean) { showToast("Foto gagal diproses — coba gambar lain"); return; }
-        state.photoUrl = clean;
-        syncMediaPreviews();
-        updateDedicationCard();
-        updateShareOutputs();
-        showToast(`Foto Polaroid siap (${formatDataUrlKb(clean)})`);
-      } catch (_) {
-        showToast("Gagal membaca file foto — coba pilih JPG/PNG/WebP lain");
+      audio.loadFile(file, () => showToast("Gagal memutar berkas audio"));
+      state.audio = "custom";
+      syncMusicUi();
+      showToast(`Memutar ${file.name}`);
+      musicFileInput.value = "";
+    });
+  }
+
+  if (btnBrandReset) {
+    btnBrandReset.addEventListener("click", () => {
+      engine.resetCamera();
+      engine.replayIntro();
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Unified Pointer Orbit & Pinch-to-Zoom on Canvas
+  // -------------------------------------------------------------------------
+  const activePointers = new Map();
+  let lastPinchDist = 0;
+
+  if (canvas) {
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      canvas.classList.add("is-dragging");
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       }
     });
-  }
-  if (btnRemovePhoto) {
-    btnRemovePhoto.addEventListener("click", () => {
-      state.photoUrl = "";
-      if (photoFileInput) photoFileInput.value = "";
-      syncMediaPreviews();
-      updateDedicationCard();
-      updateShareOutputs();
-      showToast("Foto kenangan dihapus");
-    });
-  }
 
-  function readBlobAsDataUrl(blob) {
-    return new Promise((resolve, reject) => {
-      const fr = new FileReader();
-      fr.onload = () => resolve(String(fr.result || ""));
-      fr.onerror = () => reject(fr.error);
-      fr.readAsDataURL(blob);
-    });
-  }
+    canvas.addEventListener("pointermove", (e) => {
+      const prev = activePointers.get(e.pointerId);
+      if (!prev) return;
+      const now = performance.now();
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      const dt = Math.max(0.008, (now - prev.t) / 1000);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now });
 
-  function clearVoiceRecTimers() {
-    if (voiceRecInterval) { clearInterval(voiceRecInterval); voiceRecInterval = null; }
-    if (voiceRecTimeout) { clearTimeout(voiceRecTimeout); voiceRecTimeout = null; }
-  }
-
-  function stopVoiceRecording() {
-    clearVoiceRecTimers();
-    if (voiceRecorder && voiceRecorder.state === "recording") {
-      try { voiceRecorder.stop(); } catch (_) {}
-    }
-    if (btnRecordVoice) {
-      btnRecordVoice.textContent = "🎙️ Rekam Voice Note (Maks. 6 Detik)";
-      btnRecordVoice.classList.remove("is-recording");
-    }
-    if (voiceRecStatus) voiceRecStatus.classList.add("hidden");
-    audio.setVoiceRecordingDuck(false);
-  }
-
-  async function startVoiceRecording() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-      showToast("Browser ini belum mendukung rekaman mikrofon. Coba Chrome/Safari terbaru atau unggah audio singkat.", 3.4);
-      return;
-    }
-    let stream = null;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
-      });
-    } catch (_) {
-      showToast("Izin mikrofon ditolak atau tidak ditemukan. Izinkan akses mikrofon di browser untuk merekam Voice Note.", 3.6);
-      return;
-    }
-
-    audio.stopVoiceNote();
-    if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
-    audio.setVoiceRecordingDuck(true);
-
-    const mimeCandidates = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4", "audio/webm"];
-    const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || "";
-    let recorder;
-    try {
-      recorder = chosenMime
-        ? new MediaRecorder(stream, { mimeType: chosenMime, audioBitsPerSecond: 12000 })
-        : new MediaRecorder(stream, { audioBitsPerSecond: 12000 });
-    } catch (_) {
-      recorder = new MediaRecorder(stream);
-    }
-
-    voiceStream = stream;
-    voiceRecorder = recorder;
-    voiceChunks = [];
-    const startMs = performance.now();
-
-    recorder.ondataavailable = (ev) => {
-      if (ev.data && ev.data.size > 0) voiceChunks.push(ev.data);
-    };
-    recorder.onstop = async () => {
-      clearVoiceRecTimers();
-      const elapsedSec = clamp(Math.round((performance.now() - startMs) / 1000), 1, MAX_VOICE_SECONDS);
-      if (voiceStream) {
-        voiceStream.getTracks().forEach((tr) => tr.stop());
-        voiceStream = null;
-      }
-      const mimeType = recorder.mimeType || chosenMime || "audio/webm";
-      voiceRecorder = null;
-      audio.setVoiceRecordingDuck(false);
-      if (voiceChunks.length === 0) return;
-
-      try {
-        const blob = new Blob(voiceChunks, { type: mimeType });
-        const dataUrl = await readBlobAsDataUrl(blob);
-        const clean = sanitizeVoiceSource(dataUrl);
-        if (!clean) {
-          showToast("Rekaman terlalu besar untuk tautan — coba rekam lebih singkat (3–5 detik)", 3.2);
-          return;
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        if (lastPinchDist > 0) {
+          engine.zoomBy((dist - lastPinchDist) * 0.0045);
         }
-        state.voiceUrl = clean;
-        voiceDurationSec = elapsedSec;
-        syncMediaPreviews();
-        updateShareOutputs();
-        showToast(`Voice Note tersimpan (${formatDataUrlKb(clean)})`);
-      } catch (_) {
-        showToast("Gagal memproses rekaman suara");
+        lastPinchDist = dist;
+      } else if (activePointers.size === 1) {
+        const dYaw = dx * 0.0072;
+        const dPitch = -dy * 0.0052;
+        engine.nudgeCamera(dYaw, dPitch, (dYaw / dt) * 0.25, (dPitch / dt) * 0.18);
       }
+    });
+
+    const releasePointer = (e) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) lastPinchDist = 0;
+      if (activePointers.size === 0) canvas.classList.remove("is-dragging");
     };
+    canvas.addEventListener("pointerup", releasePointer);
+    canvas.addEventListener("pointercancel", releasePointer);
 
-    recorder.start();
-    if (btnRecordVoice) {
-      btnRecordVoice.textContent = "⏹ Selesai Merekam";
-      btnRecordVoice.classList.add("is-recording");
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      engine.zoomBy(-Math.sign(e.deltaY) * 0.09);
+    }, { passive: false });
+  }
+
+  // -------------------------------------------------------------------------
+  // Send Flow ("Kirim Buket") — Native Share API + Clean Popover Fallback
+  // -------------------------------------------------------------------------
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
     }
-    if (voiceRecTimer) voiceRecTimer.textContent = `Merekam... 00s / 0${MAX_VOICE_SECONDS}s`;
-    if (voiceRecStatus) voiceRecStatus.classList.remove("hidden");
-
-    voiceRecInterval = setInterval(() => {
-      const sec = Math.min(MAX_VOICE_SECONDS, Math.floor((performance.now() - startMs) / 1000));
-      if (voiceRecTimer) voiceRecTimer.textContent = `Merekam... 0${sec}s / 0${MAX_VOICE_SECONDS}s`;
-    }, 250);
-    voiceRecTimeout = setTimeout(stopVoiceRecording, MAX_VOICE_SECONDS * 1000);
+    return Promise.resolve(fallbackCopy(text));
   }
 
-  if (btnRecordVoice) {
-    btnRecordVoice.addEventListener("click", () => {
-      if (voiceRecorder && voiceRecorder.state === "recording") stopVoiceRecording();
-      else startVoiceRecording();
-    });
-  }
-  if (btnPickVoiceFile && voiceFileInput) {
-    btnPickVoiceFile.addEventListener("click", () => voiceFileInput.click());
-    voiceFileInput.addEventListener("change", async (e) => {
-      const file = e.target.files && e.target.files[0];
-      voiceFileInput.value = "";
-      if (!file) return;
-      if (file.size > 20 * 1024) {
-        showToast("File audio terlalu besar untuk tautan (> 20 KB). Gunakan tombol Rekam Voice Note (maks 6 detik)!", 3.6);
-        return;
-      }
-      try {
-        const dataUrl = await readBlobAsDataUrl(file);
-        const clean = sanitizeVoiceSource(dataUrl);
-        if (!clean) { showToast("Format audio tidak didukung"); return; }
-        state.voiceUrl = clean;
-        voiceDurationSec = 0;
-        syncMediaPreviews();
-        updateShareOutputs();
-        showToast(`Audio siap (${formatDataUrlKb(clean)})`);
-      } catch (_) {
-        showToast("Gagal membaca file audio");
-      }
-    });
-  }
-  if (btnPlayVoice) {
-    btnPlayVoice.addEventListener("click", () => {
-      const safe = sanitizeVoiceSource(state.voiceUrl);
-      if (!safe) return;
-      if (audio.isVoicePlaying()) {
-        audio.stopVoiceNote();
-        btnPlayVoice.textContent = "▶ Putar Pratinjau";
-        return;
-      }
-      btnPlayVoice.textContent = "⏹ Hentikan";
-      audio.playVoiceNote(safe, {
-        onEnd: () => { if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau"; },
-        onError: () => {
-          if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
-          showToast("Gagal memutar Voice Note di browser ini");
-        },
-      });
-    });
-  }
-  if (btnRemoveVoice) {
-    btnRemoveVoice.addEventListener("click", () => {
-      audio.stopVoiceNote();
-      state.voiceUrl = "";
-      voiceDurationSec = 0;
-      if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
-      syncMediaPreviews();
-      updateShareOutputs();
-      showToast("Voice Note dihapus");
-    });
-  }
-  if (btnReplayVoiceGift) {
-    btnReplayVoiceGift.addEventListener("click", () => {
-      const safe = sanitizeVoiceSource(state.voiceUrl);
-      if (!safe) return;
-      btnReplayVoiceGift.textContent = "🔊 Memutar Voice Note...";
-      audio.playVoiceNote(safe, {
-        onEnd: () => { if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note"; },
-        onError: () => {
-          if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note";
-          showToast("Gagal memutar Voice Note");
-        },
-      });
-    });
-  }
-  inputPinQuestion.addEventListener("input", () => { state.pinQuestion = inputPinQuestion.value; updateShareOutputs(); });
-  inputPinAnswer.addEventListener("input", () => { state.pinAnswer = inputPinAnswer.value; updateShareOutputs(); });
-  inputUnlockAt.addEventListener("change", () => {
-    const val = inputUnlockAt.value;
-    if (!val) { state.unlockAt = null; }
-    else {
-      const ms = new Date(val).getTime();
-      state.unlockAt = Number.isFinite(ms) ? ms : null;
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
     }
-    updateShareOutputs();
-  });
+  }
 
-  btnUploadAudio.addEventListener("click", () => audioInput.click());
-  audioInput.addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    audioInput.value = "";
-    if (!file) return;
-    state.audio = "custom";
-    paused = false;
-    pauseLabel.textContent = "Pause";
-    btnPause.classList.remove("active");
-    audio.loadFile(file, () => showToast("Gagal memutar file audio — coba format MP3/WAV/M4A"));
-    syncActiveUI();
-    showToast(`♪ Memutar: ${file.name}`);
-  });
+  function openShareSheet(url) {
+    if (shareUrlField) shareUrlField.value = url;
+    if (shareSheet) shareSheet.classList.remove("hidden");
+  }
+  function closeShareSheet() {
+    if (shareSheet) shareSheet.classList.add("hidden");
+  }
 
-  btnCopyLink.addEventListener("click", async () => {
-    const url = buildShareUrl(); shareUrlInput.value = url;
-    try { await navigator.clipboard.writeText(url); showToast("Tautan 7 hari disalin"); }
-    catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin"); }
-  });
-  if (btnNativeShare) {
-    btnNativeShare.addEventListener("click", async () => {
-      const url = buildShareUrl(); shareUrlInput.value = url;
-      const title = "Florist Odyssia — Maison de Sang";
-      const text = `Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨ (aktif 7 hari)`;
-      if (navigator.share) {
+  if (btnSend) {
+    btnSend.addEventListener("click", async () => {
+      const url = buildGiftHash(state);
+      const isTouch = !isDesktop() && navigator.share;
+      if (isTouch) {
         try {
-          await navigator.share({ title, text, url });
-          showToast("Hadiah berhasil dibagikan!");
+          await navigator.share({
+            title: "Florist Odyssia — Rangkaian Untukmu",
+            text: state.recipient ? `Sebuah rangkaian bunga 3D untuk ${state.recipient}.` : "Sebuah rangkaian bunga 3D khusus untukmu.",
+            url,
+          });
           return;
         } catch (err) {
           if (err && err.name === "AbortError") return;
         }
       }
-      try { await navigator.clipboard.writeText(url); showToast("Tautan disalin ke clipboard!"); }
-      catch (_) { shareUrlInput.select(); document.execCommand("copy"); showToast("Tautan disalin!"); }
-    });
-  }
-  btnShareWA.addEventListener("click", () => {
-    const url = buildShareUrl();
-    const text = `Florist Odyssia — Sebuah bunga 3D khusus telah dikirim untuk ${state.recipient.trim() || "Kamu"} ✨\nBuka di sini (aktif 7 hari): ${url}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-  });
-  const GIFT_CARD_THEMES = {
-    maroon: {
-      label: "Velvet Maroon Noir",
-      bgStops: ["#3A0A18", "#19040B", "#090204"],
-      outerBorder: "rgba(243, 201, 139, 0.62)",
-      innerBorder: "rgba(255, 77, 109, 0.36)",
-      diamond: "#F3C98B",
-      eyebrow: "#FF6B86",
-      title: "#F8ECEE",
-      sub: "rgba(243, 201, 139, 0.90)",
-      poetic: "rgba(248, 224, 212, 0.86)",
-      body: "rgba(248, 236, 238, 0.92)",
-      divider: "rgba(243, 201, 139, 0.34)",
-      qrBg: "#F8ECEE",
-      qrBorder: "#E8BC78",
-      qrFg: "#3B0612",
-      qrAccent: "#6A0E24",
-      footerTitle: "#F8ECEE",
-      footerMeta: "rgba(196, 155, 163, 0.82)",
-      aura: "rgba(184, 29, 58, 0.38)",
-      ring: "rgba(243, 201, 139, 0.72)",
-      sigLightBg: false,
-    },
-    ivory: {
-      label: "Ivory & Crimson Print",
-      bgStops: ["#FDF9F6", "#F8F0EB", "#F2E6DF"],
-      outerBorder: "#7A1026",
-      innerBorder: "rgba(196, 147, 74, 0.65)",
-      diamond: "#7A1026",
-      eyebrow: "#9B1633",
-      title: "#2A0610",
-      sub: "#7A1026",
-      poetic: "rgba(92, 22, 38, 0.84)",
-      body: "#3D101C",
-      divider: "rgba(122, 16, 38, 0.28)",
-      qrBg: "#FFFFFF",
-      qrBorder: "#7A1026",
-      qrFg: "#2A050E",
-      qrAccent: "#8B122C",
-      footerTitle: "#2A0610",
-      footerMeta: "rgba(102, 24, 44, 0.80)",
-      aura: "rgba(122, 16, 38, 0.14)",
-      ring: "#B88446",
-      sigLightBg: true,
-    },
-    obsidian: {
-      label: "Obsidian & Gold",
-      bgStops: ["#181316", "#0B090C", "#040305"],
-      outerBorder: "rgba(229, 188, 116, 0.72)",
-      innerBorder: "rgba(229, 188, 116, 0.30)",
-      diamond: "#E5BC74",
-      eyebrow: "#E5BC74",
-      title: "#FAF2E6",
-      sub: "rgba(229, 188, 116, 0.92)",
-      poetic: "rgba(238, 218, 186, 0.84)",
-      body: "rgba(246, 236, 222, 0.92)",
-      divider: "rgba(229, 188, 116, 0.32)",
-      qrBg: "#FAF5EC",
-      qrBorder: "#E5BC74",
-      qrFg: "#141013",
-      qrAccent: "#7A5520",
-      footerTitle: "#FAF2E6",
-      footerMeta: "rgba(216, 188, 142, 0.78)",
-      aura: "rgba(229, 188, 116, 0.22)",
-      ring: "rgba(229, 188, 116, 0.80)",
-      sigLightBg: false,
-    },
-  };
-
-  let selectedGiftCardStyle = "maroon";
-  let mysteryCardMode = true;
-
-  if (giftCardStyleRow) {
-    giftCardStyleRow.querySelectorAll("[data-card-style]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedGiftCardStyle = btn.dataset.cardStyle in GIFT_CARD_THEMES ? btn.dataset.cardStyle : "maroon";
-        giftCardStyleRow.querySelectorAll("[data-card-style]").forEach((el) => {
-          el.classList.toggle("active", el.dataset.cardStyle === selectedGiftCardStyle);
-        });
-      });
-    });
-  }
-  if (chkMysteryCard) {
-    mysteryCardMode = Boolean(chkMysteryCard.checked);
-    chkMysteryCard.addEventListener("change", () => {
-      mysteryCardMode = Boolean(chkMysteryCard.checked);
+      const copied = await copyText(url);
+      openShareSheet(url);
+      if (copied) showToast("Tautan buket berhasil disalin");
     });
   }
 
-  function downloadStyledQrPng() {
-    if (!window.MiniQR) { showToast("Generator QR belum siap"); return; }
-    const res = renderGiftQRCode();
-    if (!res) { showToast("Gagal membuat QR PNG"); return; }
-    const out = document.createElement("canvas");
-    out.width = 720; out.height = 840;
-    const g = out.getContext("2d");
-    g.fillStyle = "#F8ECEE";
-    g.fillRect(0, 0, 720, 840);
-    // Double ornamental crimson-gold border
-    g.strokeStyle = "#B81D3A"; g.lineWidth = 4;
-    g.strokeRect(20, 20, 680, 800);
-    g.strokeStyle = "#D8A866"; g.lineWidth = 2;
-    g.strokeRect(32, 32, 656, 776);
-
-    drawBrandEmblem(g, 360, 72, 26);
-
-    window.MiniQR.drawToContext(g, res.url, 80, 112, 560, {
-      quiet: 4, fg: "#3B0612", bg: "#F8ECEE", accent: "#6A0E24", qr: res.qr,
+  if (btnCopyLink) {
+    btnCopyLink.addEventListener("click", async () => {
+      const url = (shareUrlField && shareUrlField.value) || buildGiftHash(state);
+      const ok = await copyText(url);
+      showToast(ok ? "Tautan tersalin ke clipboard" : "Gagal menyalin tautan");
     });
-
-    g.textAlign = "center";
-    g.fillStyle = "#3B0612";
-    g.font = '600 28px "Cormorant Garamond", Georgia, serif';
-    g.fillText("Florist Odyssia — Scan untuk Membuka", 360, 724);
-    g.fillStyle = "#7A1026";
-    g.font = '500 16px "Plus Jakarta Sans", sans-serif';
-    const recHeading = formatRecipientHeading(state.recipient);
-    const sub = mysteryCardMode
-      ? `${recHeading} · Curated 3D Botanical Gift`
-      : `${recHeading} · ${getFlowerMeta(state.flower).name}`;
-    g.fillText(sub, 360, 756);
-    g.fillStyle = "rgba(122, 16, 38, 0.72)";
-    g.font = '500 12px "JetBrains Mono", Consolas, monospace';
-    g.fillText("floristodyssia.vercel.app", 360, 786);
-
-    const dataUrl = safeCanvasToDataUrl(out);
-    if (!dataUrl) { showToast("Gagal mengekspor QR PNG (keamanan kanvas)"); return; }
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = `florist-odyssia-qr-${slugifyAdmin(state.recipient || "mystery")}.png`;
-    a.click();
-    showToast("QR Code PNG berbingkai diunduh!");
   }
 
-  function downloadPrintableGiftCard() {
-    if (!window.MiniQR) { showToast("Generator QR belum siap"); return; }
-    const res = renderGiftQRCode();
-    if (!res) { showToast("Gagal membuat Kartu Kado"); return; }
-
-    const th = GIFT_CARD_THEMES[selectedGiftCardStyle] || GIFT_CARD_THEMES.maroon;
-    const W = 1080, H = 1600;
-    const out = document.createElement("canvas");
-    out.width = W; out.height = H;
-    const g = out.getContext("2d");
-
-    // Selected Card Paper Style Background
-    const bg = g.createRadialGradient(W * 0.5, H * 0.22, 60, W * 0.5, H * 0.5, H * 0.80);
-    bg.addColorStop(0.0, th.bgStops[0]);
-    bg.addColorStop(0.52, th.bgStops[1]);
-    bg.addColorStop(1.0, th.bgStops[2]);
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-
-    // Double ornamental luxury border + corner diamonds
-    g.strokeStyle = th.outerBorder; g.lineWidth = 3;
-    g.strokeRect(42, 42, W - 84, H - 84);
-    g.strokeStyle = th.innerBorder; g.lineWidth = 1.5;
-    g.strokeRect(58, 58, W - 116, H - 116);
-    [[58, 58], [W - 58, 58], [58, H - 58], [W - 58, H - 58]].forEach(([dx, dy]) => {
-      g.fillStyle = th.diamond;
-      g.beginPath();
-      g.moveTo(dx, dy - 8); g.lineTo(dx + 8, dy); g.lineTo(dx, dy + 8); g.lineTo(dx - 8, dy);
-      g.closePath(); g.fill();
+  if (btnPreviewRecipient) {
+    btnPreviewRecipient.addEventListener("click", () => {
+      closeShareSheet();
+      enterRecipientMode(normalizeIncomingPayload({
+        f: state.flower,
+        at: state.atmosphere,
+        cp: state.composition,
+        ty: state.typo,
+        a: state.audio,
+        r: state.recipient,
+        fr: state.sender,
+        m: state.message,
+        fx: state.fxOverride,
+      }, Engine, catalog.atmospheres));
     });
+  }
 
+  if (btnCloseShare) btnCloseShare.addEventListener("click", closeShareSheet);
+  if (shareBackdrop) shareBackdrop.addEventListener("click", closeShareSheet);
+
+  // -------------------------------------------------------------------------
+  // Ultra-Sharp HD Recipient Mode & Calm Unboxing Experience
+  // -------------------------------------------------------------------------
+  function enterRecipientMode(cfg) {
+    if (!cfg) return;
+    state.recipientMode = true;
+    state.giftOpened = false;
+    state.flower = cfg.flower;
+    state.atmosphere = cfg.atmosphere;
+    state.composition = cfg.composition;
+    state.typo = cfg.typo;
+    state.audio = cfg.audio;
+    state.recipient = cfg.recipient;
+    state.sender = cfg.sender;
+    state.message = cfg.message;
+    state.fxOverride = cfg.fxOverride;
+
+    const atmo = getAtmosphere(state.atmosphere);
     const fm = getFlowerMeta(state.flower);
-    const crafted = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
-    const serial = generateSerialNumber(state.flower, state.recipient, state.word, crafted);
+    syncThemeAccent(atmo);
 
-    g.textAlign = "center";
-    g.fillStyle = th.eyebrow;
-    g.font = '500 19px "JetBrains Mono", Consolas, monospace';
-    g.fillText("MAISON DE SANG · FLORIST ODYSSIA", W * 0.5, 114);
+    // Switch engine to Ultra-Sharp HD mode with full Retina DPR & adaptive FPS guard
+    engine.setQualityMode("ultra");
+    engine.setPreset(state.flower);
+    engine.setAtmosphere(atmo);
+    engine.setComposition(state.composition);
+    engine.setFxOverride(state.fxOverride);
+    engine.setPersonalText({ recipient: state.recipient, sender: state.sender, message: state.message });
+    engine.setCenterOffset(0.5, 0.46, true);
+    engine.setAutoOrbit(true);
 
-    // Spoiler-Free Centered Luxury F✦O Emblem Medallion (no flower preview)
-    const medX = W * 0.5, medY = 286, medR = 128;
-    const aura = g.createRadialGradient(medX, medY, medR * 0.55, medX, medY, medR * 1.65);
-    aura.addColorStop(0.0, th.aura);
-    aura.addColorStop(1.0, "rgba(0, 0, 0, 0)");
-    g.fillStyle = aura;
-    g.beginPath(); g.arc(medX, medY, medR * 1.65, 0, TAU); g.fill();
+    document.body.classList.add("recipient-mode");
+    if (topHeader) topHeader.classList.add("hidden");
+    if (curationDock) curationDock.classList.add("hidden");
+    if (recipientBar) recipientBar.classList.add("hidden");
+    if (recipientCardModal) recipientCardModal.classList.add("hidden");
 
-    // Ornamental outer gold ring with 4 cardinal diamonds
-    g.strokeStyle = th.ring; g.lineWidth = 2;
-    g.beginPath(); g.arc(medX, medY, medR + 16, 0, TAU); g.stroke();
-    [[medX, medY - medR - 16], [medX + medR + 16, medY], [medX, medY + medR + 16], [medX - medR - 16, medY]].forEach(([dx, dy]) => {
-      g.fillStyle = th.diamond;
-      g.beginPath();
-      g.moveTo(dx, dy - 7); g.lineTo(dx + 7, dy); g.lineTo(dx, dy + 7); g.lineTo(dx - 7, dy);
-      g.closePath(); g.fill();
-    });
-
-    drawBrandEmblem(g, medX, medY, medR);
-
-    g.fillStyle = th.poetic;
-    g.font = 'italic 400 26px "Cormorant Garamond", Georgia, serif';
-    g.fillText("Scan QR untuk memecahkan segel & melihat bunga 3D milikmu", W * 0.5, 474);
-
-    // Duplicate-prefix-safe Recipient Heading
-    g.fillStyle = th.title;
-    g.font = 'italic 600 72px "Cormorant Garamond", Georgia, serif';
-    g.fillText(formatRecipientHeading(state.recipient), W * 0.5, 576);
-
-    g.fillStyle = th.sub;
-    g.font = '500 19px "Plus Jakarta Sans", sans-serif';
-    const cardSub = mysteryCardMode
-      ? `Curated 3D Botanical Arrangement  ·  ${serial}`
-      : `${fm.name}  ·  ${getArrangementMeta(state.arrangement).name}  ·  ${serial}`;
-    g.fillText(cardSub, W * 0.5, 624);
-
-    g.strokeStyle = th.divider; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(W * 0.26, 658); g.lineTo(W * 0.74, 658); g.stroke();
-
-    const msgFallback = mysteryCardMode
-      ? "Sebuah bunga 3D abadi menantimu di balik segel lilin ini."
-      : (fm.meaning || "Sebuah bunga 3D abadi yang dirangkai khusus untukmu.");
-    const msgText = state.message.trim() || msgFallback;
-    g.fillStyle = th.body;
-    g.font = 'italic 400 32px "Cormorant Garamond", Georgia, serif';
-    wrapCanvasText(g, `"${msgText}"`, W * 0.5, 712, W - 210, 44, 3);
-
-    const parsedSig = parseSignature(state.signature);
-    let qrTop = 876;
-    if (parsedSig) {
-      const sigColor = th.sigLightBg ? (parsedSig.ink === "crimson" ? "#7A1026" : "#8B5E20") : "";
-      drawSignatureVector(g, parsedSig, (W - 260) * 0.5, 846, 260, 64, 1.0, sigColor);
-      qrTop = 928;
+    if (unboxTitle) unboxTitle.textContent = formatRecipientTitle(state.recipient);
+    if (unboxSub) unboxSub.textContent = state.sender ? `Dari ${state.sender}` : "Florist Odyssia";
+    if (unboxingVeil) {
+      unboxingVeil.classList.remove("hidden", "is-opening");
     }
 
-    // Crisp integer-module QR Container matched to theme
-    const boxSize = 446, boxX = (W - boxSize) * 0.5;
-    g.fillStyle = th.qrBg;
-    g.strokeStyle = th.qrBorder; g.lineWidth = 3;
-    g.beginPath();
-    if (g.roundRect) g.roundRect(boxX, qrTop, boxSize, boxSize, 24);
-    else g.rect(boxX, qrTop, boxSize, boxSize);
-    g.fill(); g.stroke();
-
-    window.MiniQR.drawToContext(g, res.url, boxX + 24, qrTop + 24, 398, {
-      quiet: 4, fg: th.qrFg, bg: th.qrBg, accent: th.qrAccent, qr: res.qr,
-    });
-
-    g.fillStyle = th.sub;
-    g.font = '500 21px "Plus Jakarta Sans", sans-serif';
-    g.fillText("Pindai QR dengan kamera HP untuk membuka hadiah", W * 0.5, qrTop + boxSize + 44);
-
-    g.fillStyle = th.footerTitle;
-    g.font = 'italic 500 38px "Cormorant Garamond", Georgia, serif';
-    g.fillText("Florist Odyssia", W * 0.5, H - 96);
-    g.fillStyle = th.footerMeta;
-    g.font = '500 17px "JetBrains Mono", Consolas, monospace';
-    const validLabel = state.permanent ? "EDISI PERMANEN" : "AKTIF 7 HARI";
-    g.fillText(`${validLabel} · ${crafted} · floristodyssia.vercel.app`, W * 0.5, H - 62);
-
-    const dataUrl = safeCanvasToDataUrl(out);
-    if (!dataUrl) { showToast("Gagal mengekspor Kartu Kado PNG (keamanan kanvas)"); return; }
-    const a = document.createElement("a");
-    a.href = dataUrl;
-    a.download = `florist-odyssia-kartu-kado-${selectedGiftCardStyle}-${slugifyAdmin(state.recipient || "mystery")}.png`;
-    a.click();
-    showToast(`🪪 Kartu Kado ${th.label}${mysteryCardMode ? " (Kejutan)" : ""} diunduh!`);
-  }
-
-  btnDownloadQR.addEventListener("click", downloadStyledQrPng);
-  if (btnDownloadGiftCard) btnDownloadGiftCard.addEventListener("click", downloadPrintableGiftCard);
-  if (btnLantern) btnLantern.addEventListener("click", () => spawnLanternBurst());
-  if (btnMobileLantern) btnMobileLantern.addEventListener("click", () => spawnLanternBurst());
-  if (btnGiftLantern) btnGiftLantern.addEventListener("click", () => spawnLanternBurst());
-  btnPreviewGift.addEventListener("click", () => {
-    state.giftMode = true; state.permanent = false; state.expiresAt = Date.now() + FREE_LINK_MS;
-    pinUnlocked = false;
-    openGiftCurtain();
-  });
-
-  // -------------------------------------------------------------------------
-  // Gift Curtain: Time-Capsule Lock + Secret PIN Gate + Wax Seal Opening
-  // -------------------------------------------------------------------------
-  let pinUnlocked = false;
-  let capsuleTimer = null;
-
-  function clearCapsuleTimer() {
-    if (capsuleTimer) { clearInterval(capsuleTimer); capsuleTimer = null; }
-  }
-
-  function refreshGiftCurtainLocks() {
-    clearCapsuleTimer();
-    pinError.classList.add("hidden");
-    const now = Date.now();
-    if (state.unlockAt && now < state.unlockAt) {
-      timeCapsuleBox.classList.remove("hidden");
-      pinGate.classList.add("hidden");
-      btnWaxSeal.classList.add("locked");
-      btnWaxSeal.disabled = true;
-      waxCaption.textContent = "Terkunci hingga waktu kejutan";
-      const targetStr = new Date(state.unlockAt).toLocaleString("id-ID", {
-        day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
-      });
-      timeCapsuleDate.textContent = `Terbuka pada ${targetStr}`;
-      const tick = () => {
-        const rem = state.unlockAt - Date.now();
-        if (rem <= 0) {
-          clearCapsuleTimer();
-          refreshGiftCurtainLocks();
-          return;
-        }
-        timeCapsuleClock.textContent = formatCapsuleClock(rem);
-      };
-      tick();
-      capsuleTimer = setInterval(tick, 1000);
-      return;
+    if (recPaperCard) {
+      recPaperCard.classList.remove("typo-serif", "typo-italic", "typo-clean");
+      recPaperCard.classList.add(`typo-${state.typo}`);
+    }
+    if (recCardRecipient) recCardRecipient.textContent = formatRecipientTitle(state.recipient);
+    if (recCardMessage) {
+      recCardMessage.textContent = state.message || "Semoga rangkaian cahaya ini membawa ketenangan dan senyuman untukmu hari ini.";
+    }
+    if (recCardSender) {
+      recCardSender.textContent = state.sender ? `— ${state.sender}` : "— Florist Odyssia";
+    }
+    if (recCardBotanical) {
+      recCardBotanical.textContent = fm.latin ? `${fm.name} · ${fm.latin}` : fm.name;
     }
 
-    timeCapsuleBox.classList.add("hidden");
-    if (state.pinAnswer.trim() && !pinUnlocked) {
-      pinGate.classList.remove("hidden");
-      pinQuestionText.textContent = state.pinQuestion.trim() || "Masukkan PIN Rahasia untuk membuka hadiah:";
-      inputPinGuess.value = "";
-      btnWaxSeal.classList.add("locked");
-      btnWaxSeal.disabled = true;
-      if (btnOpenBouquet) { btnOpenBouquet.disabled = true; btnOpenBouquet.textContent = "Terkunci"; }
-      waxCaption.textContent = "Jawab teka-teki / PIN di atas";
-      return;
-    }
-
-    pinGate.classList.add("hidden");
-    btnWaxSeal.classList.remove("locked");
-    btnWaxSeal.disabled = false;
-    if (btnOpenBouquet) { btnOpenBouquet.disabled = false; btnOpenBouquet.textContent = "Buka Buket ✨"; }
-    waxCaption.textContent = "Ketuk untuk Membuka";
+    audio.currentId = state.audio;
+    syncMusicUi();
   }
 
-  function tryUnlockPin() {
-    const guess = inputPinGuess.value.trim().toLowerCase();
-    const expected = state.pinAnswer.trim().toLowerCase();
-    if (guess && guess === expected) {
-      pinUnlocked = true;
-      refreshGiftCurtainLocks();
-      showToast("✦ Kunci terbuka! Pecahkan segel lilin maroon");
-    } else {
-      pinError.classList.remove("hidden");
-      pinGate.classList.remove("shake");
-      void pinGate.offsetWidth;
-      pinGate.classList.add("shake");
-    }
-  }
-  btnUnlockPin.addEventListener("click", tryUnlockPin);
-  inputPinGuess.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); tryUnlockPin(); }
-  });
+  function exitRecipientMode() {
+    state.recipientMode = false;
+    document.body.classList.remove("recipient-mode");
+    if (topHeader) topHeader.classList.remove("hidden");
+    if (curationDock) curationDock.classList.remove("hidden");
+    if (unboxingVeil) unboxingVeil.classList.add("hidden");
+    if (recipientBar) recipientBar.classList.add("hidden");
+    if (recipientCardModal) recipientCardModal.classList.add("hidden");
 
-  let dispatchTimers = [];
-  function clearDispatchTimers() {
-    while (dispatchTimers.length) clearTimeout(dispatchTimers.pop());
-  }
-
-  function openGiftCurtain() {
-    clearDispatchTimers();
-    dismissMobileOnboard();
-    document.body.classList.add("gift-mode");
-    document.body.classList.remove("gift-opened");
-    btnWaxSeal.classList.remove("breaking");
-    giftCurtain.classList.remove("curtain-closing");
-    const recName = state.recipient.trim() || "Kamu";
-    const sName = state.sender.trim();
-    giftRecipientSpan.textContent = recName;
-    if (giftSenderLine) {
-      giftSenderLine.textContent = sName ? ` · Dari ${sName}` : "";
-      giftSenderLine.classList.toggle("hidden", !sName);
-    }
-    giftCurtainMeta.textContent = state.permanent ? "✦ Tautan Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
-    giftCurtain.classList.remove("hidden");
-    updateDedicationCard();
-
-    if (dispatchStage && curtainReadyBody && dispatchStatusText) {
-      const dots = dispatchStage.querySelectorAll(".dispatch-dots span");
-      const setDot = (idx) => dots.forEach((d, i) => d.classList.toggle("active", i <= idx));
-      curtainReadyBody.classList.add("hidden");
-      dispatchStage.classList.remove("hidden");
-      dispatchStatusText.textContent = "Merangkai kelopak terpilih...";
-      setDot(0);
-      dispatchTimers.push(setTimeout(() => {
-        dispatchStatusText.textContent = "Mengikat pita sutra maroon...";
-        setDot(1);
-      }, 500));
-      dispatchTimers.push(setTimeout(() => {
-        dispatchStatusText.textContent = `Tiba untuk ${recName}`;
-        setDot(2);
-      }, 1000));
-      dispatchTimers.push(setTimeout(() => {
-        dispatchStage.classList.add("hidden");
-        curtainReadyBody.classList.remove("hidden");
-        refreshGiftCurtainLocks();
-      }, 1520));
-    } else {
-      refreshGiftCurtainLocks();
-    }
-  }
-  function showExpiredScreen() {
-    clearDispatchTimers();
-    clearCapsuleTimer();
-    dismissMobileOnboard();
-    document.body.classList.add("gift-mode");
-    giftCurtain.classList.add("hidden");
-    expiredCurtain.classList.remove("hidden");
-    updateShareOutputs();
-  }
-  // -------------------------------------------------------------------------
-  // 3D Semantic ASCII Neon-Bloom Recipient View Integration
-  // -------------------------------------------------------------------------
-  let asciiViewActive = false;
-  let asciiViewCtrl = null;
-  let forcedAsciiPreset = null;
-
-  function unmountRecipientAsciiView() {
-    if (asciiViewCtrl) {
-      asciiViewCtrl.unmount();
-      asciiViewCtrl = null;
-    }
-    asciiViewActive = false;
-  }
-
-  function mountRecipientAsciiView(overridePreset) {
-    if (!recipientAsciiMount || !window.RecipientBouquetView || !window.AsciiBouquetEngine) return false;
-    unmountRecipientAsciiView();
-    const resolvedPreset = window.AsciiBouquetEngine.mapFlowerToAsciiPreset(overridePreset || forcedAsciiPreset || state.flower);
-    asciiViewActive = true;
-    asciiViewCtrl = window.RecipientBouquetView.mount(recipientAsciiMount, {
-      flowerId: state.flower,
-      presetId: resolvedPreset,
-      recipient: state.recipient,
-      sender: state.sender,
-      message: state.message,
-      photoUrl: sanitizePhotoSource(state.photoUrl),
-      voiceUrl: sanitizeVoiceSource(state.voiceUrl),
-      signature: state.signature,
-      fxOverride: activeHolidayFx,
-      drawSigFn: (g, sigStr, x, y, w, h, prog = 1.0) => {
-        const parsed = parseSignature(sigStr);
-        if (parsed) drawSignatureVector(g, parsed, x, y, w, h, prog);
-      },
-      onReplayVoice: () => {
-        const sv = sanitizeVoiceSource(state.voiceUrl);
-        if (sv) audio.playVoiceNote(sv, {});
-      },
-      audioMuted: audio.muted,
-      getAudioStream: () => audio.getAudioStream(),
-      onToggleAudio: () => {
-        toggleMute();
-        return audio.muted;
-      },
-      onSwitchToClassic3D: () => {
-        unmountRecipientAsciiView();
-        resetScene();
-        showToast("🌸 Beralih ke tampilan 3D Klasik");
-      },
-      onCreateOwn: () => {
-        unmountRecipientAsciiView();
-        enterStudioFromGift();
-      },
-      onToast: showToast,
-    });
-    return Boolean(asciiViewCtrl);
-  }
-
-  function enterStudioFromGift() {
-    unmountRecipientAsciiView();
-    clearDispatchTimers();
-    clearCapsuleTimer();
-    expiredCurtain.classList.add("hidden");
-    giftCurtain.classList.add("hidden");
-    document.body.classList.remove("gift-mode");
-    document.body.classList.remove("gift-opened");
-    uiHidden = false; document.body.classList.remove("ui-hidden");
-    state.giftMode = false; state.permanent = false; state.expiresAt = null;
-    forcedAsciiPreset = null;
-    pinUnlocked = false;
-    if (window.history && window.history.replaceState) window.history.replaceState({}, "", window.location.pathname);
-    switchTab("flower");
-    syncActiveUI(); resetScene();
-    showToast("Selamat datang di Studio Florist Odyssia — gratis 100%!");
-  }
-
-  function openBouquetFromCurtain() {
-    if (btnWaxSeal.disabled || btnWaxSeal.classList.contains("breaking")) return;
-    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-      try { DeviceMotionEvent.requestPermission().catch(() => {}); } catch (_) {}
-    }
-    btnWaxSeal.classList.add("breaking");
-    if (btnOpenBouquet) btnOpenBouquet.disabled = true;
-    audio.selectTrack(state.audio, true);
-    const safeVoice = sanitizeVoiceSource(state.voiceUrl);
-    if (safeVoice) {
-      if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Memutar Voice Note...";
-      audio.playVoiceNote(safeVoice, {
-        onEnd: () => { if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note"; },
-        onError: () => { if (btnReplayVoiceGift) btnReplayVoiceGift.textContent = "🔊 Putar Ulang Voice Note"; },
-      });
-    }
-    setTimeout(() => {
-      giftCurtain.classList.add("curtain-closing");
-    }, 180);
-    setTimeout(() => {
-      giftCurtain.classList.add("hidden");
-      giftCurtain.classList.remove("curtain-closing");
-      document.body.classList.add("gift-opened");
-      clearCapsuleTimer();
-      resetScene();
-      if (parseSignature(state.signature)) animateDedicationSignature();
-      if (!mountRecipientAsciiView()) {
-        // Fallback smoothly to classic 3D view if module unavailable
-      }
-    }, 560);
-  }
-  btnWaxSeal.addEventListener("click", openBouquetFromCurtain);
-  if (btnOpenBouquet) btnOpenBouquet.addEventListener("click", openBouquetFromCurtain);
-  if (btnGiftReplay) btnGiftReplay.addEventListener("click", resetScene);
-  if (btnGiftMakeOwnFooter) btnGiftMakeOwnFooter.addEventListener("click", enterStudioFromGift);
-  if (btnSwitchAsciiView) btnSwitchAsciiView.addEventListener("click", () => mountRecipientAsciiView());
-  if (btnGiftPhoto) btnGiftPhoto.addEventListener("click", () => {
-    selectedExportPreset = EXPORT_PRESETS[0];
-    if (chkPngCard) chkPngCard.checked = true;
-    openExportModal("png");
-  });
-  if (btnGiftVideo) btnGiftVideo.addEventListener("click", () => {
-    selectedExportPreset = EXPORT_PRESETS[0];
-    selectedRecDuration = 10;
-    document.querySelectorAll("[data-rec-dur]").forEach((el) => el.classList.toggle("active", Number(el.dataset.recDur) === 10));
-    openExportModal("video");
-  });
-  if (btnGiftShare) btnGiftShare.addEventListener("click", async () => {
-    const url = window.location.hash.startsWith("#g=") || new URLSearchParams(window.location.search).get("to")
-      ? window.location.href
-      : buildShareUrl();
-    const title = "Florist Odyssia — Maison de Sang";
-    const text = `Sebuah buket bunga cahaya 3D untuk ${state.recipient.trim() || "Kamu"} ✨`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, text, url });
-        showToast("Buket berhasil dibagikan!");
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-    }
-    try { await navigator.clipboard.writeText(url); showToast("Tautan buket disalin — siap dibagikan ulang!"); }
-    catch (_) { showToast("Salin tautan dari bilah alamat browser"); }
-  });
-  btnCreateNew.addEventListener("click", enterStudioFromGift);
-  btnMakeOwnCard.addEventListener("click", enterStudioFromGift);
-  btnMakeOwnCorner.addEventListener("click", enterStudioFromGift);
-
-  // -------------------------------------------------------------------------
-  // Smart Export Pipeline (Auto-Framing, Progress Overlay, Mobile 30fps Guard)
-  // -------------------------------------------------------------------------
-  function computeExportCamera(w, h) {
-    const exportCamDist = 7.4;
-    const rx = 2.25 / flower.camScale;
-    const ry = 2.65 / flower.camScale;
-    const fov = Math.min((w * 0.42) / (rx / exportCamDist), (h * 0.41) / (ry / exportCamDist));
-    return { camDist: exportCamDist, fov };
-  }
-
-  function showRenderOverlay(title, sub, pct, showCancel = false) {
-    if (!renderOverlay) return;
-    renderOverlayTitle.textContent = title;
-    renderOverlaySub.textContent = sub;
-    renderProgressBar.style.width = `${clamp(pct, 0, 100)}%`;
-    btnRenderCancel.classList.toggle("hidden", !showCancel);
-    renderOverlay.classList.remove("hidden");
-  }
-  function updateRenderOverlay(pct, sub) {
-    if (!renderOverlay) return;
-    renderProgressBar.style.width = `${clamp(pct, 0, 100)}%`;
-    if (sub !== undefined) renderOverlaySub.textContent = sub;
-  }
-  function hideRenderOverlay() {
-    if (!renderOverlay) return;
-    renderOverlay.classList.add("hidden");
-  }
-
-  function nextPaint() {
-    return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  }
-
-  // Instant 9:16 1080x1920 Story Moment Share (Web Share API + PNG Fallback)
-  async function shareMomentStory() {
-    const w = 1080, h = 1920, cw = 6, ch = 8;
-    showRenderOverlay("Merender Momen Story 9:16", "Auto-framing HD & watermark Florist Odyssia...", 28, false);
-    await nextPaint();
-
-    const expCanvas = document.createElement("canvas");
-    expCanvas.width = w; expCanvas.height = h;
-    const ectx = expCanvas.getContext("2d", { alpha: false });
-    const expZbuf = createZBuffer(Math.floor(w / cw), Math.floor(h / ch));
-    const fState = flower.update(Math.max(simTime, 3.6));
-    const expCam = computeExportCamera(w, h);
-
-    renderSceneToTarget(ectx, w, h, expZbuf, {
-      t: Math.max(simTime, 3.6), fState,
-      cellW: cw, cellH: ch,
-      fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: w * 0.5, cy: h * 0.44, fov: expCam.fov, camDistOverride: expCam.camDist,
-      curRotM: rotM, curSkyRotM: skyRotM,
-      starCap: skyStars.length, ambMax: ambient.length,
-      stride: 1,
-      bakeWatermark: true, centerWatermark: true, watermarkScale: 2.0,
-      showFullStoryCard: true,
-    });
-    updateRenderOverlay(88, "Menyiapkan file gambar...");
-
-    const filename = `Florist-Odyssia-Momen-9x16.png`;
-    expCanvas.toBlob(async (blob) => {
-      updateRenderOverlay(100, "Selesai!");
-      setTimeout(hideRenderOverlay, 260);
-      if (!blob) return;
-      try {
-        const file = new File([blob], filename, { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-          await navigator.share({
-            files: [file],
-            title: "Florist Odyssia — Momen Hadiah 3D",
-            text: state.recipient.trim() ? `Hadiah 3D untuk ${state.recipient.trim()} ✨` : "Momen bunga 3D dari Florist Odyssia ✨",
-          });
-          showToast("Momen siap dibagikan!");
-          return;
-        }
-      } catch (_) {}
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = filename; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast("Momen Story 9:16 HD disimpan!");
-    }, "image/png");
-  }
-  btnShareMoment.addEventListener("click", shareMomentStory);
-
-  // Reset dari Awal (0) Modal
-  function resetStudioFromZero() {
-    clearCapsuleTimer();
-    if (sigRevealRaf) { cancelAnimationFrame(sigRevealRaf); sigRevealRaf = null; }
-    Object.assign(state, DEFAULT_STATE);
-    pinUnlocked = false;
-    inputRecipient.value = "";
-    if (inputSender) inputSender.value = "";
-    inputMessage.value = "";
-    inputWord.value = DEFAULT_STATE.word;
-    inputWord.dataset.dirty = "";
-    if (voiceRecorder && voiceRecorder.state === "recording") stopVoiceRecording();
-    if (photoFileInput) photoFileInput.value = "";
-    if (voiceFileInput) voiceFileInput.value = "";
-    voiceDurationSec = 0;
-    if (btnPlayVoice) btnPlayVoice.textContent = "▶ Putar Pratinjau";
-    inputPinQuestion.value = "";
-    inputPinAnswer.value = "";
-    inputUnlockAt.value = "";
-    sigStrokes = [];
-    redrawSigPad();
-    if (certCard) certCard.classList.add("hidden");
-    if (btnCertToggle) btnCertToggle.classList.remove("active");
-    audio.clearVoiceUrl();
-    activeOccasion = "all";
-    applyOccasionFilter();
-    if (customTrackStatus) customTrackStatus.classList.add("hidden");
-    syncMediaPreviews();
-    if (audio.started) audio.selectTrack(DEFAULT_STATE.audio, true);
-    else { audio.stopAll(); audio.currentId = DEFAULT_STATE.audio; }
-    scrollTracks.forEach((tr) => { tr.scrollLeft = 0; });
-    rebuildGeometry(); rebuildThemeAssets(); resetScene();
-    switchTab("flower"); syncActiveUI(); updateShareOutputs();
-    resetModal.classList.add("hidden");
-    showToast("Studio direset ke awal (0)");
-  }
-
-  btnResetZero.addEventListener("click", () => resetModal.classList.remove("hidden"));
-  btnResetCancel.addEventListener("click", () => resetModal.classList.add("hidden"));
-  btnResetConfirm.addEventListener("click", resetStudioFromZero);
-
-  // Top Controls & Keyboard
-  function toggleCamMode() {
-    state.camMode = state.camMode === "orbit" ? "spin" : "orbit";
-    syncActiveUI(); updateShareOutputs();
-    showToast(state.camMode === "orbit" ? "Mode Kamera: Orbit Dunia 360°" : "Mode Kamera: Putar Bunga");
-  }
-  function toggleMute() {
-    if (!audio.started) {
-      audio.selectTrack(state.audio, true);
-    } else audio.toggleMute();
-    syncActiveUI();
-    if (asciiViewCtrl && typeof asciiViewCtrl.setAudioMuted === "function") asciiViewCtrl.setAudioMuted(audio.muted);
-    showToast(audio.muted ? "Audio dimatikan" : "Audio aktif");
-  }
-  function togglePause() {
-    paused = !paused; audio.setPaused(paused);
-    pauseLabel.textContent = paused ? "Resume" : "Pause";
-    btnPause.classList.toggle("active", paused);
-  }
-  function toggleUI() {
-    uiHidden = !uiHidden;
-    document.body.classList.toggle("ui-hidden", uiHidden);
-  }
-  function resetScene() {
-    simTime = 0; autoYaw = 0; userYaw = 0; pitch = DEFAULT_PITCH; camDist = DEFAULT_CAM_DIST;
-    velYaw = 0; velPitch = 0;
-    paused = false; pauseLabel.textContent = "Pause"; btnPause.classList.remove("active");
-    resetEffects();
-  }
-
-  btnCamMode.addEventListener("click", toggleCamMode);
-  btnMute.addEventListener("click", toggleMute);
-  btnMuteDrawer.addEventListener("click", toggleMute);
-  btnPause.addEventListener("click", togglePause);
-  btnReset.addEventListener("click", resetScene);
-  btnToggleUI.addEventListener("click", toggleUI);
-  btnShowUI.addEventListener("click", toggleUI);
-
-  // -------------------------------------------------------------------------
-  // HD Export Modal (PNG HD & 10s/15s/30s HD Video Recorder with Baked Caption)
-  // -------------------------------------------------------------------------
-  let exportMode = "png";
-  let selectedExportPreset = EXPORT_PRESETS[0];
-  let selectedRecDuration = 10;
-  let videoShowCaption = true;
-
-  document.querySelectorAll("[data-rec-dur]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const val = Number(btn.dataset.recDur);
-      if (val === 10 || val === 15 || val === 30) {
-        selectedRecDuration = val;
-        document.querySelectorAll("[data-rec-dur]").forEach((el) => el.classList.toggle("active", Number(el.dataset.recDur) === val));
-        if (exportMode === "video") {
-          exportModalTitle.textContent = `Rekam Video HD (${selectedRecDuration} Detik)`;
-          btnExportConfirm.textContent = `Mulai Rekam ${selectedRecDuration}s`;
-        }
-      }
-    });
-  });
-  if (chkVideoCaption) {
-    chkVideoCaption.addEventListener("change", () => { videoShowCaption = Boolean(chkVideoCaption.checked); });
-  }
-
-  function renderExportPresetCards() {
-    exportPresetGrid.innerHTML = "";
-    EXPORT_PRESETS.forEach((p) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "export-preset-card" + (p.id === selectedExportPreset.id ? " active" : "");
-      btn.dataset.export = p.id;
-      const boxW = Math.round((p.w / Math.max(p.w, p.h)) * 34);
-      const boxH = Math.round((p.h / Math.max(p.w, p.h)) * 34);
-      btn.innerHTML = `
-        <div class="ep-frame-wrap"><span class="ep-frame" style="width:${boxW}px;height:${boxH}px"></span></div>
-        <div class="ep-ratio">${escapeHTML(p.ratio)}</div>
-        <div class="ep-label">${escapeHTML(p.label)}</div>
-        <div class="ep-res">${p.w}&times;${p.h} HD</div>`;
-      btn.addEventListener("click", () => {
-        selectedExportPreset = p;
-        exportPresetGrid.querySelectorAll(".export-preset-card").forEach((el) => el.classList.toggle("active", el.dataset.export === p.id));
-      });
-      exportPresetGrid.appendChild(btn);
-    });
-  }
-
-  function openExportModal(mode) {
-    if (mode === "video" && mediaRecorder && mediaRecorder.state === "recording") { stopRecording(); return; }
-    exportMode = mode;
-    renderExportPresetCards();
-    if (btnExportModeVideo) btnExportModeVideo.classList.toggle("active", mode === "video");
-    if (btnExportModePng) btnExportModePng.classList.toggle("active", mode === "png");
-    if (videoOptionsBlock) videoOptionsBlock.classList.toggle("hidden", mode !== "video");
-    if (pngOptionsBlock) pngOptionsBlock.classList.toggle("hidden", mode !== "png");
-    exportModalTitle.textContent = mode === "png" ? "Unduh Gambar PNG HD" : `Rekam Video HD (${selectedRecDuration} Detik)`;
-    exportModalSub.textContent = mode === "png"
-      ? "Dirender ulang pada kanvas offscreen resolusi tinggi lengkap dengan watermark Florist Odyssia."
-      : "UI otomatis disembunyikan selama rekaman dengan audio aktif, pesan/tanda tangan (opsional) & watermark Florist Odyssia.";
-    btnExportConfirm.textContent = mode === "png" ? "Unduh PNG HD" : `Mulai Rekam ${selectedRecDuration}s`;
-    exportModal.classList.remove("hidden");
-  }
-  if (btnExportModeVideo) btnExportModeVideo.addEventListener("click", () => openExportModal("video"));
-  if (btnExportModePng) btnExportModePng.addEventListener("click", () => openExportModal("png"));
-
-  async function exportHdPng(preset) {
-    showRenderOverlay(`Merender PNG HD (${preset.ratio})`, `${preset.w}×${preset.h} · Auto-framing & Retina shader...`, 24, false);
-    await nextPaint();
-
-    const expCanvas = document.createElement("canvas");
-    expCanvas.width = preset.w; expCanvas.height = preset.h;
-    const ectx = expCanvas.getContext("2d", { alpha: false });
-    const cw = 6, ch = 8;
-    const expZbuf = createZBuffer(Math.max(40, Math.floor(preset.w / cw)), Math.max(40, Math.floor(preset.h / ch)));
-    const includeCard = chkPngCard ? Boolean(chkPngCard.checked) : true;
-    const hasCardData = Boolean(state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature);
-    const bakeCard = includeCard && hasCardData;
-    const fState = flower.update(Math.max(simTime, 5.4));
-    const expCam = computeExportCamera(preset.w, preset.h);
-
-    if (studioRenderMode === "ascii" && studioAsciiEngine) {
-      syncStudioAsciiEngine();
-      studioAsciiEngine.renderFrame(ectx, preset.w, preset.h, {
-        time: Math.max(simTime, 5.4),
-        yaw: autoYaw + userYaw,
-        pitch,
-        zoom: clamp(DEFAULT_CAM_DIST / expCam.camDist, 0.72, 1.5),
-        isMobile: false,
-        cellScale: preset.w >= 1000 ? 1.5 : 1.15,
-        cx: preset.w * 0.5,
-        cy: bakeCard ? preset.h * 0.41 : preset.h * 0.49,
-        overlayCard: {
-          includeCard: bakeCard,
-          recipient: state.recipient,
-          sender: state.sender,
-          message: state.message,
-        },
-      });
-    } else {
-      renderSceneToTarget(ectx, preset.w, preset.h, expZbuf, {
-        t: Math.max(simTime, 5.4), fState,
-        cellW: cw, cellH: ch,
-        fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-        cx: preset.w * 0.5, cy: bakeCard ? preset.h * 0.42 : preset.h * 0.50, fov: expCam.fov, camDistOverride: expCam.camDist,
-        curRotM: rotM, curSkyRotM: skyRotM,
-        starCap: skyStars.length, ambMax: ambient.length,
-        stride: 1,
-        bakeWatermark: true, centerWatermark: true,
-        watermarkScale: clamp(preset.h / 800, 1.0, 2.2),
-        showRecipientCaption: !bakeCard,
-        showFullStoryCard: bakeCard,
-      });
-    }
-    updateRenderOverlay(95, "Mengunduh PNG HD...");
-
-    const a = document.createElement("a");
-    a.href = expCanvas.toDataURL("image/png");
-    a.download = `Florist-Odyssia-Gift-${preset.ratio.replace(":", "x")}.png`;
-    a.click();
-    updateRenderOverlay(100, "Berhasil diunduh!");
-    setTimeout(hideRenderOverlay, 300);
-    showToast(`PNG HD ${preset.ratio} (${preset.w}×${preset.h}) disimpan`);
-  }
-
-  let mediaRecorder = null;
-  let recCanvas = null, recCtx = null, recZbuf = null, recPreset = null, recChunks = [], recTimer = null, recRemain = 0, recTotalDur = 10, recStartMs = 0, recFps = 60, recLastFrameMs = 0, prevHidden = false;
-
-  function stopRecording() {
-    if (recTimer) { clearInterval(recTimer); recTimer = null; }
-    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
-    recBanner.classList.add("hidden");
-    hideRenderOverlay();
-    btnRecord.classList.remove("recording");
-    recordLabel.textContent = "Rekam";
-    if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
-  }
-
-  function startHdRecording(preset) {
-    if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
-      showToast("Browser belum mendukung rekam video — otomatis menyimpan Foto HD...");
-      exportHdPng(preset);
-      return;
-    }
-    const mobileDevice = isMobileUA();
-    recFps = mobileDevice ? 30 : 60;
-    const scale = mobileDevice && preset.w * preset.h > 1400000 ? 0.75 : 1.0;
-    const rw = Math.round(preset.w * scale), rh = Math.round(preset.h * scale);
-    const expCam = computeExportCamera(rw, rh);
-    recPreset = { ...preset, w: rw, h: rh, fov: expCam.fov, camDist: expCam.camDist };
-    recCanvas = document.createElement("canvas");
-    recCanvas.width = rw; recCanvas.height = rh;
-    recCtx = recCanvas.getContext("2d", { alpha: false });
-    recZbuf = createZBuffer(Math.max(40, Math.floor(rw / 7)), Math.max(40, Math.floor(rh / 9)));
-    recLastFrameMs = 0;
-
-    prevHidden = uiHidden;
-    uiHidden = true; document.body.classList.add("ui-hidden");
-    if (!audio.started) audio.selectTrack(state.audio, true);
-    simTime = Math.max(simTime, 2.5);
-
-    const stream = recCanvas.captureStream(recFps);
-    const aStream = audio.getAudioStream();
-    if (aStream) aStream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
-
-    const mimeTypes = [
-      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-      "video/mp4",
-      "video/webm;codecs=vp9,opus",
-      "video/webm;codecs=vp8,opus",
-      "video/webm",
-    ];
-    const chosen = mimeTypes.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-    recChunks = [];
+    engine.setQualityMode("high");
+    updateCanvasCenter(true);
     try {
-      mediaRecorder = chosen ? new MediaRecorder(stream, { mimeType: chosen, videoBitsPerSecond: 6000000 }) : new MediaRecorder(stream);
-    } catch (_) {
-      showToast("Format video tidak didukung — otomatis menyimpan Foto HD...");
-      if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
-      recCanvas = null; recCtx = null; recZbuf = null; recPreset = null;
-      exportHdPng(preset);
-      return;
-    }
-    mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recChunks.push(e.data); };
-    mediaRecorder.onstop = () => {
-      const ext = chosen.includes("mp4") ? "mp4" : "webm";
-      const blob = new Blob(recChunks, { type: chosen || "video/webm" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = `Florist-Odyssia-Gift.${ext}`; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      showToast(`Video HD (${ext.toUpperCase()}) berhasil diunduh!`);
-      recCanvas = null; recCtx = null; recZbuf = null; recPreset = null;
-    };
-
-    mediaRecorder.start();
-    recTotalDur = selectedRecDuration;
-    recRemain = recTotalDur;
-    recStartMs = performance.now();
-    const modeNote = `${preset.ratio} · ${rw}×${rh} · ${recFps} FPS`;
-    showRenderOverlay(`Merekam Video HD (${recTotalDur}s)`, `Sisa ${recRemain}d · ${modeNote}`, 4, true);
-    recCountdown.textContent = `REC ${preset.ratio} · ${recRemain}s`;
-    recBanner.classList.remove("hidden");
-    btnRecord.classList.add("recording");
-    recordLabel.textContent = "REC...";
-    recTimer = setInterval(() => {
-      recRemain--;
-      const pct = Math.min(100, ((recTotalDur - recRemain) / Math.max(1, recTotalDur)) * 100);
-      updateRenderOverlay(pct, `Sisa ${Math.max(0, recRemain)}d · ${modeNote}`);
-      recCountdown.textContent = `REC ${preset.ratio} · ${Math.max(0, recRemain)}s`;
-      if (recRemain <= 0) stopRecording();
-    }, 1000);
+      window.history.replaceState(null, "", window.location.pathname);
+    } catch (_) {}
+    syncActiveControls();
   }
 
-  btnSave.addEventListener("click", () => openExportModal("png"));
-  if (btnSaveMobile) btnSaveMobile.addEventListener("click", () => openExportModal("png"));
-  btnRecord.addEventListener("click", () => openExportModal("video"));
-  btnStopRec.addEventListener("click", stopRecording);
-  btnRenderCancel.addEventListener("click", stopRecording);
-  btnExportCancel.addEventListener("click", () => exportModal.classList.add("hidden"));
-  btnExportConfirm.addEventListener("click", () => {
-    exportModal.classList.add("hidden");
-    if (exportMode === "png") exportHdPng(selectedExportPreset);
-    else startHdRecording(selectedExportPreset);
-  });
+  if (btnOpenGift) {
+    btnOpenGift.addEventListener("click", () => {
+      state.giftOpened = true;
+      if (unboxingVeil) {
+        unboxingVeil.classList.add("is-opening");
+        setTimeout(() => unboxingVeil.classList.add("hidden"), 680);
+      }
+      if (recipientBar) recipientBar.classList.remove("hidden");
+      engine.replayIntro();
+      // Start audio cleanly inside user gesture (satisfies browser autoplay policy)
+      if (audio.muted) audio.toggleMute();
+      audio.selectTrack(state.audio, true);
+      syncMusicUi();
+    });
+  }
+
+  if (btnOpenCard) {
+    btnOpenCard.addEventListener("click", () => {
+      if (recipientCardModal) recipientCardModal.classList.remove("hidden");
+    });
+  }
+  if (btnCloseCard) {
+    btnCloseCard.addEventListener("click", () => {
+      if (recipientCardModal) recipientCardModal.classList.add("hidden");
+    });
+  }
+  if (cardModalBackdrop) {
+    cardModalBackdrop.addEventListener("click", () => {
+      if (recipientCardModal) recipientCardModal.classList.add("hidden");
+    });
+  }
+  if (btnMakeOwn) btnMakeOwn.addEventListener("click", exitRecipientMode);
+
+  if (btnRecipientAudio) {
+    btnRecipientAudio.addEventListener("click", () => {
+      if (!audio.started) audio.selectTrack(state.audio, true);
+      else audio.toggleMute();
+      syncMusicUi();
+    });
+  }
+
+  if (btnRecipientPhoto) {
+    btnRecipientPhoto.addEventListener("click", () => {
+      const dataUrl = engine.capturePhotoDataUrl({
+        width: 1080,
+        height: 1920,
+        includeCard: true,
+        includeWatermark: true,
+        recipient: state.recipient,
+        sender: state.sender,
+        message: state.message,
+      });
+      if (!dataUrl) {
+        showToast("Gagal menyimpan foto HD");
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `Florist-Odyssia-${state.flower}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("Foto HD 9:16 berhasil disimpan");
+    });
+  }
 
   window.addEventListener("keydown", (e) => {
-    const tag = (e.target && e.target.tagName) || "";
-    if (tag === "INPUT" || tag === "TEXTAREA") return;
-    if (e.code === "Space") { e.preventDefault(); togglePause(); }
-    else if (e.key === "r" || e.key === "R") resetScene();
-    else if (e.key === "s" || e.key === "S") openExportModal("png");
-    else if (e.key === "m" || e.key === "M") toggleMute();
-    else if (e.key === "h" || e.key === "H") toggleUI();
-    else if (e.key === "l" || e.key === "L") spawnLanternBurst();
-    else if (e.key === "o" || e.key === "O") audioInput.click();
-    else if (e.key === "Escape") { exportModal.classList.add("hidden"); resetModal.classList.add("hidden"); closeCatalogModal(); }
-  });
-
-  // -------------------------------------------------------------------------
-  // Pointer Interaction: Drag/Pinch, Sky/Flower Magic, Long-Press & Triple-Tap
-  // -------------------------------------------------------------------------
-  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-
-  function handleTap(x, y) {
-    const distToFlower = Math.hypot(x - curCx, y - (curCy - 20));
-    if (distToFlower < Math.min(viewW, viewH) * 0.25) {
-      const nowMs = performance.now();
-      if (nowMs - lastFlowerTapTime <= 900) flowerTapCount++;
-      else flowerTapCount = 1;
-      lastFlowerTapTime = nowMs;
-      if (flowerTapCount >= 3) {
-        flowerTapCount = 0;
-        triggerWishShockwave(x, y);
-      } else {
-        spawnFlowerMagic();
-      }
-    } else {
-      flowerTapCount = 0;
-      const nowMs = performance.now();
-      if (nowMs - lastSkyTapTime <= 380) {
-        lastSkyTapTime = 0;
-        spawnLanternBurst(x, y, 7);
-      } else {
-        lastSkyTapTime = nowMs;
-        spawnShootingStar(x, y);
+    if (e.key === "Escape") {
+      if (shareSheet && !shareSheet.classList.contains("hidden")) closeShareSheet();
+      if (recipientCardModal && !recipientCardModal.classList.contains("hidden")) {
+        recipientCardModal.classList.add("hidden");
       }
     }
-  }
-
-  // Unified Pointer Events (mouse + touch) with Inertial Damping & 2-Finger Pinch-to-Zoom
-  canvas.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activePointers.size === 1) {
-      dragging = true;
-      velYaw = 0; velPitch = 0;
-      downPtrX = lastPtrX = e.clientX;
-      downPtrY = lastPtrY = e.clientY;
-      lastPtrTime = performance.now();
-      holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = e.clientX; holdY = e.clientY;
-      pinchDist = null;
-      canvas.classList.add("dragging");
-    } else if (activePointers.size === 2) {
-      dragging = false; holdActive = false;
-      const pts = Array.from(activePointers.values());
-      pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    }
   });
-  canvas.addEventListener("pointermove", (e) => {
-    parallaxX = (e.clientX / Math.max(1, viewW) - 0.5) * 2;
-    parallaxY = (e.clientY / Math.max(1, viewH) - 0.5) * 2;
-    if (!activePointers.has(e.pointerId)) return;
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    if (activePointers.size === 1 && dragging) {
-      if (Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) > 12) holdActive = false;
-      const nowMs = performance.now();
-      const pointerDt = Math.max(0.008, (nowMs - lastPtrTime) / 1000);
-      lastPtrTime = nowMs;
-      const dx = e.clientX - lastPtrX, dy = e.clientY - lastPtrY;
-      lastPtrX = e.clientX; lastPtrY = e.clientY;
-      const dYaw = -dx * 0.0085;
-      const dPitch = dy * 0.007;
-      userYaw += dYaw;
-      pitch = clamp(pitch + dPitch, MIN_PITCH, MAX_PITCH);
-      velYaw = clamp(dYaw / pointerDt, -5.5, 5.5);
-      velPitch = clamp(dPitch / pointerDt, -3.0, 3.0);
-    } else if (activePointers.size === 2) {
-      const pts = Array.from(activePointers.values());
-      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-      if (pinchDist !== null) camDist = clamp(camDist - (d - pinchDist) * 0.015, MIN_CAM_DIST, MAX_CAM_DIST);
-      pinchDist = d;
-    }
-  });
-  function onPointerFinish(e) {
-    const wasSingle = activePointers.size === 1 && dragging;
-    activePointers.delete(e.pointerId);
-    try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-    holdActive = false;
-    if (wasSingle && e.type === "pointerup" && !holdTriggered && Math.hypot(e.clientX - downPtrX, e.clientY - downPtrY) < 8) {
-      handleTap(e.clientX, e.clientY);
-    }
-    if (activePointers.size === 1) {
-      const rem = activePointers.values().next().value;
-      lastPtrX = rem.x; lastPtrY = rem.y; lastPtrTime = performance.now();
-      dragging = true; pinchDist = null;
-    } else if (activePointers.size === 0) {
-      dragging = false; holdTriggered = false; pinchDist = null;
-      canvas.classList.remove("dragging");
-    }
-  }
-  canvas.addEventListener("pointerup", onPointerFinish);
-  canvas.addEventListener("pointercancel", onPointerFinish);
-  canvas.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    camDist = clamp(camDist + (e.deltaY > 0 ? 0.42 : -0.42), MIN_CAM_DIST, MAX_CAM_DIST);
-  }, { passive: false });
-
-  // DeviceMotion Shake Effect -> Wish Shockwave + 4-Meteor Shower
-  let lastShakeAt = 0;
-  let lastAccX = null, lastAccY = null, lastAccZ = null;
-  window.addEventListener("devicemotion", (e) => {
-    const acc = e.accelerationIncludingGravity || e.acceleration;
-    if (!acc || acc.x === null || acc.y === null || acc.z === null) return;
-    if (lastAccX !== null) {
-      const delta = Math.abs(acc.x - lastAccX) + Math.abs(acc.y - lastAccY) + Math.abs(acc.z - lastAccZ);
-      const nowMs = performance.now();
-      if (delta > 18 && nowMs - lastShakeAt > 2500) {
-        lastShakeAt = nowMs;
-        triggerWishShockwave(curCx, curCy);
-        spawnMeteorShower(4);
-      }
-    }
-    lastAccX = acc.x; lastAccY = acc.y; lastAccZ = acc.z;
-  }, { passive: true });
+  window.addEventListener("resize", () => updateCanvasCenter(false), { passive: true });
+  window.addEventListener("error", (ev) => console.error("Runtime error:", ev.message || ev.error));
+  window.addEventListener("unhandledrejection", (ev) => console.error("Unhandled rejection:", ev.reason));
 
   // -------------------------------------------------------------------------
-  // Boot Routes: ?to=<slug> (Permanent) or #g=<payload> (7-Day Temporary)
+  // Boot: Load presets.json & resolve route (#g=, ?to=, ?preset=)
   // -------------------------------------------------------------------------
-  function applyGiftConfig(cfg, isPermanent, expiresAt) {
-    if (!cfg || typeof cfg !== "object") return;
-    state.flower = validId(cfg.flower || cfg.f, FLOWER_META, DEFAULT_STATE.flower);
-    state.arrangement = validId(cfg.arrangement || cfg.ar, ARRANGEMENT_META, "single");
-    state.addon = validId(cfg.addon || cfg.ad, ADDON_META, "ring");
-    state.theme = validId(cfg.theme || cfg.t, THEME_META, DEFAULT_STATE.theme);
-    state.color = validId(cfg.color || cfg.c, COLOR_META, "default");
-    state.effect = validId(cfg.effect || cfg.e, EFFECT_META, "blood");
-    const rawCam = cfg.camMode || cfg.cam;
-    state.camMode = rawCam === "spin" ? "spin" : "orbit";
-    state.recipient = clampText(cfg.recipient ?? cfg.r, 48);
-    state.sender = clampText(cfg.sender ?? cfg.fr, 40);
-    state.message = clampText(cfg.message ?? cfg.m, 220);
-    state.word = clampText(cfg.word || cfg.w, 16).toUpperCase() || "CRIMSON";
-    state.audio = validId(cfg.audio || cfg.a, window.AudioStudio.TRACKS, "unethical");
-    state.photoUrl = sanitizePhotoSource(cfg.photoUrl || cfg.ph || "");
-    state.voiceUrl = sanitizeVoiceSource(cfg.voiceUrl || cfg.vn || "");
-    state.pinQuestion = clampText(cfg.pinQuestion || cfg.pq, 80);
-    state.pinAnswer = clampText(cfg.pinAnswer || cfg.pa, 32);
-    const ulVal = Number(cfg.unlockAt || cfg.ul);
-    state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
-    state.signature = clampText(cfg.signature || cfg.sg, 240);
-    const rawSc = Number(cfg.stemCount || cfg.sc);
-    state.stemCount = [1, 3, 7, 12].includes(rawSc) ? rawSc : 1;
-    const rawSec = cfg.secondaryFlower || cfg.sf;
-    state.secondaryFlower = rawSec === "none" ? "none" : validId(rawSec, FLOWER_META, "none");
-    state.filler = validId(cfg.filler || cfg.fl, FILLER_META, "none");
-    state.wrapPaper = validId(cfg.wrapPaper || cfg.wp, WRAP_META, "velvet_maroon");
-    state.ribbonColor = validId(cfg.ribbonColor || cfg.rc, RIBBON_COLOR_META, "gold");
-    state.ribbonStyle = validId(cfg.ribbonStyle || cfg.rs, RIBBON_STYLE_META, "classic_bow");
-    if (typeof cfg.dn === "string") {
-      const p = cfg.dn.split(",").map(Number);
-      state.dnaOpen = Number.isFinite(p[0]) ? clamp(p[0] / 100, 0.2, 1.0) : 1.0;
-      state.dnaDroop = Number.isFinite(p[1]) ? clamp(p[1] / 100, 0.0, 1.0) : 0.5;
-      state.dnaDensity = Number.isFinite(p[2]) ? clamp(p[2] / 100, 0.5, 1.5) : 1.0;
-      state.dnaScale = Number.isFinite(p[3]) ? clamp(p[3] / 100, 0.65, 1.35) : 1.0;
-    } else {
-      state.dnaOpen = Number.isFinite(cfg.dnaOpen) ? clamp(cfg.dnaOpen, 0.2, 1.0) : 1.0;
-      state.dnaDroop = Number.isFinite(cfg.dnaDroop) ? clamp(cfg.dnaDroop, 0.0, 1.0) : 0.5;
-      state.dnaDensity = Number.isFinite(cfg.dnaDensity) ? clamp(cfg.dnaDensity, 0.5, 1.5) : 1.0;
-      state.dnaScale = Number.isFinite(cfg.dnaScale) ? clamp(cfg.dnaScale, 0.65, 1.35) : 1.0;
-    }
-    if (typeof cfg.dt2 === "string" && cfg.dt2.includes(",")) {
-      const [c1, c2] = cfg.dt2.split(",");
-      state.dualTone = true;
-      state.coreColor = /^[0-9a-f]{6}$/i.test(c1) ? `#${c1}` : "#1E0308";
-      state.tipColor = /^[0-9a-f]{6}$/i.test(c2) ? `#${c2}` : "#FF2A55";
-    } else {
-      state.dualTone = Boolean(cfg.dualTone);
-      state.coreColor = typeof cfg.coreColor === "string" && /^#[0-9a-f]{6}$/i.test(cfg.coreColor) ? cfg.coreColor : "#1E0308";
-      state.tipColor = typeof cfg.tipColor === "string" && /^#[0-9a-f]{6}$/i.test(cfg.tipColor) ? cfg.tipColor : "#FF2A55";
-    }
-    const rawDt = cfg.craftedAt || cfg.dt || "";
-    state.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(rawDt) ? rawDt : todayIsoDate();
-    pinUnlocked = false;
-    if (certCard) certCard.classList.add("hidden");
-    if (btnCertToggle) btnCertToggle.classList.remove("active");
-
-    inputRecipient.value = state.recipient;
-    if (inputSender) inputSender.value = state.sender;
-    inputMessage.value = state.message;
-    inputWord.value = state.word;
-    inputPinQuestion.value = state.pinQuestion;
-    inputPinAnswer.value = state.pinAnswer;
-    inputUnlockAt.value = state.unlockAt
-      ? new Date(state.unlockAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-      : "";
-    loadSigPadFromState();
-    syncMediaPreviews();
-
-    rebuildGeometry(); rebuildThemeAssets(); resetEffects();
-    audio.selectTrack(state.audio, false);
-
-    const expNum = Number(expiresAt);
-    state.giftMode = true;
-    state.permanent = Boolean(isPermanent);
-    state.expiresAt = Number.isFinite(expNum) && expNum > 0 ? expNum : null;
-    syncActiveUI(); updateShareOutputs();
-    if (!state.permanent && state.expiresAt && Date.now() > state.expiresAt) showExpiredScreen();
-    else openGiftCurtain();
-  }
-
-  async function initRoutes() {
+  async function boot() {
     try {
-      renderStudioControls();
-      inputWord.value = state.word;
-      syncActiveUI();
-      syncMediaPreviews();
-      updateShareOutputs();
-
-      const params = new URLSearchParams(window.location.search);
-      const toSlug = params.get("to");
-      if (toSlug) {
-        if (!/^[a-z0-9-]{1,48}$/i.test(toSlug)) {
-          showToast("Tautan preset tidak valid — membuka studio");
-          return;
+      const res = await fetch("./presets.json", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data === "object") {
+          if (Array.isArray(data.collections) && data.collections.length > 0) catalog.collections = data.collections;
+          if (Array.isArray(data.atmospheres) && data.atmospheres.length > 0) catalog.atmospheres = data.atmospheres;
+          if (Array.isArray(data.flowers) && data.flowers.length > 0) catalog.flowers = data.flowers;
+          catalog.rawPresets = data;
         }
-        try {
-          const res = await fetch("./presets.json", { cache: "no-store" });
-          if (res.ok) {
-            const presets = await res.json();
-            if (presets && typeof presets === "object" && !Array.isArray(presets) && Object.prototype.hasOwnProperty.call(presets, toSlug)) {
-              const entry = presets[toSlug];
-              if (entry && typeof entry === "object" && !Array.isArray(entry)) {
-                applyGiftConfig(entry, true, null);
-                return;
-              }
-            }
-          }
-        } catch (_) {}
-        showToast(`Preset "${clampText(toSlug, 24)}" tidak ditemukan`);
+      }
+    } catch (_) {
+      // Fallback catalog already loaded
+    }
+
+    renderCatalogUi();
+
+    const params = new URLSearchParams(window.location.search);
+    const toSlug = (params.get("to") || "").trim();
+    const hash = window.location.hash || "";
+
+    if (toSlug && /^[a-z0-9-]{1,48}$/i.test(toSlug) && Object.prototype.hasOwnProperty.call(catalog.rawPresets, toSlug)) {
+      const entry = catalog.rawPresets[toSlug];
+      if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+        enterRecipientMode(normalizeIncomingPayload(entry, Engine, catalog.atmospheres));
+        engine.start();
         return;
       }
-      const hash = window.location.hash || "";
-      if (hash.startsWith("#g=")) {
-        const dec = decodeGiftPayload(hash.slice(3));
-        if (dec) {
-          if (params.get("preset")) forcedAsciiPreset = params.get("preset");
-          applyGiftConfig(dec, false, dec.x || null);
-          if (params.get("direct") === "1") {
-            giftCurtain.classList.add("hidden");
-            document.body.classList.add("gift-opened");
-            mountRecipientAsciiView(params.get("preset"));
-          }
-        } else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
+    }
+
+    if (hash.startsWith("#g=")) {
+      const decoded = decodeGiftPayload(hash.slice(3));
+      if (decoded) {
+        enterRecipientMode(normalizeIncomingPayload(decoded, Engine, catalog.atmospheres));
+        engine.start();
         return;
       }
-
-      // Direct query parameter route (?view=ascii, ?preset=rose|lavender|lily|tulip, ?flower=, ?recipient=, ?sender=, ?message=)
-      const qPreset = params.get("preset");
-      const qView = params.get("view");
-      if (qView === "ascii" || qPreset) {
-        const presetToFlower = { rose: "velvet_rose", lavender: "lavender_sprigs", lily: "lily_of_the_valley", tulip: "midnight_tulip" };
-        const qFlower = params.get("flower") || presetToFlower[String(qPreset || "").toLowerCase()] || "velvet_rose";
-        forcedAsciiPreset = qPreset || null;
-        applyGiftConfig({
-          flower: qFlower,
-          arrangement: "bouquet",
-          recipient: params.get("recipient") || params.get("toName") || "",
-          sender: params.get("sender") || params.get("from") || "",
-          message: params.get("message") || params.get("msg") || "",
-        }, true, null);
-        if (params.get("direct") === "1") {
-          giftCurtain.classList.add("hidden");
-          document.body.classList.add("gift-opened");
-          mountRecipientAsciiView(forcedAsciiPreset);
-        }
-      }
-    } catch (err) {
-      console.error("Route init error:", err);
-      showToast("Terjadi kendala memuat tautan — membuka studio");
-    }
-  }
-  initRoutes();
-
-  // Global Error Boundary (never blank/crash on unexpected errors)
-  window.addEventListener("error", (ev) => {
-    console.error("Runtime error:", ev.message || ev.error);
-  });
-  window.addEventListener("unhandledrejection", (ev) => {
-    console.error("Unhandled promise rejection:", ev.reason);
-  });
-
-  // -------------------------------------------------------------------------
-  // Main Adaptive 60 / 90 / 120+ Hz Animation Loop (Smart LOD, Zero DPR Drop)
-  // -------------------------------------------------------------------------
-  let lastNow = performance.now(), hudAccum = 0, frameErrCount = 0;
-
-  function frame(now) {
-    try {
-    const rawDt = (now - lastNow) / 1000;
-    lastNow = now;
-    const dt = clamp(rawDt, 0, 0.05);
-    if (rawDt > 0.0005) fpsSmooth += (1 / rawDt - fpsSmooth) * 0.08;
-
-    const mob = isMobile();
-    if (mob) {
-      if (fpsSmooth < 22) smartLodStride = 2;
-      else if (fpsSmooth > 34) smartLodStride = 1;
-    } else {
-      smartLodStride = 1;
-    }
-    const ambMax = mob ? 28 : ambient.length;
-    const starCap = mob ? 160 : skyStars.length;
-
-    if (!paused) {
-      simTime += dt;
-      if (!dragging) {
-        autoYaw += AUTO_YAW_SPEED * dt;
-        if (Math.abs(velYaw) > 0.002 || Math.abs(velPitch) > 0.002) {
-          userYaw += velYaw * dt;
-          pitch = clamp(pitch + velPitch * dt, MIN_PITCH, MAX_PITCH);
-          const damp = Math.exp(-5.5 * dt);
-          velYaw *= damp;
-          velPitch *= damp;
-        }
-      }
-      if (holdActive && !holdTriggered) {
-        holdElapsed += dt;
-        if (holdElapsed >= 1.5) {
-          holdTriggered = true;
-          holdActive = false;
-          triggerWishShockwave(holdX, holdY);
-        }
-      }
-      mistMoonX = (mistMoonX + dt * 20) % 240;
-      mistFloorX = (mistFloorX - dt * 15) % 1280;
-      if (mistFloorX < 0) mistFloorX += 1280;
-
-      if (currentTheme.lightning) {
-        lightTimer -= dt;
-        if (lightTimer <= 0) { lightFlash = 0.85; lightSub = 0.24; lightTimer = 6.5 + Math.random() * 5.0; }
-        if (lightFlash > 0) lightFlash = Math.max(0, lightFlash - dt * 2.4);
-        if (lightSub > 0) { lightSub -= dt; if (lightSub <= 0) lightFlash = Math.max(lightFlash, 0.48); }
-      } else lightFlash = 0;
-
-      for (let i = 0; i < ambMax; i++) {
-        const p = ambient[i]; p.phase += dt * (p.fg ? 1.8 : 1.2);
-        p.x += (p.vx + Math.sin(p.phase) * p.amp) * dt; p.y += p.vy * dt;
-        if (p.y > 1.03) { p.y = -0.03; p.x = Math.random() * 1.06; }
-        if (p.x < -0.03) p.x = 1.03; else if (p.x > 1.04) p.x = -0.02;
-      }
-      for (let i = 0; i < pollenDust.length; i++) {
-        const pd = pollenDust[i];
-        pd.phase += dt * 1.15;
-        pd.yFrac -= pd.speed * dt;
-        if (pd.yFrac < -0.08) {
-          pd.yFrac = 0.72 + Math.random() * 0.16;
-          pd.xOff = (Math.random() - 0.5) * 0.52;
-        }
-      }
+      showToast("Tautan hadiah tidak lengkap — membuka atelier");
     }
 
-    audio.update(dt);
-    if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.classList.remove("visible"); }
-
-    // Skip heavy classic #scene 3D rendering while Semantic ASCII view is active
-    if (asciiViewActive) {
-      requestAnimationFrame(frame);
+    const qPreset = params.get("preset");
+    if (qPreset) {
+      enterRecipientMode(normalizeIncomingPayload({
+        flower: qPreset,
+        atmosphere: params.get("at") || "noir_velvet",
+        recipient: params.get("recipient") || "",
+        sender: params.get("sender") || "",
+        message: params.get("message") || "",
+      }, Engine, catalog.atmospheres));
+      engine.start();
       return;
     }
 
-    const t = simTime;
-    const fState = flower.update(t);
-    if (!paused) updateEffects(t, dt, flower.dripWorld);
-
-    const centered = uiHidden || state.giftMode || mob;
-    let targetFrac = 0.50;
-    if (!centered && studioDrawer) {
-      const dRect = studioDrawer.getBoundingClientRect();
-      const leftAreaW = dRect.width > 0 && dRect.left > 120 ? dRect.left : viewW;
-      targetFrac = clamp((leftAreaW * 0.5) / Math.max(1, viewW), 0.28, 0.50);
-    }
-    curCxFrac += (targetFrac - curCxFrac) * Math.min(1, dt * 7);
-    const scaleFit = Math.min(viewW / 1280, viewH / 800) * flower.camScale;
-    let mobFovMul = 0.88;
-    let targetCy = viewH * 0.52;
-    if (mob) {
-      if (!uiHidden && !state.giftMode) {
-        if (sheetState === "minimized") {
-          targetCy = viewH * 0.45;
-          mobFovMul = 0.90;
-        } else if (sheetState === "half") {
-          targetCy = viewH * 0.24;
-          mobFovMul = 0.70;
-        } else {
-          targetCy = viewH * 0.14;
-          mobFovMul = 0.56;
-        }
-      } else if (state.giftMode) {
-        const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
-        targetCy = cardOpen ? viewH * 0.30 : viewH * 0.42;
-        mobFovMul = cardOpen ? 0.76 : 0.86;
-      }
-    } else if (state.giftMode) {
-      const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
-      targetCy = cardOpen ? viewH * 0.36 : viewH * 0.47;
-    }
-    const targetFov = 860 * Math.max(0.46, scaleFit * (mob ? mobFovMul : 1.02));
-    curFov += (targetFov - curFov) * Math.min(1, dt * 8);
-    curCx = viewW * curCxFrac;
-    curCy += (targetCy - curCy) * Math.min(1, dt * 8);
-
-    const totalYaw = autoYaw + userYaw;
-    const roll = Math.sin(t * 1.1) * 0.032 * smoothstep(1.1, 3.0, t);
-    buildRotMatrix(pitch, totalYaw, roll, rotM);
-    if (state.camMode === "orbit") skyRotM.set(rotM);
-    else buildRotMatrix(pitch, 0, roll, skyRotM);
-
-    if (recCanvas && recCtx && recZbuf && recPreset && mediaRecorder && mediaRecorder.state === "recording") {
-      const minInterval = 1000 / Math.max(24, recFps);
-      if (now - recLastFrameMs >= minInterval - 2) {
-        recLastFrameMs = now;
-        const rw = recPreset.w, rh = recPreset.h;
-        const recElapsed = Math.max(0, (now - recStartMs) / 1000);
-        const hasCaptionData = Boolean(state.recipient.trim() || state.message.trim() || state.signature);
-        const useVideoOverlay = videoShowCaption && hasCaptionData;
-        if (studioRenderMode === "ascii" && studioAsciiEngine) {
-          studioAsciiEngine.renderFrame(recCtx, rw, rh, {
-            time: Math.max(t, 3.2),
-            yaw: totalYaw,
-            pitch,
-            zoom: clamp(DEFAULT_CAM_DIST / recPreset.camDist, 0.72, 1.5),
-            isMobile: false,
-            cellScale: rw >= 1000 ? 1.5 : 1.15,
-            cx: rw * 0.5,
-            cy: useVideoOverlay ? rh * 0.42 : rh * 0.49,
-            overlayCard: {
-              includeCard: useVideoOverlay,
-              recipient: state.recipient,
-              sender: state.sender,
-              message: state.message,
-            },
-          });
-        } else {
-          renderSceneToTarget(recCtx, rw, rh, recZbuf, {
-            t, fState, cellW: 7, cellH: 9,
-            fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-            cx: rw * 0.5, cy: useVideoOverlay ? rh * 0.43 : rh * 0.50,
-            fov: recPreset.fov,
-            camDistOverride: Math.max(MIN_CAM_DIST - 0.15, recPreset.camDist - audio.beatPulse * 0.14),
-            curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
-            bakeWatermark: true, centerWatermark: true,
-            watermarkScale: clamp(rh / 800, 1.0, 2.0),
-            showRecipientCaption: !useVideoOverlay,
-            showVideoOverlay: useVideoOverlay,
-            videoOverlayAlpha: smoothstep(0.5, 1.7, recElapsed),
-            videoSigProgress: smoothstep(1.2, 2.8, recElapsed),
-          });
-        }
-      }
-    } else if (studioRenderMode === "ascii" && studioAsciiEngine) {
-      const liveDpr = Math.min(window.devicePixelRatio || 1, mob ? 2.0 : 2.5);
-      studioAsciiEngine.renderFrame(ctx, viewW, viewH, {
-        time: t,
-        yaw: totalYaw,
-        pitch,
-        zoom: clamp(DEFAULT_CAM_DIST / Math.max(MIN_CAM_DIST - 0.15, camDist - audio.beatPulse * 0.14), 0.62, 1.85),
-        dpr: liveDpr,
-        isMobile: mob,
-        cx: curCx,
-        cy: curCy,
-      });
-    } else {
-      renderSceneToTarget(ctx, viewW, viewH, liveZbuf, {
-        t, fState, cellW: liveCellW, cellH: liveCellH, fontSpec: liveFontSpec,
-        cx: curCx, cy: curCy, fov: curFov,
-        camDistOverride: Math.max(MIN_CAM_DIST - 0.15, camDist - audio.beatPulse * 0.14),
-        curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: smartLodStride,
-        bakeWatermark: uiHidden || state.giftMode,
-        centerWatermark: false, watermarkScale: 1.0,
-        showRecipientCaption: false,
-        showLiveFX: true,
-        isLiveMobile: mob,
-      });
-    }
-
-    drawVisualizer(miniVizCtx, miniViz.width, miniViz.height, audio.bars);
-    drawVisualizer(drawerVizCtx, drawerViz.width, drawerViz.height, audio.bars);
-
-    hudAccum += dt;
-    if (hudAccum >= 0.16) {
-      hudAccum = 0;
-      const cm = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
-      const dprTag = Math.min(window.devicePixelRatio || 1, 2).toFixed(1).replace(/\.0$/, "");
-      const telStr = `${Math.round(fpsSmooth)} FPS · ${dprTag}x HD · ${cm}${paused ? " · PAUSED" : ""}`;
-      hudTelemetry.textContent = telStr;
-      if (brandHud) brandHud.title = `Florist Odyssia — ${telStr}`;
-      if (state.giftMode && !state.permanent) updateCountdownBadge();
-    }
-
-    frameErrCount = 0;
-    requestAnimationFrame(frame);
-    } catch (err) {
-      frameErrCount++;
-      if (frameErrCount <= 3) console.error("Render frame error:", err);
-      if (frameErrCount <= 10) {
-        requestAnimationFrame(frame);
-      } else {
-        showToast("Animasi dijeda karena kendala grafis — muat ulang halaman");
-      }
-    }
+    // Studio default: start with Midnight Rose collection & clean layout
+    const initialCol = catalog.collections[0];
+    if (initialCol) applyCollection(initialCol);
+    if (!isDesktop()) setDockCollapsed(false);
+    updateCanvasCenter(true);
+    engine.start();
   }
 
-  requestAnimationFrame(frame);
+  boot();
 })();

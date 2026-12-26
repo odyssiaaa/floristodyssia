@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261233" />
+  <link rel="stylesheet" href="style.css?v=20261234" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -226,6 +226,14 @@
       </div>
     </div>
 
+    <!-- Live Connected Recipe Bar (Cross-Feature Integration) -->
+    <div id="recipeSummaryBar" class="recipe-summary-bar" role="group" aria-label="Ringkasan rangkaian aktif">
+      <button id="rcpFlower" type="button" class="recipe-pill" data-jump-tab="flower" title="Bunga aktif">🌸 Peony &times; Lily</button>
+      <button id="rcpWorld" type="button" class="recipe-pill" data-jump-tab="theme" title="Dunia latar aktif">🌌 Langit</button>
+      <button id="rcpAudio" type="button" class="recipe-pill" data-jump-tab="message" title="Musik &amp; Kartu">♪ BGM</button>
+      <button id="rcpCard" type="button" class="recipe-pill" data-jump-tab="share" title="Bagikan Hadiah">✦ Kirim</button>
+    </div>
+
     <!-- Underline Editorial Tabs -->
     <nav class="segmented-tabs" role="tablist">
       <button type="button" class="seg-tab active" data-tab="flower" role="tab" aria-selected="true"><span class="tab-desktop">1. </span><span data-i18n="tabFlower">Bunga</span></button>
@@ -251,24 +259,33 @@
           </div>
         </section>
 
-        <div class="section-head-row">
-          <div class="section-label compact-label no-mt" data-i18n="holidaysTitle">Koleksi Momen &amp; Hari Besar (13)</div>
-          <button id="btnAllHolidays" type="button" class="mobile-see-all-btn always-visible-btn" data-i18n="seeAll">Lihat Semua &rsaquo;</button>
+        <div id="collectionModeSwitch" class="col-mode-switch" role="tablist" aria-label="Pilih kategori koleksi">
+          <button type="button" class="col-mode-btn active" data-col-mode="holiday" role="tab" aria-selected="true" data-i18n="colModeMoments">Momen &amp; Hari Besar (13)</button>
+          <button type="button" class="col-mode-btn" data-col-mode="bestseller" role="tab" aria-selected="false" data-i18n="colModeBest">Koleksi Terlaris (24)</button>
         </div>
-        <div class="h-scroll-wrap">
-          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-          <div id="holidayStrip" class="h-scroll-track holiday-strip" aria-label="Koleksi Hari Besar dan Momen Spesial"></div>
-          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+
+        <div id="holidaySectionWrap">
+          <div class="section-head-row">
+            <div class="section-label compact-label no-mt" data-i18n="holidaysTitle">Koleksi Momen &amp; Hari Besar (13)</div>
+            <button id="btnAllHolidays" type="button" class="mobile-see-all-btn always-visible-btn" data-i18n="seeAll">Lihat Semua &rsaquo;</button>
+          </div>
+          <div class="h-scroll-wrap">
+            <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+            <div id="holidayStrip" class="h-scroll-track holiday-strip" aria-label="Koleksi Hari Besar dan Momen Spesial"></div>
+            <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+          </div>
+        </div>
+
+        <div id="bestsellerSectionWrap" class="hidden">
+          <div class="section-label compact-label no-mt" data-i18n="bestsellersTitle">Koleksi Terlaris &middot; 1 Klik + Musik</div>
+          <div class="h-scroll-wrap">
+            <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
+            <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Koleksi Terlaris"></div>
+            <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
+          </div>
         </div>
 
         <div id="occasionStrip" class="occasion-strip" role="group" aria-label="Filter kategori cepat"></div>
-
-        <div class="section-label compact-label" data-i18n="bestsellersTitle">Koleksi Terlaris &middot; 1 Klik + Musik</div>
-        <div class="h-scroll-wrap">
-          <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
-          <div id="presetStrip" class="h-scroll-track preset-strip" aria-label="Koleksi Terlaris"></div>
-          <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
-        </div>
 
         <div class="section-head-row">
           <div class="section-label compact-label no-mt" data-i18n="flowersTitle">Jenis Bunga 3D Klasik (24)</div>
@@ -459,7 +476,7 @@
       <!-- TAB 3: PESAN & LAGU -->
       <div class="tab-panel" data-panel="message" role="tabpanel">
         <details class="studio-acc" open>
-          <summary class="acc-head" data-i18n="cardPreviewTitle">Kartu Ucapan</summary>
+          <summary class="acc-head" data-i18n="cardPreviewTitle">Kartu Ucapan &amp; Teks Kelopak</summary>
           <div class="acc-body">
             <div id="liveCardPreview" class="live-card-preview paper-ivory font-serif" dir="ltr">
               <div class="lcp-eyebrow">Maison de Sang &middot; Florist Odyssia</div>
@@ -494,12 +511,17 @@
               <label for="inputSender" data-i18n="lblSender">Nama Pengirim (Opsional)</label>
               <input id="inputSender" type="text" maxlength="40" placeholder="Misal: Odyssia / Florist Odyssia / Pengagum Rahasia" data-i18n-placeholder="phSender" />
             </div>
-            <div class="field no-mb">
+            <div class="field">
               <div class="field-label-row">
                 <label for="inputMessage" data-i18n="lblMessage">Kartu Pesan / Kutipan</label>
                 <button id="btnInspireQuote" type="button" class="inspire-btn" data-i18n="inspireBtn">✨ Inspirasi Kalimat</button>
               </div>
               <textarea id="inputMessage" rows="3" maxlength="220" placeholder="Tulis pesan hangat atau puisi singkat..." data-i18n-placeholder="phMessage"></textarea>
+            </div>
+            <div class="field no-mb">
+              <label for="inputWord" data-i18n="lblWord">Teks Mikro Pembentuk Kelopak 3D</label>
+              <input id="inputWord" type="text" maxlength="16" placeholder="Misal: CRIMSON / NAMAMU" />
+              <span class="field-hint" data-i18n="wordHint">Seluruh permukaan kelopak 3D tersusun dari teks ini.</span>
             </div>
           </div>
         </details>
@@ -796,6 +818,7 @@
           </div>
           <div id="hcUnlockMsg" class="hc-unlock-msg hidden"></div>
           <a id="hcDownloadPoster" class="btn-outline hc-dl-btn hidden" href="./haute/starlit-roses.jpg" download="Florist-Odyssia-Haute-Couture.jpg" data-i18n="hcDownloadBtn">⬇ Unduh Poster HD</a>
+          <button id="hcBtnTry3D" type="button" class="btn-outline hc-try3d-btn" data-i18n="hcTry3DBtn">✨ Coba Nuansa di Studio 3D</button>
           <a id="hcBtnOrder" class="btn-primary hc-order-btn" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer" data-i18n="hcOrderBtn">👑 Pesan Edisi Haute Couture (WA)</a>
         </div>
       </div>
@@ -985,9 +1008,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261233"></script>
-  <script src="qr.js?v=20261233"></script>
-  <script src="audio.js?v=20261233"></script>
-  <script src="app.js?v=20261233"></script>
+  <script src="flowers.js?v=20261234"></script>
+  <script src="qr.js?v=20261234"></script>
+  <script src="audio.js?v=20261234"></script>
+  <script src="app.js?v=20261234"></script>
 </body>
 </html>

@@ -84,6 +84,8 @@
   }
   const FREE_LINK_DAYS = 7;
   const FREE_LINK_MS = FREE_LINK_DAYS * 24 * 60 * 60 * 1000;
+  const ASCII_RAMP = ".,:;+*#%@";
+  const RAMP_LEN = ASCII_RAMP.length;
   function setModalOpen(el, open) {
     if (!el) return;
     el.hidden = !open;
@@ -539,6 +541,15 @@
   const cardFontGrid = document.getElementById("cardFontGrid");
   const btnInspireQuote = document.getElementById("btnInspireQuote");
   const giftCurtainCard = document.getElementById("giftCurtainCard");
+  const recipeSummaryBar = document.getElementById("recipeSummaryBar");
+  const rcpFlower = document.getElementById("rcpFlower");
+  const rcpWorld = document.getElementById("rcpWorld");
+  const rcpAudio = document.getElementById("rcpAudio");
+  const rcpCard = document.getElementById("rcpCard");
+  const collectionModeSwitch = document.getElementById("collectionModeSwitch");
+  const holidaySectionWrap = document.getElementById("holidaySectionWrap");
+  const bestsellerSectionWrap = document.getElementById("bestsellerSectionWrap");
+  const hcBtnTry3D = document.getElementById("hcBtnTry3D");
   const inputSender = document.getElementById("inputSender");
   const pngOptionsBlock = document.getElementById("pngOptionsBlock");
   const chkPngCard = document.getElementById("chkPngCard");
@@ -589,6 +600,7 @@
 
   const inputRecipient = document.getElementById("inputRecipient");
   const inputMessage = document.getElementById("inputMessage");
+  const inputWord = document.getElementById("inputWord");
   const photoFileInput = document.getElementById("photoFileInput");
   const btnPickPhoto = document.getElementById("btnPickPhoto");
   const photoPreviewWrap = document.getElementById("photoPreviewWrap");
@@ -1682,6 +1694,8 @@
 
     if (moonEase > 0.004 && activeWorld !== "underwater") {
       tCtx.save();
+      tCtx.font = `bold ${Math.round(Math.max(10, cellH * 1.22))}px "JetBrains Mono", Consolas, monospace`;
+      tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
       const stRgb = currentTheme.starTint;
       const cap = Math.min(skyStars.length, starCap);
       const moonMaskR = 96 * moonScale;
@@ -1695,13 +1709,8 @@
         if (moonVisible && Math.hypot(sx - moonX, sy - moonY) < moonMaskR) continue;
         const b = moonEase * (0.24 + 0.76 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase)));
         if (b < 0.16) continue;
-        const sr = (0.7 + (i % 4) * 0.38) * clamp(w / 1000, 0.8, 1.5);
-        if (b > 0.65 && (i % 5 === 0)) {
-          tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${(b * 0.22).toFixed(2)})`;
-          tCtx.beginPath(); tCtx.arc(sx, sy, sr * 3.2, 0, TAU); tCtx.fill();
-        }
         tCtx.fillStyle = `rgba(${stRgb[0]},${stRgb[1]},${stRgb[2]},${b.toFixed(2)})`;
-        tCtx.beginPath(); tCtx.arc(sx, sy, sr, 0, TAU); tCtx.fill();
+        tCtx.fillText(s.ch, sx, sy);
       }
       tCtx.restore();
 
@@ -1817,7 +1826,7 @@
     {
       const breath = 0.5 + 0.5 * Math.sin(t * 1.35);
       const auraR = Math.min(w, h) * (0.34 + 0.04 * breath);
-      const auraRgb = currentTheme.haloColor || [184, 29, 58];
+      const auraRgb = activeWorld === "underwater" ? [46, 208, 224] : activeWorld === "land" ? [218, 174, 92] : (currentTheme.haloColor || [184, 29, 58]);
       const auraA = (0.11 + 0.06 * breath + audio.beatPulse * 0.09) * smoothstep(0.5, 2.8, t);
       if (auraA > 0.01) {
         const ag = tCtx.createRadialGradient(cx, cy - h * 0.04, auraR * 0.08, cx, cy - h * 0.04, auraR);
@@ -1831,279 +1840,88 @@
       }
     }
 
-    // ---- PASS 2 & 3: Smooth Continuous Volumetric 3D Renderer (Zero ASCII!) ----
-    const rgbCache = new Map();
-    const toRgb = (colStr) => {
-      let cached = rgbCache.get(colStr);
-      if (cached) return cached;
-      if (typeof colStr === "string" && colStr[0] === "#") {
-        const h = colStr.length === 4 ? colStr[1]+colStr[1]+colStr[2]+colStr[2]+colStr[3]+colStr[3] : colStr.slice(1, 7);
-        cached = [parseInt(h.slice(0, 2), 16) || 180, parseInt(h.slice(2, 4), 16) || 24, parseInt(h.slice(4, 6), 16) || 56];
-      } else {
-        const m = String(colStr || "").match(/\d+/g);
-        cached = m && m.length >= 3 ? [Number(m[0]), Number(m[1]), Number(m[2])] : [180, 24, 56];
-      }
-      rgbCache.set(colStr, cached);
-      return cached;
-    };
-    const proj3D = (wx, wy, wz) => {
-      const rx = curRotM[0] * wx + curRotM[1] * wy + curRotM[2] * wz;
-      const ry = curRotM[3] * wx + curRotM[4] * wy + curRotM[5] * wz;
-      const rz = curRotM[6] * wx + curRotM[7] * wy + curRotM[8] * wz;
-      const z = rz + effCamDist;
-      if (z <= 0.25) return null;
-      const sc = fov / z;
-      return [cx + rx * sc, cy - ry * sc, z, sc];
-    };
-    const beatRim = audio.beatPulse * 0.24;
+    // ---- PASS 2: Solid 3D Silhouette Occlusion ----
+    tCtx.save();
+    tCtx.fillStyle = currentTheme.bgMid;
+    tCtx.globalAlpha = 0.88;
+    const occW = cellW + 0.55, occH = cellH + 0.55;
+    for (let j = 0; j < zb.occCount; j++) {
+      const idx = zb.occList[j];
+      if (!isOpaqueOcclusionMat(zb.cellMat[idx])) continue;
+      const gx = idx % cols, gy = (idx / cols) | 0;
+      tCtx.fillRect(gridOx + gx * cellW, gridOy + gy * cellH, occW, occH);
+    }
+    tCtx.restore();
+
+    // ---- PASS 3: Micro-Typography 3D Surface Pass ----
+    tCtx.font = fontSpec; tCtx.textAlign = "center"; tCtx.textBaseline = "middle";
+    const wordStr = (state.word || "CRIMSON").trim().toUpperCase() || "CRIMSON";
+    const wordLen = wordStr.length, halfW = cellW * 0.5, halfH = cellH * 0.5;
+    const beatRim = audio.beatPulse * 0.28;
+    let lastCol = "";
     const sparks = [];
 
-    // Collect smooth floating-point discs for foliage, vessel, lid, add-ons, ripples, drips, magic petals
-    const folDraw = [];
-    const pushDisc = (wx, wy, wz, nx, ny, nz, mat, rim, ao, radMul = 1.0, alphaMul = 1.0, sparkFlag = 0) => {
-      const pr = proj3D(wx, wy, wz);
-      if (!pr || pr[0] < -24 || pr[0] > w + 24 || pr[1] < -24 || pr[1] > h + 24) return;
-      const rnx = curRotM[0] * nx + curRotM[1] * ny + curRotM[2] * nz;
-      const rny = curRotM[3] * nx + curRotM[4] * ny + curRotM[5] * nz;
-      const rnz = curRotM[6] * nx + curRotM[7] * ny + curRotM[8] * nz;
-      const ndotl = rnx * dlx + rny * dly + rnz * dlz;
-      const fres = Math.pow(clamp(1.0 - Math.abs(rnz), 0, 1), 1.85);
-      const diff = Math.max(ndotl, 0.20);
-      const isGlass = mat === MAT_GLASS;
-      const lum = isGlass
-        ? clamp(0.24 + 0.44 * fres + 0.36 * rim, 0, 0.92)
-        : clamp(((0.22 + 0.54 * diff + 0.26 * fres) * ao + 0.32 * rim) * clamp(effCamDist / pr[2], 0.72, 1.15), 0, 1);
-      const pal = palettes[mat] || palettes[MAT_STEM];
-      const pM = palMax[mat] || (pal.length - 1);
-      const col = pal[clamp(Math.round(lum * pM), 0, pM)];
-      const r = clamp(pr[3] * 0.022 * radMul, 1.1, isGlass ? 4.2 : 5.6);
-      const a = isGlass ? clamp((0.18 + 0.42 * fres + 0.28 * rim) * alphaMul, 0.14, 0.78) : clamp((0.68 + 0.28 * ao) * alphaMul, 0.25, 0.96);
-      folDraw.push({ x: pr[0], y: pr[1], z: pr[2], r, col, a, sparkFlag });
-    };
+    for (let j = 0; j < zb.occCount; j++) {
+      const idx = zb.occList[j];
+      const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
+      const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
+      const ndotl = nx * dlx + ny * dly + nz * dlz;
+      const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.3);
+      const moonSide = 0.44 + 0.56 * clamp(ndotl * 0.5 + 0.5, 0, 1);
+      const moonRim = fresnel * moonSide;
+      const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
+      const isStamen = mat === MAT_FILAMENT || mat === MAT_TIP;
+      const isGlassBack = mat === MAT_GLASS;
+      const backLit = Math.max(0, -ndotl) * 0.42;
+      const diff = isP ? Math.max(Math.max(0, ndotl), backLit) : Math.max(ndotl, 0.16);
+      const depthCue = clamp((zb.cellInvZ[idx] * effCamDist - 0.65) * 0.52 + 0.90, 0.72, 1.15);
 
-    if (fState.stemEase > 0.005) {
-      const fol = flower.foliage, fullG = t >= 3.15;
-      const fStep = Math.max(1, stride);
-      for (let i = 0; i < fol.count; i += fStep) {
-        const k = i * 3;
-        let px, py, pz;
-        if (fullG) {
-          px = fol.pts[k] + fState.swayX * fol.spow[i];
-          py = fol.pts[k + 1];
-          pz = fol.pts[k + 2] + fState.swayZ * fol.spow[i];
+      const lum = isP
+        ? clamp(((0.22 + 0.54 * diff + 0.24 * moonRim) * ao + (0.78 + beatRim) * rim * (0.65 + 0.35 * moonSide)) * depthCue, 0, 1)
+        : isGlassBack
+          ? clamp((0.12 + 0.34 * fresnel + 0.38 * rim) * depthCue, 0, 0.72)
+          : mat === MAT_VESSEL
+            ? clamp(((0.20 + 0.54 * diff + 0.26 * rim) * ao + Math.pow(fresnel, 1.7) * 0.34 + Math.pow(Math.max(0, Math.sin(nx * 3.8 + ny * 2.0 + t * 0.85)), 6) * 0.28) * depthCue, 0, 1)
+            : clamp((0.20 + 0.56 * diff + 0.26 * moonRim + (0.30 + (isStamen ? beatRim : 0)) * rim + (mat === MAT_STEM || isStamen ? Math.pow(Math.max(0, Math.sin(t * 1.65 + (((idx / cols) | 0) / Math.max(1, rows)) * 7.5)), 8) * 0.34 : 0)) * ao * depthCue, 0, 1);
+
+      const sIdx = clamp(Math.round(lum * palMax[mat]), 0, palMax[mat]);
+      const col = palettes[mat][sIdx];
+      if (col !== lastCol) { tCtx.fillStyle = col; lastCol = col; }
+
+      const gx = idx % cols, gy = (idx / cols) | 0;
+      let ch = zb.cellOv[idx];
+      if (ch === null) {
+        if (mat === MAT_FILAMENT) {
+          if (rim > 0.90) ch = ":";
+          else if (Math.abs(nx) > 0.85) ch = "-";
+          else if (Math.abs(nx) < 0.22) ch = "|";
+          else ch = nx * ny > 0 ? "/" : "\\";
+        } else if (isP && lum >= 0.42) {
+          const wp = (gx + gy) % (wordLen + 2);
+          ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
         } else {
-          const g = smoothstep(fol.g0[i], fol.g1[i], t);
-          if (g <= 0.02) continue;
-          const pvx = fol.piv[k], pvy = fol.piv[k + 1], pvz = fol.piv[k + 2];
-          px = pvx + (fol.pts[k] - pvx) * g + fState.swayX * fol.spow[i];
-          py = pvy + (fol.pts[k + 1] - pvy) * g;
-          pz = pvz + (fol.pts[k + 2] - pvz) * g + fState.swayZ * fol.spow[i];
-        }
-        const m = fol.mat[i];
-        pushDisc(px, py, pz, fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], m, fol.rim[i], fol.ao[i], m === MAT_VESSEL ? 1.35 : m === MAT_GLASS ? 0.9 : 1.15, m === MAT_GLASS ? 0.68 : 0.94, m === MAT_GOLD ? 1 : 0);
-      }
-      if (flower.hasLid) {
-        const lid = flower.lid, hy = -1.06, hz = -1.18;
-        const cL = Math.cos(fState.lidOpenAngle), sL = Math.sin(fState.lidOpenAngle);
-        for (let i = 0; i < lid.count; i += fStep) {
-          const k = i * 3;
-          const dy = lid.pts[k + 1] - hy, dz = lid.pts[k + 2] - hz;
-          pushDisc(lid.pts[k], dy * cL - dz * sL + hy, dy * sL + dz * cL + hz, lid.nrm[k], lid.nrm[k + 1] * cL - lid.nrm[k + 2] * sL, lid.nrm[k + 1] * sL + lid.nrm[k + 2] * cL, lid.mat[i], lid.rim[i], lid.ao[i], 1.25, 0.94, 0);
+          ch = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
         }
       }
+      const px = gridOx + gx * cellW + halfW, py = gridOy + gy * cellH + halfH;
+      tCtx.fillText(ch, px, py);
+      if (zb.cellSpark[idx]) sparks.push(px, py, mat === MAT_EFFECT ? 1 : 0);
     }
 
-    for (let i = 0; i < magicPetals.length; i++) {
-      const p = magicPetals[i];
-      pushDisc(p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), p.wish ? MAT_TIP : MAT_PETAL, 0.95, 1.0, p.wish ? 1.3 : 1.1, 0.9, p.wish ? 2 : 0);
-    }
-
-    if ((state.effect === "blood" || state.effect === "dew") && state.arrangement !== "gift_box") {
-      const poolEase = smoothstep(2.6, 4.8, t);
-      if (poolEase > 0.01) {
-        const baseR = (1.05 + 0.25 * smoothstep(5.0, 12.0, t) + poolBonus) * poolEase;
-        for (let i = 0; i < poolUx.length; i += 2) {
-          const px = poolUx[i] * baseR, pz = poolUz[i] * baseR;
-          let py = POOL_Y;
-          for (let r = 0; r < ripples.length; r++) {
-            const rp = ripples[r], dist = Math.hypot(px - rp.x, pz - rp.z) + 1e-4, wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-            py += Math.sin((dist - wr) * 28) * Math.exp(-Math.pow((dist - wr) / 0.14, 2)) * fade * 0.05;
-          }
-          pushDisc(px, py, pz, 0, 1, 0, MAT_EFFECT, clamp((1 - poolRn[i]) * 0.5 + 0.25, 0, 0.9), 0.9, 1.35, 0.62, 0);
-        }
-        for (let r = 0; r < ripples.length; r++) {
-          const rp = ripples[r], wr = rp.age * 0.92, fade = Math.max(0, 1 - rp.age / 2.4);
-          if (wr > 0.04 && fade > 0.08) {
-            for (let k = 0; k < RING_SEGS; k += 2) pushDisc(rp.x + ringCos[k] * wr, POOL_Y + 0.03 * fade, rp.z + ringSin[k] * wr, 0, 0.92, -0.38, MAT_EFFECT, 0.55 + 0.45 * fade, 1.0, 0.95, 0.72 * fade, 0);
-          }
-        }
-      }
-      for (let i = 0; i < drips.length; i++) {
-        const d = drips[i];
-        if (d.state === "forming") pushDisc(d.x, d.y - 0.12 * Math.pow(d.charge, 1.6), d.z, 0.2, 0.4, -0.88, MAT_EFFECT, 0.75 + 0.25 * d.charge, 1.0, 1.1 + d.charge * 0.7, 0.95, 2);
-        else if (d.state === "falling") {
-          pushDisc(d.x, d.y, d.z, 0.25, 0.35, -0.9, MAT_EFFECT, 1.0, 1.0, 1.35, 0.98, 2);
-          for (let k = 1; k <= 3; k++) pushDisc(d.x, d.y + 0.075 * k, d.z, 0.15, 0.2, -0.96, MAT_EFFECT, 0.85 - 0.18 * k, 1.0, Math.max(0.5, 1.0 - 0.2 * k), 0.75 - 0.15 * k, 0);
-        } else if (d.state === "splash") {
-          for (let k = 0; k < d.parts.length; k++) {
-            const p = d.parts[k];
-            pushDisc(p.x, p.y, p.z, 0.3, 0.6, -0.74, MAT_EFFECT, 0.5 + 0.5 * p.life, 1.0, 0.85, 0.9 * p.life, 0);
-          }
-        }
-      }
-    } else if (state.effect === "petals") {
-      for (let i = 0; i < petalDrops.length; i++) {
-        const p = petalDrops[i];
-        pushDisc(p.x, p.y, p.z, Math.sin(p.phase), 0.7, Math.cos(p.phase), MAT_PETAL, 0.85, 0.95, 1.25, 0.88, 0);
-      }
-    }
-
-    folDraw.sort((a, b) => b.z - a.z);
-    let folSplit = 0;
-    while (folSplit < folDraw.length && folDraw[folSplit].z > effCamDist + 0.06) folSplit++;
-
-    // Draw back half behind petals
-    for (let i = 0; i < folSplit; i++) {
-      const d = folDraw[i];
-      tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
-      tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
-      if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
-    }
-    tCtx.globalAlpha = 1;
-
-    // Draw smooth curved 3D gradient petals (ZERO ASCII, ZERO grid blocks!)
-    if (fState.hasPetals && pp && pp.petalCount && pp.U >= 2 && pp.V >= 2) {
-      const U = pp.U, V = pp.V, perP = U * V, midV = V >> 1;
-      const petalList = [];
-      for (let p = 0; p < pp.petalCount; p++) {
-        const baseIdx = p * perP;
-        const cIdx = (baseIdx + ((U >> 1) * V + midV)) * 3;
-        const cPr = proj3D(pp.pPts[cIdx], pp.pPts[cIdx + 1], pp.pPts[cIdx + 2]);
-        if (!cPr) continue;
-        const rnx = curRotM[0] * pp.pNrm[cIdx] + curRotM[1] * pp.pNrm[cIdx + 1] + curRotM[2] * pp.pNrm[cIdx + 2];
-        const rny = curRotM[3] * pp.pNrm[cIdx] + curRotM[4] * pp.pNrm[cIdx + 1] + curRotM[5] * pp.pNrm[cIdx + 2];
-        const rnz = curRotM[6] * pp.pNrm[cIdx] + curRotM[7] * pp.pNrm[cIdx + 1] + curRotM[8] * pp.pNrm[cIdx + 2];
-        petalList.push({ baseIdx, z: cPr[2], rnx, rny, rnz, mat: pp.pMat[baseIdx] });
-      }
-      petalList.sort((a, b) => b.z - a.z);
-
-      for (const item of petalList) {
-        const { baseIdx, rnx, rny, rnz, mat } = item;
-        const bI = (baseIdx + midV) * 3;
-        const tI = (baseIdx + (U - 1) * V + midV) * 3;
-        const bPr = proj3D(pp.pPts[bI], pp.pPts[bI + 1], pp.pPts[bI + 2]);
-        const tPr = proj3D(pp.pPts[tI], pp.pPts[tI + 1], pp.pPts[tI + 2]);
-        if (!bPr || !tPr) continue;
-
-        const outline = [];
-        for (let iu = 0; iu < U; iu += 2) {
-          const k = (baseIdx + iu * V) * 3;
-          const pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]);
-          if (pt) outline.push(pt);
-        }
-        for (let iv = 1; iv < V; iv += 2) {
-          const k = (baseIdx + (U - 1) * V + iv) * 3;
-          const pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]);
-          if (pt) outline.push(pt);
-        }
-        for (let iu = U - 1; iu >= 0; iu -= 2) {
-          const k = (baseIdx + iu * V + (V - 1)) * 3;
-          const pt = proj3D(pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2]);
-          if (pt) outline.push(pt);
-        }
-        if (outline.length < 4) continue;
-
-        const ndl = rnx * dlx + rny * dly + rnz * dlz;
-        const diff = Math.max(Math.max(0, ndl), Math.max(0, -ndl) * 0.42);
-        const fres = Math.pow(clamp(1 - Math.abs(rnz), 0, 1), 1.9);
-        const pal = palettes[mat] || palettes[MAT_PETAL];
-        const pM = palMax[mat] || (pal.length - 1);
-        const cBase = toRgb(pal[clamp(Math.round((0.10 + diff * 0.28) * pM), 0, pM)]);
-        const cMid = toRgb(pal[clamp(Math.round((0.38 + diff * 0.40) * pM), 0, pM)]);
-        const cTip = toRgb(pal[clamp(Math.round((0.70 + diff * 0.26 + fres * 0.22 + beatRim * 0.4) * pM), 0, pM)]);
-
-        const grad = tCtx.createLinearGradient(bPr[0], bPr[1], tPr[0], tPr[1]);
-        grad.addColorStop(0.0, `rgba(${cBase[0]},${cBase[1]},${cBase[2]},0.95)`);
-        grad.addColorStop(0.55, `rgba(${cMid[0]},${cMid[1]},${cMid[2]},0.92)`);
-        grad.addColorStop(1.0, `rgba(${cTip[0]},${cTip[1]},${cTip[2]},0.96)`);
-
-        tCtx.beginPath();
-        tCtx.moveTo(outline[0][0], outline[0][1]);
-        for (let i = 1; i < outline.length; i++) {
-          const prev = outline[i - 1], cur = outline[i];
-          tCtx.quadraticCurveTo(prev[0], prev[1], (prev[0] + cur[0]) * 0.5, (prev[1] + cur[1]) * 0.5);
-        }
-        tCtx.closePath();
-        tCtx.fillStyle = grad;
-        tCtx.fill();
-
-        // Luminous Fresnel rim highlight separating overlapping petals
-        tCtx.strokeStyle = `rgba(${Math.min(255, cTip[0] + 34)},${Math.min(255, cTip[1] + 24)},${Math.min(255, cTip[2] + 30)},${(0.32 + 0.50 * fres + beatRim * 0.35).toFixed(2)})`;
-        tCtx.lineWidth = Math.max(0.85, 1.35 * (bPr[3] / 145));
-        tCtx.stroke();
-
-        // Delicate central botanical vein
-        const mI = (baseIdx + (U >> 1) * V + midV) * 3;
-        const mPr = proj3D(pp.pPts[mI], pp.pPts[mI + 1], pp.pPts[mI + 2]);
-        tCtx.strokeStyle = `rgba(${Math.min(255, cBase[0] + 44)},${Math.min(255, cBase[1] + 24)},${Math.min(255, cBase[2] + 34)},0.22)`;
-        tCtx.lineWidth = 0.7;
-        tCtx.beginPath();
-        tCtx.moveTo(bPr[0], bPr[1]);
-        if (mPr) tCtx.quadraticCurveTo(mPr[0], mPr[1], tPr[0], tPr[1]);
-        else tCtx.lineTo(tPr[0], tPr[1]);
-        tCtx.stroke();
-
-        if (fres > 0.35 || beatRim > 0.08) sparks.push(tPr[0], tPr[1], 0);
-      }
-    }
-
-    // Draw front half (foreground leaves, ribbon, crystal vase wall)
-    for (let i = folSplit; i < folDraw.length; i++) {
-      const d = folDraw[i];
-      tCtx.globalAlpha = d.a; tCtx.fillStyle = d.col;
-      tCtx.beginPath(); tCtx.arc(d.x, d.y, d.r, 0, TAU); tCtx.fill();
-      if (d.sparkFlag) sparks.push(d.x, d.y, d.sparkFlag === 2 ? 1 : 0);
-    }
-    tCtx.globalAlpha = 1;
-
-    // Smooth Continuous 3D Curved Stamens + Glowing Anther Tips
-    if (fState.hasFil && flower.fCount > 0 && Array.isArray(flower.fLens)) {
-      const filPal = palettes[MAT_FILAMENT];
-      const filCol = filPal ? filPal[Math.min(filPal.length - 1, Math.round((palMax[MAT_FILAMENT] || 1) * 0.85))] : "rgba(255,148,168,0.85)";
+    // Front Translucent Crystal Vase Glass (Z-tested)
+    if (zb.glassFront.length > 0) {
       tCtx.save();
-      tCtx.strokeStyle = filCol;
-      tCtx.globalAlpha = 0.82;
-      tCtx.lineWidth = 1.25;
-      tCtx.lineCap = "round";
-      let offset = 0;
-      for (const len of flower.fLens) {
-        if (len < 2) { offset += len; continue; }
-        tCtx.beginPath();
-        let started = false;
-        for (let i = 0; i < len; i++) {
-          const k = (offset + i) * 3;
-          const pt = proj3D(flower.fDynPts[k], flower.fDynPts[k + 1], flower.fDynPts[k + 2]);
-          if (!pt) continue;
-          if (!started) { tCtx.moveTo(pt[0], pt[1]); started = true; }
-          else tCtx.lineTo(pt[0], pt[1]);
-        }
-        tCtx.stroke();
-        offset += len;
-      }
-      tCtx.restore();
-    }
-    if (fState.hasTip && flower.tCount > 0) {
-      const tipPal = palettes[MAT_TIP];
-      const tipCol = tipPal ? tipPal[palMax[MAT_TIP] || (tipPal.length - 1)] : "#ffdca8";
-      tCtx.save();
-      tCtx.fillStyle = tipCol;
-      for (let i = 0; i < flower.tCount; i++) {
-        const k = i * 3;
-        const pt = proj3D(flower.tDynPts[k], flower.tDynPts[k + 1], flower.tDynPts[k + 2]);
-        if (!pt) continue;
-        const r = clamp(pt[3] * 0.022, 1.5, 4.2);
-        tCtx.beginPath(); tCtx.arc(pt[0], pt[1], r, 0, TAU); tCtx.fill();
-        sparks.push(pt[0], pt[1], 1);
+      const gPal = palettes[MAT_GLASS], gMax = palMax[MAT_GLASS];
+      for (let i = 0; i < zb.glassFront.length; i++) {
+        const gf = zb.glassFront[i];
+        const occluded = zb.cellStamp[gf.idx] === zb.frameStamp && gf.invZ < zb.cellInvZ[gf.idx] && zb.cellMat[gf.idx] !== MAT_GLASS;
+        if (occluded) continue;
+        const fresnel = Math.pow(clamp(1.0 - Math.abs(gf.nz), 0, 1), 1.9);
+        const ndotl = Math.max(0, gf.nx * dlx + gf.ny * dly + gf.nz * dlz);
+        const spec = Math.min(1, fresnel * 0.72 + ndotl * 0.28 + gf.rim * 0.55);
+        tCtx.globalAlpha = clamp(0.26 + 0.62 * spec, 0.24, 0.90);
+        tCtx.fillStyle = gPal[clamp(Math.round(spec * gMax), 0, gMax)];
+        tCtx.fillText(gf.ov || ".", gridOx + gf.gx * cellW + halfW, gridOy + gf.gy * cellH + halfH);
       }
       tCtx.restore();
     }
@@ -2529,7 +2347,7 @@
     state.tipColor = pr.tipColor || "#FF2A55";
     state.theme = pr.theme; state.color = pr.color; state.effect = pr.effect;
     state.camMode = pr.camMode || "orbit"; state.word = pr.word || "CRIMSON"; state.audio = pr.audio || "unethical";
-    state.word = pr.word || "CRIMSON";
+    inputWord.value = state.word; inputWord.dataset.dirty = "";
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     simTime = Math.max(simTime, 3.2);
     audio.selectTrack(state.audio, true);
@@ -2632,7 +2450,7 @@
     state.color = hc.color || "default";
     state.effect = hc.effect || "dew";
     state.audio = hc.audio || "unethical";
-    if (hc.word) state.word = hc.word;
+    if (hc.word) { state.word = hc.word; inputWord.value = hc.word; }
     if (hc.greeting) { state.message = hc.greeting; inputMessage.value = hc.greeting; }
     activeHolidayFx = hc.fxOverride || null;
     if (hc.world) state.world = hc.world;
@@ -2719,7 +2537,7 @@
       btn.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name-row"><div class="f-name">${escapeHTML(f.short)}</div><span class="f-badge">${escapeHTML(flowerCategoryBadge(f))}</span></div><div class="f-latin">${escapeHTML(f.latin || "")}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
       btn.addEventListener("click", () => {
         state.flower = f.id;
-        state.word = f.defaultWord || state.word;
+        if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
         rebuildGeometry(); rebuildThemeAssets(); resetEffects();
         simTime = Math.max(simTime, 2.2);
         syncActiveUI(); updateShareOutputs();
@@ -2988,6 +2806,8 @@
       btnResetZero.textContent = "Reset (" + modCount + ")";
       btnResetZero.classList.toggle("has-changes", modCount > 0);
     }
+    if (typeof updateRecipeSummaryBar === "function") updateRecipeSummaryBar();
+    if (typeof updateHcOrderHref === "function") updateHcOrderHref();
     if (langSwitcher) langSwitcher.querySelectorAll(".lang-btn").forEach((el) => el.classList.toggle("active", el.dataset.lang === state.lang));
     updateLiveCardPreview();
     updateFloriographyCard();
@@ -3204,6 +3024,7 @@
       `• Tema: ${tm.name}`,
       `• Warna: ${cm.name}`,
       `• Penerima: ${state.recipient.trim() || "(belum diisi)"}`,
+      `• Teks Kelopak: ${(state.word || "CRIMSON").trim().toUpperCase()}`,
       `• Lagu: ${audio.getTrackLabel()}`,
     ];
     if (state.pinAnswer.trim()) lines.push("• Kunci PIN: Aktif");
@@ -3527,7 +3348,7 @@
         b.innerHTML = `<svg viewBox="0 0 24 24">${f.svg}</svg><div><div class="f-name">${escapeHTML(f.short)}</div><div class="f-desc">${escapeHTML(f.desc)}</div></div>`;
         b.addEventListener("click", () => {
           state.flower = f.id;
-          state.word = f.defaultWord || state.word;
+          if (!inputWord.dataset.dirty) { state.word = f.defaultWord; inputWord.value = f.defaultWord; }
           rebuildGeometry(); rebuildThemeAssets(); resetEffects();
           simTime = Math.max(simTime, 2.2);
           syncActiveUI(); updateShareOutputs();
@@ -3729,7 +3550,11 @@
   inputRecipient.addEventListener("input", () => { state.recipient = inputRecipient.value; updateDedicationCard(); updateShareOutputs(); });
   if (inputSender) inputSender.addEventListener("input", () => { state.sender = inputSender.value; updateDedicationCard(); updateShareOutputs(); });
   inputMessage.addEventListener("input", () => { state.message = inputMessage.value; updateDedicationCard(); updateShareOutputs(); });
-
+  inputWord.addEventListener("input", () => {
+    inputWord.dataset.dirty = "1";
+    state.word = inputWord.value.trim().toUpperCase() || "CRIMSON";
+    updateShareOutputs();
+  });
   // -------------------------------------------------------------------------
   // Direct Gallery Photo Compression (Polaroid Data-URL ~4-8 KB)
   // & In-Browser Voice Note Recorder (MediaRecorder API, max 6s, 12 kbps)
@@ -4710,6 +4535,7 @@
     inputRecipient.value = "";
     if (inputSender) inputSender.value = "";
     inputMessage.value = "";
+    if (inputWord) { inputWord.value = DEFAULT_STATE.word; inputWord.dataset.dirty = ""; }
     if (voiceRecorder && voiceRecorder.state === "recording") stopVoiceRecording();
     if (photoFileInput) photoFileInput.value = "";
     if (voiceFileInput) voiceFileInput.value = "";
@@ -5190,6 +5016,7 @@
     inputRecipient.value = state.recipient;
     if (inputSender) inputSender.value = state.sender;
     inputMessage.value = state.message;
+    inputWord.value = state.word;
     inputPinQuestion.value = state.pinQuestion;
     inputPinAnswer.value = state.pinAnswer;
     inputUnlockAt.value = state.unlockAt
@@ -5218,6 +5045,7 @@
   async function initRoutes() {
     try {
       renderStudioControls();
+      inputWord.value = state.word;
       syncActiveUI();
       syncMediaPreviews();
       updateShareOutputs();
@@ -5279,161 +5107,170 @@
 
   function drawLivingWorldBackdrop(tCtx, w, h, t, world) {
     if (world === "land") {
-      // Enchanted Midnight Garden — emerald-indigo depth, botanical silhouettes, golden mist, fireflies & falling petals
+      // Nocturnal Velvet Garden — obsidian-emerald depth, moonlight mist, lantern floor reflection,
+      // feathered botanical corner vignettes, champagne-gold fireflies & rose-gold twilight petals
       const g = tCtx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0.0, "#030914");
-      g.addColorStop(0.42, "#06191f");
-      g.addColorStop(0.76, "#0b281f");
-      g.addColorStop(1.0, "#040c0a");
+      g.addColorStop(0.0, "#03060a");
+      g.addColorStop(0.42, "#061114");
+      g.addColorStop(0.78, "#091815");
+      g.addColorStop(1.0, "#030706");
       tCtx.fillStyle = g;
       tCtx.fillRect(0, 0, w, h);
 
-      // Warm golden-amber horizon mist glow beneath bouquet
-      const hm = tCtx.createRadialGradient(w * 0.5, h * 0.78, w * 0.03, w * 0.5, h * 0.79, w * 0.62);
-      hm.addColorStop(0.0, "rgba(232, 188, 96, 0.24)");
-      hm.addColorStop(0.42, "rgba(88, 146, 98, 0.14)");
-      hm.addColorStop(1.0, "rgba(0,0,0,0)");
-      tCtx.fillStyle = hm;
+      // Soft volumetric moonlight veil behind bouquet
+      const ml = tCtx.createRadialGradient(w * 0.5, h * 0.36, w * 0.02, w * 0.5, h * 0.38, w * 0.52);
+      ml.addColorStop(0.0, "rgba(110, 152, 132, 0.14)");
+      ml.addColorStop(0.55, "rgba(38, 72, 62, 0.07)");
+      ml.addColorStop(1.0, "rgba(0,0,0,0)");
+      tCtx.fillStyle = ml;
       tCtx.fillRect(0, 0, w, h);
 
-      // 3 layered botanical dusk hills & swaying foliage silhouettes
+      // Warm amber-gold lantern reflection grounding bouquet base
+      const fl = tCtx.createRadialGradient(w * 0.5, h * 0.80, w * 0.02, w * 0.5, h * 0.82, w * 0.44);
+      fl.addColorStop(0.0, "rgba(218, 174, 96, 0.20)");
+      fl.addColorStop(0.45, "rgba(136, 98, 48, 0.09)");
+      fl.addColorStop(1.0, "rgba(0,0,0,0)");
+      tCtx.fillStyle = fl;
+      tCtx.fillRect(0, 0, w, h);
+
+      // Feathered botanical corner vignette fronds (delicate editorial frame, no cartoon hills!)
       tCtx.save();
-      tCtx.fillStyle = "rgba(8, 26, 20, 0.68)";
-      tCtx.beginPath(); tCtx.moveTo(0, h);
-      for (let x = 0; x <= w; x += Math.max(20, w / 30)) {
-        tCtx.lineTo(x, h * 0.74 + Math.sin(x * 0.0038 + 0.5) * h * 0.045 + Math.cos(x * 0.010) * h * 0.016);
-      }
-      tCtx.lineTo(w, h); tCtx.closePath(); tCtx.fill();
-
-      tCtx.fillStyle = "rgba(5, 18, 14, 0.85)";
-      tCtx.beginPath(); tCtx.moveTo(0, h);
-      for (let x = 0; x <= w; x += Math.max(20, w / 30)) {
-        tCtx.lineTo(x, h * 0.81 + Math.sin(x * 0.0058 + 2.0) * h * 0.032 + Math.cos(x * 0.015) * h * 0.012);
-      }
-      tCtx.lineTo(w, h); tCtx.closePath(); tCtx.fill();
-
-      // Organic swaying botanical leaves along bottom corners
-      tCtx.fillStyle = "rgba(4, 12, 10, 0.94)";
-      for (let i = 0; i < 12; i++) {
-        const side = i < 6 ? 0 : 1;
-        const bx = side ? w - (i - 6) * (w * 0.055) - 10 : i * (w * 0.055) + 10;
-        const sway = Math.sin(t * 0.8 + i * 0.9) * 10;
-        const lh = h * (0.14 + (i % 3) * 0.055);
+      tCtx.fillStyle = "rgba(3, 9, 8, 0.82)";
+      for (let i = 0; i < 10; i++) {
+        const right = i >= 5;
+        const idx = i % 5;
+        const bx = right ? w - idx * (w * 0.052) + 8 : idx * (w * 0.052) - 8;
+        const sway = Math.sin(t * 0.65 + i * 1.1) * 7;
+        const lh = h * (0.20 - idx * 0.022 + (i % 2) * 0.03);
+        const dir = right ? -1 : 1;
         tCtx.beginPath();
-        tCtx.moveTo(bx - 16, h + 6);
-        tCtx.quadraticCurveTo(bx + sway * 0.7 + (side ? -26 : 26), h - lh * 0.55, bx + sway + (side ? -18 : 18), h - lh);
-        tCtx.quadraticCurveTo(bx + sway * 0.5 + (side ? 14 : -14), h - lh * 0.45, bx + 16, h + 6);
+        tCtx.moveTo(bx, h + 12);
+        tCtx.quadraticCurveTo(bx + dir * 28 + sway * 0.6, h - lh * 0.52, bx + dir * 48 + sway, h - lh);
+        tCtx.quadraticCurveTo(bx + dir * 10 + sway * 0.4, h - lh * 0.42, bx - dir * 16, h + 12);
         tCtx.closePath(); tCtx.fill();
       }
 
-      // 32 golden fireflies with soft bokeh halo + warm core
+      // Soft bottom velvet vignette blending stem into darkness
+      const vg = tCtx.createLinearGradient(0, h * 0.72, 0, h);
+      vg.addColorStop(0.0, "rgba(0,0,0,0)");
+      vg.addColorStop(1.0, "rgba(2, 6, 5, 0.86)");
+      tCtx.fillStyle = vg;
+      tCtx.fillRect(0, h * 0.72, w, h * 0.28);
+
+      // 30 champagne-gold fireflies with multi-ring bokeh halos
       tCtx.globalCompositeOperation = "screen";
-      for (let i = 0; i < 32; i++) {
+      for (let i = 0; i < 30; i++) {
         const s = WORLD_SEEDS[i % WORLD_SEEDS.length];
-        const fx = ((s.x + Math.sin(t * 0.24 * s.sp + s.ph) * 0.07 + 1) % 1) * w;
-        const fy = (0.14 + s.y * 0.72 + Math.cos(t * 0.36 * s.sp + s.ph) * 0.045) * h;
-        const pulse = 0.20 + 0.80 * (0.5 + 0.5 * Math.sin(t * (1.4 + s.sp * 1.9) + s.ph));
-        const rad = 1.6 + s.r * 1.9;
-        const fg = tCtx.createRadialGradient(fx, fy, 0, fx, fy, rad * 4.8);
-        fg.addColorStop(0.0, "rgba(255, 232, 148, " + (pulse * 0.92).toFixed(2) + ")");
-        fg.addColorStop(0.32, "rgba(226, 178, 68, " + (pulse * 0.30).toFixed(2) + ")");
-        fg.addColorStop(1.0, "rgba(0,0,0,0)");
-        tCtx.fillStyle = fg;
-        tCtx.beginPath(); tCtx.arc(fx, fy, rad * 4.8, 0, TAU); tCtx.fill();
+        const fx = ((s.x + Math.sin(t * 0.22 * s.sp + s.ph) * 0.065 + 1) % 1) * w;
+        const fy = (0.14 + s.y * 0.70 + Math.cos(t * 0.30 * s.sp + s.ph) * 0.04) * h;
+        const pulse = 0.16 + 0.84 * (0.5 + 0.5 * Math.sin(t * (1.25 + s.sp * 1.5) + s.ph));
+        const r = 1.4 + s.r * 1.8;
+        const halo = tCtx.createRadialGradient(fx, fy, 0, fx, fy, r * 5.2);
+        halo.addColorStop(0.0, "rgba(255, 236, 178, " + (pulse * 0.88).toFixed(2) + ")");
+        halo.addColorStop(0.28, "rgba(218, 174, 86, " + (pulse * 0.32).toFixed(2) + ")");
+        halo.addColorStop(1.0, "rgba(0,0,0,0)");
+        tCtx.fillStyle = halo;
+        tCtx.beginPath(); tCtx.arc(fx, fy, r * 5.2, 0, TAU); tCtx.fill();
       }
 
-      // 18 gently falling glowing petals
+      // 16 drifting rose-gold twilight petals
       tCtx.globalCompositeOperation = "source-over";
-      for (let i = 0; i < 18; i++) {
-        const s = WORLD_SEEDS[(i + 15) % WORLD_SEEDS.length];
-        const py = ((s.y + t * (0.022 + s.sp * 0.025)) % 1.08 - 0.04) * h;
-        const px = ((s.x + Math.sin(t * 0.55 + s.ph) * 0.04 + 1) % 1) * w;
+      for (let i = 0; i < 16; i++) {
+        const s = WORLD_SEEDS[(i + 12) % WORLD_SEEDS.length];
+        const py = ((s.y + t * (0.018 + s.sp * 0.020)) % 1.1 - 0.05) * h;
+        const px = ((s.x + Math.sin(t * 0.45 + s.ph) * 0.04 + 1) % 1) * w;
         tCtx.save();
         tCtx.translate(px, py);
-        tCtx.rotate(t * (0.45 + s.sp * 0.3) + s.ph);
-        tCtx.fillStyle = "rgba(255, 168, 188, 0.34)";
-        tCtx.beginPath(); tCtx.ellipse(0, 0, 5.2 + s.r * 2.2, 2.3 + s.r * 0.9, 0, 0, TAU); tCtx.fill();
+        tCtx.rotate(t * 0.42 + s.ph);
+        tCtx.fillStyle = "rgba(228, 148, 160, 0.24)";
+        tCtx.beginPath(); tCtx.ellipse(0, 0, 4.6 + s.r * 2.0, 2.0 + s.r * 0.8, 0, 0, TAU); tCtx.fill();
         tCtx.restore();
       }
       tCtx.restore();
       return;
     }
 
-    // Abyssal Biolume — deep sapphire-turquoise ocean, volumetric caustic rays, refractive bubbles & bioluminescent plankton
+    // Abyssal Velvet Biolume — sumptuous deep midnight-sapphire ocean so the 3D flower glows like a jewel
     const ug = tCtx.createLinearGradient(0, 0, 0, h);
-    ug.addColorStop(0.0, "#03344a");
-    ug.addColorStop(0.34, "#042038");
-    ug.addColorStop(0.76, "#021224");
-    ug.addColorStop(1.0, "#010812");
+    ug.addColorStop(0.0, "#020c16");
+    ug.addColorStop(0.36, "#031626");
+    ug.addColorStop(0.76, "#042032");
+    ug.addColorStop(1.0, "#01070d");
     tCtx.fillStyle = ug;
     tCtx.fillRect(0, 0, w, h);
 
-    // Shimmering ocean surface light band
-    const sg = tCtx.createRadialGradient(w * 0.5, -h * 0.08, w * 0.04, w * 0.5, h * 0.02, w * 0.65);
-    sg.addColorStop(0.0, "rgba(116, 240, 248, 0.24)");
-    sg.addColorStop(0.55, "rgba(24, 138, 178, 0.09)");
+    // Delicate surface moonlight shimmer band at top
+    const sg = tCtx.createRadialGradient(w * 0.5, -h * 0.1, w * 0.05, w * 0.5, h * 0.0, w * 0.58);
+    sg.addColorStop(0.0, "rgba(104, 224, 236, 0.20)");
+    sg.addColorStop(0.55, "rgba(24, 118, 152, 0.08)");
     sg.addColorStop(1.0, "rgba(0,0,0,0)");
     tCtx.fillStyle = sg;
-    tCtx.fillRect(0, 0, w, h * 0.45);
+    tCtx.fillRect(0, 0, w, h * 0.46);
 
-    // 7 swaying volumetric caustic light shafts fanning softly downward
+    // Feathered volumetric caustic light curtain (7 soft sine-modulated shafts)
     tCtx.save();
     tCtx.globalCompositeOperation = "screen";
     for (let i = 0; i < 7; i++) {
-      const baseX = w * (0.08 + i * 0.14) + Math.sin(t * 0.28 + i * 1.25) * w * 0.045;
-      const topW = w * (0.038 + (i % 2) * 0.018);
-      const botW = w * (0.12 + (i % 3) * 0.028);
-      const drift = w * 0.06 + Math.cos(t * 0.22 + i) * w * 0.025;
-      const alpha = 0.065 + 0.045 * (0.5 + 0.5 * Math.sin(t * 0.6 + i * 1.7));
-      const rg = tCtx.createLinearGradient(baseX, 0, baseX + drift, h * 0.92);
-      rg.addColorStop(0.0, "rgba(128, 244, 246, " + alpha.toFixed(3) + ")");
-      rg.addColorStop(0.55, "rgba(38, 168, 200, " + (alpha * 0.40).toFixed(3) + ")");
+      const bx = w * (0.10 + i * 0.135) + Math.sin(t * 0.24 + i * 1.3) * w * 0.04;
+      const spread = w * (0.095 + (i % 3) * 0.022);
+      const drift = w * 0.04 + Math.cos(t * 0.2 + i) * w * 0.02;
+      const a = 0.048 + 0.032 * (0.5 + 0.5 * Math.sin(t * 0.52 + i * 1.6));
+      const rg = tCtx.createLinearGradient(bx, 0, bx + drift, h * 0.88);
+      rg.addColorStop(0.0, "rgba(96, 228, 240, " + a.toFixed(3) + ")");
+      rg.addColorStop(0.52, "rgba(30, 148, 182, " + (a * 0.36).toFixed(3) + ")");
       rg.addColorStop(1.0, "rgba(0,0,0,0)");
       tCtx.fillStyle = rg;
       tCtx.beginPath();
-      tCtx.moveTo(baseX - topW, 0);
-      tCtx.lineTo(baseX + topW, 0);
-      tCtx.lineTo(baseX + botW + drift, h * 0.94);
-      tCtx.lineTo(baseX - botW * 0.45 + drift, h * 0.94);
-      tCtx.closePath();
-      tCtx.fill();
+      tCtx.moveTo(bx - spread * 0.28, 0);
+      tCtx.lineTo(bx + spread * 0.28, 0);
+      tCtx.lineTo(bx + spread + drift, h * 0.90);
+      tCtx.lineTo(bx - spread * 0.55 + drift, h * 0.90);
+      tCtx.closePath(); tCtx.fill();
     }
+
+    // Subtle undulating abyssal floor caustic shimmer beneath stem
+    const fg = tCtx.createRadialGradient(w * 0.5, h * 0.86, w * 0.03, w * 0.5, h * 0.86, w * 0.45);
+    fg.addColorStop(0.0, "rgba(52, 200, 218, " + (0.09 + 0.03 * Math.sin(t * 1.1)).toFixed(3) + ")");
+    fg.addColorStop(0.6, "rgba(16, 86, 118, 0.04)");
+    fg.addColorStop(1.0, "rgba(0,0,0,0)");
+    tCtx.fillStyle = fg;
+    tCtx.fillRect(0, h * 0.65, w, h * 0.35);
     tCtx.restore();
 
-    // 24 rising translucent air bubbles with crescent specular highlights
+    // 22 delicate refractive micro-bubbles with crescent specular highlight
     tCtx.save();
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 22; i++) {
       const s = WORLD_SEEDS[i % WORLD_SEEDS.length];
-      const by = (1 - ((s.y + t * (0.028 + s.sp * 0.042)) % 1.06) + 0.03) * h;
-      const bx = (s.x + Math.sin(t * 0.72 + s.ph) * 0.028) * w;
-      const br = 2.6 + s.r * 3.8;
+      const by = (1 - ((s.y + t * (0.022 + s.sp * 0.034)) % 1.06) + 0.03) * h;
+      const bx = (s.x + Math.sin(t * 0.65 + s.ph) * 0.022) * w;
+      const br = 2.0 + s.r * 3.0;
       const bg = tCtx.createRadialGradient(bx - br * 0.25, by - br * 0.25, br * 0.1, bx, by, br);
-      bg.addColorStop(0.0, "rgba(210, 255, 255, 0.16)");
-      bg.addColorStop(0.8, "rgba(64, 198, 224, 0.08)");
-      bg.addColorStop(1.0, "rgba(155, 242, 252, 0.38)");
+      bg.addColorStop(0.0, "rgba(210, 255, 255, 0.12)");
+      bg.addColorStop(0.82, "rgba(54, 178, 212, 0.06)");
+      bg.addColorStop(1.0, "rgba(148, 238, 250, 0.32)");
       tCtx.fillStyle = bg;
       tCtx.beginPath(); tCtx.arc(bx, by, br, 0, TAU); tCtx.fill();
-      tCtx.strokeStyle = "rgba(182, 248, 255, 0.34)";
-      tCtx.lineWidth = 0.9;
+      tCtx.strokeStyle = "rgba(176, 244, 255, 0.26)";
+      tCtx.lineWidth = 0.75;
       tCtx.beginPath(); tCtx.arc(bx, by, br, 0, TAU); tCtx.stroke();
-      tCtx.fillStyle = "rgba(235, 255, 255, 0.72)";
-      tCtx.beginPath(); tCtx.arc(bx - br * 0.34, by - br * 0.34, Math.max(0.8, br * 0.2), 0, TAU); tCtx.fill();
+      tCtx.fillStyle = "rgba(235, 255, 255, 0.68)";
+      tCtx.beginPath(); tCtx.arc(bx - br * 0.34, by - br * 0.34, Math.max(0.7, br * 0.18), 0, TAU); tCtx.fill();
     }
 
-    // 28 pulsing blue-turquoise bioluminescent plankton specks
+    // 30 pulsing cyan-sapphire bioluminescent plankton motes
     tCtx.globalCompositeOperation = "screen";
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 30; i++) {
       const s = WORLD_SEEDS[(i + 9) % WORLD_SEEDS.length];
-      const px = ((s.x + Math.sin(t * 0.22 + s.ph * 1.1) * 0.05 + 1) % 1) * w;
-      const py = (0.1 + s.y * 0.84 + Math.cos(t * 0.30 + s.ph) * 0.035) * h;
-      const tw = 0.22 + 0.78 * (0.5 + 0.5 * Math.sin(t * (1.8 + s.sp) + s.ph));
-      const pr = 1.2 + s.r * 1.4;
-      const pg = tCtx.createRadialGradient(px, py, 0, px, py, pr * 3.8);
-      pg.addColorStop(0.0, "rgba(104, 255, 236, " + (tw * 0.82).toFixed(2) + ")");
-      pg.addColorStop(0.45, "rgba(38, 178, 232, " + (tw * 0.28).toFixed(2) + ")");
+      const px = ((s.x + Math.sin(t * 0.20 + s.ph * 1.1) * 0.045 + 1) % 1) * w;
+      const py = (0.1 + s.y * 0.84 + Math.cos(t * 0.28 + s.ph) * 0.032) * h;
+      const tw = 0.20 + 0.80 * (0.5 + 0.5 * Math.sin(t * (1.7 + s.sp) + s.ph));
+      const pr = 1.1 + s.r * 1.2;
+      const pg = tCtx.createRadialGradient(px, py, 0, px, py, pr * 4.2);
+      pg.addColorStop(0.0, "rgba(92, 248, 236, " + (tw * 0.78).toFixed(2) + ")");
+      pg.addColorStop(0.42, "rgba(32, 162, 224, " + (tw * 0.24).toFixed(2) + ")");
       pg.addColorStop(1.0, "rgba(0,0,0,0)");
       tCtx.fillStyle = pg;
-      tCtx.beginPath(); tCtx.arc(px, py, pr * 3.8, 0, TAU); tCtx.fill();
+      tCtx.beginPath(); tCtx.arc(px, py, pr * 4.2, 0, TAU); tCtx.fill();
     }
     tCtx.restore();
   }
@@ -5644,6 +5481,7 @@
       hcTierReel: "Couture Reel", hcTierRoyal: "Royal Bespoke Suite",
       hcVoucherPh: "Kode voucher (opsional)", hcUnlockBtn: "Buka", hcDownloadBtn: "⬇ Unduh Poster HD",
       hcOrderBtn: "👑 Pesan Edisi Haute Couture (WA)",
+      colModeMoments: "Momen & Hari Besar (13)", colModeBest: "Koleksi Terlaris (24)", hcTry3DBtn: "✨ Coba Nuansa di Studio 3D",
       holidaysTitle: "Koleksi Momen & Hari Besar (13)", seeAll: "Lihat Semua ›",
       bestsellersTitle: "Koleksi Terlaris · 1 Klik + Musik", flowersTitle: "Jenis Bunga 3D Klasik (24)",
       seeAllFlowers: "Lihat Semua (24) ›", florioKicker: "Kamus Bahasa Bunga", pairBtn: "Pasangkan",
@@ -5653,12 +5491,13 @@
       worldWater: "Underwater", worldWaterSub: "Abyssal Biolume",
       fxDramaticTitle: "Kontrol Efek Dramatis", bloomLabel: "Intensitas Kilau / Bloom",
       orbitSpeedLabel: "Kecepatan Orbit 360°", petalRainBtn: "🌸 Hujan Kelopak", releaseLanternBtn: "🏮 Lepas Lentera",
-      atmosTitle: "Atmosfer Sinematik (14 Tema)", cardPreviewTitle: "Kartu Ucapan",
+      atmosTitle: "Atmosfer Sinematik (14 Tema)", cardPreviewTitle: "Kartu Ucapan & Teks Kelopak",
       paperColorTitle: "Warna Kertas Kartu", cardFontTitle: "Gaya Font Kartu",
       lblRecipient: "Nama Penerima", phRecipient: "Misal: Untuk Kamu",
       lblSender: "Nama Pengirim (Opsional)", phSender: "Misal: Odyssia / Florist Odyssia / Pengagum Rahasia",
       lblMessage: "Kartu Pesan / Kutipan", phMessage: "Tulis pesan hangat atau puisi singkat...",
-      inspireBtn: "✨ Inspirasi Kalimat",
+      inspireBtn: "✨ Inspirasi Kalimat", lblWord: "Teks Mikro Pembentuk Kelopak 3D",
+      wordHint: "Seluruh permukaan kelopak 3D tersusun dari teks ini.",
       quotes: [
         "Bunga ini mungkin terbuat dari cahaya, namun rasa syukurku padamu nyata dan abadi.",
         "Untukmu yang selalu menghangatkan hari-hariku tanpa banyak kata.",
@@ -5679,6 +5518,7 @@
       hcTierReel: "Couture Reel", hcTierRoyal: "Royal Bespoke Suite",
       hcVoucherPh: "Voucher code (optional)", hcUnlockBtn: "Unlock", hcDownloadBtn: "⬇ Download HD Poster",
       hcOrderBtn: "👑 Order Haute Couture (WA)",
+      colModeMoments: "Occasions (13)", colModeBest: "Bestsellers (24)", hcTry3DBtn: "✨ Try Look in 3D Studio",
       holidaysTitle: "Moments & Occasions (13)", seeAll: "See All ›",
       bestsellersTitle: "Bestsellers · 1-Click + Music", flowersTitle: "Classic 3D Botanicals (24)",
       seeAllFlowers: "See All (24) ›", florioKicker: "Floriography", pairBtn: "Pair",
@@ -5693,7 +5533,8 @@
       lblRecipient: "Recipient Name", phRecipient: "e.g., Dearest You",
       lblSender: "Sender Name (Optional)", phSender: "e.g., Secret Admirer",
       lblMessage: "Card Message / Note", phMessage: "Write a poetic note...",
-      inspireBtn: "✨ Inspire Me",
+      inspireBtn: "✨ Inspire Me", lblWord: "Micro-Text Woven Into Petals",
+      wordHint: "The 3D flower petals shimmer with this signature word.",
       quotes: [
         "Like these timeless blossoms of light, may every quiet joy stay close to you.",
         "For the grace you bring into ordinary days — crafted to never fade.",
@@ -5714,6 +5555,7 @@
       hcTierReel: "Couture Reel", hcTierRoyal: "Suite Royale Sur-Mesure",
       hcVoucherPh: "Code privilège", hcUnlockBtn: "Ouvrir", hcDownloadBtn: "⬇ Télécharger l'Affiche HD",
       hcOrderBtn: "👑 Commander Haute Couture (WA)",
+      colModeMoments: "Moments (13)", colModeBest: "Coups de Cœur (24)", hcTry3DBtn: "✨ Essayer en 3D",
       holidaysTitle: "Collections & Moments (13)", seeAll: "Tout voir ›",
       bestsellersTitle: "Coups de Cœur · 1 Clic", flowersTitle: "Fleurs 3D Classiques (24)",
       seeAllFlowers: "Tout voir (24) ›", florioKicker: "Langage des Fleurs", pairBtn: "Associer",
@@ -5728,7 +5570,8 @@
       lblRecipient: "Destinataire", phRecipient: "ex., Pour Vous",
       lblSender: "Expéditeur (Optionnel)", phSender: "ex., Avec Tendresse",
       lblMessage: "Message Poétique", phMessage: "Écrivez quelques mots...",
-      inspireBtn: "✨ Inspiration",
+      inspireBtn: "✨ Inspiration", lblWord: "Mot Tissé dans les Pétales",
+      wordHint: "Ce mot précieux illumine la surface 3D des pétales.",
       quotes: [
         "Telles ces fleurs de velours et de lumière, mon affection pour vous ne fanera jamais.",
         "À la douceur que vous semez chaque jour, une création de la Maison de Sang.",
@@ -5748,6 +5591,7 @@
       hcTierReel: "クチュール・リール", hcTierRoyal: "ロイヤル特別版",
       hcVoucherPh: "招待コード（任意）", hcUnlockBtn: "解除", hcDownloadBtn: "⬇ HDポスター保存",
       hcOrderBtn: "👑 オートクチュールを注文 (WA)",
+      colModeMoments: "記念日 (13)", colModeBest: "人気作 (24)", hcTry3DBtn: "✨ 3Dスタジオで試す",
       holidaysTitle: "季節・記念日コレクション (13)", seeAll: "すべて見る ›",
       bestsellersTitle: "人気コレクション · ワンクリック", flowersTitle: "3Dクラシック花材 (24)",
       seeAllFlowers: "すべて見る (24) ›", florioKicker: "花言葉", pairBtn: "合わせる",
@@ -5762,7 +5606,8 @@
       lblRecipient: "お相手の名前", phRecipient: "例：大切なあなたへ",
       lblSender: "差出人（任意）", phSender: "例：いつも見守る人",
       lblMessage: "メッセージ", phMessage: "心を込めた言葉を...",
-      inspireBtn: "✨ 文例を提案",
+      inspireBtn: "✨ 文例を提案", lblWord: "花びらに刻む言葉",
+      wordHint: "この言葉が3Dの花びら表面を彩ります。",
       quotes: [
         "光で編んだこの花束のように、あなたへの想いが永遠に枯れませんように。",
         "何気ない日々にそっと寄り添う優しさへ、心からの感謝を込めて。",
@@ -5782,6 +5627,7 @@
       hcTierReel: "ريل الكوتور", hcTierRoyal: "الباقة الملكية الخاصة",
       hcVoucherPh: "رمز الدعوة (اختياري)", hcUnlockBtn: "فتح", hcDownloadBtn: "⬇ تحميل البوستر HD",
       hcOrderBtn: "👑 اطلب هوت كوتور عبر واتساب",
+      colModeMoments: "المناسبات (13)", colModeBest: "الأكثر طلباً (24)", hcTry3DBtn: "✨ جرّب التنسيق ثلاثي الأبعاد",
       holidaysTitle: "مجموعات المناسبات (13)", seeAll: "عرض الكل ›",
       bestsellersTitle: "الأكثر طلباً · نقرة واحدة", flowersTitle: "زهور ثلاثية الأبعاد (24)",
       seeAllFlowers: "عرض الكل (24) ›", florioKicker: "لغة الزهور", pairBtn: "تنسيق",
@@ -5796,7 +5642,8 @@
       lblRecipient: "اسم المستلم", phRecipient: "مثال: إلى من أحب",
       lblSender: "اسم المرسل (اختياري)", phSender: "مثال: مع كل الود",
       lblMessage: "رسالة البطاقة", phMessage: "اكتب رسالة دافئة...",
-      inspireBtn: "✨ إلهام عبارة",
+      inspireBtn: "✨ إلهام عبارة", lblWord: "الكلمة المنقوشة على البتلات",
+      wordHint: "تتشكل بتلات الوردة ثلاثية الأبعاد بهذه الكلمة.",
       quotes: [
         "كما لا تذبل هذه الأزهار المضيئة، تبقى محبتنا لك نابضة بالدفء والصفاء.",
         "كل عام وأنت بخير وسعادة، باقة من النور صيغت خصيصاً لقلبك.",
@@ -5873,6 +5720,61 @@
     if (savedLang && I18N[savedLang]) state.lang = savedLang;
   } catch (_) {}
   applyLanguage(state.lang, false);
+
+
+
+  // Cross-Feature Integration: Live Recipe Bar, Collection Switch & Haute Couture -> 3D Studio
+  function updateRecipeSummaryBar() {
+    if (!recipeSummaryBar) return;
+    const fm = getFlowerMeta(state.flower);
+    const wIcon = state.world === "land" ? "🌿" : state.world === "underwater" ? "🌊" : "🌌";
+    const wLbl = state.world === "land" ? "Darat" : state.world === "underwater" ? "Laut" : "Langit";
+    if (rcpFlower) rcpFlower.textContent = "🌸 " + (fm.short || state.flower);
+    if (rcpWorld) rcpWorld.textContent = wIcon + " " + wLbl;
+    if (rcpAudio) rcpAudio.textContent = (audio.muted ? "🔇 " : "♪ ") + (audio.currentId === "unethical" ? "Unethical" : audio.getTrackLabel().split(" ")[0]);
+    if (rcpCard) rcpCard.textContent = (state.recipient || "").trim() ? "💌 " + state.recipient.trim().slice(0, 10) : "✦ Kirim";
+  }
+  if (recipeSummaryBar) recipeSummaryBar.querySelectorAll("[data-jump-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.jumpTab);
+      if (isMobile()) setSheetState("half");
+    });
+  });
+
+  if (collectionModeSwitch) collectionModeSwitch.querySelectorAll("[data-col-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.colMode === "bestseller" ? "bestseller" : "holiday";
+      collectionModeSwitch.querySelectorAll("[data-col-mode]").forEach((x) => {
+        const on = x === btn;
+        x.classList.toggle("active", on);
+        x.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      if (holidaySectionWrap) holidaySectionWrap.classList.toggle("hidden", mode !== "holiday");
+      if (bestsellerSectionWrap) bestsellerSectionWrap.classList.toggle("hidden", mode !== "bestseller");
+      setTimeout(refreshAllScrollArrows, 40);
+    });
+  });
+
+  const HC_3D_MAP = {
+    "starlit-roses":   { flower: "velvet_rose",        arrangement: "bouquet", wrapPaper: "ivory_silk",    ribbonColor: "gold",    theme: "blood_moon",         world: "sky",        color: "default",    effect: "petals" },
+    "peony-bouquet":   { flower: "silk_peonies",       arrangement: "bouquet", wrapPaper: "frosted",       ribbonColor: "blush",   theme: "rose_gold_dawn",     world: "land",       color: "blush_pink", effect: "petals" },
+    "moonlit-sakura":  { flower: "sakura",             arrangement: "bouquet", wrapPaper: "lace_tulle",    ribbonColor: "ivory",   theme: "sakura_night",       world: "sky",        color: "blush_pink", effect: "petals" },
+    "lavender-mist":   { flower: "lavender_sprigs",    arrangement: "bouquet", wrapPaper: "frosted",       ribbonColor: "midnight",theme: "violet_dusk",        world: "sky",        color: "default",    effect: "dew" },
+    "opal-tulips":     { flower: "midnight_tulip",     arrangement: "bouquet", wrapPaper: "obsidian_gold", ribbonColor: "gold",    theme: "aurora_night",       world: "underwater", color: "default",    effect: "dew" },
+    "kokina-winter":   { flower: "kokina_bouquet",     arrangement: "gift_box",wrapPaper: "velvet_maroon", ribbonColor: "gold",    theme: "candlelight_cathedral", world: "land",    color: "default",    effect: "blood" },
+  };
+  if (hcBtnTry3D) hcBtnTry3D.addEventListener("click", () => {
+    const cfg = HC_3D_MAP[activeHcId];
+    if (cfg) {
+      Object.assign(state, cfg);
+      state.stemCount = cfg.arrangement === "bouquet" ? 7 : state.stemCount;
+      rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+      simTime = Math.max(simTime, 3.2);
+      syncActiveUI(); updateShareOutputs();
+      showToast("✨ Nuansa " + activeHcId + " diterapkan ke Studio 3D");
+    }
+    closeHcModal();
+  });
 
 
   initRoutes();

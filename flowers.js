@@ -984,7 +984,6 @@
         arr.filRim.push(0.24 + 0.76 * Math.pow(pts[j][3], 1.25));
         arr.filS.push(pts[j][3]);
       }
-      if (Array.isArray(arr.filLens)) arr.filLens.push(samples);
       const lp = pts[samples - 1], pp = pts[samples - 2];
       let dx = lp[0] - pp[0], dy = lp[1] - pp[1], dz = lp[2] - pp[2];
       const dl = Math.hypot(dx, dy, dz) || 1e-6; dx /= dl; dy /= dl; dz /= dl;
@@ -1087,7 +1086,7 @@
       }
     }
 
-    return { pCount, petalCount: petals.length, U, V, pPtsLocal, pPts, pNrm, pRim, pAo, pMat, pBreathW, dripLocal, compute };
+    return { pCount, pPtsLocal, pPts, pNrm, pRim, pAo, pMat, pBreathW, dripLocal, compute };
   }
 
   // Helper: 3D orthonormal frame around an outward normal N
@@ -1701,7 +1700,7 @@
   function buildSceneGeometry(flowerId, arrangementId = "single", addonId = "ring", opts = {}) {
     const col = createCollector();
     const lidCol = createCollector();
-    const stData = { filPts: [], filNrm: [], filRim: [], filS: [], filLens: [], tipPts: [], tipNrm: [] };
+    const stData = { filPts: [], filNrm: [], filRim: [], filS: [], tipPts: [], tipNrm: [] };
     const rng = mulberry32(99);
 
     const stemCount = [1, 3, 7, 12].includes(Number(opts.stemCount)) ? Number(opts.stemCount) : 1;
@@ -1971,7 +1970,6 @@
           stData.filRim.push(0.25 + 0.75 * s);
           stData.filS.push(s);
         }
-        if (Array.isArray(stData.filLens)) stData.filLens.push(samp);
         // 6-point starry luminous pappus umbrella
         for (let k = 0; k < 6; k++) {
           const pa = (TAU * k) / 6;
@@ -2162,7 +2160,6 @@
           stData.filRim.push(0.28 + 0.52 * s);
           stData.filS.push(s);
         }
-        if (Array.isArray(stData.filLens)) stData.filLens.push(7);
         stData.tipPts.push(ox, oy, oz);
         stData.tipNrm.push(nx, ny, nz);
       }
@@ -2209,7 +2206,6 @@
           stData.filRim.push(0.26 + 0.50 * s);
           stData.filS.push(s);
         }
-        if (Array.isArray(stData.filLens)) stData.filLens.push(18);
         for (let w = 0; w < 7; w++) {
           const wf = w / 6;
           const ox = sp.tx * (0.48 + 0.52 * wf);
@@ -2497,7 +2493,7 @@
 
     return {
       foliage, lid, petalPool, camScale,
-      fCount, fDynPts, fRestNrm, fRim, fLens: stData.filLens,
+      fCount, fDynPts, fRestNrm, fRim,
       tCount, tDynPts, tRestNrm,
       dripWorld, crown,
       hasLid: lid.count > 0,

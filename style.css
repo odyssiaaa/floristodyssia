@@ -4935,6 +4935,7 @@ body.garden-mode .studio-drawer,
 body.garden-mode .canvas-quick-dock,
 body.garden-mode .mobile-dock,
 body.garden-mode .mobile-quick-pill,
+body.garden-mode #brandHud,
 body.garden-mode #btnHeaderSend,
 body.garden-mode .mobile-onboard-tip {
   display: none !important;
@@ -5000,7 +5001,13 @@ body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pil
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background: radial-gradient(circle at 50% 42%, rgba(12, 4, 8, 0.24) 0%, rgba(8, 3, 5, 0.68) 72%, rgba(6, 2, 4, 0.86) 100%);
+  transition: opacity 0.32s var(--ease), transform 0.32s var(--ease);
   animation: entranceFadeIn 0.55s var(--ease) both;
+}
+.maison-entrance.is-leaving {
+  opacity: 0;
+  transform: scale(1.015);
+  pointer-events: none;
 }
 @keyframes entranceFadeIn {
   from { opacity: 0; transform: translateY(10px) scale(0.99); }
@@ -5165,7 +5172,7 @@ body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pil
   color: rgba(248, 236, 238, 0.72);
 }
 
-/* Couple Botanical Streak HUD ("Taman Berdua") */
+/* Couple Botanical Streak Sanctuary HUD ("Taman Berdua") */
 .garden-hud {
   position: fixed;
   inset: 0;
@@ -5175,50 +5182,131 @@ body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pil
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: calc(74px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+  padding: calc(64px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
 }
 .garden-top-bar,
 .garden-bottom-dock {
   pointer-events: auto;
   width: 100%;
-  max-width: 520px;
   border-radius: 18px;
   border: 1px solid rgba(212, 175, 119, 0.34);
   background: rgba(20, 6, 11, 0.78);
   backdrop-filter: blur(24px) saturate(145%);
   -webkit-backdrop-filter: blur(24px) saturate(145%);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 224, 182, 0.08);
-  padding: 12px 14px;
 }
-.garden-top-row {
+.garden-top-bar {
+  max-width: 580px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
 }
-.garden-streak-title {
+.garden-home-btn {
+  appearance: none;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 119, 0.32);
+  background: rgba(12, 4, 8, 0.58);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.garden-home-btn:hover {
+  border-color: rgba(243, 201, 139, 0.68);
+  background: rgba(122, 16, 38, 0.44);
+}
+.garden-top-identity {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+}
+.garden-couple-names {
   font-family: var(--font-serif);
-  font-size: clamp(17px, 2.2vw, 20px);
+  font-size: clamp(16px, 2.2vw, 20px);
   font-weight: 600;
   color: var(--ivory);
-}
-.garden-stage-badge {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: #f3d6a4;
-  padding: 3px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(243, 201, 139, 0.38);
-  background: rgba(122, 16, 38, 0.42);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+.garden-stage-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: #f3d6a4;
+  margin-top: 2px;
+}
+.garden-streak-pill {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fff2d6;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.48);
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.72), rgba(74, 12, 24, 0.78));
+  white-space: nowrap;
+}
+.garden-sanctuary-card {
+  max-width: 480px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 .garden-partners-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
   flex-wrap: wrap;
+}
+.garden-new-link {
+  margin-left: auto;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(243, 201, 139, 0.88);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+.garden-new-link:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.garden-water-modal-card {
+  max-width: 420px;
+  text-align: left;
+}
+.garden-water-role-row {
+  margin-bottom: 10px;
+}
+.garden-water-note-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 119, 0.3);
+  background: rgba(12, 4, 8, 0.72);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  margin-bottom: 14px;
+}
+.garden-water-note-input:focus {
+  outline: none;
+  border-color: #f3d6a4;
 }
 .garden-partner-pill {
   font-size: 11px;
@@ -5425,18 +5513,26 @@ body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pil
 }
 @media (max-width: 480px) {
   .garden-hud {
-    padding: calc(68px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));
+    padding: calc(60px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));
   }
-  .garden-top-bar,
-  .garden-bottom-dock {
+  .garden-top-bar {
+    flex-wrap: wrap;
+    padding: 8px 11px;
+    gap: 6px;
+    border-radius: 14px;
+  }
+  .garden-top-identity {
+    order: 3;
+    flex-basis: 100%;
+    text-align: left;
+  }
+  .garden-sanctuary-card {
     padding: 10px 12px;
     border-radius: 15px;
   }
-  .garden-water-row {
-    flex-direction: column;
-  }
   .garden-actions-row {
-    flex-wrap: wrap;
+    flex-direction: column;
+    align-items: stretch;
   }
   .garden-form-grid {
     grid-template-columns: 1fr;

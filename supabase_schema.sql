@@ -148,7 +148,7 @@ CREATE INDEX IF NOT EXISTS idx_couple_gardens_partner_b_user_id
 CREATE TABLE IF NOT EXISTS public.user_conservatory (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  item_type text NOT NULL DEFAULT 'bouquet' CHECK (item_type IN ('bouquet', 'garden')),
+  item_type text NOT NULL DEFAULT 'bouquet' CHECK (item_type IN ('bouquet', 'sent', 'garden', 'preset')),
   item_key text NOT NULL CHECK (char_length(item_key) BETWEEN 1 AND 240),
   title text NOT NULL DEFAULT '' CHECK (char_length(title) <= 120),
   sender text DEFAULT '' CHECK (char_length(coalesce(sender, '')) <= 80),
@@ -159,6 +159,22 @@ CREATE TABLE IF NOT EXISTS public.user_conservatory (
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, item_type, item_key)
 );
+
+-- Upgrade existing user_conservatory check constraint safely if table already exists
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.user_conservatory'::regclass
+      AND conname = 'user_conservatory_item_type_check'
+  ) THEN
+    ALTER TABLE public.user_conservatory DROP CONSTRAINT user_conservatory_item_type_check;
+    ALTER TABLE public.user_conservatory
+      ADD CONSTRAINT user_conservatory_item_type_check
+      CHECK (item_type IN ('bouquet', 'sent', 'garden', 'preset'));
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_user_conservatory_user_updated
   ON public.user_conservatory (user_id, updated_at DESC);

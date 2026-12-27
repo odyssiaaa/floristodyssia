@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261247" />
+  <link rel="stylesheet" href="style.css?v=20261248" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -256,36 +256,30 @@
     </div>
   </section>
 
-  <!-- Couple Botanical Streak HUD ("Taman Berdua") -->
+  <!-- Couple Botanical Streak Sanctuary HUD ("Taman Berdua") -->
   <section id="gardenHud" class="garden-hud hidden" hidden aria-label="Taman Berdua — Couple Botanical Streak">
     <div class="garden-top-bar">
-      <div class="garden-top-row">
-        <div id="gardenStreakTitle" class="garden-streak-title">Streak 1 Hari &middot; Pasangan</div>
-        <div id="gardenStageBadge" class="garden-stage-badge">Tunas Cahaya (35%)</div>
+      <button id="btnGardenHome" type="button" class="garden-home-btn" aria-label="Kembali ke Beranda">&larr; Beranda</button>
+      <div class="garden-top-identity">
+        <div id="gardenCoupleNames" class="garden-couple-names">Pasangan</div>
+        <div id="gardenStageBadge" class="garden-stage-sub">Tunas Cahaya &middot; 35%</div>
       </div>
-      <div class="garden-partners-row">
-        <span id="gardenStatusA" class="garden-partner-pill">Pasangan A</span>
-        <span id="gardenStatusB" class="garden-partner-pill">Pasangan B</span>
-      </div>
+      <span id="gardenStreakTitle" class="garden-streak-pill">🔥 Streak 1 Hari</span>
     </div>
 
-    <div class="garden-bottom-dock">
+    <div class="garden-bottom-dock garden-sanctuary-card">
+      <div class="garden-partners-row">
+        <span id="gardenStatusA" class="garden-partner-pill">Pasangan A ⏳</span>
+        <span id="gardenStatusB" class="garden-partner-pill">Pasangan B ⏳</span>
+        <button id="btnGardenNew" type="button" class="garden-new-link">+ Taman Baru</button>
+      </div>
       <div id="gardenNoteBox" class="garden-note-box hidden">
-        <span class="garden-note-label">Catatan Harian Pasangan</span>
+        <span class="garden-note-label">Catatan Harian</span>
         <p id="gardenNoteText"></p>
       </div>
-      <div class="garden-role-row" role="group" aria-label="Pilih peran pasangan">
-        <span class="garden-role-label">Saya adalah:</span>
-        <button id="btnGardenRoleA" type="button" class="choice-pill garden-role-btn active">Pasangan A</button>
-        <button id="btnGardenRoleB" type="button" class="choice-pill garden-role-btn">Pasangan B</button>
-      </div>
-      <div class="garden-water-row">
-        <input id="gardenNoteInput" type="text" maxlength="140" placeholder="Tulis pesan singkat 1 kalimat (opsional)..." aria-label="Catatan harian untuk pasangan" />
-        <button id="btnGardenWater" type="button" class="btn-primary garden-water-btn">Siram Cahaya Hari Ini</button>
-      </div>
       <div class="garden-actions-row">
-        <button id="btnGardenShare" type="button" class="btn-outline garden-share-btn">Bagikan ke Pasangan</button>
-        <button id="btnGardenNew" type="button" class="btn-outline btn-compact">Taman Baru</button>
+        <button id="btnGardenWater" type="button" class="btn-primary garden-water-btn">💧 Siram Cahaya Hari Ini</button>
+        <button id="btnGardenShare" type="button" class="btn-outline garden-share-btn">📤 Bagikan ke Pasangan</button>
       </div>
     </div>
   </section>
@@ -343,6 +337,25 @@
       <div class="garden-join-row">
         <input id="inputGardenJoinCode" type="text" maxlength="16" placeholder="Sudah punya kode? (mis. ab12cd)" aria-label="Masukkan kode taman" />
         <button id="btnGardenJoin" type="button" class="btn-outline btn-compact">Buka</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Couple Garden Daily Watering Pop-Up Modal -->
+  <div id="gardenWaterModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenWaterModalTitle">
+    <div class="curtain-card modal-compact garden-water-modal-card">
+      <div class="curtain-eyebrow">Siram Cahaya Harian &middot; Taman Berdua</div>
+      <h2 id="gardenWaterModalTitle" class="curtain-title modal-title">Siram Cahaya Hari Ini</h2>
+      <p class="curtain-sub modal-sub">Pilih peranmu dan titipkan pesan singkat 1 kalimat untuk pasangan.</p>
+      <div class="garden-role-row garden-water-role-row" role="group" aria-label="Pilih peran pasangan">
+        <span class="garden-role-label">Saya menyiram sebagai:</span>
+        <button id="btnGardenRoleA" type="button" class="choice-pill garden-role-btn active">Pasangan A</button>
+        <button id="btnGardenRoleB" type="button" class="choice-pill garden-role-btn">Pasangan B</button>
+      </div>
+      <input id="gardenNoteInput" class="garden-water-note-input" type="text" maxlength="140" placeholder="Tulis pesan singkat 1 kalimat untuk pasangan (opsional)..." aria-label="Catatan harian untuk pasangan" />
+      <div class="modal-actions">
+        <button id="btnGardenWaterCancel" type="button" class="btn-outline">Batal</button>
+        <button id="btnGardenWaterConfirm" type="button" class="btn-primary">💧 Siram Sekarang</button>
       </div>
     </div>
   </div>
@@ -1307,6 +1320,10 @@
       </div>
       <div class="cons-section-label">Buket Hadiah Diterima</div>
       <div id="conservatoryList" class="conservatory-list"></div>
+      <div id="conservatorySentWrap" class="conservatory-section hidden">
+        <div class="cons-section-label">Buket yang Pernah Dikirim</div>
+        <div id="conservatorySentList" class="conservatory-list"></div>
+      </div>
       <p id="conservatoryEmpty" class="conservatory-empty">Belum ada buket atau taman yang tersimpan. Setiap tautan hadiah dan Taman Berdua yang Anda buka akan otomatis diarsipkan di sini.</p>
     </div>
   </div>
@@ -1370,9 +1387,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261247"></script>
-  <script src="qr.js?v=20261247"></script>
-  <script src="audio.js?v=20261247"></script>
-  <script src="app.js?v=20261247"></script>
+  <script src="flowers.js?v=20261248"></script>
+  <script src="qr.js?v=20261248"></script>
+  <script src="audio.js?v=20261248"></script>
+  <script src="app.js?v=20261248"></script>
 </body>
 </html>

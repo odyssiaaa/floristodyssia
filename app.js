@@ -571,8 +571,15 @@
   const btnGardenPlant = document.getElementById("btnGardenPlant");
   const inputGardenJoinCode = document.getElementById("inputGardenJoinCode");
   const btnGardenJoin = document.getElementById("btnGardenJoin");
+  const btnGardenHome = document.getElementById("btnGardenHome");
+  const gardenCoupleNames = document.getElementById("gardenCoupleNames");
+  const gardenWaterModal = document.getElementById("gardenWaterModal");
+  const btnGardenWaterCancel = document.getElementById("btnGardenWaterCancel");
+  const btnGardenWaterConfirm = document.getElementById("btnGardenWaterConfirm");
   const conservatoryGardensWrap = document.getElementById("conservatoryGardensWrap");
   const conservatoryGardenList = document.getElementById("conservatoryGardenList");
+  const conservatorySentWrap = document.getElementById("conservatorySentWrap");
+  const conservatorySentList = document.getElementById("conservatorySentList");
   const authHeaderWrap = document.getElementById("authHeaderWrap");
   const btnGoogleLogin = document.getElementById("btnGoogleLogin");
   const btnAuthProfile = document.getElementById("btnAuthProfile");
@@ -592,6 +599,9 @@
   let cloudSyncInFlight = false;
 
   const GARDEN_ARCHIVE_KEY = "odyssia_couple_gardens";
+  const CONSERVATORY_KEY = "odyssia_conservatory";
+  const SENT_BOUQUETS_KEY = "odyssia_sent_bouquets";
+  const DRAFT_KEY = "fo_studio_draft_v1";
   let landingMode = false;
   let gardenMode = false;
   let activeGarden = null;
@@ -2656,6 +2666,7 @@
       delBtn.title = "Hapus dari katalogku"; delBtn.textContent = "×";
       delBtn.addEventListener("click", () => {
         saveMyPresetsList(loadMyPresets().filter((x) => x.id !== pr.id));
+        if (typeof deleteCloudConservatoryItem === "function") deleteCloudConservatoryItem("preset", pr.id);
         renderMyPresets();
         showToast("Racikan dihapus dari katalog");
       });
@@ -2667,7 +2678,7 @@
     btnSaveMyPreset.addEventListener("click", () => {
       const label = (inputPresetName && inputPresetName.value.trim()) || `${getFlowerMeta(state.flower).short}${state.stemCount > 1 ? ` · ${state.stemCount}` : ""}`;
       const list = loadMyPresets();
-      list.unshift({
+      const newPreset = {
         id: `my_${Date.now()}`, label,
         flower: state.flower, arrangement: state.arrangement, addon: state.addon,
         stemCount: state.stemCount, secondaryFlower: state.secondaryFlower, filler: state.filler,
@@ -2676,11 +2687,21 @@
         dualTone: state.dualTone, coreColor: state.coreColor, tipColor: state.tipColor,
         theme: state.theme, color: state.color, effect: state.effect,
         camMode: state.camMode, word: state.word, audio: state.audio === "custom" ? "unethical" : state.audio,
-      });
+      };
+      list.unshift(newPreset);
       saveMyPresetsList(list);
+      if (typeof upsertCloudConservatoryItem === "function") {
+        upsertCloudConservatoryItem("preset", newPreset.id, {
+          title: newPreset.label,
+          sender: "Racikanku",
+          saved_date: todayIsoDate(),
+          url: `${CANONICAL_ORIGIN}/`,
+          meta: newPreset,
+        });
+      }
       if (inputPresetName) inputPresetName.value = "";
       renderMyPresets();
-      showToast(`💾 "${label}" disimpan ke Racikanku!`);
+      showToast(`"${label}" disimpan ke Racikanku`);
     });
   }
 
@@ -3400,7 +3421,17 @@
             cachedShortUrl = candidate;
             cachedShortSig = sig;
             if (shareUrlInput) shareUrlInput.value = cachedShortUrl;
-            if (shortLinkBadge) shortLinkBadge.textContent = "✦ Link Pendek · 7 Hari";
+            if (shortLinkBadge) shortLinkBadge.textContent = "Link Pendek · 7 Hari";
+            if (typeof saveSentBouquet === "function") {
+              const fmSent = getFlowerMeta(state.flower);
+              saveSentBouquet({
+                id: data.id,
+                title: fmSent.short || fmSent.name,
+                recipient: state.recipient.trim() || "Seseorang",
+                date: todayIsoDate(),
+                url: cachedShortUrl,
+              });
+            }
             renderGiftQRCode();
             return cachedShortUrl;
           }
@@ -5997,6 +6028,7 @@
   }
 
   async function initRoutes() {
+    let hasRouteParam = false;
     try {
       renderStudioControls();
       if (inputWord) inputWord.value = state.word;
@@ -6005,7 +6037,25 @@
       updateShareOutputs();
 
       const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash || "";
       const toSlug = params.get("to");
+      const pathMatch = String(window.location.pathname || "").match(/^\/g\/([A-Za-z0-9_-]{5,16})\/?$/);
+      const gardenPathMatch = String(window.location.pathname || "").match(/^\/garden\/([A-Za-z0-9_-]{5,16})\/?$/);
+      const gardenId = (params.get("garden") || (gardenPathMatch ? gardenPathMatch[1] : "")).trim();
+      const shortId = (params.get("g") || (pathMatch ? pathMatch[1] : "")).trim();
+      const isHashGift = hash.startsWith("#g=") && hash.length > 3;
+      const isHashGarden = hash.startsWith("#garden=") && hash.length > 8;
+      hasRouteParam = Boolean(toSlug || gardenId || shortId || isHashGift || isHashGarden);
+
+      if (!hasRouteParam) {
+        try {
+          if (typeof restoreStudioDraft === "function") restoreStudioDraft();
+        } catch (_) {}
+        const isAdminParam = params.get("admin") === "odyssia";
+        if (!isAdminParam) enterLandingMode();
+        return;
+      }
+
       if (toSlug) {
         if (!/^[a-z0-9-]{1,48}$/i.test(toSlug)) {
           showToast("Tautan preset tidak valid — membuka studio");
@@ -6027,14 +6077,12 @@
         showToast(`Preset "${clampText(toSlug, 24)}" tidak ditemukan`);
         return;
       }
-      const pathMatch = String(window.location.pathname || "").match(/^\/g\/([A-Za-z0-9_-]{5,16})\/?$/);
-      const gardenPathMatch = String(window.location.pathname || "").match(/^\/garden\/([A-Za-z0-9_-]{5,16})\/?$/);
-      const gardenId = (params.get("garden") || (gardenPathMatch ? gardenPathMatch[1] : "")).trim();
       if (gardenId && /^[A-Za-z0-9_-]{5,16}$/.test(gardenId)) {
         const opened = await loadAndOpenGarden(gardenId, true);
         if (opened) return;
+        enterLandingMode();
+        return;
       }
-      const shortId = (params.get("g") || (pathMatch ? pathMatch[1] : "")).trim();
       if (shortId && /^[A-Za-z0-9_-]{5,16}$/.test(shortId)) {
         try {
           const res = await fetch(`/api/bouquet?id=${encodeURIComponent(shortId)}`, { cache: "no-store" });
@@ -6056,22 +6104,24 @@
           } else if (res.status === 404) {
             console.error("[Florist Odyssia] GET /api/bouquet 404 — ID tidak ditemukan:", shortId);
             showToast("Tautan hadiah tidak ditemukan atau telah berakhir");
+            enterLandingMode();
             return;
           } else {
             const errText = await res.text().catch(() => "");
             console.error("[Florist Odyssia] GET /api/bouquet gagal:", res.status, errText.slice(0, 240));
-            showToast("Gagal memuat tautan hadiah — membuka studio");
+            showToast("Gagal memuat tautan hadiah");
+            enterLandingMode();
             return;
           }
         } catch (err) {
           console.error("[Florist Odyssia] GET /api/bouquet network error:", err && err.message ? err.message : err);
-          showToast("Gagal memuat tautan hadiah — membuka studio");
+          showToast("Gagal memuat tautan hadiah");
+          enterLandingMode();
           return;
         }
       }
 
-      const hash = window.location.hash || "";
-      if (hash.startsWith("#g=")) {
+      if (isHashGift) {
         const dec = decodeGiftPayload(hash.slice(3));
         if (dec) {
           applyGiftConfig(dec, false, dec.x || null);
@@ -6081,10 +6131,13 @@
             document.body.classList.add("gift-opened");
             resize();
           }
-        } else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
+        } else {
+          showToast("Tautan hadiah tidak lengkap atau rusak");
+          enterLandingMode();
+        }
         return;
       }
-      if (hash.startsWith("#garden=")) {
+      if (isHashGarden) {
         try {
           const decG = decodeGiftPayload(hash.slice(8));
           if (decG && decG.id && decG.partner_a && decG.partner_b) {
@@ -6092,13 +6145,12 @@
             return;
           }
         } catch (_) {}
+        enterLandingMode();
       }
-      if (typeof restoreStudioDraft === "function") restoreStudioDraft();
-      const isAdminParam = params.get("admin") === "odyssia";
-      if (!isAdminParam) enterLandingMode();
     } catch (err) {
       console.error("Route init error:", err);
-      showToast("Terjadi kendala memuat tautan — membuka studio");
+      if (hasRouteParam) showToast("Terjadi kendala memuat tautan — membuka studio");
+      else enterLandingMode();
     }
   }
 
@@ -6842,8 +6894,6 @@
   });
 
 
-  initRoutes();
-
   // Global Error Boundary (never blank/crash on unexpected errors)
   window.addEventListener("error", (ev) => {
     console.error("Runtime error:", ev.message || ev.error);
@@ -6944,8 +6994,8 @@
       targetCy = viewH * (mob ? 0.44 : 0.48);
       mobFovMul = 0.94;
     } else if (gardenMode) {
-      targetCy = viewH * (mob ? 0.42 : 0.46);
-      mobFovMul = 0.86;
+      targetCy = viewH * (mob ? 0.45 : 0.47);
+      mobFovMul = 0.88;
       if (!paused && activeGarden) {
         const gStreak = Math.max(1, Number(activeGarden.streak_count) || 1);
         if (gStreak >= 14) {
@@ -7095,7 +7145,6 @@
   });
 
   // Silent Local Draft Auto-Save (localStorage, never stores plaintext PIN!)
-  const DRAFT_KEY = "fo_studio_draft_v1";
   let draftTimer = null;
   function clearStudioDraft() {
     if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
@@ -7391,13 +7440,34 @@
     });
   }
 
-  // 4. My Conservatory Archive (localStorage: odyssia_conservatory)
-  const CONSERVATORY_KEY = "odyssia_conservatory";
+  // 4. My Conservatory Archive (localStorage: odyssia_conservatory + odyssia_sent_bouquets)
   function loadConservatory() {
     try {
       const arr = JSON.parse(localStorage.getItem(CONSERVATORY_KEY) || "[]");
       return Array.isArray(arr) ? arr : [];
     } catch (_) { return []; }
+  }
+  function loadSentBouquets() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(SENT_BOUQUETS_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveSentBouquet(entry) {
+    if (!entry || !entry.url) return;
+    try {
+      const list = loadSentBouquets().filter((x) => x && x.url !== entry.url);
+      list.unshift(entry);
+      localStorage.setItem(SENT_BOUQUETS_KEY, JSON.stringify(list.slice(0, 30)));
+      upsertCloudConservatoryItem("sent", entry.id || entry.url, {
+        title: entry.title || "Buket 3D",
+        sender: entry.recipient || "Seseorang",
+        saved_date: entry.date || todayIsoDate(),
+        url: entry.url,
+        meta: { id: entry.id || "", recipient: entry.recipient || "" },
+      });
+    } catch (_) {}
+    updateLandingConservatoryBadge();
   }
   function saveCurrentGiftToConservatory() {
     try {
@@ -7427,6 +7497,7 @@
     conservatoryList.innerHTML = "";
     const gardens = loadGardenArchive();
     const list = loadConservatory();
+    const sentList = loadSentBouquets();
     if (conservatoryGardensWrap && conservatoryGardenList) {
       conservatoryGardenList.innerHTML = "";
       conservatoryGardensWrap.classList.toggle("hidden", gardens.length === 0);
@@ -7438,10 +7509,10 @@
         meta.className = "cons-meta";
         const t = document.createElement("div");
         t.className = "cons-title";
-        t.textContent = `💑 ${g.partner_a} & ${g.partner_b}`;
+        t.textContent = `${g.partner_a} & ${g.partner_b}`;
         const s = document.createElement("div");
         s.className = "cons-sub";
-        s.textContent = `🔥 ${Math.max(1, Number(g.streak_count) || 1)} hari · ${st.icon} ${st.name}`;
+        s.textContent = `Streak ${Math.max(1, Number(g.streak_count) || 1)} hari · ${st.name}`;
         meta.appendChild(t); meta.appendChild(s);
 
         const acts = document.createElement("div");
@@ -7469,7 +7540,46 @@
         conservatoryGardenList.appendChild(row);
       });
     }
-    conservatoryEmpty.classList.toggle("hidden", list.length > 0 || gardens.length > 0);
+    if (conservatorySentWrap && conservatorySentList) {
+      conservatorySentList.innerHTML = "";
+      conservatorySentWrap.classList.toggle("hidden", sentList.length === 0);
+      sentList.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "conservatory-item";
+        const meta = document.createElement("div");
+        meta.className = "cons-meta";
+        const t = document.createElement("div");
+        t.className = "cons-title";
+        t.textContent = item.title || "Buket 3D";
+        const s = document.createElement("div");
+        s.className = "cons-sub";
+        s.textContent = `Untuk ${item.recipient || "Seseorang"} · ${item.date || ""}`;
+        meta.appendChild(t); meta.appendChild(s);
+
+        const acts = document.createElement("div");
+        acts.className = "cons-actions";
+        const a = document.createElement("a");
+        a.className = "cons-open";
+        a.textContent = "Buka";
+        a.href = /^https:\/\//i.test(String(item.url || "")) ? item.url : "/";
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "cons-del";
+        del.textContent = "✕";
+        del.setAttribute("aria-label", "Hapus buket terkirim");
+        del.addEventListener("click", () => {
+          const next = loadSentBouquets().filter((_, i) => i !== idx);
+          try { localStorage.setItem(SENT_BOUQUETS_KEY, JSON.stringify(next)); } catch (_) {}
+          deleteCloudConservatoryItem("sent", item.id || item.url);
+          renderConservatoryModal();
+          updateLandingConservatoryBadge();
+        });
+        acts.appendChild(a); acts.appendChild(del);
+        row.appendChild(meta); row.appendChild(acts);
+        conservatorySentList.appendChild(row);
+      });
+    }
+    conservatoryEmpty.classList.toggle("hidden", list.length > 0 || gardens.length > 0 || sentList.length > 0);
     list.forEach((item, idx) => {
       const row = document.createElement("div");
       row.className = "conservatory-item";
@@ -7662,7 +7772,7 @@
 
   function updateLandingConservatoryBadge() {
     if (!landingConservatoryBadge) return;
-    const total = loadConservatory().length + loadGardenArchive().length;
+    const total = loadConservatory().length + loadSentBouquets().length + loadGardenArchive().length;
     landingConservatoryBadge.textContent = String(total);
     landingConservatoryBadge.classList.toggle("hidden", total <= 0);
   }
@@ -7699,7 +7809,6 @@
       rebuildGeometry();
       rebuildThemeAssets();
       resetEffects();
-      simTime = Math.max(simTime, 3.6);
       try {
         if (window.location.protocol !== "file:") {
           const clean = new URL(window.location.href);
@@ -7708,9 +7817,10 @@
           }
         }
       } catch (_) {}
-    } else if (simTime < 1.2) {
-      simTime = 1.2;
     }
+    // Always ensure the 3D Word-Art flower is fully bloomed on frame 1
+    simTime = Math.max(simTime, 4.6);
+    if (maisonEntrance) maisonEntrance.classList.remove("is-leaving");
     updateLandingConservatoryBadge();
     resize();
   }
@@ -7721,9 +7831,20 @@
     gardenMode = false;
     activeGarden = null;
     document.body.classList.remove("landing-mode", "garden-mode");
-    setModalOpen(maisonEntrance, false);
+    if (maisonEntrance && !maisonEntrance.classList.contains("hidden")) {
+      maisonEntrance.classList.add("is-leaving");
+      setTimeout(() => {
+        if (!landingMode) {
+          setModalOpen(maisonEntrance, false);
+          maisonEntrance.classList.remove("is-leaving");
+        }
+      }, 280);
+    } else {
+      setModalOpen(maisonEntrance, false);
+    }
     setModalOpen(gardenHud, false);
     setModalOpen(gardenCreateModal, false);
+    setModalOpen(gardenWaterModal, false);
     if (wasGarden) {
       if (gardenSavedDraft) {
         Object.assign(state, gardenSavedDraft);
@@ -7742,6 +7863,7 @@
         }
       } catch (_) {}
     }
+    simTime = Math.max(simTime, 4.6);
     syncActiveUI();
     updateShareOutputs();
     resize();
@@ -7757,14 +7879,15 @@
     const doneA = garden.last_watered_a === today;
     const doneB = garden.last_watered_b === today;
 
-    if (gardenStreakTitle) gardenStreakTitle.textContent = `Streak ${streak} Hari · ${nameA} & ${nameB}`;
-    if (gardenStageBadge) gardenStageBadge.textContent = `${stage.name} (${stage.scalePct}%)`;
+    if (gardenCoupleNames) gardenCoupleNames.textContent = `${nameA} & ${nameB}`;
+    if (gardenStreakTitle) gardenStreakTitle.textContent = `🔥 Streak ${streak} Hari`;
+    if (gardenStageBadge) gardenStageBadge.textContent = `${stage.name} · ${stage.scalePct}%`;
     if (gardenStatusA) {
-      gardenStatusA.textContent = `${doneA ? "✓" : "·"} ${nameA}`;
+      gardenStatusA.textContent = `${nameA} ${doneA ? "✅" : "⏳"}`;
       gardenStatusA.classList.toggle("is-done", doneA);
     }
     if (gardenStatusB) {
-      gardenStatusB.textContent = `${doneB ? "✓" : "·"} ${nameB}`;
+      gardenStatusB.textContent = `${nameB} ${doneB ? "✅" : "⏳"}`;
       gardenStatusB.classList.toggle("is-done", doneB);
     }
     if (btnGardenRoleA) {
@@ -7782,7 +7905,7 @@
     }
     if (btnGardenWater) {
       const myDone = activeGardenRole === "a" ? doneA : doneB;
-      btnGardenWater.textContent = myDone ? "Perbarui Catatan Hari Ini" : "Siram Cahaya Hari Ini";
+      btnGardenWater.textContent = myDone ? "💧 Perbarui Catatan Hari Ini" : "💧 Siram Cahaya Hari Ini";
     }
   }
 
@@ -8019,10 +8142,20 @@
     await loadAndOpenGarden(code, false);
   });
 
-  if (btnGardenWater) btnGardenWater.addEventListener("click", async () => {
+  if (btnGardenHome) btnGardenHome.addEventListener("click", enterLandingMode);
+  if (btnGardenWater) btnGardenWater.addEventListener("click", () => {
+    if (!activeGarden) return;
+    renderGardenHud(activeGarden, activeGardenToday);
+    setModalOpen(gardenWaterModal, true);
+    if (gardenNoteInput) setTimeout(() => { try { gardenNoteInput.focus(); } catch (_) {} }, 80);
+  });
+  if (btnGardenWaterCancel) btnGardenWaterCancel.addEventListener("click", () => setModalOpen(gardenWaterModal, false));
+  if (gardenWaterModal) gardenWaterModal.addEventListener("click", (e) => { if (e.target === gardenWaterModal) setModalOpen(gardenWaterModal, false); });
+
+  if (btnGardenWaterConfirm) btnGardenWaterConfirm.addEventListener("click", async () => {
     if (!activeGarden) return;
     const note = clampText(gardenNoteInput ? gardenNoteInput.value : "", 140);
-    btnGardenWater.disabled = true;
+    btnGardenWaterConfirm.disabled = true;
     let updated = null;
     let today = activeGardenToday || getClientWibDateStr();
     let streakIncreased = false;
@@ -8077,11 +8210,12 @@
     applyGardenVisuals(activeGarden);
     renderGardenHud(activeGarden, today);
     if (gardenNoteInput) gardenNoteInput.value = "";
+    setModalOpen(gardenWaterModal, false);
     if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
     if (audio.playWaxSealSfx) audio.playWaxSealSfx();
     const st = getGardenStage(activeGarden.streak_count);
-    showToast(streakIncreased ? `✨ Streak naik ke Hari ${activeGarden.streak_count}! (${st.name})` : "💧 Cahaya & catatan hari ini tersimpan");
-    btnGardenWater.disabled = false;
+    showToast(streakIncreased ? `Streak naik ke Hari ${activeGarden.streak_count} (${st.name})` : "Cahaya & catatan hari ini tersimpan");
+    btnGardenWaterConfirm.disabled = false;
   });
 
   if (btnGardenShare) btnGardenShare.addEventListener("click", async () => {
@@ -8199,7 +8333,9 @@
     try {
       const uid = currentAuthUser.id;
       const localBouquets = loadConservatory();
+      const localSent = loadSentBouquets();
       const localGardens = loadGardenArchive();
+      const localPresets = loadMyPresets();
       const batch = [];
       localBouquets.forEach((b) => {
         if (!b || !b.url) return;
@@ -8217,6 +8353,22 @@
           updated_at: new Date().toISOString(),
         });
       });
+      localSent.forEach((s) => {
+        if (!s || !s.url) return;
+        const safeUrl = /^https:\/\//i.test(String(s.url)) ? String(s.url).slice(0, 512) : "";
+        if (!safeUrl) return;
+        batch.push({
+          user_id: uid,
+          item_type: "sent",
+          item_key: String(s.id || safeUrl).slice(0, 240),
+          title: String(s.title || "Buket 3D").slice(0, 120),
+          sender: String(s.recipient || "Seseorang").slice(0, 80),
+          saved_date: String(s.date || "").slice(0, 32),
+          url: safeUrl,
+          meta: { id: s.id || "", recipient: s.recipient || "" },
+          updated_at: new Date().toISOString(),
+        });
+      });
       localGardens.forEach((g) => {
         if (!g || !g.id || g.localOnly) return;
         batch.push({
@@ -8228,6 +8380,20 @@
           saved_date: String(g.last_watered_a || g.last_watered_b || getClientWibDateStr()).slice(0, 32),
           url: `${CANONICAL_ORIGIN}/?garden=${encodeURIComponent(g.id)}`,
           meta: g,
+          updated_at: new Date().toISOString(),
+        });
+      });
+      localPresets.forEach((pr) => {
+        if (!pr || !pr.id) return;
+        batch.push({
+          user_id: uid,
+          item_type: "preset",
+          item_key: String(pr.id).slice(0, 240),
+          title: String(pr.label || "Racikan").slice(0, 120),
+          sender: "Racikanku",
+          saved_date: todayIsoDate(),
+          url: `${CANONICAL_ORIGIN}/`,
+          meta: pr,
           updated_at: new Date().toISOString(),
         });
       });
@@ -8243,7 +8409,7 @@
         .select("item_type,item_key,title,sender,saved_date,url,meta")
         .eq("user_id", uid)
         .order("updated_at", { ascending: false })
-        .limit(60);
+        .limit(100);
 
       if (!cloudErr && Array.isArray(cloudRows)) {
         const mergedBouquets = new Map();
@@ -8263,6 +8429,49 @@
         });
         try {
           localStorage.setItem(CONSERVATORY_KEY, JSON.stringify([...mergedBouquets.values()].slice(0, 30)));
+        } catch (_) {}
+
+        const mergedSent = new Map();
+        cloudRows.filter((r) => r.item_type === "sent").forEach((r) => {
+          const u = /^https:\/\//i.test(String(r.url || "")) ? r.url : "";
+          if (!u) return;
+          mergedSent.set(u, {
+            id: (r.meta && r.meta.id) || "",
+            title: r.title || "Buket 3D",
+            recipient: (r.meta && r.meta.recipient) || r.sender || "Seseorang",
+            date: r.saved_date || "",
+            url: u,
+          });
+        });
+        localSent.forEach((s) => {
+          if (s && s.url && !mergedSent.has(s.url)) mergedSent.set(s.url, s);
+        });
+        try {
+          const { data: mySentRows, error: msErr } = await supabaseClient
+            .from("bouquets")
+            .select("id,payload,created_at")
+            .eq("user_id", uid)
+            .order("created_at", { ascending: false })
+            .limit(20);
+          if (!msErr && Array.isArray(mySentRows)) {
+            mySentRows.forEach((b) => {
+              if (!b || !b.id) return;
+              const u = `${CANONICAL_ORIGIN}/g/${b.id}`;
+              if (mergedSent.has(u)) return;
+              const pl = b.payload || {};
+              const fmB = getFlowerMeta(pl.f || pl.flower || "peony_higanbana");
+              mergedSent.set(u, {
+                id: b.id,
+                title: fmB.short || fmB.name,
+                recipient: pl.r || pl.recipient || "Seseorang",
+                date: String(b.created_at || "").slice(0, 10),
+                url: u,
+              });
+            });
+          }
+        } catch (_) {}
+        try {
+          localStorage.setItem(SENT_BOUQUETS_KEY, JSON.stringify([...mergedSent.values()].slice(0, 30)));
         } catch (_) {}
 
         const mergedGardens = new Map();
@@ -8290,6 +8499,16 @@
         try {
           localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify([...mergedGardens.values()].slice(0, 20)));
         } catch (_) {}
+
+        const mergedPresets = new Map();
+        cloudRows.filter((r) => r.item_type === "preset" && r.meta && r.meta.id).forEach((r) => {
+          mergedPresets.set(r.meta.id, r.meta);
+        });
+        localPresets.forEach((pr) => {
+          if (pr && pr.id && !mergedPresets.has(pr.id)) mergedPresets.set(pr.id, pr);
+        });
+        saveMyPresetsList([...mergedPresets.values()]);
+        renderMyPresets();
       }
 
       updateLandingConservatoryBadge();
@@ -8416,6 +8635,7 @@
   }
 
   initSupabaseAuth();
+  initRoutes();
 
   updateLandingConservatoryBadge();
 
@@ -8425,6 +8645,7 @@
       setModalOpen(conservatoryModal, false);
       setModalOpen(matchmakerModal, false);
       setModalOpen(gardenCreateModal, false);
+      setModalOpen(gardenWaterModal, false);
     }
   });
 

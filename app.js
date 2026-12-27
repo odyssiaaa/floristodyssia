@@ -664,6 +664,7 @@
   let triviaCorrectCount = 0;
   let activeOracle = null;
   const ORACLE_STORAGE_KEY = "odyssia_daily_oracle_v1";
+  const ORACLE_HISTORY_KEY = "odyssia_oracle_history_v1";
   const GROUP_ARCHIVE_KEY = "odyssia_groups_v1";
   const LOCAL_WISHES_KEY = "odyssia_local_wishes_v1";
   let activeGarden = null;
@@ -7667,6 +7668,74 @@
     const gardens = loadGardenArchive();
     const list = loadConservatory();
     const sentList = loadSentBouquets();
+    const groupList = loadLocalGroups();
+    const oracleList = typeof loadOracleHistory === "function" ? loadOracleHistory() : [];
+    const consGroupsWrap = document.getElementById("conservatoryGroupsWrap");
+    const consGroupListEl = document.getElementById("conservatoryGroupList");
+    const consOracleWrap = document.getElementById("conservatoryOracleWrap");
+    const consOracleListEl = document.getElementById("conservatoryOracleList");
+    if (consGroupsWrap && consGroupListEl) {
+      consGroupListEl.innerHTML = "";
+      consGroupsWrap.classList.toggle("hidden", groupList.length === 0);
+      groupList.forEach((grp) => {
+        const count = Array.isArray(grp.contributions) ? grp.contributions.length : 0;
+        const row = document.createElement("div");
+        row.className = "conservatory-item";
+        const meta = document.createElement("div");
+        meta.className = "cons-meta";
+        const t = document.createElement("div");
+        t.className = "cons-title";
+        t.textContent = grp.title || `Buket ${grp.recipient || "Grup"}`;
+        const s = document.createElement("div");
+        s.className = "cons-sub";
+        s.textContent = `Untuk ${grp.recipient || "Sahabat"} · ${count} kuntum${grp.is_delivered ? " · Terkirim" : ""}`;
+        meta.appendChild(t); meta.appendChild(s);
+        const acts = document.createElement("div");
+        acts.className = "cons-actions";
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "cons-open";
+        openBtn.textContent = "Buka";
+        openBtn.addEventListener("click", async () => {
+          setModalOpen(conservatoryModal, false);
+          await loadAndOpenGroup(grp.id, false);
+        });
+        acts.appendChild(openBtn);
+        row.appendChild(meta); row.appendChild(acts);
+        consGroupListEl.appendChild(row);
+      });
+    }
+    if (consOracleWrap && consOracleListEl) {
+      consOracleListEl.innerHTML = "";
+      consOracleWrap.classList.toggle("hidden", oracleList.length === 0);
+      oracleList.forEach((o) => {
+        const row = document.createElement("div");
+        row.className = "conservatory-item";
+        const meta = document.createElement("div");
+        meta.className = "cons-meta";
+        const t = document.createElement("div");
+        t.className = "cons-title";
+        t.textContent = o.flowerName || "Bunga Takdir";
+        const s = document.createElement("div");
+        s.className = "cons-sub";
+        s.textContent = `${o.date || ""} · ${o.energyWord || ""}`;
+        meta.appendChild(t); meta.appendChild(s);
+        const acts = document.createElement("div");
+        acts.className = "cons-actions";
+        const useBtn = document.createElement("button");
+        useBtn.type = "button";
+        useBtn.className = "cons-open";
+        useBtn.textContent = "Rangkai";
+        useBtn.addEventListener("click", () => {
+          setModalOpen(conservatoryModal, false);
+          applyOracleToScene(o);
+          enterStudioMode();
+        });
+        acts.appendChild(useBtn);
+        row.appendChild(meta); row.appendChild(acts);
+        consOracleListEl.appendChild(row);
+      });
+    }
     if (conservatoryGardensWrap && conservatoryGardenList) {
       conservatoryGardenList.innerHTML = "";
       conservatoryGardensWrap.classList.toggle("hidden", gardens.length === 0);
@@ -7748,7 +7817,7 @@
         conservatorySentList.appendChild(row);
       });
     }
-    conservatoryEmpty.classList.toggle("hidden", list.length > 0 || gardens.length > 0 || sentList.length > 0);
+    conservatoryEmpty.classList.toggle("hidden", list.length > 0 || gardens.length > 0 || sentList.length > 0 || groupList.length > 0 || oracleList.length > 0);
     list.forEach((item, idx) => {
       const row = document.createElement("div");
       row.className = "conservatory-item";
@@ -8292,7 +8361,8 @@
 
   function updateLandingConservatoryBadge() {
     if (!landingConservatoryBadge) return;
-    const total = loadConservatory().length + loadSentBouquets().length + loadGardenArchive().length;
+    const oLen = typeof loadOracleHistory === "function" ? loadOracleHistory().length : 0;
+    const total = loadConservatory().length + loadSentBouquets().length + loadGardenArchive().length + loadLocalGroups().length + oLen;
     landingConservatoryBadge.textContent = String(total);
     landingConservatoryBadge.classList.toggle("hidden", total <= 0);
   }
@@ -8934,6 +9004,18 @@
     }
     saveGardenToArchive(activeGarden);
     renderGardenHud(activeGarden, activeGardenToday);
+    if (typeof triggerGardenAiWhisper === "function") {
+      triggerGardenAiWhisper({
+        partnerA: activeGarden.partner_a,
+        partnerB: activeGarden.partner_b,
+        actorName: senderName,
+        streak: activeGarden.streak_count,
+        stageName: getGardenStage(activeGarden.streak_count).name,
+        bothWatered: false,
+        note: "",
+        isPulse: true,
+      });
+    }
     showToast(`${senderName} mengirim denyut rindu ke taman ini`);
   });
 
@@ -9413,6 +9495,70 @@
           localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify([...mergedGardens.values()].slice(0, 20)));
         } catch (_) {}
 
+        // Sync extended types (group & oracle) separately so core sync never fails if SQL constraint not yet migrated
+        try {
+          const extBatch = [];
+          loadLocalGroups().forEach((grp) => {
+            if (!grp || !grp.id || grp.localOnly) return;
+            extBatch.push({
+              user_id: uid,
+              item_type: "group",
+              item_key: String(grp.id).slice(0, 240),
+              title: String(grp.title || "Buket Grup").slice(0, 120),
+              sender: String(grp.recipient || "Sahabat").slice(0, 80),
+              saved_date: todayIsoDate(),
+              url: `${CANONICAL_ORIGIN}/?group=${encodeURIComponent(grp.id)}`,
+              meta: { id: grp.id, title: grp.title, recipient: grp.recipient, occasion: grp.occasion, is_delivered: Boolean(grp.is_delivered), count: Array.isArray(grp.contributions) ? grp.contributions.length : 0 },
+              updated_at: new Date().toISOString(),
+            });
+          });
+          loadOracleHistory().forEach((o) => {
+            if (!o || !o.date) return;
+            extBatch.push({
+              user_id: uid,
+              item_type: "oracle",
+              item_key: String(o.date).slice(0, 240),
+              title: String(o.flowerName || "Bunga Takdir").slice(0, 120),
+              sender: String(o.energyWord || "").slice(0, 80),
+              saved_date: String(o.date).slice(0, 32),
+              url: `${CANONICAL_ORIGIN}/`,
+              meta: { date: o.date, flowerId: o.flowerId, flowerName: o.flowerName, latin: o.latin, luckyColorId: o.luckyColorId, luckyColorName: o.luckyColorName, luckyHex: o.luckyHex, energyWord: o.energyWord, philosophy: String(o.philosophy || "").slice(0, 220), reflection: String(o.reflection || "").slice(0, 220) },
+              updated_at: new Date().toISOString(),
+            });
+          });
+          if (extBatch.length > 0) {
+            await supabaseClient.from("user_conservatory").upsert(extBatch, { onConflict: "user_id,item_type,item_key" });
+          }
+          const mergedGroups = new Map();
+          loadLocalGroups().forEach((g) => { if (g && g.id) mergedGroups.set(g.id, g); });
+          cloudRows.filter((r) => r.item_type === "group" && r.meta && r.meta.id).forEach((r) => {
+            if (!mergedGroups.has(r.meta.id)) {
+              mergedGroups.set(r.meta.id, {
+                id: r.meta.id, title: r.meta.title || r.title, recipient: r.meta.recipient || r.sender,
+                occasion: r.meta.occasion || "wisuda", is_delivered: Boolean(r.meta.is_delivered), contributions: [],
+              });
+            }
+          });
+          try {
+            const { data: myGroups, error: mgErr } = await supabaseClient
+              .from("group_bouquets")
+              .select("id,title,recipient,occasion,creator_name,wrap_paper,world_theme,contributions,is_delivered,delivered_bouquet_id,created_at")
+              .eq("creator_user_id", uid)
+              .limit(15);
+            if (!mgErr && Array.isArray(myGroups)) {
+              myGroups.forEach((mg) => { if (mg && mg.id) mergedGroups.set(mg.id, mg); });
+            }
+          } catch (_) {}
+          localStorage.setItem(GROUP_ARCHIVE_KEY, JSON.stringify([...mergedGroups.values()].slice(0, 15)));
+
+          const mergedOracles = new Map();
+          loadOracleHistory().forEach((o) => { if (o && o.date) mergedOracles.set(o.date, o); });
+          cloudRows.filter((r) => r.item_type === "oracle" && r.meta && r.meta.date).forEach((r) => {
+            if (!mergedOracles.has(r.meta.date)) mergedOracles.set(r.meta.date, r.meta);
+          });
+          localStorage.setItem(ORACLE_HISTORY_KEY, JSON.stringify([...mergedOracles.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 14)));
+        } catch (_) {}
+
         const mergedPresets = new Map();
         cloudRows.filter((r) => r.item_type === "preset" && r.meta && r.meta.id).forEach((r) => {
           mergedPresets.set(r.meta.id, r.meta);
@@ -9860,6 +10006,36 @@
     };
   }
 
+  function loadOracleHistory() {
+    try {
+      const raw = localStorage.getItem(ORACLE_HISTORY_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveOracleToHistory(o) {
+    if (!o || !o.date) return;
+    try {
+      const list = loadOracleHistory().filter((x) => x && x.date !== o.date);
+      list.unshift(o);
+      localStorage.setItem(ORACLE_HISTORY_KEY, JSON.stringify(list.slice(0, 14)));
+    } catch (_) {}
+    if (typeof updateLandingConservatoryBadge === "function") updateLandingConservatoryBadge();
+    if (currentAuthUser && typeof upsertCloudConservatoryItem === "function") {
+      try {
+        upsertCloudConservatoryItem({
+          item_type: "oracle",
+          item_key: String(o.date).slice(0, 240),
+          title: String(o.flowerName || "Bunga Takdir").slice(0, 120),
+          sender: String(o.energyWord || "").slice(0, 80),
+          saved_date: String(o.date).slice(0, 32),
+          url: `${CANONICAL_ORIGIN}/`,
+          meta: { date: o.date, flowerId: o.flowerId, flowerName: o.flowerName, latin: o.latin, luckyColorId: o.luckyColorId, luckyColorName: o.luckyColorName, luckyHex: o.luckyHex, energyWord: o.energyWord, philosophy: String(o.philosophy || "").slice(0, 220), reflection: String(o.reflection || "").slice(0, 220) },
+        });
+      } catch (_) {}
+    }
+  }
+
   function loadSavedOracleToday() {
     const today = getClientWibDateStr();
     try {
@@ -10033,6 +10209,7 @@
       const today = getClientWibDateStr();
       const oracle = getDailyOracleObject(today);
       try { localStorage.setItem(ORACLE_STORAGE_KEY, JSON.stringify(oracle)); } catch (_) {}
+      saveOracleToHistory(oracle);
       setTimeout(() => {
         applyOracleToScene(oracle);
         renderOracleResult(oracle);
@@ -10110,6 +10287,20 @@
       list.unshift(grp);
       localStorage.setItem(GROUP_ARCHIVE_KEY, JSON.stringify(list.slice(0, 15)));
     } catch (_) {}
+    if (typeof updateLandingConservatoryBadge === "function") updateLandingConservatoryBadge();
+    if (!grp.localOnly && currentAuthUser && typeof upsertCloudConservatoryItem === "function") {
+      try {
+        upsertCloudConservatoryItem({
+          item_type: "group",
+          item_key: String(grp.id).slice(0, 240),
+          title: String(grp.title || "Buket Grup").slice(0, 120),
+          sender: String(grp.recipient || "Sahabat").slice(0, 80),
+          saved_date: todayIsoDate(),
+          url: `${CANONICAL_ORIGIN}/?group=${encodeURIComponent(grp.id)}`,
+          meta: { id: grp.id, title: grp.title, recipient: grp.recipient, occasion: grp.occasion, is_delivered: Boolean(grp.is_delivered), count: Array.isArray(grp.contributions) ? grp.contributions.length : 0 },
+        });
+      } catch (_) {}
+    }
   }
 
   function populateGroupSelects() {
@@ -10737,20 +10928,26 @@
     const msg = String(state.message || "").trim().slice(0, 160);
     if (msg.length < 3 || msg === lastPostedWishSig) return;
     lastPostedWishSig = msg;
+    const initials = state.sender.trim() ? state.sender.trim().slice(0, 32) : "Anonim";
     const wish = {
       type: "wish",
       message: msg,
+      wish_text: msg,
       flower_type: state.flower,
+      flower_id: state.flower,
       color_tone: "gold",
-      alias: state.sender.trim() ? state.sender.trim().slice(0, 32) : "Anonim",
+      color_hex: "#F6C978",
+      alias: initials,
+      initials,
     };
     saveLocalWish(wish);
     try {
-      await fetch("/api/bouquet", {
+      const r = await fetch("/api/bouquet", {
         method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
         body: JSON.stringify(wish),
       });
+      if (r.ok) showToast("🏮 Lentera doamu ikut mengudara di Langit Harapan");
     } catch (_) {}
   }
 
@@ -11042,19 +11239,22 @@
 
   async function triggerGardenAiWhisper(ctx) {
     const res = await requestAtelierAI({
-      mode: "garden_whisper",
+      mode: "whisper",
       partnerA: ctx.partnerA,
       partnerB: ctx.partnerB,
       actorName: ctx.actorName,
       streak: ctx.streak,
       stageName: ctx.stageName,
       bothWatered: ctx.bothWatered,
+      isPulse: Boolean(ctx.isPulse),
       note: ctx.note,
       lang: state.lang,
     }, () => ({
-      whisper: ctx.bothWatered
-        ? `Hari ke-${ctx.streak} terasa utuh — cahaya dari ${ctx.partnerA} dan ${ctx.partnerB} sudah menyatu menjaga kelopak ini.`
-        : `Satu percik cahaya di hari ke-${ctx.streak} tersimpan hangat di taman kalian.`,
+      whisper: ctx.isPulse
+        ? `Denyut rindu di hari ke-${ctx.streak} telah tiba pelan-pelan di taman milik ${ctx.partnerA} dan ${ctx.partnerB}.`
+        : ctx.bothWatered
+          ? `Hari ke-${ctx.streak} terasa utuh — cahaya dari ${ctx.partnerA} dan ${ctx.partnerB} sudah menyatu menjaga kelopak ini.`
+          : `Satu percik cahaya di hari ke-${ctx.streak} tersimpan hangat di taman kalian.`,
     }));
     if (gardenMode && res && res.whisper) showGardenWhisper(res.whisper);
   }
@@ -11075,6 +11275,7 @@
     if (res && res.reflection && activeOracle && activeOracle.date === oracle.date) {
       activeOracle.reflection = String(res.reflection).slice(0, 200);
       try { localStorage.setItem(ORACLE_STORAGE_KEY, JSON.stringify(activeOracle)); } catch (_) {}
+      saveOracleToHistory(activeOracle);
       if (oracleReflection) oracleReflection.textContent = `“${activeOracle.reflection}”`;
     }
   }

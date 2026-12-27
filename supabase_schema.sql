@@ -238,7 +238,7 @@ CREATE INDEX IF NOT EXISTS idx_couple_gardens_partner_b_user_id
 CREATE TABLE IF NOT EXISTS public.user_conservatory (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  item_type text NOT NULL DEFAULT 'bouquet' CHECK (item_type IN ('bouquet', 'sent', 'garden', 'preset')),
+  item_type text NOT NULL DEFAULT 'bouquet' CHECK (item_type IN ('bouquet', 'sent', 'garden', 'preset', 'group', 'oracle')),
   item_key text NOT NULL CHECK (char_length(item_key) BETWEEN 1 AND 240),
   title text NOT NULL DEFAULT '' CHECK (char_length(title) <= 120),
   sender text DEFAULT '' CHECK (char_length(coalesce(sender, '')) <= 80),
@@ -262,7 +262,7 @@ BEGIN
     ALTER TABLE public.user_conservatory DROP CONSTRAINT user_conservatory_item_type_check;
     ALTER TABLE public.user_conservatory
       ADD CONSTRAINT user_conservatory_item_type_check
-      CHECK (item_type IN ('bouquet', 'sent', 'garden', 'preset'));
+      CHECK (item_type IN ('bouquet', 'sent', 'garden', 'preset', 'group', 'oracle'));
   END IF;
 END $$;
 
@@ -333,6 +333,20 @@ ALTER TABLE public.group_bouquets ENABLE ROW LEVEL SECURITY;
 GRANT SELECT, INSERT ON TABLE public.group_bouquets TO anon, authenticated;
 GRANT UPDATE (contributions, is_delivered, delivered_bouquet_id) ON TABLE public.group_bouquets TO anon, authenticated;
 REVOKE DELETE ON TABLE public.group_bouquets FROM anon, authenticated;
+
+-- Unified alias columns for group_bouquets (backward-compatible with contributions/is_delivered)
+ALTER TABLE public.group_bouquets
+  ADD COLUMN IF NOT EXISTS code text UNIQUE CHECK (code IS NULL OR (char_length(code) BETWEEN 5 AND 16 AND code ~ '^[A-Za-z0-9_-]+$'));
+ALTER TABLE public.group_bouquets
+  ADD COLUMN IF NOT EXISTS recipient_name text DEFAULT '' CHECK (char_length(coalesce(recipient_name, '')) <= 48);
+ALTER TABLE public.group_bouquets
+  ADD COLUMN IF NOT EXISTS theme text DEFAULT 'blood_moon' CHECK (char_length(coalesce(theme, '')) <= 40);
+ALTER TABLE public.group_bouquets
+  ADD COLUMN IF NOT EXISTS stems jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(stems) = 'array' AND pg_column_size(stems) < 48000);
+ALTER TABLE public.group_bouquets
+  ADD COLUMN IF NOT EXISTS finalized boolean NOT NULL DEFAULT false;
+
+GRANT UPDATE (contributions, is_delivered, delivered_bouquet_id, stems, finalized) ON TABLE public.group_bouquets TO anon, authenticated;
 
 DROP POLICY IF EXISTS "group_bouquets_public_read" ON public.group_bouquets;
 CREATE POLICY "group_bouquets_public_read"
@@ -408,4 +422,44 @@ CREATE POLICY "wish_lanterns_public_insert"
     AND char_length(flower_type) BETWEEN 1 AND 40
     AND color_tone IN ('gold', 'crimson', 'rose', 'azure', 'emerald')
     AND char_length(alias) BETWEEN 1 AND 32
+  );
+
+-- =========================================================================
+-- Unified Public Sky of Wishes Table ("public_wishes")
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.public_wishes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  initials text NOT NULL DEFAULT 'Anonim' CHECK (char_length(initials) BETWEEN 1 AND 32),
+  flower_id text NOT NULL DEFAULT 'peony_higanbana' CHECK (char_length(flower_id) BETWEEN 1 AND 40),
+  wish_text text NOT NULL CHECK (char_length(wish_text) BETWEEN 3 AND 160),
+  color_hex text NOT NULL DEFAULT '#F6C978' CHECK (char_length(color_hex) BETWEEN 4 AND 16),
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_public_wishes_created_at
+  ON public.public_wishes (created_at DESC);
+
+ALTER TABLE public.public_wishes ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT, INSERT ON TABLE public.public_wishes TO anon, authenticated;
+REVOKE UPDATE, DELETE ON TABLE public.public_wishes FROM anon, authenticated;
+
+DROP POLICY IF EXISTS "public_wishes_public_read" ON public.public_wishes;
+CREATE POLICY "public_wishes_public_read"
+  ON public.public_wishes
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "public_wishes_public_insert" ON public.public_wishes;
+CREATE POLICY "public_wishes_public_insert"
+  ON public.public_wishes
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (
+    char_length(wish_text) BETWEEN 3 AND 160
+    AND char_length(flower_id) BETWEEN 1 AND 40
+    AND char_length(initials) BETWEEN 1 AND 32
+    AND char_length(color_hex) BETWEEN 4 AND 16
   );

@@ -6121,12 +6121,46 @@ body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pil
    Community & Viral Wave: Oracle, Group Bouquet, Sky of Wishes & Trivia
    ========================================================================= */
 
-/* Balanced 6-column Maison Entrance grid (no orphan cards) */
+/* Balanced 2-column (6-card) Maison Entrance grid */
 .entrance-grid {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.portal-span-3 { grid-column: span 3; }
-.portal-span-2 { grid-column: span 2; }
+.portal-combo {
+  cursor: default;
+}
+.portal-combo:hover {
+  transform: none;
+}
+.portal-combo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.portal-combo-btn {
+  appearance: none;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 201, 139, 0.44);
+  background: rgba(122, 16, 38, 0.42);
+  color: #fff4df;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.portal-combo-btn:hover,
+.portal-combo-btn:focus-visible {
+  background: rgba(154, 24, 50, 0.62);
+  border-color: rgba(243, 201, 139, 0.80);
+  transform: translateY(-1px);
+  outline: none;
+}
+.portal-combo-alt {
+  background: rgba(24, 9, 16, 0.64);
+}
 .portal-oracle {
   background: linear-gradient(135deg, rgba(66, 18, 42, 0.72), rgba(24, 8, 22, 0.74));
   border-color: rgba(243, 201, 139, 0.44);
@@ -6135,16 +6169,7 @@ body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pil
 .portal-oracle:focus-visible {
   background: linear-gradient(135deg, rgba(84, 24, 52, 0.84), rgba(32, 10, 28, 0.84));
 }
-@media (max-width: 860px) {
-  .entrance-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .portal-span-3,
-  .portal-span-2 {
-    grid-column: span 1;
-  }
-}
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .entrance-grid {
     grid-template-columns: 1fr;
   }

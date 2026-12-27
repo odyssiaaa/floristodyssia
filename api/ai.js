@@ -353,11 +353,20 @@ function buildLocalFallback(mode, input) {
     const partnerA = cleanText(input.partnerA, 32) || "Kalian";
     const partnerB = cleanText(input.partnerB, 32) || "pasanganmu";
     const both = Boolean(input.bothWatered);
+    const isPulse = Boolean(input.isPulse);
     if (lang === "en") {
+      if (isPulse) {
+        return { whisper: `A quiet pulse of longing crossed the garden from ${partnerA} and ${partnerB}, keeping day ${streak} softly lit.` };
+      }
       return {
         whisper: both
           ? `Day ${streak} glows fuller now — both ${partnerA} and ${partnerB} tended this quiet bloom together today.`
           : `A gentle light from day ${streak} stays warm here, waiting patiently for the next visit to keep it blooming.`,
+      };
+    }
+    if (isPulse) {
+      return {
+        whisper: `Denyut rindu di hari ke-${streak} telah tiba pelan-pelan di taman milik ${partnerA} dan ${partnerB}, menghangatkan setiap kelopaknya.`,
       };
     }
     if (both) {
@@ -455,6 +464,7 @@ function buildUserPrompt(mode, input) {
       `Actor watering now: ${cleanText(input.actorName, 32) || "Partner"}.`,
       `Streak day: ${Math.max(1, Number(input.streak) || 1)} (${cleanText(input.stageName, 32) || "Seed of Promise"}).`,
       `Both watered today: ${Boolean(input.bothWatered)}.`,
+      `Triggered by Love Pulse (rindu): ${Boolean(input.isPulse)}.`,
       `Note left today: ${cleanText(input.note, 140) || "(no note)"}.`,
       `Return JSON: {"whisper": "1 concise warm sentence max 155 chars"}`,
     ].join("\n");
@@ -490,7 +500,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
   }
 
-  const mode = String((body && body.mode) || "letter").trim().toLowerCase();
+  const rawMode = String((body && body.mode) || "letter").trim().toLowerCase();
+  const mode = rawMode === "whisper" ? "garden_whisper" : rawMode;
   if (!["letter", "sommelier", "garden_whisper", "oracle"].includes(mode)) {
     return sendJson(res, 400, { ok: false, error: "Unsupported mode" });
   }

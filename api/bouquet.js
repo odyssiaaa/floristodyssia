@@ -4,6 +4,16 @@ const crypto = require("crypto");
 
 const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ID_RE = /^[A-Za-z0-9_-]{5,16}$/;
+const ALLOWED_WORLDS = ["sky", "land", "underwater"];
+const GARDEN_SELECT = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,created_at";
+
+function getWibDateStr(offsetDays = 0) {
+  return new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
+}
+
+function sanitizeGardenText(v, maxLen) {
+  return String(v || "").replace(/\s+/g, " ").trim().slice(0, maxLen);
+}
 const MAX_PAYLOAD_BYTES = 60000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const CANONICAL_BASE = "https://floristodyssia.vercel.app";
@@ -103,7 +113,7 @@ async function cleanupExpiredBouquets(url, serviceKey) {
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader("Allow", "GET, POST, OPTIONS");
+  res.setHeader("Allow", "GET, POST, PATCH, OPTIONS");
   const method = String(req.method || "GET").toUpperCase();
 
   if (method === "OPTIONS") {
@@ -113,13 +123,58 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  if (method !== "GET" && method !== "POST") {
+  if (method !== "GET" && method !== "POST" && method !== "PATCH") {
     return sendJson(res, 405, { ok: false, error: "Method not allowed" });
   }
 
   if (method === "GET") {
     const reqUrl = new URL(req.url || "/", CANONICAL_BASE);
-    const id = String((req.query && req.query.id) || reqUrl.searchParams.get("id") || "").trim();
+    const reqType = String((req.query && req.query.type) || reqUrl.searchParams.get("type") || "").trim().toLowerCase();
+    const gardenParam = String((req.query && req.query.garden) || reqUrl.searchParams.get("garden") || "").trim();
+    const idParam = String((req.query && req.query.id) || reqUrl.searchParams.get("id") || "").trim();
+
+    if (reqType === "garden" || gardenParam) {
+      const id = gardenParam || idParam;
+      if (!ID_RE.test(id)) {
+        return sendJson(res, 400, { ok: false, error: "Invalid garden id" });
+      }
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key) {
+        return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
+      }
+      try {
+        const endpoint = `${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}&select=${GARDEN_SELECT}&limit=1`;
+        const resp = await fetch(endpoint, {
+          method: "GET",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            Accept: "application/json",
+          },
+        });
+        if (!resp.ok) {
+          const detail = await resp.text().catch(() => "");
+          console.error("[api/bouquet] Supabase garden GET error:", resp.status, detail.slice(0, 200));
+          return sendJson(res, 502, {
+            ok: false,
+            fallback: true,
+            error: "Upstream read error",
+            status: resp.status,
+            detail: detail.slice(0, 200),
+          });
+        }
+        const rows = await resp.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return sendJson(res, 404, { ok: false, error: "Garden not found" });
+        }
+        return sendJson(res, 200, { ok: true, garden: rows[0], today: getWibDateStr(0) });
+      } catch (err) {
+        console.error("[api/bouquet] Garden GET network error:", err && err.message ? err.message : err);
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+      }
+    }
+
+    const id = idParam;
     if (!ID_RE.test(id)) {
       return sendJson(res, 400, { ok: false, error: "Invalid bouquet id" });
     }
@@ -166,6 +221,102 @@ module.exports = async function handler(req, res) {
     }
   }
 
+  // PATCH — daily light watering for Couple Garden ("Taman Berdua")
+  if (method === "PATCH") {
+    const { url, key } = getSupabaseConfig();
+    if (!url || !key) {
+      return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
+    }
+    const id = String((body && body.id) || "").trim();
+    const partner = String((body && body.partner) || "").trim().toLowerCase();
+    const note = sanitizeGardenText(body && body.note, 180);
+    if (!ID_RE.test(id)) {
+      return sendJson(res, 400, { ok: false, error: "Invalid garden id" });
+    }
+    if (partner !== "a" && partner !== "b") {
+      return sendJson(res, 400, { ok: false, error: "Invalid partner role" });
+    }
+    try {
+      const getEndpoint = `${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}&select=${GARDEN_SELECT}&limit=1`;
+      const gResp = await fetch(getEndpoint, {
+        method: "GET",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          Accept: "application/json",
+        },
+      });
+      if (!gResp.ok) {
+        const detail = await gResp.text().catch(() => "");
+        console.error("[api/bouquet] Supabase garden PATCH read error:", gResp.status, detail.slice(0, 200));
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream read error", status: gResp.status });
+      }
+      const rows = await gResp.json();
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return sendJson(res, 404, { ok: false, error: "Garden not found" });
+      }
+      const row = rows[0];
+      const today = getWibDateStr(0);
+      const yesterday = getWibDateStr(-1);
+      const prevA = row.last_watered_a || null;
+      const prevB = row.last_watered_b || null;
+      const prevStreak = Math.max(1, Number(row.streak_count) || 1);
+      const alreadyWatered = (partner === "a" && prevA === today) || (partner === "b" && prevB === today);
+      const nextA = partner === "a" ? today : prevA;
+      const nextB = partner === "b" ? today : prevB;
+      const lastMax = [prevA, prevB].filter(Boolean).sort().pop() || null;
+
+      let nextStreak = prevStreak;
+      if (alreadyWatered) {
+        nextStreak = prevStreak;
+      } else if (prevA !== today && prevB !== today) {
+        nextStreak = lastMax === yesterday ? Math.min(9999, prevStreak + 1) : 1;
+      } else {
+        nextStreak = prevStreak === 1 ? 2 : prevStreak;
+      }
+
+      const patchBody = {
+        streak_count: nextStreak,
+        last_watered_a: nextA,
+        last_watered_b: nextB,
+      };
+      if (note) patchBody.daily_note = note;
+
+      const patchResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify(patchBody),
+      });
+      if (!patchResp.ok) {
+        const detail = await patchResp.text().catch(() => "");
+        console.error("[api/bouquet] Supabase garden PATCH write error:", patchResp.status, detail.slice(0, 200));
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: patchResp.status });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        garden: Object.assign({}, row, patchBody),
+        today,
+        alreadyWatered,
+        bothWateredToday: nextA === today && nextB === today,
+        streakIncreased: nextStreak > prevStreak,
+      });
+    } catch (err) {
+      console.error("[api/bouquet] Garden PATCH network error:", err && err.message ? err.message : err);
+      return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+    }
+  }
+
   // POST — store bouquet snapshot in Supabase & return short link (?g=XXXXXX)
   const { url, key, serviceKey } = getSupabaseConfig();
   if (!url || !key) {
@@ -177,6 +328,76 @@ module.exports = async function handler(req, res) {
     body = await readJsonBody(req);
   } catch (err) {
     return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
+  }
+
+  // POST type="garden" — create a new Couple Garden ("Taman Berdua")
+  if (body && body.type === "garden") {
+    const partnerA = sanitizeGardenText(body.partner_a, 40);
+    const partnerB = sanitizeGardenText(body.partner_b, 40);
+    if (!partnerA || !partnerB) {
+      return sendJson(res, 400, { ok: false, error: "Nama kedua pasangan wajib diisi" });
+    }
+    const flowerType = sanitizeGardenText(body.flower_type, 40) || "peony_higanbana";
+    const flowerWords = sanitizeGardenText(body.flower_words, 40).toUpperCase() || "FOREVER";
+    const rawWorld = sanitizeGardenText(body.world_theme, 20).toLowerCase();
+    const worldTheme = ALLOWED_WORLDS.includes(rawWorld) ? rawWorld : "sky";
+    const tint = sanitizeGardenText(body.tint, 32) || "default";
+    const dailyNote = sanitizeGardenText(body.daily_note, 180);
+    const today = getWibDateStr(0);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const id = generateShortId(6);
+      const row = {
+        id,
+        partner_a: partnerA,
+        partner_b: partnerB,
+        flower_type: flowerType,
+        flower_words: flowerWords,
+        world_theme: worldTheme,
+        tint,
+        streak_count: 1,
+        last_watered_a: today,
+        last_watered_b: null,
+        daily_note: dailyNote,
+      };
+      try {
+        const resp = await fetch(`${url}/rest/v1/couple_gardens`, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify(row),
+        });
+        if (resp.status === 409) continue;
+        if (!resp.ok) {
+          const detail = await resp.text().catch(() => "");
+          console.error("[api/bouquet] Supabase garden POST error:", resp.status, detail.slice(0, 200));
+          return sendJson(res, 502, {
+            ok: false,
+            fallback: true,
+            error: "Upstream write error",
+            status: resp.status,
+            detail: detail.slice(0, 200),
+          });
+        }
+        const gardenUrl = `${CANONICAL_BASE}/?garden=${id}`;
+        return sendJson(res, 201, {
+          ok: true,
+          id,
+          garden: Object.assign({}, row, { created_at: new Date().toISOString() }),
+          today,
+          shortUrl: gardenUrl,
+          gardenUrl,
+        });
+      } catch (err) {
+        console.error("[api/bouquet] Garden POST network error:", err && err.message ? err.message : err);
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+      }
+    }
+    return sendJson(res, 503, { ok: false, fallback: true, error: "Could not allocate garden id" });
   }
 
   // POST action="react" — save recipient secret reaction & 1-line reply into Supabase bouquets.payload.reactions

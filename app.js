@@ -539,6 +539,50 @@
   const qrCanvas = document.getElementById("qrCanvas");
 
   const brandHud = document.getElementById("brandHud");
+  const maisonEntrance = document.getElementById("maisonEntrance");
+  const landingLangSwitcher = document.getElementById("landingLangSwitcher");
+  const doorStudio = document.getElementById("doorStudio");
+  const doorGarden = document.getElementById("doorGarden");
+  const doorHaute = document.getElementById("doorHaute");
+  const doorConservatory = document.getElementById("doorConservatory");
+  const landingConservatoryBadge = document.getElementById("landingConservatoryBadge");
+  const gardenHud = document.getElementById("gardenHud");
+  const gardenStreakTitle = document.getElementById("gardenStreakTitle");
+  const gardenStageBadge = document.getElementById("gardenStageBadge");
+  const gardenStatusA = document.getElementById("gardenStatusA");
+  const gardenStatusB = document.getElementById("gardenStatusB");
+  const gardenNoteBox = document.getElementById("gardenNoteBox");
+  const gardenNoteText = document.getElementById("gardenNoteText");
+  const btnGardenRoleA = document.getElementById("btnGardenRoleA");
+  const btnGardenRoleB = document.getElementById("btnGardenRoleB");
+  const gardenNoteInput = document.getElementById("gardenNoteInput");
+  const btnGardenWater = document.getElementById("btnGardenWater");
+  const btnGardenShare = document.getElementById("btnGardenShare");
+  const btnGardenNew = document.getElementById("btnGardenNew");
+  const gardenCreateModal = document.getElementById("gardenCreateModal");
+  const btnGardenModalClose = document.getElementById("btnGardenModalClose");
+  const gardenExistingList = document.getElementById("gardenExistingList");
+  const inputGardenPartnerA = document.getElementById("inputGardenPartnerA");
+  const inputGardenPartnerB = document.getElementById("inputGardenPartnerB");
+  const gardenFlowerSelect = document.getElementById("gardenFlowerSelect");
+  const inputGardenWord = document.getElementById("inputGardenWord");
+  const gardenWorldSelect = document.getElementById("gardenWorldSelect");
+  const inputGardenInitNote = document.getElementById("inputGardenInitNote");
+  const btnGardenPlant = document.getElementById("btnGardenPlant");
+  const inputGardenJoinCode = document.getElementById("inputGardenJoinCode");
+  const btnGardenJoin = document.getElementById("btnGardenJoin");
+  const conservatoryGardensWrap = document.getElementById("conservatoryGardensWrap");
+  const conservatoryGardenList = document.getElementById("conservatoryGardenList");
+
+  const GARDEN_ARCHIVE_KEY = "odyssia_couple_gardens";
+  let landingMode = false;
+  let gardenMode = false;
+  let activeGarden = null;
+  let activeGardenRole = "a";
+  let activeGardenToday = "";
+  let gardenEternalTimer = 0;
+  let gardenSparkTimer = 0;
+  let gardenSavedDraft = null;
   const activeFlowerPill = document.getElementById("activeFlowerPill");
   const studioDrawer = document.getElementById("studioDrawer");
   const drawerHandle = document.getElementById("drawerHandle");
@@ -5955,6 +5999,12 @@
         return;
       }
       const pathMatch = String(window.location.pathname || "").match(/^\/g\/([A-Za-z0-9_-]{5,16})\/?$/);
+      const gardenPathMatch = String(window.location.pathname || "").match(/^\/garden\/([A-Za-z0-9_-]{5,16})\/?$/);
+      const gardenId = (params.get("garden") || (gardenPathMatch ? gardenPathMatch[1] : "")).trim();
+      if (gardenId && /^[A-Za-z0-9_-]{5,16}$/.test(gardenId)) {
+        const opened = await loadAndOpenGarden(gardenId, true);
+        if (opened) return;
+      }
       const shortId = (params.get("g") || (pathMatch ? pathMatch[1] : "")).trim();
       if (shortId && /^[A-Za-z0-9_-]{5,16}$/.test(shortId)) {
         try {
@@ -6005,7 +6055,18 @@
         } else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
         return;
       }
+      if (hash.startsWith("#garden=")) {
+        try {
+          const decG = decodeGiftPayload(hash.slice(8));
+          if (decG && decG.id && decG.partner_a && decG.partner_b) {
+            enterGardenMode(decG, getClientWibDateStr());
+            return;
+          }
+        } catch (_) {}
+      }
       if (typeof restoreStudioDraft === "function") restoreStudioDraft();
+      const isAdminParam = params.get("admin") === "odyssia";
+      if (!isAdminParam) enterLandingMode();
     } catch (err) {
       console.error("Route init error:", err);
       showToast("Terjadi kendala memuat tautan — membuka studio");
@@ -6421,6 +6482,16 @@
         "Di antara ribuan bintang malam ini, semoga hatimu selalu menemukan tenang.",
         "Selamat merayakan dirimu sendiri — terima kasih telah bertahan dan bertumbuh.",
       ],
+      entranceTitle: "Abadikan Perasaan dalam Kelopak Cahaya yang Tak Pernah Layu",
+      entranceSub: "Rangkai buket bunga 3D kata-kata bercahaya dengan melodi, rawat taman harian bersama pasangan, atau pesan edisi Haute Couture.",
+      doorStudioBadge: "Gratis · 3D Interaktif", doorStudioTitle: "Rangkai & Kirim Buket",
+      doorStudioDesc: "Cipta buket bunga 3D interaktif lengkap dengan lagu, Polaroid kenangan & tautan hadiah.",
+      doorGardenBadge: "Couple Botanical Streak", doorGardenTitle: "Taman Berdua",
+      doorGardenDesc: "Tanam benih bunga bersama pasangan dan siram cahaya setiap hari hingga mekar abadi.",
+      doorHauteBadge: "Video Render Ultra-HD", doorHauteTitle: "Haute Couture",
+      doorHauteDesc: "Galeri pratinjau video 60fps eksklusif & pemesanan rangkaian bespoken.",
+      doorConsBadge: "My Conservatory", doorConsTitle: "Koleksiku",
+      doorConsDesc: "Arsip buket hadiah yang pernah diterima & taman berdua yang aktif dirawat.",
     },
     en: {
       audio: "Audio", hideUi: "Hide UI", sendBouquet: "Send",
@@ -6457,6 +6528,16 @@
         "Under tonight's velvet sky, may your heart always find calm and wonder.",
         "A private garden kept forever in bloom, just for you.",
       ],
+      entranceTitle: "Immortalize Your Feelings in Luminous Petals That Never Fade",
+      entranceSub: "Craft interactive 3D word-art bouquets with music, nurture a shared daily garden with your partner, or order Haute Couture films.",
+      doorStudioBadge: "Free · 3D Interactive", doorStudioTitle: "Craft & Send Bouquet",
+      doorStudioDesc: "Design an interactive 3D bouquet complete with melody, Polaroid frame & gift link.",
+      doorGardenBadge: "Couple Botanical Streak", doorGardenTitle: "Couple Garden",
+      doorGardenDesc: "Plant a shared seed together and water it with light every day until eternal bloom.",
+      doorHauteBadge: "Ultra-HD Video Render", doorHauteTitle: "Haute Couture",
+      doorHauteDesc: "Exclusive 60fps offline rendered films & bespoke commissions.",
+      doorConsBadge: "My Conservatory", doorConsTitle: "My Collection",
+      doorConsDesc: "Archive of received bouquets & active shared gardens you tend together.",
     },
     fr: {
       audio: "Audio", hideUi: "Masquer", sendBouquet: "Offrir",
@@ -6492,6 +6573,16 @@
         "À la douceur que vous semez chaque jour, une création de la Maison de Sang.",
         "Sous la voûte étoilée, que votre cœur trouve toujours paix et émerveillement.",
       ],
+      entranceTitle: "Éternisez vos Sentiments dans des Pétales de Lumière",
+      entranceSub: "Composez un bouquet 3D poétique en musique, cultivez un jardin quotidien à deux ou commandez une édition Haute Couture.",
+      doorStudioBadge: "Gratuit · 3D Interactif", doorStudioTitle: "Composer & Offrir",
+      doorStudioDesc: "Créez un bouquet 3D interactif avec musique, Polaroid et lien cadeau.",
+      doorGardenBadge: "Série Botanique à Deux", doorGardenTitle: "Jardin Partagé",
+      doorGardenDesc: "Plantez une graine ensemble et arrosez-la de lumière chaque jour.",
+      doorHauteBadge: "Rendu Vidéo Ultra-HD", doorHauteTitle: "Haute Couture",
+      doorHauteDesc: "Galerie de vidéos 60fps exclusives et créations sur mesure.",
+      doorConsBadge: "Mon Conservatoire", doorConsTitle: "Ma Collection",
+      doorConsDesc: "Archive de vos bouquets reçus et de vos jardins partagés actifs.",
     },
     jp: {
       audio: "音楽", hideUi: "UI非表示", sendBouquet: "贈る",
@@ -6527,6 +6618,16 @@
         "何気ない日々にそっと寄り添う優しさへ、心からの感謝を込めて。",
         "今夜の静かな星空の下、あなたの心がいつも穏やかでありますように。",
       ],
+      entranceTitle: "決して枯れない光の言葉の花びらに、想いを永遠に",
+      entranceSub: "音楽とともに3D花束を紡ぐか、大切な人と毎日の庭を育てるか、オートクチュール映像をご覧ください。",
+      doorStudioBadge: "無料・3Dインタラクティブ", doorStudioTitle: "花束を作って贈る",
+      doorStudioDesc: "音楽・ポラロイド・秘密のメッセージ付きの3D花束を自由に制作。",
+      doorGardenBadge: "カップルの育成記録", doorGardenTitle: "ふたりの庭園",
+      doorGardenDesc: "一緒に種を植え、毎日光のしずくで育てて永遠の開花へ。",
+      doorHauteBadge: "Ultra-HD 映像作品", doorHauteTitle: "オートクチュール",
+      doorHauteDesc: "限定60fps高精細レンダリング映像とオーダーメイド制作。",
+      doorConsBadge: "マイコレクション", doorConsTitle: "コレクション",
+      doorConsDesc: "受け取った花束と育てている庭園のアーカイブ。",
     },
     ar: {
       audio: "صوت", hideUi: "إخفاء", sendBouquet: "إرسال",
@@ -6562,6 +6663,16 @@
         "كل عام وأنت بخير وسعادة، باقة من النور صيغت خصيصاً لقلبك.",
         "تحت سماء الليل الهادئة، أتمنى لك طمأنينة دائمة وفرحاً لا ينتهي.",
       ],
+      entranceTitle: "خلّد مشاعرك في بتلات مضيئة لا تذبل أبداً",
+      entranceSub: "صمّم باقة ثلاثية الأبعاد مع الموسيقى، أو اعتنِ بحديقة يومية مع شريكك، أو اطلب إصدار هوت كوتور الحصري.",
+      doorStudioBadge: "مجاني · تفاعلي 3D", doorStudioTitle: "تصميم وإرسال باقة",
+      doorStudioDesc: "أنشئ باقة ثلاثية الأبعاد مع موسيقى وصورة بولارويد ورابط هدية.",
+      doorGardenBadge: "سلسلة العناية الثنائية", doorGardenTitle: "حديقة الثنائي",
+      doorGardenDesc: "ازرع بذرة مع شريكك واسقِها بالنور يومياً حتى الإزهار الأبدي.",
+      doorHauteBadge: "فيديو Ultra-HD", doorHauteTitle: "هوت كوتور",
+      doorHauteDesc: "معرض فيديوهات حصرية بدقة 60 إطاراً وطلبات خاصة.",
+      doorConsBadge: "أرشيفي الخاص", doorConsTitle: "مجموعتي",
+      doorConsDesc: "أرشيف الباقات المستلمة والحدائق الثنائية النشطة.",
     },
   };
 
@@ -6579,8 +6690,9 @@
       if (k && dict[k]) el.setAttribute("placeholder", dict[k]);
     });
     if (langSwitcher) langSwitcher.querySelectorAll(".lang-btn").forEach((el) => el.classList.toggle("active", el.dataset.lang === safeLang));
+    if (landingLangSwitcher) landingLangSwitcher.querySelectorAll(".lang-btn").forEach((el) => el.classList.toggle("active", el.dataset.lang === safeLang));
     const isRtl = safeLang === "ar";
-    [liveCardPreview, dedicationCard, giftCurtainCard].forEach((c) => {
+    [liveCardPreview, dedicationCard, giftCurtainCard, maisonEntrance, gardenHud].forEach((c) => {
       if (c) c.setAttribute("dir", isRtl ? "rtl" : "ltr");
     });
     if (save) {
@@ -6590,6 +6702,9 @@
     updateLiveCardPreview();
   }
   if (langSwitcher) langSwitcher.querySelectorAll(".lang-btn").forEach((b) => {
+    b.addEventListener("click", () => applyLanguage(b.dataset.lang, true));
+  });
+  if (landingLangSwitcher) landingLangSwitcher.querySelectorAll(".lang-btn").forEach((b) => {
     b.addEventListener("click", () => applyLanguage(b.dataset.lang, true));
   });
 
@@ -6685,6 +6800,7 @@
   };
   if (hcBtnTry3D) hcBtnTry3D.addEventListener("click", () => {
     const cfg = HC_3D_MAP[activeHcId];
+    if (landingMode || gardenMode) enterStudioMode();
     if (cfg) {
       Object.assign(state, cfg);
       state.stemCount = cfg.arrangement === "bouquet" ? 7 : state.stemCount;
@@ -6784,7 +6900,7 @@
     const fState = flower.update(t);
     if (!paused) updateEffects(t, dt, flower.dripWorld);
 
-    const centered = uiHidden || state.giftMode || mob;
+    const centered = uiHidden || state.giftMode || landingMode || gardenMode || mob;
     let targetFrac = 0.50;
     if (!centered && studioDrawer) {
       const dRect = studioDrawer.getBoundingClientRect();
@@ -6795,7 +6911,30 @@
     const scaleFit = Math.min(viewW / 1280, viewH / 800) * flower.camScale;
     let mobFovMul = 0.88;
     let targetCy = viewH * 0.52;
-    if (mob) {
+    if (landingMode) {
+      targetCy = viewH * (mob ? 0.44 : 0.48);
+      mobFovMul = 0.94;
+    } else if (gardenMode) {
+      targetCy = viewH * (mob ? 0.42 : 0.46);
+      mobFovMul = 0.86;
+      if (!paused && activeGarden) {
+        const gStreak = Math.max(1, Number(activeGarden.streak_count) || 1);
+        if (gStreak >= 14) {
+          gardenEternalTimer += dt;
+          if (gardenEternalTimer >= 5.5) {
+            gardenEternalTimer = 0;
+            spawnLanternBurst(curCx + (Math.random() - 0.5) * viewW * 0.34, curCy + viewH * 0.14, 2);
+          }
+        }
+        if (gStreak >= 7) {
+          gardenSparkTimer += dt;
+          if (gardenSparkTimer >= 2.6 && typeof spawnStardustRipple === "function") {
+            gardenSparkTimer = 0;
+            spawnStardustRipple(curCx + (Math.random() - 0.5) * 140, curCy + (Math.random() - 0.5) * 100, false);
+          }
+        }
+      }
+    } else if (mob) {
       if (!uiHidden && !state.giftMode) {
         if (sheetState === "minimized") {
           targetCy = viewH * 0.46;
@@ -7247,8 +7386,51 @@
   function renderConservatoryModal() {
     if (!conservatoryList || !conservatoryEmpty) return;
     conservatoryList.innerHTML = "";
+    const gardens = loadGardenArchive();
     const list = loadConservatory();
-    conservatoryEmpty.classList.toggle("hidden", list.length > 0);
+    if (conservatoryGardensWrap && conservatoryGardenList) {
+      conservatoryGardenList.innerHTML = "";
+      conservatoryGardensWrap.classList.toggle("hidden", gardens.length === 0);
+      gardens.forEach((g) => {
+        const st = getGardenStage(g.streak_count || 1);
+        const row = document.createElement("div");
+        row.className = "conservatory-item";
+        const meta = document.createElement("div");
+        meta.className = "cons-meta";
+        const t = document.createElement("div");
+        t.className = "cons-title";
+        t.textContent = `💑 ${g.partner_a} & ${g.partner_b}`;
+        const s = document.createElement("div");
+        s.className = "cons-sub";
+        s.textContent = `🔥 ${Math.max(1, Number(g.streak_count) || 1)} hari · ${st.icon} ${st.name}`;
+        meta.appendChild(t); meta.appendChild(s);
+
+        const acts = document.createElement("div");
+        acts.className = "cons-actions";
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "cons-open";
+        openBtn.textContent = "Rawat";
+        openBtn.addEventListener("click", async () => {
+          setModalOpen(conservatoryModal, false);
+          await loadAndOpenGarden(g.id, false);
+        });
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "cons-del";
+        del.textContent = "✕";
+        del.setAttribute("aria-label", "Hapus taman dari arsip");
+        del.addEventListener("click", () => {
+          removeGardenFromArchive(g.id);
+          renderConservatoryModal();
+          updateLandingConservatoryBadge();
+        });
+        acts.appendChild(openBtn); acts.appendChild(del);
+        row.appendChild(meta); row.appendChild(acts);
+        conservatoryGardenList.appendChild(row);
+      });
+    }
+    conservatoryEmpty.classList.toggle("hidden", list.length > 0 || gardens.length > 0);
     list.forEach((item, idx) => {
       const row = document.createElement("div");
       row.className = "conservatory-item";
@@ -7278,6 +7460,7 @@
         const next = loadConservatory().filter((_, i) => i !== idx);
         try { localStorage.setItem(CONSERVATORY_KEY, JSON.stringify(next)); } catch (_) {}
         renderConservatoryModal();
+        updateLandingConservatoryBadge();
       });
       acts.appendChild(a); acts.appendChild(del);
       row.appendChild(meta); row.appendChild(acts);
@@ -7390,11 +7573,498 @@
     showToast("✓ Rekomendasi Matchmaker diterapkan");
   });
 
+  // =========================================================================
+  // 7. Royal Landing Page ("Maison Entrance") & Couple Botanical Streak
+  // =========================================================================
+  function getClientWibDateStr(offsetDays = 0) {
+    return new Date(Date.now() + 7 * 3600000 + offsetDays * 86400000).toISOString().slice(0, 10);
+  }
+
+  function getGardenStage(streakRaw) {
+    const s = Math.max(1, Number(streakRaw) || 1);
+    if (s <= 2) return { name: "Tunas Cahaya", icon: "🌱", scalePct: 35, dnaScale: 0.35, dnaOpen: 0.25, goldSpark: false, eternal: false };
+    if (s <= 6) return { name: "Kuncup Mekar", icon: "🌷", scalePct: 65, dnaScale: 0.65, dnaOpen: 0.58, goldSpark: false, eternal: false };
+    if (s <= 13) return { name: "Mekar Sempurna", icon: "🌸", scalePct: 100, dnaScale: 1.0, dnaOpen: 1.0, goldSpark: true, eternal: false };
+    return { name: "Royal Eternal Bloom", icon: "👑", scalePct: 115, dnaScale: 1.15, dnaOpen: 1.0, goldSpark: true, eternal: true };
+  }
+
+  function loadGardenArchive() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(GARDEN_ARCHIVE_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function saveGardenToArchive(g) {
+    if (!g || !g.id) return;
+    try {
+      const list = loadGardenArchive().filter((x) => x && x.id !== g.id);
+      list.unshift(g);
+      localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (_) {}
+    updateLandingConservatoryBadge();
+  }
+
+  function removeGardenFromArchive(id) {
+    try {
+      const list = loadGardenArchive().filter((x) => x && x.id !== id);
+      localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function updateLandingConservatoryBadge() {
+    if (!landingConservatoryBadge) return;
+    const total = loadConservatory().length + loadGardenArchive().length;
+    landingConservatoryBadge.textContent = String(total);
+    landingConservatoryBadge.classList.toggle("hidden", total <= 0);
+  }
+
+  function enterLandingMode() {
+    if (state.giftMode) return;
+    const wasGarden = gardenMode;
+    landingMode = true;
+    gardenMode = false;
+    activeGarden = null;
+    document.body.classList.add("landing-mode");
+    document.body.classList.remove("garden-mode");
+    setModalOpen(maisonEntrance, true);
+    setModalOpen(gardenHud, false);
+    if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
+
+    if (wasGarden) {
+      if (gardenSavedDraft) {
+        Object.assign(state, gardenSavedDraft);
+        gardenSavedDraft = null;
+      } else {
+        state.flower = "peony_higanbana";
+        state.word = "CRIMSON";
+        state.world = "sky";
+        state.theme = "blood_moon";
+        state.color = "default";
+        state.effect = "blood";
+        state.arrangement = "single";
+        state.dnaScale = 1.0;
+        state.dnaOpen = 1.0;
+        state.recipient = "";
+      }
+      if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+      rebuildGeometry();
+      rebuildThemeAssets();
+      resetEffects();
+      simTime = Math.max(simTime, 3.6);
+      try {
+        if (window.location.protocol !== "file:") {
+          const clean = new URL(window.location.href);
+          if (clean.searchParams.has("garden") || /^\/garden\//.test(clean.pathname)) {
+            window.history.replaceState({}, "", "/");
+          }
+        }
+      } catch (_) {}
+    } else if (simTime < 1.2) {
+      simTime = 1.2;
+    }
+    updateLandingConservatoryBadge();
+    resize();
+  }
+
+  function enterStudioMode() {
+    const wasGarden = gardenMode;
+    landingMode = false;
+    gardenMode = false;
+    activeGarden = null;
+    document.body.classList.remove("landing-mode", "garden-mode");
+    setModalOpen(maisonEntrance, false);
+    setModalOpen(gardenHud, false);
+    setModalOpen(gardenCreateModal, false);
+    if (wasGarden) {
+      if (gardenSavedDraft) {
+        Object.assign(state, gardenSavedDraft);
+        gardenSavedDraft = null;
+      } else {
+        state.dnaScale = 1.0;
+        state.dnaOpen = 1.0;
+      }
+      if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+      rebuildGeometry();
+      rebuildThemeAssets();
+      resetEffects();
+      try {
+        if (window.location.protocol !== "file:") {
+          window.history.replaceState({}, "", "/");
+        }
+      } catch (_) {}
+    }
+    syncActiveUI();
+    updateShareOutputs();
+    resize();
+  }
+
+  function renderGardenHud(garden, todayStr) {
+    if (!garden) return;
+    const today = todayStr || activeGardenToday || getClientWibDateStr();
+    const streak = Math.max(1, Number(garden.streak_count) || 1);
+    const stage = getGardenStage(streak);
+    const nameA = clampText(garden.partner_a || "Pasangan A", 40);
+    const nameB = clampText(garden.partner_b || "Pasangan B", 40);
+    const doneA = garden.last_watered_a === today;
+    const doneB = garden.last_watered_b === today;
+
+    if (gardenStreakTitle) gardenStreakTitle.textContent = `🔥 Streak ${streak} Hari · ${nameA} & ${nameB}`;
+    if (gardenStageBadge) gardenStageBadge.textContent = `${stage.icon} ${stage.name} (${stage.scalePct}%)`;
+    if (gardenStatusA) {
+      gardenStatusA.textContent = `${doneA ? "✅" : "⏳"} ${nameA}`;
+      gardenStatusA.classList.toggle("is-done", doneA);
+    }
+    if (gardenStatusB) {
+      gardenStatusB.textContent = `${doneB ? "✅" : "⏳"} ${nameB}`;
+      gardenStatusB.classList.toggle("is-done", doneB);
+    }
+    if (btnGardenRoleA) {
+      btnGardenRoleA.textContent = nameA;
+      btnGardenRoleA.classList.toggle("active", activeGardenRole === "a");
+    }
+    if (btnGardenRoleB) {
+      btnGardenRoleB.textContent = nameB;
+      btnGardenRoleB.classList.toggle("active", activeGardenRole === "b");
+    }
+    const note = String(garden.daily_note || "").trim();
+    if (gardenNoteBox && gardenNoteText) {
+      gardenNoteText.textContent = note;
+      gardenNoteBox.classList.toggle("hidden", !note);
+    }
+    if (btnGardenWater) {
+      const myDone = activeGardenRole === "a" ? doneA : doneB;
+      btnGardenWater.textContent = myDone ? "💧 Perbarui Catatan Hari Ini" : "💧 Siram Cahaya Hari Ini";
+    }
+  }
+
+  function applyGardenVisuals(garden) {
+    const streak = Math.max(1, Number(garden.streak_count) || 1);
+    const stage = getGardenStage(streak);
+    state.flower = validId(garden.flower_type, FLOWER_META, "peony_higanbana");
+    state.word = clampText(garden.flower_words || "FOREVER", 24).toUpperCase() || "FOREVER";
+    state.world = ["sky", "land", "underwater"].includes(garden.world_theme) ? garden.world_theme : "sky";
+    state.color = validId(garden.tint, COLOR_META, "default");
+    state.arrangement = "single";
+    state.dnaScale = stage.dnaScale;
+    state.dnaOpen = stage.dnaOpen;
+    state.effect = stage.goldSpark ? "petals" : "blood";
+    state.theme = state.world === "land" ? "rose_gold_dawn" : state.world === "underwater" ? "aurora_night" : "blood_moon";
+    state.recipient = stage.eternal ? `${garden.partner_a} & ${garden.partner_b}` : "";
+    if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+    rebuildGeometry();
+    rebuildThemeAssets();
+    resetEffects();
+    simTime = Math.max(simTime, 3.8);
+    if (stage.eternal && typeof spawnLanternBurst === "function") {
+      spawnLanternBurst(curCx, curCy, 6);
+    }
+  }
+
+  function enterGardenMode(garden, todayStr) {
+    if (!garden) return;
+    if (!gardenMode) {
+      gardenSavedDraft = {
+        flower: state.flower,
+        arrangement: state.arrangement,
+        world: state.world,
+        theme: state.theme,
+        color: state.color,
+        effect: state.effect,
+        word: state.word,
+        dnaScale: state.dnaScale,
+        dnaOpen: state.dnaOpen,
+        recipient: state.recipient,
+      };
+    }
+    landingMode = false;
+    gardenMode = true;
+    activeGarden = Object.assign({}, garden);
+    activeGardenToday = todayStr || getClientWibDateStr();
+    gardenEternalTimer = 0;
+    gardenSparkTimer = 0;
+
+    document.body.classList.remove("landing-mode");
+    document.body.classList.add("garden-mode");
+    setModalOpen(maisonEntrance, false);
+    setModalOpen(gardenCreateModal, false);
+    setModalOpen(gardenHud, true);
+
+    applyGardenVisuals(activeGarden);
+    renderGardenHud(activeGarden, activeGardenToday);
+    saveGardenToArchive(activeGarden);
+
+    try {
+      if (window.location.protocol !== "file:" && activeGarden.id) {
+        window.history.replaceState({}, "", `/?garden=${encodeURIComponent(activeGarden.id)}`);
+      }
+    } catch (_) {}
+    resize();
+  }
+
+  function makeLocalGardenId() {
+    const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+    let id = "lg";
+    for (let i = 0; i < 4; i++) id += chars[Math.floor(Math.random() * chars.length)];
+    return id;
+  }
+
+  async function loadAndOpenGarden(gardenId, silent = false) {
+    const id = String(gardenId || "").trim();
+    if (!/^[A-Za-z0-9_-]{5,16}$/.test(id)) {
+      if (!silent) showToast("Kode taman tidak valid");
+      return false;
+    }
+    try {
+      const res = await fetch(`/api/bouquet?type=garden&id=${encodeURIComponent(id)}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok && data.garden) {
+          enterGardenMode(data.garden, data.today);
+          return true;
+        }
+      }
+    } catch (_) {}
+    const localHit = loadGardenArchive().find((x) => x && x.id === id);
+    if (localHit) {
+      enterGardenMode(localHit, getClientWibDateStr());
+      showToast("Membuka Taman Berdua dari arsip lokal");
+      return true;
+    }
+    if (!silent) showToast("Taman Berdua tidak ditemukan");
+    return false;
+  }
+
+  function openGardenCreateModal() {
+    if (gardenExistingList) {
+      gardenExistingList.innerHTML = "";
+      const saved = loadGardenArchive();
+      gardenExistingList.classList.toggle("hidden", saved.length === 0);
+      saved.slice(0, 3).forEach((g) => {
+        const st = getGardenStage(g.streak_count || 1);
+        const row = document.createElement("div");
+        row.className = "conservatory-item";
+        const meta = document.createElement("div");
+        meta.className = "cons-meta";
+        const t = document.createElement("div");
+        t.className = "cons-title";
+        t.textContent = `${g.partner_a} & ${g.partner_b}`;
+        const s = document.createElement("div");
+        s.className = "cons-sub";
+        s.textContent = `🔥 ${Math.max(1, Number(g.streak_count) || 1)} hari · ${st.icon} ${st.name}`;
+        meta.appendChild(t); meta.appendChild(s);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cons-open";
+        btn.textContent = "Lanjutkan";
+        btn.addEventListener("click", () => loadAndOpenGarden(g.id, false));
+        row.appendChild(meta); row.appendChild(btn);
+        gardenExistingList.appendChild(row);
+      });
+    }
+    setModalOpen(gardenCreateModal, true);
+  }
+
+  if (btnGardenModalClose) btnGardenModalClose.addEventListener("click", () => setModalOpen(gardenCreateModal, false));
+  if (gardenCreateModal) gardenCreateModal.addEventListener("click", (e) => { if (e.target === gardenCreateModal) setModalOpen(gardenCreateModal, false); });
+
+  if (doorStudio) doorStudio.addEventListener("click", enterStudioMode);
+  if (doorGarden) doorGarden.addEventListener("click", openGardenCreateModal);
+  if (doorHaute) doorHaute.addEventListener("click", () => openHcModal("starlit_roses"));
+  if (doorConservatory) doorConservatory.addEventListener("click", () => {
+    renderConservatoryModal();
+    setModalOpen(conservatoryModal, true);
+  });
+
+  if (brandHud) {
+    const goHome = () => {
+      if (state.giftMode || landingMode) return;
+      enterLandingMode();
+    };
+    brandHud.addEventListener("click", goHome);
+    brandHud.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goHome();
+      }
+    });
+  }
+
+  if (btnGardenRoleA) btnGardenRoleA.addEventListener("click", () => {
+    activeGardenRole = "a";
+    if (activeGarden) renderGardenHud(activeGarden, activeGardenToday);
+  });
+  if (btnGardenRoleB) btnGardenRoleB.addEventListener("click", () => {
+    activeGardenRole = "b";
+    if (activeGarden) renderGardenHud(activeGarden, activeGardenToday);
+  });
+  if (btnGardenNew) btnGardenNew.addEventListener("click", openGardenCreateModal);
+
+  if (btnGardenPlant) btnGardenPlant.addEventListener("click", async () => {
+    const partnerA = clampText(inputGardenPartnerA ? inputGardenPartnerA.value : "", 40);
+    const partnerB = clampText(inputGardenPartnerB ? inputGardenPartnerB.value : "", 40);
+    if (!partnerA || !partnerB) {
+      showToast("Isi nama kamu & pasangan terlebih dahulu");
+      return;
+    }
+    const flowerType = gardenFlowerSelect ? gardenFlowerSelect.value : "peony_higanbana";
+    const flowerWords = clampText(inputGardenWord ? inputGardenWord.value : "FOREVER", 24).toUpperCase() || "FOREVER";
+    const worldTheme = gardenWorldSelect ? gardenWorldSelect.value : "sky";
+    const dailyNote = clampText(inputGardenInitNote ? inputGardenInitNote.value : "", 140);
+
+    btnGardenPlant.disabled = true;
+    btnGardenPlant.textContent = "Menanam benih...";
+    let garden = null;
+    let today = getClientWibDateStr();
+    try {
+      const res = await fetch("/api/bouquet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "garden",
+          partner_a: partnerA,
+          partner_b: partnerB,
+          flower_type: flowerType,
+          flower_words: flowerWords,
+          world_theme: worldTheme,
+          tint: "default",
+          daily_note: dailyNote,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data && data.ok && data.garden) {
+        garden = data.garden;
+        today = data.today || today;
+      }
+    } catch (_) {}
+
+    if (!garden) {
+      garden = {
+        id: makeLocalGardenId(),
+        partner_a: partnerA,
+        partner_b: partnerB,
+        flower_type: flowerType,
+        flower_words: flowerWords,
+        world_theme: worldTheme,
+        tint: "default",
+        streak_count: 1,
+        last_watered_a: today,
+        last_watered_b: null,
+        daily_note: dailyNote,
+        localOnly: true,
+      };
+      showToast("🌱 Taman disimpan lokal (sinkron cloud aktif setelah migrasi SQL)");
+    } else {
+      showToast("🌱 Taman Berdua berhasil ditanam!");
+    }
+
+    btnGardenPlant.disabled = false;
+    btnGardenPlant.textContent = "🌱 Tanam Benih Berdua";
+    activeGardenRole = "a";
+    enterGardenMode(garden, today);
+  });
+
+  if (btnGardenJoin) btnGardenJoin.addEventListener("click", async () => {
+    const raw = String(inputGardenJoinCode ? inputGardenJoinCode.value : "").trim();
+    const match = raw.match(/garden=([A-Za-z0-9_-]{5,16})/i) || raw.match(/\/garden\/([A-Za-z0-9_-]{5,16})/i);
+    const code = match ? match[1] : raw;
+    await loadAndOpenGarden(code, false);
+  });
+
+  if (btnGardenWater) btnGardenWater.addEventListener("click", async () => {
+    if (!activeGarden) return;
+    const note = clampText(gardenNoteInput ? gardenNoteInput.value : "", 140);
+    btnGardenWater.disabled = true;
+    let updated = null;
+    let today = activeGardenToday || getClientWibDateStr();
+    let streakIncreased = false;
+
+    if (!activeGarden.localOnly) {
+      try {
+        const res = await fetch("/api/bouquet", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "garden",
+            id: activeGarden.id,
+            partner: activeGardenRole,
+            note,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data && data.ok && data.garden) {
+          updated = data.garden;
+          today = data.today || today;
+          streakIncreased = Boolean(data.streakIncreased);
+        }
+      } catch (_) {}
+    }
+
+    if (!updated) {
+      const yesterday = getClientWibDateStr(-1);
+      const prevA = activeGarden.last_watered_a || null;
+      const prevB = activeGarden.last_watered_b || null;
+      const prevStreak = Math.max(1, Number(activeGarden.streak_count) || 1);
+      const already = (activeGardenRole === "a" && prevA === today) || (activeGardenRole === "b" && prevB === today);
+      const nextA = activeGardenRole === "a" ? today : prevA;
+      const nextB = activeGardenRole === "b" ? today : prevB;
+      const lastMax = [prevA, prevB].filter(Boolean).sort().pop() || null;
+      let nextStreak = prevStreak;
+      if (!already) {
+        if (prevA !== today && prevB !== today) nextStreak = lastMax === yesterday ? prevStreak + 1 : 1;
+        else nextStreak = prevStreak === 1 ? 2 : prevStreak;
+      }
+      streakIncreased = nextStreak > prevStreak;
+      updated = Object.assign({}, activeGarden, {
+        streak_count: nextStreak,
+        last_watered_a: nextA,
+        last_watered_b: nextB,
+        daily_note: note || activeGarden.daily_note || "",
+      });
+    }
+
+    activeGarden = updated;
+    activeGardenToday = today;
+    saveGardenToArchive(activeGarden);
+    applyGardenVisuals(activeGarden);
+    renderGardenHud(activeGarden, today);
+    if (gardenNoteInput) gardenNoteInput.value = "";
+    if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
+    if (audio.playWaxSealSfx) audio.playWaxSealSfx();
+    const st = getGardenStage(activeGarden.streak_count);
+    showToast(streakIncreased ? `✨ Streak naik ke Hari ${activeGarden.streak_count}! (${st.name})` : "💧 Cahaya & catatan hari ini tersimpan");
+    btnGardenWater.disabled = false;
+  });
+
+  if (btnGardenShare) btnGardenShare.addEventListener("click", async () => {
+    if (!activeGarden) return;
+    let shareUrl = `${CANONICAL_ORIGIN}/?garden=${encodeURIComponent(activeGarden.id)}`;
+    if (activeGarden.localOnly) {
+      shareUrl = `${CANONICAL_ORIGIN}/#garden=${encodeGiftPayload(activeGarden)}`;
+    }
+    const shareText = `Rawat Taman Berdua "${activeGarden.partner_a} & ${activeGarden.partner_b}" (🔥 Streak ${Math.max(1, Number(activeGarden.streak_count) || 1)} hari) di Florist Odyssia:`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `Taman Berdua — ${activeGarden.partner_a} & ${activeGarden.partner_b}`, text: shareText, url: shareUrl });
+        return;
+      }
+    } catch (_) {}
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast("✓ Link Taman Berdua disalin!");
+    } catch (_) {
+      showToast(shareUrl);
+    }
+  });
+
+  updateLandingConservatoryBadge();
+
   // Escape closes new modals too
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       setModalOpen(conservatoryModal, false);
       setModalOpen(matchmakerModal, false);
+      setModalOpen(gardenCreateModal, false);
     }
   });
 

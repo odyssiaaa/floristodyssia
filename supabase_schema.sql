@@ -57,3 +57,66 @@ CREATE POLICY "bouquets_public_insert"
     AND jsonb_typeof(payload) = 'object'
     AND pg_column_size(payload) < 100000
   );
+
+-- =========================================================================
+-- Couple Botanical Streak ("Taman Berdua") — ?garden=XXXXXX / /garden/XXXXXX
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.couple_gardens (
+  id text PRIMARY KEY CHECK (char_length(id) BETWEEN 5 AND 16 AND id ~ '^[A-Za-z0-9_-]+$'),
+  partner_a text NOT NULL CHECK (char_length(partner_a) BETWEEN 1 AND 40),
+  partner_b text NOT NULL CHECK (char_length(partner_b) BETWEEN 1 AND 40),
+  flower_type text NOT NULL DEFAULT 'peony_higanbana' CHECK (char_length(flower_type) BETWEEN 1 AND 40),
+  flower_words text NOT NULL DEFAULT 'FOREVER' CHECK (char_length(flower_words) BETWEEN 1 AND 40),
+  world_theme text NOT NULL DEFAULT 'sky' CHECK (world_theme IN ('sky', 'land', 'underwater')),
+  tint text NOT NULL DEFAULT 'default' CHECK (char_length(tint) BETWEEN 1 AND 32),
+  streak_count integer NOT NULL DEFAULT 1 CHECK (streak_count >= 1 AND streak_count <= 9999),
+  last_watered_a date,
+  last_watered_b date,
+  daily_note text DEFAULT '' CHECK (char_length(coalesce(daily_note, '')) <= 180),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_couple_gardens_created_at
+  ON public.couple_gardens (created_at DESC);
+
+ALTER TABLE public.couple_gardens ENABLE ROW LEVEL SECURITY;
+
+-- Least-privilege grants: UPDATE restricted strictly to daily watering columns; DELETE revoked
+GRANT SELECT, INSERT ON TABLE public.couple_gardens TO anon, authenticated;
+GRANT UPDATE (streak_count, last_watered_a, last_watered_b, daily_note) ON TABLE public.couple_gardens TO anon, authenticated;
+REVOKE DELETE ON TABLE public.couple_gardens FROM anon, authenticated;
+
+DROP POLICY IF EXISTS "couple_gardens_public_read" ON public.couple_gardens;
+CREATE POLICY "couple_gardens_public_read"
+  ON public.couple_gardens
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "couple_gardens_public_insert" ON public.couple_gardens;
+CREATE POLICY "couple_gardens_public_insert"
+  ON public.couple_gardens
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (
+    char_length(id) BETWEEN 5 AND 16
+    AND id ~ '^[A-Za-z0-9_-]+$'
+    AND char_length(partner_a) BETWEEN 1 AND 40
+    AND char_length(partner_b) BETWEEN 1 AND 40
+    AND world_theme IN ('sky', 'land', 'underwater')
+    AND streak_count >= 1
+    AND streak_count <= 9999
+    AND char_length(coalesce(daily_note, '')) <= 180
+  );
+
+DROP POLICY IF EXISTS "couple_gardens_public_update" ON public.couple_gardens;
+CREATE POLICY "couple_gardens_public_update"
+  ON public.couple_gardens
+  FOR UPDATE
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (
+    streak_count >= 1
+    AND streak_count <= 9999
+    AND char_length(coalesce(daily_note, '')) <= 180
+  );

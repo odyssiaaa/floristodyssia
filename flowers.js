@@ -1714,7 +1714,7 @@
       open: clamp(Number.isFinite(dna.open) ? dna.open : 1.0, 0.2, 1.0),
       droop: clamp(Number.isFinite(dna.droop) ? dna.droop : 0.5, 0.0, 1.0),
       density: clamp(Number.isFinite(dna.density) ? dna.density : 1.0, 0.5, 1.5),
-      scale: clamp(Number.isFinite(dna.scale) ? dna.scale : 1.0, 0.65, 1.35),
+      scale: clamp(Number.isFinite(dna.scale) ? dna.scale : 1.0, 0.32, 1.35),
     };
 
     // Pre-calibrated anchor/clipping constraints per arrangement BEFORE building flower

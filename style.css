@@ -4873,3 +4873,527 @@ body.ui-hidden .canvas-quick-dock {
 @media (max-width: 420px) {
   .reaction-pills { grid-template-columns: 1fr; }
 }
+
+/* =========================================================================
+   Royal Landing Page ("Maison Entrance") & Couple Botanical Streak HUD
+   ========================================================================= */
+
+/* Mode Visibility Guards */
+body.landing-mode .studio-drawer,
+body.landing-mode .canvas-quick-dock,
+body.landing-mode .mobile-dock,
+body.landing-mode .mobile-quick-pill,
+body.landing-mode #brandHud,
+body.landing-mode #btnHeaderSend,
+body.landing-mode #btnHeaderMenu,
+body.landing-mode .mobile-onboard-tip,
+body.landing-mode .rec-banner {
+  display: none !important;
+}
+body.garden-mode .studio-drawer,
+body.garden-mode .canvas-quick-dock,
+body.garden-mode .mobile-dock,
+body.garden-mode .mobile-quick-pill,
+body.garden-mode #btnHeaderSend,
+body.garden-mode .mobile-onboard-tip {
+  display: none !important;
+}
+.landing-lang-bar {
+  display: none;
+  margin-right: 4px;
+}
+body.landing-mode .landing-lang-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(212, 175, 119, 0.22);
+}
+
+/* Clickable Brand Logo -> Return Home */
+.brand-home-pill {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #f3d6a4;
+  border: 1px solid rgba(212, 175, 119, 0.38);
+  background: rgba(24, 6, 12, 0.72);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.25s var(--ease), transform 0.25s var(--ease);
+}
+body:not(.landing-mode):not(.gift-mode) .brand-hud {
+  pointer-events: auto;
+  cursor: pointer;
+}
+body:not(.landing-mode):not(.gift-mode) .brand-hud .brand-row {
+  pointer-events: auto;
+}
+body:not(.landing-mode):not(.gift-mode) .brand-hud:hover,
+body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible {
+  transform: translateY(-1px);
+  outline: none;
+}
+body:not(.landing-mode):not(.gift-mode) .brand-hud:hover .brand-home-pill,
+body:not(.landing-mode):not(.gift-mode) .brand-hud:focus-visible .brand-home-pill {
+  display: inline-flex;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Maison Entrance Full-Screen Royal Portal */
+.maison-entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(68px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: radial-gradient(circle at 50% 42%, rgba(12, 4, 8, 0.24) 0%, rgba(8, 3, 5, 0.68) 72%, rgba(6, 2, 4, 0.86) 100%);
+  animation: entranceFadeIn 0.55s var(--ease) both;
+}
+@keyframes entranceFadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.entrance-shell {
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(16px, 2.8vh, 28px);
+  margin: auto;
+}
+.entrance-hero {
+  text-align: center;
+  max-width: 660px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.entrance-logo-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(243, 201, 139, 0.62);
+  background: #0c0206;
+  box-shadow: 0 0 28px rgba(184, 29, 58, 0.52), 0 8px 26px rgba(0, 0, 0, 0.68), inset 0 0 12px rgba(8, 2, 5, 0.72);
+}
+.entrance-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  transform: scale(1.06);
+  display: block;
+}
+.entrance-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #f3d6a4;
+  text-shadow: 0 2px 12px rgba(8, 3, 5, 0.9);
+}
+.entrance-title {
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 4.2vw, 44px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: var(--ivory);
+  text-wrap: balance;
+  text-shadow: 0 4px 24px rgba(8, 3, 5, 0.94);
+}
+.entrance-sub {
+  font-size: clamp(12px, 1.5vw, 14px);
+  line-height: 1.58;
+  color: rgba(248, 236, 238, 0.80);
+  max-width: 560px;
+  text-shadow: 0 2px 14px rgba(8, 3, 5, 0.92);
+}
+.entrance-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.portal-card {
+  appearance: none;
+  text-align: left;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 119, 0.28);
+  background: rgba(22, 6, 12, 0.64);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 224, 182, 0.09);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: transform 0.24s var(--ease), border-color 0.24s var(--ease), background 0.24s var(--ease), box-shadow 0.24s var(--ease);
+}
+.portal-card:hover,
+.portal-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(243, 201, 139, 0.68);
+  background: rgba(34, 9, 17, 0.78);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.56), 0 0 24px rgba(184, 29, 58, 0.24);
+  outline: none;
+}
+.portal-primary {
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.76), rgba(46, 9, 19, 0.76));
+  border-color: rgba(243, 201, 139, 0.48);
+}
+.portal-primary:hover,
+.portal-primary:focus-visible {
+  background: linear-gradient(135deg, rgba(146, 22, 47, 0.86), rgba(62, 12, 24, 0.86));
+}
+.portal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.portal-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+.portal-meta-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.portal-badge {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3d6a4;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 119, 0.30);
+  background: rgba(12, 4, 8, 0.46);
+  white-space: nowrap;
+}
+.portal-count-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: #16060b;
+  background: linear-gradient(135deg, #f3d6a4, #d4af77);
+  padding: 2px 7px;
+  border-radius: 999px;
+  min-width: 20px;
+  text-align: center;
+}
+.portal-title {
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 2.2vw, 23px);
+  font-weight: 600;
+  line-height: 1.18;
+  color: var(--ivory);
+}
+.portal-desc {
+  font-size: 12px;
+  line-height: 1.48;
+  color: rgba(248, 236, 238, 0.72);
+}
+
+/* Couple Botanical Streak HUD ("Taman Berdua") */
+.garden-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 22;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(74px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+}
+.garden-top-bar,
+.garden-bottom-dock {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 520px;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 119, 0.34);
+  background: rgba(20, 6, 11, 0.78);
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 224, 182, 0.08);
+  padding: 12px 14px;
+}
+.garden-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.garden-streak-title {
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 2.2vw, 20px);
+  font-weight: 600;
+  color: var(--ivory);
+}
+.garden-stage-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #f3d6a4;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.38);
+  background: rgba(122, 16, 38, 0.42);
+  white-space: nowrap;
+}
+.garden-partners-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.garden-partner-pill {
+  font-size: 11px;
+  color: var(--mauve);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+}
+.garden-partner-pill.is-done {
+  color: #e9ffe8;
+  border-color: rgba(120, 220, 152, 0.48);
+  background: rgba(28, 92, 54, 0.42);
+}
+.garden-bottom-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.garden-note-box {
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(212, 175, 119, 0.09);
+  border: 1px solid rgba(212, 175, 119, 0.24);
+}
+.garden-note-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f3d6a4;
+  margin-bottom: 2px;
+}
+.garden-note-box p {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ivory);
+  word-break: break-word;
+}
+.garden-role-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.garden-role-label {
+  font-size: 11px;
+  color: var(--mauve);
+  margin-right: 2px;
+}
+.garden-role-btn.active {
+  background: rgba(122, 16, 38, 0.85);
+  border-color: rgba(243, 201, 139, 0.65);
+  color: #fff;
+}
+.garden-water-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.garden-water-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 119, 0.28);
+  background: rgba(12, 4, 8, 0.68);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.garden-water-row input:focus {
+  outline: none;
+  border-color: #f3d6a4;
+}
+.garden-water-btn {
+  white-space: nowrap;
+  padding: 10px 14px;
+  font-size: 12px;
+}
+.garden-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.garden-share-btn {
+  flex: 1;
+  font-size: 11.5px;
+  padding: 8px 12px;
+}
+
+/* Couple Garden Create / Join Modal */
+.garden-modal-card {
+  max-width: 470px;
+  text-align: left;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+.garden-existing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.garden-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.garden-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--mauve);
+}
+.garden-field-full {
+  grid-column: 1 / -1;
+}
+.garden-field input,
+.garden-field select {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 119, 0.26);
+  background: rgba(12, 4, 8, 0.72);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.garden-field input:focus,
+.garden-field select:focus {
+  outline: none;
+  border-color: #f3d6a4;
+}
+.garden-plant-btn {
+  width: 100%;
+  margin-bottom: 10px;
+}
+.garden-join-row {
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(212, 175, 119, 0.16);
+}
+.garden-join-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(212, 175, 119, 0.22);
+  background: rgba(12, 4, 8, 0.64);
+  color: var(--ivory);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+/* Conservatory Sections */
+.conservatory-section {
+  margin-bottom: 12px;
+}
+.cons-section-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f3d6a4;
+  margin-top: 10px;
+  margin-bottom: 6px;
+}
+
+/* Responsive Landing & Couple Garden Breakpoints (down to 360px phones) */
+@media (max-width: 640px) {
+  .maison-entrance {
+    align-items: flex-start;
+    padding: calc(62px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+  }
+  .entrance-logo-ring {
+    width: 52px;
+    height: 52px;
+  }
+  .entrance-eyebrow {
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+  }
+  .entrance-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .portal-card {
+    padding: 13px 15px;
+    border-radius: 15px;
+    gap: 5px;
+  }
+  .portal-desc {
+    font-size: 11.5px;
+  }
+  .landing-lang-bar .lang-btn {
+    padding: 4px 6px;
+    font-size: 9.5px;
+  }
+}
+@media (max-width: 480px) {
+  .garden-hud {
+    padding: calc(68px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom));
+  }
+  .garden-top-bar,
+  .garden-bottom-dock {
+    padding: 10px 12px;
+    border-radius: 15px;
+  }
+  .garden-water-row {
+    flex-direction: column;
+  }
+  .garden-actions-row {
+    flex-wrap: wrap;
+  }
+  .garden-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

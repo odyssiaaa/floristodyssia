@@ -6634,6 +6634,8 @@
 
   if (btnHeaderSend) btnHeaderSend.addEventListener("click", () => {
     if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
+    const gwBanner = document.getElementById("gardenWhisperBanner");
+    if (gwBanner) gwBanner.classList.add("hidden");
     switchTab("share");
     if (isMobile()) setSheetState("half");
     if (drawerBodyEl) drawerBodyEl.scrollTo({ top: 0, behavior: "smooth" });
@@ -7787,6 +7789,8 @@
   if (btnOpenConservatory) {
     btnOpenConservatory.addEventListener("click", () => {
       if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
+    const gwBanner = document.getElementById("gardenWhisperBanner");
+    if (gwBanner) gwBanner.classList.add("hidden");
       renderConservatoryModal();
       setModalOpen(conservatoryModal, true);
     });
@@ -7843,7 +7847,7 @@
     "partner:love": { flower: "velvet_rose", word: "FOREVER", world: "sky", theme: "blood_moon", color: "default", why: "Mawar beludru merah tua melambangkan cinta mendalam yang tak pernah pudar di bawah langit malam." },
     "partner:sorry": { flower: "sacred_lotus", word: "PEACE", world: "underwater", theme: "aurora_night", color: "default", why: "Teratai suci di lautan bioluminesensi melambangkan ketulusan, penyesalan lembut, dan awal baru." },
     "friend:thanks": { flower: "sakura", word: "GRACE", world: "land", theme: "sakura_night", color: "blush_pink", why: "Sakura di taman malam memancarkan rasa syukur atas kehadiran sahabat yang selalu hangat." },
-    "friend:celebrate": { flower: "stargazer", word: "SHINE", world: "sky", theme: "rose_gold_dawn", color: "default", why: "Stargazer Lily melambangkan ambisi dan perayaan atas pencapaian luar biasa." },
+    "friend:celebrate": { flower: "stargazer_lily", word: "SHINE", world: "sky", theme: "rose_gold_dawn", color: "default", why: "Stargazer Lily melambangkan ambisi dan perayaan atas pencapaian luar biasa." },
     "family:thanks": { flower: "silk_peonies", word: "WARMTH", world: "land", theme: "rose_gold_dawn", color: "blush_pink", why: "Peony sutra adalah simbol kehormatan, kasih keluarga, dan terima kasih yang tulus." },
     "self:celebrate": { flower: "royal_iris", word: "BLOOM", world: "sky", theme: "violet_dusk", color: "default", why: "Royal Iris mengingatkan kekuatan, keteguhan, dan keindahan bertumbuh dengan caramu sendiri." },
   };
@@ -7851,6 +7855,12 @@
     if (mmStep1) mmStep1.classList.toggle("hidden", step !== 1);
     if (mmStep2) mmStep2.classList.toggle("hidden", step !== 2);
     if (mmResult) mmResult.classList.toggle("hidden", step !== 3);
+    const metaEl = document.getElementById("mmResultMeta");
+    const draftEl = document.getElementById("mmResultDraft");
+    if (step !== 3) {
+      if (metaEl) metaEl.classList.add("hidden");
+      if (draftEl) draftEl.classList.add("hidden");
+    }
   }
   if (btnOpenMatchmaker) {
     btnOpenMatchmaker.addEventListener("click", () => {
@@ -7878,16 +7888,27 @@
   if (mmApplyBtn) mmApplyBtn.addEventListener("click", () => {
     if (!mmRec) return;
     state.flower = validId(mmRec.flower, FLOWER_META, DEFAULT_STATE.flower);
-    state.word = mmRec.word;
-    state.world = mmRec.world;
+    if (mmRec.secondaryFlower && mmRec.secondaryFlower !== "none") {
+      state.secondaryFlower = validId(mmRec.secondaryFlower, FLOWER_META, "none");
+      state.arrangement = "bouquet";
+      if (state.stemCount < 3) state.stemCount = 3;
+    }
+    state.word = String(mmRec.word || "BLOOM").toUpperCase().slice(0, 14);
+    state.world = ["sky", "land", "underwater"].includes(mmRec.world) ? mmRec.world : "sky";
     state.theme = validId(mmRec.theme, THEME_META, DEFAULT_STATE.theme);
     state.color = validId(mmRec.color, COLOR_META, "default");
-    if (inputWord) inputWord.value = state.word;
+    if (inputWord) { inputWord.value = state.word; inputWord.dataset.dirty = "1"; }
+    if (mmRec.draftMessage) {
+      state.message = String(mmRec.draftMessage).slice(0, 220);
+      if (inputMessage) inputMessage.value = state.message;
+      updateLiveCardPreview();
+      updateDedicationCard();
+    }
     if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
     syncActiveUI(); updateShareOutputs();
     setModalOpen(matchmakerModal, false);
-    showToast("✓ Rekomendasi Matchmaker diterapkan");
+    showToast("✦ Rekomendasi Atelier diterapkan");
   });
 
   // =========================================================================
@@ -8298,6 +8319,8 @@
     if (wHud) setModalOpen(wHud, false);
     if (wCard) setModalOpen(wCard, false);
     if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
+    const gwBanner = document.getElementById("gardenWhisperBanner");
+    if (gwBanner) gwBanner.classList.add("hidden");
 
     if (wasGarden || wasGroup || wasWishes) {
       const saved = wasGarden ? gardenSavedDraft : (wasGroup ? groupSavedDraft : wishesSavedDraft);
@@ -8363,6 +8386,8 @@
     setModalOpen(gardenHud, false);
     setModalOpen(gardenCreateModal, false);
     setModalOpen(gardenWaterModal, false);
+    const gwBanner = document.getElementById("gardenWhisperBanner");
+    if (gwBanner) gwBanner.classList.add("hidden");
     const gHud = document.getElementById("groupHud");
     const wHud = document.getElementById("wishesHud");
     const gCreate = document.getElementById("groupCreateModal");
@@ -8871,6 +8896,17 @@
       if (audio.playWaxSealSfx) audio.playWaxSealSfx();
       const extra = shieldUsed ? " · Diselamatkan Perisai Embun" : (shieldEarned ? " · +1 Perisai Embun!" : "");
       showToast(streakIncreased ? `Streak naik ke Hari ${activeGarden.streak_count} (${st.name})${extra}` : `Cahaya & catatan hari ini tersimpan${extra}`);
+    }
+    if (typeof triggerGardenAiWhisper === "function") {
+      triggerGardenAiWhisper({
+        partnerA: activeGarden.partner_a,
+        partnerB: activeGarden.partner_b,
+        actorName: activeGardenRole === "a" ? activeGarden.partner_a : activeGarden.partner_b,
+        streak: activeGarden.streak_count,
+        stageName: st.name,
+        bothWatered: nowBoth,
+        note,
+      });
     }
     btnGardenWaterConfirm.disabled = false;
   });
@@ -10001,6 +10037,7 @@
         applyOracleToScene(oracle);
         renderOracleResult(oracle);
         if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
+        if (typeof enhanceOracleReflectionWithAI === "function") enhanceOracleReflectionWithAI(oracle);
       }, 360);
     });
   }
@@ -10789,6 +10826,258 @@
     if (typeof spawnLanternBurst === "function") spawnLanternBurst(curCx, curCy, 7);
     showToast("✦ Lentera harapanmu telah mengudara!");
   });
+
+  // =========================================================================
+  // WAVE 3: Editorial AI Atelier Integration (POST /api/ai + Local Fallback)
+  // =========================================================================
+  let aiSelectedTone = "puitis";
+  let gardenWhisperTimer = null;
+
+  async function requestAtelierAI(payload, localFallbackFn) {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
+    try {
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok) return data;
+      }
+    } catch (_) {} finally {
+      if (timer) clearTimeout(timer);
+    }
+    return typeof localFallbackFn === "function" ? localFallbackFn() : null;
+  }
+
+  // 1. Tab 3 — "✨ Rangkai Kata" (AI Letter Writer)
+  const btnAiLetterToggle = document.getElementById("btnAiLetterToggle");
+  const aiLetterBox = document.getElementById("aiLetterBox");
+  const aiToneRow = document.getElementById("aiToneRow");
+  const inputAiIdea = document.getElementById("inputAiIdea");
+  const btnAiLetterGen = document.getElementById("btnAiLetterGen");
+
+  if (btnAiLetterToggle && aiLetterBox) {
+    btnAiLetterToggle.addEventListener("click", () => {
+      const open = aiLetterBox.classList.contains("hidden");
+      aiLetterBox.classList.toggle("hidden", !open);
+      btnAiLetterToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && inputAiIdea) setTimeout(() => { try { inputAiIdea.focus(); } catch (_) {} }, 60);
+    });
+  }
+  if (aiToneRow) {
+    aiToneRow.addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-ai-tone]");
+      if (!pill) return;
+      aiSelectedTone = pill.dataset.aiTone || "puitis";
+      aiToneRow.querySelectorAll("[data-ai-tone]").forEach((p) => p.classList.toggle("active", p === pill));
+    });
+  }
+
+  function localLetterFallback(tone, idea) {
+    const low = String(idea || "").toLowerCase();
+    if (tone === "maaf" || /\b(maaf|sorry|salah)\b/i.test(low)) {
+      return { message: "Maaf bila kata dan sikapku sempat terasa terlalu tajam. Bila kamu sudah siap, aku ingin memperbaikinya dengan tenang.", word: "PEACE" };
+    }
+    if (/\b(ibu|mama|bunda|ayah|keluarga)\b/i.test(low)) {
+      return { message: "Di balik setiap langkahku yang tenang, selalu ada doamu yang diam-diam menjagaku. Terima kasih sudah menjadi rumah paling hangat.", word: "GRATEFUL" };
+    }
+    if (tone === "singkat") {
+      return { message: "Tidak semua rasa butuh banyak suara. Bunga ini menjaga hal-hal hangat yang kusimpan untukmu.", word: "ALWAYS" };
+    }
+    if (tone === "hangat") {
+      return { message: "Semoga harimu terasa sedikit lebih ringan dari kemarin. Terima kasih sudah tetap hadir dengan caramu yang tulus.", word: "WARMTH" };
+    }
+    return { message: "Di tengah hari yang bergerak cepat, mengingatmu selalu terasa seperti teduh di bawah senja. Kusimpan rasa syukur dalam kelopak ini.", word: "FOREVER" };
+  }
+
+  async function runAiLetterWriter() {
+    if (!btnAiLetterGen) return;
+    const idea = String(inputAiIdea ? inputAiIdea.value : "").trim();
+    const orig = btnAiLetterGen.textContent;
+    btnAiLetterGen.disabled = true;
+    btnAiLetterGen.textContent = "Merangkai...";
+    const res = await requestAtelierAI({
+      mode: "letter",
+      idea,
+      tone: aiSelectedTone,
+      recipient: state.recipient,
+      sender: state.sender,
+      flower: getFlowerMeta(state.flower).name,
+      lang: state.lang,
+    }, () => localLetterFallback(aiSelectedTone, idea));
+    btnAiLetterGen.disabled = false;
+    btnAiLetterGen.textContent = orig;
+    if (!res || !res.message) return;
+    state.message = String(res.message).slice(0, 220);
+    if (inputMessage) inputMessage.value = state.message;
+    if (res.word && /^[A-Z]{3,14}$/i.test(String(res.word))) {
+      state.word = String(res.word).toUpperCase().slice(0, 14);
+      if (inputWord) { inputWord.value = state.word; inputWord.dataset.dirty = "1"; }
+    }
+    updateLiveCardPreview();
+    updateDedicationCard();
+    updateShareOutputs();
+    showToast("✦ Surat & kata kelopak dirangkai");
+  }
+  if (btnAiLetterGen) btnAiLetterGen.addEventListener("click", runAiLetterWriter);
+  if (inputAiIdea) {
+    inputAiIdea.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); runAiLetterWriter(); }
+    });
+  }
+
+  // 2. Tab 1 & Matchmaker — "Ceritakan Momenmu" (AI Floral Sommelier)
+  const btnOpenSommelier = document.getElementById("btnOpenSommelier");
+  const inputSommelierStory = document.getElementById("inputSommelierStory");
+  const btnSommelierAsk = document.getElementById("btnSommelierAsk");
+  const mmResultMeta = document.getElementById("mmResultMeta");
+  const mmResultDraft = document.getElementById("mmResultDraft");
+
+  if (btnOpenSommelier) {
+    btnOpenSommelier.addEventListener("click", () => {
+      mmWho = ""; mmMood = ""; mmRec = null;
+      showMmStep(1);
+      setModalOpen(matchmakerModal, true);
+      if (inputSommelierStory) setTimeout(() => { try { inputSommelierStory.focus(); } catch (_) {} }, 80);
+    });
+  }
+
+  function localSommelierFallback(story) {
+    const s = String(story || "").toLowerCase();
+    if (/\b(ibu|mama|bunda|ayah|keluarga)\b/i.test(s)) {
+      return {
+        flower: "silk_peonies", secondaryFlower: "babys_breath", world: "land", theme: "rose_gold_dawn", color: "blush_pink", word: "GRATEFUL",
+        reason: "Peony sutra dan baby’s breath melambangkan rasa hormat serta kehangatan rumah yang tak tergantikan.",
+        draftMessage: "Terima kasih atas doa dan kesabaran yang diam-diam menjagaku setiap hari.",
+      };
+    }
+    if (/\b(maaf|sorry|salah|baikan)\b/i.test(s)) {
+      return {
+        flower: "sacred_lotus", secondaryFlower: "lavender_sprigs", world: "underwater", theme: "rainy_window", color: "ivory_white", word: "PEACE",
+        reason: "Teratai suci dan lavender membawa ketulusan, hening, dan niat baik untuk memulai kembali.",
+        draftMessage: "Aku minta maaf atas kata dan sikapku yang melukai. Bila kamu siap, aku ingin mendengarkanmu.",
+      };
+    }
+    if (/\b(wisuda|lulus|sukses|promosi)\b/i.test(s)) {
+      return {
+        flower: "stargazer_lily", secondaryFlower: "golden_sunflower", world: "sky", theme: "golden_hour", color: "royal_gold", word: "RADIANCE",
+        reason: "Stargazer Lily dan bunga matahari keemasan merayakan perjalanan panjangmu yang kini mekar penuh.",
+        draftMessage: "Selamat atas langkah besarmu hari ini. Semoga cahaya baik selalu menyertai babak barumu.",
+      };
+    }
+    return {
+      flower: "velvet_rose", secondaryFlower: "peony_higanbana", world: "sky", theme: "blood_moon", color: "default", word: "FOREVER",
+      reason: "Mawar beludru berpadu peony crimson melukiskan rasa hangat yang dijaga dengan penuh kesungguhan.",
+      draftMessage: "Tidak semua perasaan mudah diringkas dengan kata, maka kusiapkan buket cahaya ini untukmu.",
+    };
+  }
+
+  async function runAiSommelier() {
+    if (!btnSommelierAsk) return;
+    const story = String(inputSommelierStory ? inputSommelierStory.value : "").trim();
+    if (story.length < 4) {
+      showToast("Ceritakan sedikit tentang dia atau momennya ya");
+      return;
+    }
+    const orig = btnSommelierAsk.textContent;
+    btnSommelierAsk.disabled = true;
+    btnSommelierAsk.textContent = "Meracik...";
+    const res = await requestAtelierAI({
+      mode: "sommelier",
+      story,
+      lang: state.lang,
+    }, () => localSommelierFallback(story));
+    btnSommelierAsk.disabled = false;
+    btnSommelierAsk.textContent = orig;
+    if (!res || !res.flower) return;
+    mmRec = res;
+    const fm = getFlowerMeta(res.flower);
+    const secName = res.secondaryFlower && res.secondaryFlower !== "none"
+      ? ` × ${getFlowerMeta(res.secondaryFlower).short || getFlowerMeta(res.secondaryFlower).name}`
+      : "";
+    if (mmResultFlower) mmResultFlower.textContent = `${fm.name}${secName}`;
+    if (mmResultWhy) mmResultWhy.textContent = res.reason || "";
+    if (mmResultMeta) {
+      const tm = getThemeMeta(res.theme);
+      mmResultMeta.textContent = `Atmosfer: ${tm.name} · Dunia: ${res.world} · Kata: ${res.word}`;
+      mmResultMeta.classList.remove("hidden");
+    }
+    if (mmResultDraft && res.draftMessage) {
+      mmResultDraft.textContent = `“${res.draftMessage}”`;
+      mmResultDraft.classList.remove("hidden");
+    }
+    showMmStep(3);
+  }
+  if (btnSommelierAsk) btnSommelierAsk.addEventListener("click", runAiSommelier);
+  if (inputSommelierStory) {
+    inputSommelierStory.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); runAiSommelier(); }
+    });
+  }
+
+  // 3. Taman Berdua — Contextual Warm Whisper on Watering
+  const gardenWhisperBanner = document.getElementById("gardenWhisperBanner");
+  const gardenWhisperText = document.getElementById("gardenWhisperText");
+  const btnGardenWhisperClose = document.getElementById("btnGardenWhisperClose");
+
+  function showGardenWhisper(text) {
+    if (!gardenWhisperBanner || !gardenWhisperText || !text) return;
+    gardenWhisperText.textContent = `“${String(text).trim()}”`;
+    gardenWhisperBanner.classList.remove("hidden");
+    if (gardenWhisperTimer) clearTimeout(gardenWhisperTimer);
+    gardenWhisperTimer = setTimeout(() => {
+      if (gardenWhisperBanner) gardenWhisperBanner.classList.add("hidden");
+    }, 12000);
+  }
+  if (btnGardenWhisperClose && gardenWhisperBanner) {
+    btnGardenWhisperClose.addEventListener("click", () => {
+      gardenWhisperBanner.classList.add("hidden");
+      if (gardenWhisperTimer) { clearTimeout(gardenWhisperTimer); gardenWhisperTimer = null; }
+    });
+  }
+
+  async function triggerGardenAiWhisper(ctx) {
+    const res = await requestAtelierAI({
+      mode: "garden_whisper",
+      partnerA: ctx.partnerA,
+      partnerB: ctx.partnerB,
+      actorName: ctx.actorName,
+      streak: ctx.streak,
+      stageName: ctx.stageName,
+      bothWatered: ctx.bothWatered,
+      note: ctx.note,
+      lang: state.lang,
+    }, () => ({
+      whisper: ctx.bothWatered
+        ? `Hari ke-${ctx.streak} terasa utuh — cahaya dari ${ctx.partnerA} dan ${ctx.partnerB} sudah menyatu menjaga kelopak ini.`
+        : `Satu percik cahaya di hari ke-${ctx.streak} tersimpan hangat di taman kalian.`,
+    }));
+    if (gardenMode && res && res.whisper) showGardenWhisper(res.whisper);
+  }
+
+  // 4. Takdir Bunga Hari Ini — Fresh Daily AI Reflection
+  async function enhanceOracleReflectionWithAI(oracle) {
+    if (!oracle) return;
+    const res = await requestAtelierAI({
+      mode: "oracle",
+      date: oracle.date,
+      flowerName: oracle.flowerName,
+      latin: oracle.latin,
+      philosophy: oracle.philosophy,
+      luckyColorName: oracle.luckyColorName,
+      energyWord: oracle.energyWord,
+      lang: state.lang,
+    }, null);
+    if (res && res.reflection && activeOracle && activeOracle.date === oracle.date) {
+      activeOracle.reflection = String(res.reflection).slice(0, 200);
+      try { localStorage.setItem(ORACLE_STORAGE_KEY, JSON.stringify(activeOracle)); } catch (_) {}
+      if (oracleReflection) oracleReflection.textContent = `“${activeOracle.reflection}”`;
+    }
+  }
 
   cleanupOAuthErrorParams();
   initSupabaseAuth();

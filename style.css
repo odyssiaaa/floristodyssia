@@ -6545,3 +6545,167 @@ body.wishes-mode #recipientDock {
 .wt-rose { background: #ff9eb5; }
 .wt-azure { background: #74c0fc; }
 .wt-emerald { background: #69db7c; }
+
+/* =========================================================================
+   AI Editorial Atelier (Letter Writer, Floral Sommelier & Garden Whisper)
+   ========================================================================= */
+.field-label-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ai-letter-toggle,
+.ai-sommelier-pill {
+  border-color: rgba(243, 201, 139, 0.52);
+  color: #f6dfb2;
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.42), rgba(38, 12, 24, 0.68));
+}
+.ai-letter-toggle:hover,
+.ai-sommelier-pill:hover {
+  border-color: rgba(243, 201, 139, 0.85);
+  background: linear-gradient(135deg, rgba(146, 22, 48, 0.58), rgba(50, 14, 30, 0.82));
+}
+.ai-letter-box {
+  margin: 6px 0 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.30);
+  background: rgba(18, 6, 12, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ai-tone-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.ai-tone-pill {
+  appearance: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.24);
+  background: rgba(28, 9, 17, 0.74);
+  color: rgba(248, 236, 238, 0.82);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.ai-tone-pill.active {
+  border-color: rgba(243, 201, 139, 0.78);
+  background: rgba(122, 16, 38, 0.68);
+  color: #fff6e6;
+}
+.ai-idea-row,
+.mm-sommelier-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.ai-idea-row input,
+.mm-sommelier-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(190, 45, 75, 0.30);
+  background: rgba(12, 4, 9, 0.86);
+  color: var(--ivory);
+  font-size: 12px;
+}
+.ai-gen-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.mm-sommelier-box {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(243, 201, 139, 0.30);
+  background: rgba(24, 7, 15, 0.64);
+}
+.mm-sommelier-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f3d6a4;
+  margin-bottom: 7px;
+}
+.mm-or-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 10.5px;
+  color: var(--mauve);
+}
+.mm-or-sep::before,
+.mm-or-sep::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(243, 201, 139, 0.18);
+}
+.mm-res-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #f3d6a4;
+  margin-top: 6px;
+}
+.mm-res-draft {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-left: 2px solid rgba(243, 201, 139, 0.62);
+  background: rgba(122, 16, 38, 0.22);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.48;
+  color: rgba(248, 236, 238, 0.94);
+  text-align: left;
+}
+.garden-whisper-banner {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100% - 24px));
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.42);
+  background: rgba(20, 7, 13, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  pointer-events: auto;
+}
+.garden-whisper-text {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.38;
+  color: #f8ecee;
+}
+.garden-whisper-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #f3d6a4;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .garden-whisper-banner {
+    border-radius: 16px;
+    padding: 8px 12px;
+  }
+  .garden-whisper-text {
+    font-size: 13px;
+  }
+}

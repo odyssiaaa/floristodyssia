@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261252" />
+  <link rel="stylesheet" href="style.css?v=20261253" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -296,6 +296,10 @@
         <span id="gardenShieldBadge" class="garden-shield-pill hidden" title="Perisai Embun (Streak Shield)"></span>
         <span id="gardenStreakTitle" class="garden-streak-pill">Streak 1 Hari</span>
       </div>
+    </div>
+    <div id="gardenWhisperBanner" class="garden-whisper-banner hidden" role="status" aria-live="polite">
+      <span id="gardenWhisperText" class="garden-whisper-text"></span>
+      <button id="btnGardenWhisperClose" type="button" class="garden-whisper-close" aria-label="Tutup bisikan">&#10005;</button>
     </div>
 
     <div class="garden-bottom-wrap">
@@ -764,6 +768,7 @@
         <div class="section-head-row">
           <div class="section-label compact-label no-mt" data-i18n="flowersTitle">Jenis Bunga 3D Klasik (24)</div>
           <div class="head-row-actions">
+            <button id="btnOpenSommelier" type="button" class="matchmaker-btn ai-sommelier-pill" title="Ceritakan momenmu untuk rekomendasi bunga &amp; pesan">✨ Ceritakan Momen</button>
             <button id="btnOpenMatchmaker" type="button" class="matchmaker-btn" title="Panduan singkat memilih bunga">Bantu Pilih</button>
             <button id="btnAllFlowers" type="button" class="mobile-see-all-btn" data-i18n="seeAllFlowers">Lihat Semua (24) &rsaquo;</button>
           </div>
@@ -990,7 +995,22 @@
             <div class="field">
               <div class="field-label-row">
                 <label for="inputMessage" data-i18n="lblMessage">Kartu Pesan / Kutipan</label>
-                <button id="btnInspireQuote" type="button" class="inspire-btn" data-i18n="inspireBtn">Inspirasi Kalimat</button>
+                <div class="field-label-actions">
+                  <button id="btnAiLetterToggle" type="button" class="inspire-btn ai-letter-toggle" aria-expanded="false" aria-controls="aiLetterBox">✨ Rangkai Kata</button>
+                  <button id="btnInspireQuote" type="button" class="inspire-btn" data-i18n="inspireBtn">Inspirasi</button>
+                </div>
+              </div>
+              <div id="aiLetterBox" class="ai-letter-box hidden">
+                <div id="aiToneRow" class="ai-tone-row" role="group" aria-label="Pilih nada surat">
+                  <button type="button" class="ai-tone-pill active" data-ai-tone="puitis">Puitis</button>
+                  <button type="button" class="ai-tone-pill" data-ai-tone="hangat">Hangat</button>
+                  <button type="button" class="ai-tone-pill" data-ai-tone="singkat">Singkat</button>
+                  <button type="button" class="ai-tone-pill" data-ai-tone="maaf">Minta Maaf</button>
+                </div>
+                <div class="ai-idea-row">
+                  <input id="inputAiIdea" type="text" maxlength="140" placeholder="Ide singkat: buat ibu yang selalu doain aku..." aria-label="Ide singkat untuk kartu pesan" />
+                  <button id="btnAiLetterGen" type="button" class="btn-primary btn-compact ai-gen-btn">Rangkai</button>
+                </div>
               </div>
               <textarea id="inputMessage" rows="3" maxlength="220" placeholder="Tulis pesan hangat atau puisi singkat..." data-i18n-placeholder="phMessage"></textarea>
             </div>
@@ -1551,6 +1571,14 @@
         </div>
         <button id="btnMatchmakerClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Matchmaker">&#10005;</button>
       </div>
+      <div id="mmSommelierBox" class="mm-sommelier-box">
+        <div class="mm-sommelier-label">AI Floral Sommelier</div>
+        <div class="mm-sommelier-row">
+          <input id="inputSommelierStory" type="text" maxlength="180" placeholder="Ceritakan sedikit tentang dia atau momennya..." aria-label="Ceritakan momenmu" />
+          <button id="btnSommelierAsk" type="button" class="btn-primary btn-compact">Racik</button>
+        </div>
+        <div class="mm-or-sep"><span>atau jawab 2 langkah cepat</span></div>
+      </div>
       <div id="mmStep1" class="mm-step">
         <div class="mm-q">Langkah 1 / 2 &middot; Untuk siapa buket ini?</div>
         <div class="mm-grid">
@@ -1573,6 +1601,8 @@
         <div id="mmResultKicker" class="mm-res-kicker">Rekomendasi Atelier</div>
         <div id="mmResultFlower" class="mm-res-flower"></div>
         <p id="mmResultWhy" class="mm-res-why"></p>
+        <div id="mmResultMeta" class="mm-res-meta hidden"></div>
+        <blockquote id="mmResultDraft" class="mm-res-draft hidden"></blockquote>
         <div class="modal-actions">
           <button id="mmResetBtn" type="button" class="btn-outline">Ulang Kuis</button>
           <button id="mmApplyBtn" type="button" class="btn-primary">✨ Gunakan Rangkaian</button>
@@ -1848,9 +1878,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261252"></script>
-  <script src="qr.js?v=20261252"></script>
-  <script src="audio.js?v=20261252"></script>
-  <script src="app.js?v=20261252"></script>
+  <script src="flowers.js?v=20261253"></script>
+  <script src="qr.js?v=20261253"></script>
+  <script src="audio.js?v=20261253"></script>
+  <script src="app.js?v=20261253"></script>
 </body>
 </html>

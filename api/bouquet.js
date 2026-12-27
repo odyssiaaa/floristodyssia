@@ -8,10 +8,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const ALLOWED_WORLDS = ["sky", "land", "underwater"];
 const ALLOWED_OCCASIONS = ["wisuda", "ulang_tahun", "perpisahan", "lainnya"];
 const ALLOWED_WISH_TONES = ["gold", "crimson", "rose", "azure", "emerald"];
+const ALLOWED_WISH_INTENTS = ["doa", "friend", "romance", "confess"];
 const GROUP_SELECT_BASE = "id,title,recipient,occasion,creator_name,wrap_paper,world_theme,contributions,is_delivered,delivered_bouquet_id,created_at";
 const GROUP_SELECT = "id,code,title,recipient,recipient_name,occasion,creator_name,wrap_paper,world_theme,theme,contributions,stems,is_delivered,finalized,delivered_bouquet_id,created_at";
 const WISH_SELECT = "id,message,flower_type,color_tone,alias,created_at";
-const PUBLIC_WISH_SELECT = "id,initials,flower_id,wish_text,color_hex,created_at";
+const PUBLIC_WISH_SELECT_BASE = "id,initials,flower_id,wish_text,color_hex,created_at";
+const PUBLIC_WISH_SELECT = "id,initials,flower_id,wish_text,color_hex,intent_tag,social_handle,replies,created_at";
 const TONE_TO_HEX = {
   gold: "#F6C978",
   crimson: "#FF4D6D",
@@ -27,6 +29,30 @@ const HEX_TO_TONE = {
   "#69db7c": "emerald",
 };
 
+function sanitizeWishHandle(raw) {
+  const s = String(raw || "")
+    .replace(/[\u0000-\u001F\u007F<>]/g, "")
+    .replace(/https?:\/\/\S+/gi, "")
+    .replace(/javascript:\S*/gi, "")
+    .trim();
+  return s.slice(0, 48);
+}
+
+function normalizeWishReplies(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter((item) => item && typeof item === "object")
+    .slice(-15)
+    .map((item) => ({
+      id: sanitizeGardenText(item.id, 16) || generateShortId(6),
+      name: sanitizeGardenText(item.name, 32) || "Anonim",
+      handle: sanitizeWishHandle(item.handle),
+      text: sanitizeGardenText(item.text, 140),
+      at: typeof item.at === "string" && item.at.length <= 40 ? item.at : new Date().toISOString(),
+    }))
+    .filter((item) => item.text.length >= 2);
+}
+
 function normalizeWishRow(r) {
   if (!r || typeof r !== "object") return r;
   const msg = String(r.wish_text || r.message || "").trim();
@@ -34,10 +60,14 @@ function normalizeWishRow(r) {
   const alias = String(r.initials || r.alias || "Anonim").trim();
   const rawHex = String(r.color_hex || "").trim();
   const rawTone = String(r.color_tone || "").trim().toLowerCase();
+  const rawIntent = String(r.intent_tag || r.intent || "").trim().toLowerCase();
   const colorTone = ALLOWED_WISH_TONES.includes(rawTone)
     ? rawTone
     : (HEX_TO_TONE[rawHex.toLowerCase()] || "gold");
   const colorHex = /^#[0-9a-f]{6}$/i.test(rawHex) ? rawHex.toUpperCase() : (TONE_TO_HEX[colorTone] || "#F6C978");
+  const intentTag = ALLOWED_WISH_INTENTS.includes(rawIntent) ? rawIntent : "doa";
+  const socialHandle = sanitizeWishHandle(r.social_handle || "");
+  const replies = normalizeWishReplies(r.replies);
   return {
     id: r.id,
     message: msg,
@@ -48,6 +78,9 @@ function normalizeWishRow(r) {
     color_hex: colorHex,
     alias,
     initials: alias,
+    intent_tag: intentTag,
+    social_handle: socialHandle,
+    replies,
     created_at: r.created_at || new Date().toISOString(),
   };
 }
@@ -437,15 +470,25 @@ module.exports = async function handler(req, res) {
       if (!url || !key) {
         return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
       }
+      const rawIntent = String((req.query && req.query.intent) || reqUrl.searchParams.get("intent") || "").trim().toLowerCase();
+      const intentFilter = ALLOWED_WISH_INTENTS.includes(rawIntent) ? `&intent_tag=eq.${encodeURIComponent(rawIntent)}` : "";
       const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" };
       try {
-        let resp = await fetch(`${url}/rest/v1/public_wishes?select=${PUBLIC_WISH_SELECT}&order=created_at.desc&limit=36`, { method: "GET", headers });
+        let resp = await fetch(`${url}/rest/v1/public_wishes?select=${PUBLIC_WISH_SELECT}${intentFilter}&order=created_at.desc&limit=48`, { method: "GET", headers });
         if (!resp.ok) {
           const detail = await resp.text().catch(() => "");
-          if (resp.status === 404 || resp.status === 400 || /public_wishes|PGRST205|42P01/i.test(detail)) {
-            resp = await fetch(`${url}/rest/v1/wish_lanterns?select=${WISH_SELECT}&order=created_at.desc&limit=36`, { method: "GET", headers });
+          if (resp.status === 400 || resp.status === 404 || /intent_tag|social_handle|replies|public_wishes|PGRST204|PGRST205|42P01/i.test(detail)) {
+            resp = await fetch(`${url}/rest/v1/public_wishes?select=${PUBLIC_WISH_SELECT_BASE}&order=created_at.desc&limit=48`, { method: "GET", headers });
             if (!resp.ok) {
-              return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+              const d2 = await resp.text().catch(() => "");
+              if (resp.status === 404 || resp.status === 400 || /public_wishes|PGRST205|42P01/i.test(d2)) {
+                resp = await fetch(`${url}/rest/v1/wish_lanterns?select=${WISH_SELECT}&order=created_at.desc&limit=36`, { method: "GET", headers });
+                if (!resp.ok) {
+                  return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+                }
+              } else {
+                return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+              }
             }
           } else {
             return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
@@ -669,6 +712,56 @@ module.exports = async function handler(req, res) {
       } catch (err) {
         console.error("[api/bouquet] Group PATCH network error:", err && err.message ? err.message : err);
         return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+      }
+    }
+
+    // PATCH type="wish" — append a warm reply to a lantern in public_wishes
+    if (bodyType === "wish") {
+      if (action !== "reply") {
+        return sendJson(res, 400, { ok: false, error: "Unsupported wish action" });
+      }
+      if (!UUID_RE.test(id) && !ID_RE.test(id)) {
+        return sendJson(res, 400, { ok: false, error: "Invalid wish id" });
+      }
+      const rText = sanitizeGardenText(body && body.text, 140);
+      if (rText.length < 2) {
+        return sendJson(res, 400, { ok: false, error: "Balasan minimal 2 karakter" });
+      }
+      const rName = sanitizeGardenText(body && body.name, 32) || "Anonim";
+      const rHandle = sanitizeWishHandle(body && body.handle);
+      const reply = { id: generateShortId(6), name: rName, handle: rHandle, text: rText, at: new Date().toISOString() };
+      const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" };
+      try {
+        const gResp = await fetch(`${url}/rest/v1/public_wishes?id=eq.${encodeURIComponent(id)}&select=id,replies`, { method: "GET", headers });
+        if (!gResp.ok) {
+          const detail = await gResp.text().catch(() => "");
+          if (gResp.status === 400 || gResp.status === 404 || /replies|public_wishes|PGRST204|PGRST205|42P01/i.test(detail)) {
+            return sendJson(res, 200, { ok: true, fallback: true, id, reply, replies: [reply] });
+          }
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream read error", status: gResp.status });
+        }
+        const rows = await gResp.json().catch(() => []);
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return sendJson(res, 200, { ok: true, fallback: true, id, reply, replies: [reply] });
+        }
+        const existing = normalizeWishReplies(rows[0].replies);
+        const nextReplies = existing.concat([reply]).slice(-15);
+        const pResp = await fetch(`${url}/rest/v1/public_wishes?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: Object.assign({}, headers, { Prefer: "return=minimal" }),
+          body: JSON.stringify({ replies: nextReplies }),
+        });
+        if (!pResp.ok) {
+          const detail = await pResp.text().catch(() => "");
+          if (pResp.status === 400 || pResp.status === 404 || /replies|PGRST204|42501/i.test(detail)) {
+            return sendJson(res, 200, { ok: true, fallback: true, id, reply, replies: nextReplies });
+          }
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pResp.status });
+        }
+        return sendJson(res, 200, { ok: true, id, reply, replies: nextReplies });
+      } catch (err) {
+        console.error("[api/bouquet] Wish reply PATCH network error:", err && err.message ? err.message : err);
+        return sendJson(res, 200, { ok: true, fallback: true, id, reply, replies: [reply] });
       }
     }
 
@@ -928,16 +1021,21 @@ module.exports = async function handler(req, res) {
       : (HEX_TO_TONE[rawHex.toLowerCase()] || "gold");
     const colorHex = /^#[0-9a-f]{6}$/i.test(rawHex) ? rawHex.toUpperCase() : (TONE_TO_HEX[colorTone] || "#F6C978");
     const alias = sanitizeGardenText(body.initials || body.alias, 32) || "Anonim";
+    const rawIntent = sanitizeGardenText(body.intent_tag || body.intent, 16).toLowerCase();
+    const intentTag = ALLOWED_WISH_INTENTS.includes(rawIntent) ? rawIntent : "doa";
+    const socialHandle = sanitizeWishHandle(body.social_handle || body.handle || "");
     const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
     const pubBase = { initials: alias, flower_id: flowerType, wish_text: message, color_hex: colorHex };
-    const pubWithUser = verifiedUserId ? Object.assign({}, pubBase, { user_id: verifiedUserId }) : pubBase;
+    const pubRich = Object.assign({}, pubBase, { intent_tag: intentTag, social_handle: socialHandle, replies: [] });
+    const pubRichWithUser = verifiedUserId ? Object.assign({}, pubRich, { user_id: verifiedUserId }) : pubRich;
     const legacyBase = { message, flower_type: flowerType, color_tone: colorTone, alias };
     const legacyWithUser = verifiedUserId ? Object.assign({}, legacyBase, { user_id: verifiedUserId }) : legacyBase;
     const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=representation" };
     try {
       const tries = [
-        { table: "public_wishes", payload: pubWithUser },
-        ...(verifiedUserId ? [{ table: "public_wishes", payload: pubBase }] : []),
+        { table: "public_wishes", payload: pubRichWithUser },
+        ...(verifiedUserId ? [{ table: "public_wishes", payload: pubRich }] : []),
+        { table: "public_wishes", payload: pubBase },
         { table: "wish_lanterns", payload: legacyWithUser },
         ...(verifiedUserId ? [{ table: "wish_lanterns", payload: legacyBase }] : []),
       ];
@@ -947,7 +1045,7 @@ module.exports = async function handler(req, res) {
         resp = await fetch(`${url}/rest/v1/${tries[i].table}`, { method: "POST", headers, body: JSON.stringify(tries[i].payload) });
         if (resp.ok) break;
         lastDetail = await resp.text().catch(() => "");
-        if (resp.status === 404 || resp.status === 400 || /public_wishes|wish_lanterns|user_id|PGRST204|PGRST205|42P01/i.test(lastDetail)) {
+        if (resp.status === 404 || resp.status === 400 || /public_wishes|wish_lanterns|intent_tag|social_handle|replies|user_id|PGRST204|PGRST205|42P01/i.test(lastDetail)) {
           continue;
         }
         return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error", status: resp.status });
@@ -956,9 +1054,12 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error", detail: lastDetail.slice(0, 160) });
       }
       const created = await resp.json().catch(() => []);
-      const row = Array.isArray(created) && created[0]
-        ? normalizeWishRow(created[0])
-        : normalizeWishRow(Object.assign({ id: generateShortId(8), created_at: new Date().toISOString() }, pubBase, legacyBase));
+      const baseRow = Array.isArray(created) && created[0]
+        ? Object.assign({ intent_tag: intentTag, social_handle: socialHandle, replies: [] }, created[0])
+        : Object.assign({ id: generateShortId(8), created_at: new Date().toISOString() }, pubRich, legacyBase);
+      if (!baseRow.intent_tag) baseRow.intent_tag = intentTag;
+      if (!baseRow.social_handle && socialHandle) baseRow.social_handle = socialHandle;
+      const row = normalizeWishRow(baseRow);
       return sendJson(res, 201, { ok: true, wish: row });
     } catch (err) {
       console.error("[api/bouquet] Wish POST network error:", err && err.message ? err.message : err);

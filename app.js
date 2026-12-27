@@ -660,6 +660,10 @@
   let activeWishIdx = -1;
   let selectedWishTone = "gold";
   let lastPostedWishSig = "";
+  var wishesPollTimer = null;
+  var activeWishFilter = "all";
+  var selectedWishIntent = "doa";
+  var allWishesRaw = [];
   let triviaHashPending = Promise.resolve();
   let triviaStep = 0;
   let triviaCorrectCount = 0;
@@ -1267,18 +1271,24 @@
   let orbCanvas = null, pulseCanvas = null, mistMoonCanvas = null, mistFloorCanvas = null, sparkCanvas = null, glintCanvas = null;
   let palettes = [], palMax = [];
   function getGeoOpts() {
+    const dna = {
+      open: state.dnaOpen,
+      droop: state.dnaDroop,
+      density: state.dnaDensity,
+      scale: state.dnaScale,
+    };
+    if (gardenMode && activeGarden && typeof getGardenStage === "function") {
+      const st = getGardenStage(activeGarden.streak_count);
+      dna.stemHeightScale = st.stemHeightScale;
+      dna.seedMound = Boolean(st.seedMound);
+    }
     return {
       stemCount: state.stemCount,
       secondaryFlower: state.secondaryFlower,
       filler: state.filler,
       wrapPaper: state.wrapPaper,
       ribbonStyle: state.ribbonStyle,
-      dna: {
-        open: state.dnaOpen,
-        droop: state.dnaDroop,
-        density: state.dnaDensity,
-        scale: state.dnaScale,
-      },
+      dna,
     };
   }
   let flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
@@ -2855,6 +2865,18 @@
     setTimeout(refreshAllScrollArrows, 40);
   }
 
+  function updateFlorioRecipeSummary() {
+    const el = document.getElementById("florioRecipeSummary");
+    if (!el) return;
+    const fm = getFlowerMeta(state.flower);
+    const secFm = state.secondaryFlower && state.secondaryFlower !== "none" ? getFlowerMeta(state.secondaryFlower) : null;
+    const cm = getColorMeta(state.color);
+    const tm = getThemeMeta(state.theme);
+    const flowerPart = secFm ? `${fm.short || fm.name} × ${secFm.short || secFm.name}` : (fm.short || fm.name);
+    const wordPart = (state.word || "CRIMSON").trim().slice(0, 14);
+    el.textContent = `${flowerPart} · ${cm.name} · ${tm.name} · "${wordPart}"`;
+  }
+
   function updateFloriographyCard() {
     const fm = getFlowerMeta(state.flower);
     const recArr = getArrangementMeta(fm.recommendedVessel || "bouquet");
@@ -2871,6 +2893,7 @@
       btnApplyRecVessel.textContent = already ? "✓ Terpasang" : "Pasangkan";
       btnApplyRecVessel.disabled = already;
     }
+    updateFlorioRecipeSummary();
     if (typeof renderFlorioAiBox === "function") renderFlorioAiBox();
   }
 
@@ -8202,12 +8225,12 @@
 
   function getGardenStage(streakRaw) {
     const s = Math.max(1, Number(streakRaw) || 1);
-    if (s <= 2) return { stage: 1, name: "Seed of Promise", scalePct: 35, dnaScale: 0.35, dnaOpen: 0.25, goldSpark: false, eternal: false };
-    if (s <= 6) return { stage: 2, name: "First Sprout", scalePct: 65, dnaScale: 0.65, dnaOpen: 0.56, goldSpark: false, eternal: false };
-    if (s <= 13) return { stage: 3, name: "Luminous Bloom", scalePct: 100, dnaScale: 1.0, dnaOpen: 1.0, goldSpark: true, eternal: false };
-    if (s <= 20) return { stage: 4, name: "Starlight Sanctuary", scalePct: 110, dnaScale: 1.10, dnaOpen: 1.0, goldSpark: true, eternal: true };
-    if (s <= 29) return { stage: 5, name: "Twin Flame Halo", scalePct: 115, dnaScale: 1.15, dnaOpen: 1.0, goldSpark: true, eternal: true };
-    return { stage: 6, name: "Royal Eternal Crown", scalePct: 125, dnaScale: 1.25, dnaOpen: 1.0, goldSpark: true, eternal: true };
+    if (s <= 2) return { stage: 1, name: "Seed of Promise", scalePct: 36, dnaScale: 0.36, dnaOpen: 0.12, stemHeightScale: 0.25, seedMound: true, goldSpark: false, eternal: false };
+    if (s <= 6) return { stage: 2, name: "First Sprout", scalePct: 62, dnaScale: 0.62, dnaOpen: 0.30, stemHeightScale: 0.55, seedMound: true, goldSpark: false, eternal: false };
+    if (s <= 13) return { stage: 3, name: "Luminous Bloom", scalePct: 88, dnaScale: 0.88, dnaOpen: 0.75, stemHeightScale: 0.85, seedMound: true, goldSpark: true, eternal: false };
+    if (s <= 20) return { stage: 4, name: "Starlight Sanctuary", scalePct: 100, dnaScale: 1.0, dnaOpen: 1.0, stemHeightScale: 1.0, seedMound: false, goldSpark: true, eternal: true };
+    if (s <= 29) return { stage: 5, name: "Twin Flame Halo", scalePct: 105, dnaScale: 1.05, dnaOpen: 1.0, stemHeightScale: 1.0, seedMound: false, goldSpark: true, eternal: true };
+    return { stage: 6, name: "Royal Eternal Crown", scalePct: 115, dnaScale: 1.15, dnaOpen: 1.0, stemHeightScale: 1.05, seedMound: false, goldSpark: true, eternal: true };
   }
 
   function ensureGardenMeta(g) {
@@ -8306,14 +8329,43 @@
       }
     }
 
+    // Stage 1–3: Glowing soil/moss mound halo & gently rising seedling life-motes
+    if (st.stage <= 3) {
+      const ry = cy + minDim * 0.20;
+      const moundR = minDim * (st.stage === 1 ? 0.14 : st.stage === 2 ? 0.12 : 0.10);
+      const pulse = 0.72 + 0.28 * Math.sin(t * 2.2);
+      const mg = tCtx.createRadialGradient(cx, ry, 2, cx, ry, moundR);
+      mg.addColorStop(0, st.stage === 1 ? `rgba(255, 224, 152, ${(0.42 * pulse).toFixed(2)})` : `rgba(148, 218, 162, ${(0.24 * pulse).toFixed(2)})`);
+      mg.addColorStop(0.5, st.stage === 1 ? `rgba(116, 198, 146, ${(0.24 * pulse).toFixed(2)})` : `rgba(116, 188, 138, ${(0.12 * pulse).toFixed(2)})`);
+      mg.addColorStop(1, "rgba(64, 128, 92, 0)");
+      tCtx.save();
+      tCtx.translate(cx, ry);
+      tCtx.scale(1.55, 0.48);
+      tCtx.fillStyle = mg;
+      tCtx.beginPath(); tCtx.arc(0, 0, moundR, 0, TAU); tCtx.fill();
+      tCtx.restore();
+
+      const moteCnt = st.stage === 1 ? 14 : 9;
+      for (let i = 0; i < moteCnt; i++) {
+        const life = ((t * (0.28 + (i % 4) * 0.05) + i * 0.19) % 1);
+        const mx = cx + Math.sin(i * 2.3 + t * 0.9) * (moundR * (0.35 + life * 0.55));
+        const my = ry - life * minDim * (st.stage === 1 ? 0.16 : 0.22);
+        const ma = Math.sin(life * Math.PI) * (st.stage === 1 ? 0.78 : 0.55);
+        tCtx.fillStyle = i % 2 === 0
+          ? `rgba(255, 228, 164, ${ma.toFixed(2)})`
+          : `rgba(154, 232, 178, ${(ma * 0.85).toFixed(2)})`;
+        tCtx.beginPath(); tCtx.arc(mx, my, 1.3 + (1 - life) * 1.4, 0, TAU); tCtx.fill();
+      }
+    }
+
     // Stage 1: Swirling stardust vortex at root
     if (st.stage === 1) {
-      const ry = cy + minDim * 0.16;
+      const ry = cy + minDim * 0.19;
       for (let i = 0; i < 16; i++) {
         const a = t * 1.5 + (i / 16) * TAU;
-        const rx = Math.cos(a) * (minDim * 0.07 + (i % 3) * 6);
-        const py = ry + Math.sin(a) * (minDim * 0.018);
-        tCtx.fillStyle = i % 2 === 0 ? "rgba(255, 224, 162, 0.68)" : "rgba(255, 142, 172, 0.56)";
+        const rx = Math.cos(a) * (minDim * 0.08 + (i % 3) * 6);
+        const py = ry + Math.sin(a) * (minDim * 0.02);
+        tCtx.fillStyle = i % 2 === 0 ? "rgba(255, 224, 162, 0.74)" : "rgba(255, 142, 172, 0.58)";
         tCtx.beginPath(); tCtx.arc(cx + rx, py, 1.5 + (i % 2) * 0.9, 0, TAU); tCtx.fill();
       }
     }
@@ -8604,6 +8656,7 @@
     const wasGarden = gardenMode;
     const wasGroup = groupMode;
     const wasWishes = wishesMode;
+    if (typeof stopWishesPolling === "function") stopWishesPolling();
     landingMode = true;
     gardenMode = false;
     groupMode = false;
@@ -8681,6 +8734,7 @@
     const wasGarden = gardenMode;
     const wasGroup = groupMode;
     const wasWishes = wishesMode;
+    if (typeof stopWishesPolling === "function") stopWishesPolling();
     landingMode = false;
     gardenMode = false;
     groupMode = false;
@@ -8849,6 +8903,7 @@
         recipient: state.recipient,
       };
     }
+    if (typeof stopWishesPolling === "function") stopWishesPolling();
     landingMode = false;
     gardenMode = true;
     activeGarden = Object.assign({}, garden);
@@ -10687,6 +10742,7 @@
     if (!groupMode && !gardenMode && !wishesMode) {
       groupSavedDraft = Object.assign({}, state);
     }
+    if (typeof stopWishesPolling === "function") stopWishesPolling();
     landingMode = false;
     gardenMode = false;
     wishesMode = false;
@@ -11002,20 +11058,26 @@
   });
   if (btnGroupDeliveredClose) btnGroupDeliveredClose.addEventListener("click", () => setModalOpen(groupDeliveredModal, false));
 
-  // --- 4. Langit Harapan Publik ("Sky of Wishes" — Interactive 3D Lanterns) ---
+  // --- 4. Langit Harapan Publik ("Sky of Wishes" — Social Interactive 3D Lanterns) ---
+  const WISH_INTENT_META = {
+    doa: { icon: "🕊", label: "Titip Doa", short: "Doa" },
+    friend: { icon: "🤝", label: "Cari Teman", short: "Teman" },
+    romance: { icon: "💘", label: "Cari Pasangan", short: "Pasangan" },
+    confess: { icon: "💌", label: "Ungkapan Rahasia", short: "Ungkapan" },
+  };
   const SEED_WISH_LANTERNS = [
-    { message: "Semoga hati yang sedang lelah menemukan tempat pulang yang tenang malam ini.", flower_type: "sacred_lotus", color_tone: "gold", alias: "Bintang Utara" },
-    { message: "Untuk semua yang sedang berjuang diam-diam, langkah kecilmu sangat berarti.", flower_type: "golden_sunflower", color_tone: "amber", alias: "Pengembara" },
-    { message: "Semoga mimpi baik yang kamu rawat segera mekar pada musim paling tepat.", flower_type: "sakura", color_tone: "rose", alias: "Anonim" },
-    { message: "Terima kasih sudah tetap bertahan sejauh ini. Dunia butuh kelembutanmu.", flower_type: "lavender_sprigs", color_tone: "azure", alias: "Senja" },
-    { message: "Semoga kesehatan dan kabar baik selalu mengiringi orang-orang yang kita sayangi.", flower_type: "lily_of_the_valley", color_tone: "emerald", alias: "Doa Kecil" },
-    { message: "Bila ada rindu yang belum terucap, biarkan lentera ini membawanya ke langit.", flower_type: "velvet_rose", color_tone: "crimson", alias: "Odyssia" },
-    { message: "Semoga esok pagi membawa secangkir ketenangan dan keberanian baru.", flower_type: "camellia", color_tone: "gold", alias: "Anonim" },
-    { message: "Untuk sahabat jauh: semoga tawa kita bertemu lagi tanpa terburu-buru.", flower_type: "hydrangea", color_tone: "azure", alias: "Teman Lama" },
-    { message: "Jangan lupa berterima kasih pada dirimu sendiri hari ini.", flower_type: "midnight_tulip", color_tone: "rose", alias: "Cahaya Malam" },
-    { message: "Semoga setiap doa baik kembali sebagai pelukan hangat saat kamu membutuhkannya.", flower_type: "peony_higanbana", color_tone: "crimson", alias: "Anonim" },
-    { message: "Semoga langkahmu selalu dimudahkan ke tempat yang paling membahagiakanmu.", flower_type: "moonlight_orchid", color_tone: "gold", alias: "Penjaga Lentera" },
-    { message: "Mari tumbuh pelan namun pasti, seperti bunga yang percaya pada fajar.", flower_type: "blue_dandelion", color_tone: "emerald", alias: "Fajar" },
+    { id: "seed-1", message: "Semoga hati yang sedang lelah menemukan tempat pulang yang tenang malam ini.", flower_type: "sacred_lotus", color_tone: "gold", alias: "Bintang Utara", intent_tag: "doa", social_handle: "", replies: [{ id: "sr1", name: "Rani", text: "Aamiin, semangat terus ya malam ini.", at: "" }] },
+    { id: "seed-2", message: "Lagi pengen kenal teman baru yang suka buku, musik malam, dan kopi hangat.", flower_type: "lavender_sprigs", color_tone: "azure", alias: "Senja", intent_tag: "friend", social_handle: "", replies: [] },
+    { id: "seed-3", message: "Kalau kamu juga sedang mencari pasangan yang tulus & dewasa, semoga lentera ini mempertemukan kita.", flower_type: "velvet_rose", color_tone: "crimson", alias: "Ardi", intent_tag: "romance", social_handle: "", replies: [{ id: "sr2", name: "Nadia", text: "Manis sekali harapannya, semoga segera bertemu.", at: "" }] },
+    { id: "seed-4", message: "Untuk kamu yang diam-diam masih kusimpan di doa, semoga harimu selalu lembut.", flower_type: "peony_higanbana", color_tone: "rose", alias: "Rahasia", intent_tag: "confess", social_handle: "", replies: [] },
+    { id: "seed-5", message: "Untuk semua yang sedang berjuang diam-diam, langkah kecilmu sangat berarti.", flower_type: "golden_sunflower", color_tone: "amber", alias: "Pengembara", intent_tag: "doa", social_handle: "", replies: [] },
+    { id: "seed-6", message: "Semoga mimpi baik yang kamu rawat segera mekar pada musim paling tepat.", flower_type: "sakura", color_tone: "rose", alias: "Anonim", intent_tag: "doa", social_handle: "", replies: [] },
+    { id: "seed-7", message: "Cari circle positif buat ngobrol santai soal seni, coding, dan desain.", flower_type: "hydrangea", color_tone: "azure", alias: "Teman Lama", intent_tag: "friend", social_handle: "", replies: [] },
+    { id: "seed-8", message: "Terima kasih sudah tetap bertahan sejauh ini. Dunia butuh kelembutanmu.", flower_type: "lily_of_the_valley", color_tone: "emerald", alias: "Doa Kecil", intent_tag: "doa", social_handle: "", replies: [] },
+    { id: "seed-9", message: "Siapa tahu di bawah langit ini ada seseorang yang punya frekuensi sama dan ingin memulai cerita baru.", flower_type: "moonlight_orchid", color_tone: "gold", alias: "Penjaga Lentera", intent_tag: "romance", social_handle: "", replies: [] },
+    { id: "seed-10", message: "Sebenarnya aku masih suka memperhatikan caramu tersenyum setiap kali bicara tentang mimpimu.", flower_type: "midnight_tulip", color_tone: "rose", alias: "Cahaya Malam", intent_tag: "confess", social_handle: "", replies: [] },
+    { id: "seed-11", message: "Semoga setiap doa baik kembali sebagai pelukan hangat saat kamu membutuhkannya.", flower_type: "camellia", color_tone: "gold", alias: "Anonim", intent_tag: "doa", social_handle: "", replies: [] },
+    { id: "seed-12", message: "Mari tumbuh pelan namun pasti, seperti bunga yang percaya pada fajar.", flower_type: "blue_dandelion", color_tone: "emerald", alias: "Fajar", intent_tag: "friend", social_handle: "", replies: [] },
   ];
   const WISH_TONE_RGB = {
     gold: [246, 201, 120],
@@ -11032,21 +11094,91 @@
   const btnWishesHome = document.getElementById("btnWishesHome");
   const wishesCountPill = document.getElementById("wishesCountPill");
   const wishesTapHint = document.getElementById("wishesTapHint");
+  const wishesFilterBar = document.getElementById("wishesFilterBar");
   const wishReaderCard = document.getElementById("wishReaderCard");
   const btnWishReaderClose = document.getElementById("btnWishReaderClose");
+  const wishReaderIntentBadge = document.getElementById("wishReaderIntentBadge");
   const wishReaderFlower = document.getElementById("wishReaderFlower");
   const wishReaderMsg = document.getElementById("wishReaderMsg");
   const wishReaderMeta = document.getElementById("wishReaderMeta");
+  const wishReaderHandle = document.getElementById("wishReaderHandle");
+  const wishRepliesHeading = document.getElementById("wishRepliesHeading");
+  const wishRepliesList = document.getElementById("wishRepliesList");
+  const inputWishReplyName = document.getElementById("inputWishReplyName");
+  const inputWishReplyText = document.getElementById("inputWishReplyText");
+  const btnWishReplySubmit = document.getElementById("btnWishReplySubmit");
   const btnWishReaderNext = document.getElementById("btnWishReaderNext");
   const btnWishReaderCompose = document.getElementById("btnWishReaderCompose");
   const btnOpenWishComposer = document.getElementById("btnOpenWishComposer");
   const wishComposeModal = document.getElementById("wishComposeModal");
+  const wishIntentGrid = document.getElementById("wishIntentGrid");
   const inputWishMsg = document.getElementById("inputWishMsg");
   const inputWishAlias = document.getElementById("inputWishAlias");
+  const inputWishHandle = document.getElementById("inputWishHandle");
   const wishToneGrid = document.getElementById("wishToneGrid");
   const btnWishCancel = document.getElementById("btnWishCancel");
   const btnWishSubmit = document.getElementById("btnWishSubmit");
   const chkSharePublicWish = document.getElementById("chkSharePublicWish");
+
+  function stopWishesPolling() {
+    if (wishesPollTimer) {
+      clearInterval(wishesPollTimer);
+      wishesPollTimer = null;
+    }
+  }
+
+  function startWishesPolling() {
+    stopWishesPolling();
+    wishesPollTimer = setInterval(async () => {
+      if (!wishesMode) { stopWishesPolling(); return; }
+      try {
+        const res = await fetch("/api/bouquet?type=wishes", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.ok || !Array.isArray(data.wishes)) return;
+        const prevKeys = new Set(allWishesRaw.map((w) => String(w.id || w.message || "").trim().toLowerCase()));
+        let added = 0;
+        const openWishBefore = (activeWishIdx >= 0 && wishLanterns[activeWishIdx]) ? wishLanterns[activeWishIdx].wish : null;
+        const byId = new Map();
+        data.wishes.forEach((rw) => {
+          if (!rw || !rw.message) return;
+          if (rw.id) byId.set(String(rw.id), rw);
+          const k = String(rw.id || rw.message).trim().toLowerCase();
+          if (!prevKeys.has(k)) {
+            allWishesRaw.unshift(rw);
+            prevKeys.add(k);
+            added++;
+            if (activeWishFilter === "all" || (rw.intent_tag || "doa") === activeWishFilter) {
+              wishLanterns.unshift({
+                wish: rw,
+                ang: Math.random() * TAU,
+                rad: 2.1 + Math.random() * 1.6,
+                baseY: 0.6,
+                speed: 0.08,
+                drift: 0.07,
+                phase: Math.random() * 4,
+                heroBoost: 1.0,
+              });
+              if (wishLanterns.length > 36) wishLanterns.pop();
+            }
+          }
+        });
+        // Sync replies on currently open wish reader without disrupting user typing
+        if (openWishBefore && openWishBefore.id && byId.has(String(openWishBefore.id))) {
+          const updated = byId.get(String(openWishBefore.id));
+          if (Array.isArray(updated.replies) && updated.replies.length !== (Array.isArray(openWishBefore.replies) ? openWishBefore.replies.length : 0)) {
+            openWishBefore.replies = updated.replies;
+            if (wishReaderCard && !wishReaderCard.classList.contains("hidden")) {
+              renderWishReplies(openWishBefore);
+            }
+          }
+        }
+        if (added > 0) {
+          if (wishesCountPill) wishesCountPill.textContent = `${wishLanterns.length} Lentera`;
+        }
+      } catch (_) {}
+    }, 8000);
+  }
 
   function loadLocalWishes() {
     try {
@@ -11059,22 +11191,54 @@
     if (!w || !w.message) return;
     try {
       const list = loadLocalWishes();
-      list.unshift(w);
-      localStorage.setItem(LOCAL_WISHES_KEY, JSON.stringify(list.slice(0, 20)));
+      const filtered = list.filter((x) => !(x && x.message === w.message && x.alias === w.alias));
+      filtered.unshift(w);
+      localStorage.setItem(LOCAL_WISHES_KEY, JSON.stringify(filtered.slice(0, 24)));
     } catch (_) {}
   }
 
-  function initWishLanternScene(items) {
-    const merged = [];
-    const seen = new Set();
-    items.concat(loadLocalWishes()).concat(SEED_WISH_LANTERNS).forEach((w) => {
-      if (!w || !w.message) return;
-      const key = String(w.message).trim().toLowerCase();
-      if (seen.has(key)) return;
-      seen.add(key);
-      merged.push(w);
+  function renderWishReplies(w) {
+    if (!wishRepliesList) return;
+    while (wishRepliesList.firstChild) wishRepliesList.removeChild(wishRepliesList.firstChild);
+    const replies = Array.isArray(w && w.replies) ? w.replies : [];
+    if (wishRepliesHeading) {
+      wishRepliesHeading.textContent = replies.length ? `Balasan Hangat (${replies.length})` : "Balasan Hangat";
+    }
+    if (!replies.length) {
+      const empty = document.createElement("div");
+      empty.className = "wish-reply-empty";
+      empty.textContent = "Belum ada balasan. Jadilah yang pertama mengirim semangat!";
+      wishRepliesList.appendChild(empty);
+      return;
+    }
+    replies.forEach((rep) => {
+      if (!rep || !rep.text) return;
+      const item = document.createElement("div");
+      item.className = "wish-reply-item";
+      const author = document.createElement("div");
+      author.className = "wish-reply-author";
+      author.textContent = `${String(rep.name || "Anonim")}${rep.handle ? ` · ${String(rep.handle)}` : ""}`;
+      const body = document.createElement("div");
+      body.className = "wish-reply-text";
+      body.textContent = String(rep.text);
+      item.appendChild(author);
+      item.appendChild(body);
+      wishRepliesList.appendChild(item);
     });
-    const list = merged.slice(0, 32);
+    wishRepliesList.scrollTop = wishRepliesList.scrollHeight;
+  }
+
+  function applyWishFilter(filterKey) {
+    activeWishFilter = WISH_INTENT_META[filterKey] ? filterKey : "all";
+    if (wishesFilterBar) {
+      wishesFilterBar.querySelectorAll("[data-wfilter]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.wfilter === activeWishFilter);
+      });
+    }
+    const filtered = activeWishFilter === "all"
+      ? allWishesRaw
+      : allWishesRaw.filter((w) => (w.intent_tag || "doa") === activeWishFilter);
+    const list = filtered.slice(0, 36);
     wishLanterns = list.map((w, i) => {
       const ang = (i / Math.max(1, list.length)) * Math.PI * 2 + (i * 0.618);
       const rad = 2.0 + (i % 4) * 0.92;
@@ -11089,7 +11253,28 @@
         heroBoost: 0,
       };
     });
+    activeWishIdx = -1;
     if (wishesCountPill) wishesCountPill.textContent = `${wishLanterns.length} Lentera`;
+    setModalOpen(wishReaderCard, false);
+    if (wishesTapHint) wishesTapHint.classList.remove("hidden");
+  }
+
+  function initWishLanternScene(items) {
+    const merged = [];
+    const seen = new Set();
+    items.concat(loadLocalWishes()).concat(SEED_WISH_LANTERNS).forEach((w) => {
+      if (!w || !w.message) return;
+      const key = String(w.message).trim().toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push(Object.assign({
+        intent_tag: "doa",
+        social_handle: "",
+        replies: [],
+      }, w));
+    });
+    allWishesRaw = merged.slice(0, 48);
+    applyWishFilter(activeWishFilter || "all");
   }
 
   function drawWishLanterns3D(tCtx, w, h, t) {
@@ -11171,12 +11356,29 @@
     const safeIdx = ((idx % wishLanterns.length) + wishLanterns.length) % wishLanterns.length;
     activeWishIdx = safeIdx;
     const w = wishLanterns[safeIdx].wish;
-    const fm = getFlowerMeta(w.flower_type || "peony_higanbana");
+    const fm = getFlowerMeta(w.flower_type || w.flower_id || "peony_higanbana");
+    const intentKey = WISH_INTENT_META[w.intent_tag] ? w.intent_tag : "doa";
+    const im = WISH_INTENT_META[intentKey];
+    if (wishReaderIntentBadge) {
+      wishReaderIntentBadge.textContent = `${im.icon} ${im.label}`;
+      wishReaderIntentBadge.setAttribute("data-intent", intentKey);
+    }
     if (wishReaderFlower) wishReaderFlower.textContent = `${fm.short || fm.name} · Lentera ${(w.color_tone || "gold").toUpperCase()}`;
     const wrMeaning = document.getElementById("wishReaderMeaning");
     if (wrMeaning) wrMeaning.textContent = fm.meaning ? `Makna bunga: ${fm.meaning}` : "";
     if (wishReaderMsg) wishReaderMsg.textContent = `“${String(w.message || "")}”`;
     if (wishReaderMeta) wishReaderMeta.textContent = `— ${String(w.alias || "Anonim")}`;
+    if (wishReaderHandle) {
+      const handleTxt = String(w.social_handle || "").trim();
+      if (handleTxt) {
+        wishReaderHandle.textContent = `✦ Kontak: ${handleTxt}`;
+        wishReaderHandle.classList.remove("hidden");
+      } else {
+        wishReaderHandle.textContent = "";
+        wishReaderHandle.classList.add("hidden");
+      }
+    }
+    renderWishReplies(w);
     if (wishesTapHint) wishesTapHint.classList.add("hidden");
     setModalOpen(wishReaderCard, true);
   }
@@ -11224,6 +11426,7 @@
     simTime = Math.max(simTime, 4.6);
     initWishLanternScene([]);
     resize();
+    startWishesPolling();
     try {
       const res = await fetch("/api/bouquet?type=wishes", { cache: "no-store" });
       if (res.ok) {
@@ -11283,6 +11486,60 @@
   if (btnWishCancel) btnWishCancel.addEventListener("click", () => setModalOpen(wishComposeModal, false));
   if (wishComposeModal) wishComposeModal.addEventListener("click", (e) => { if (e.target === wishComposeModal) setModalOpen(wishComposeModal, false); });
 
+  if (wishesFilterBar) {
+    wishesFilterBar.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wfilter]");
+      if (!btn) return;
+      applyWishFilter(btn.dataset.wfilter || "all");
+    });
+  }
+
+  if (wishIntentGrid) {
+    wishIntentGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wintent]");
+      if (!btn) return;
+      selectedWishIntent = WISH_INTENT_META[btn.dataset.wintent] ? btn.dataset.wintent : "doa";
+      wishIntentGrid.querySelectorAll("[data-wintent]").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  }
+
+  async function submitWishReply() {
+    if (activeWishIdx < 0 || !wishLanterns[activeWishIdx] || !inputWishReplyText) return;
+    const text = inputWishReplyText.value.trim().slice(0, 140);
+    if (text.length < 2) {
+      showToast("Tulis balasan minimal 2 karakter");
+      return;
+    }
+    const name = (inputWishReplyName && inputWishReplyName.value.trim().slice(0, 32)) || "Anonim";
+    const w = wishLanterns[activeWishIdx].wish;
+    const localReply = { id: `lr${Date.now()}`, name, handle: "", text, at: new Date().toISOString() };
+    if (btnWishReplySubmit) { btnWishReplySubmit.disabled = true; btnWishReplySubmit.textContent = "..."; }
+    let finalReplies = (Array.isArray(w.replies) ? w.replies : []).concat([localReply]).slice(-15);
+    if (w.id && !String(w.id).startsWith("seed-")) {
+      try {
+        const res = await fetch("/api/bouquet", {
+          method: "PATCH",
+          headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+          body: JSON.stringify({ type: "wish", action: "reply", id: w.id, name, text }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.replies)) finalReplies = data.replies;
+        }
+      } catch (_) {}
+    }
+    w.replies = finalReplies;
+    saveLocalWish(w);
+    renderWishReplies(w);
+    inputWishReplyText.value = "";
+    if (btnWishReplySubmit) { btnWishReplySubmit.disabled = false; btnWishReplySubmit.textContent = "Kirim"; }
+    showToast("💬 Balasan hangat terkirim");
+  }
+  if (btnWishReplySubmit) btnWishReplySubmit.addEventListener("click", submitWishReply);
+  if (inputWishReplyText) inputWishReplyText.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); submitWishReply(); }
+  });
+
   if (wishToneGrid) {
     wishToneGrid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-wtone]");
@@ -11299,12 +11556,21 @@
       return;
     }
     const alias = String(inputWishAlias ? inputWishAlias.value : "").trim().slice(0, 32) || "Anonim";
+    const socialHandle = String(inputWishHandle ? inputWishHandle.value : "").trim().replace(/[<>]/g, "").slice(0, 48);
+    const intentTag = WISH_INTENT_META[selectedWishIntent] ? selectedWishIntent : "doa";
     const wishFlEl = document.getElementById("wishFlowerSelect");
     const chosenWishFlower = (wishFlEl && wishFlEl.value) ? wishFlEl.value : state.flower;
     btnWishSubmit.disabled = true;
     btnWishSubmit.textContent = "Menerbangkan...";
     const hexMap = { gold: "#F6C978", crimson: "#FF4D6D", rose: "#FF9EB5", azure: "#74C0FC", emerald: "#69DB7C" };
-    let saved = { message: msg, wish_text: msg, flower_type: chosenWishFlower, flower_id: chosenWishFlower, color_tone: selectedWishTone, color_hex: hexMap[selectedWishTone] || "#F6C978", alias, initials: alias, created_at: new Date().toISOString() };
+    let saved = {
+      message: msg, wish_text: msg,
+      flower_type: chosenWishFlower, flower_id: chosenWishFlower,
+      color_tone: selectedWishTone, color_hex: hexMap[selectedWishTone] || "#F6C978",
+      alias, initials: alias,
+      intent_tag: intentTag, social_handle: socialHandle, replies: [],
+      created_at: new Date().toISOString(),
+    };
     try {
       const res = await fetch("/api/bouquet", {
         method: "POST",
@@ -11319,6 +11585,8 @@
           color_hex: hexMap[selectedWishTone] || "#F6C978",
           alias,
           initials: alias,
+          intent_tag: intentTag,
+          social_handle: socialHandle,
         }),
       });
       if (res.ok) {
@@ -11327,18 +11595,24 @@
       }
     } catch (_) {}
     saveLocalWish(saved);
-    wishLanterns.unshift({
-      wish: saved,
-      ang: 0,
-      rad: 2.0,
-      baseY: 0.4,
-      speed: 0.08,
-      drift: 0.08,
-      phase: 0,
-      heroBoost: 1.0,
-    });
-    if (wishesCountPill) wishesCountPill.textContent = `${wishLanterns.length} Lentera`;
+    allWishesRaw.unshift(saved);
+    if (activeWishFilter !== "all" && activeWishFilter !== intentTag) {
+      applyWishFilter(intentTag);
+    } else {
+      wishLanterns.unshift({
+        wish: saved,
+        ang: 0,
+        rad: 2.0,
+        baseY: 0.4,
+        speed: 0.08,
+        drift: 0.08,
+        phase: 0,
+        heroBoost: 1.0,
+      });
+      if (wishesCountPill) wishesCountPill.textContent = `${wishLanterns.length} Lentera`;
+    }
     if (inputWishMsg) inputWishMsg.value = "";
+    if (inputWishHandle) inputWishHandle.value = "";
     btnWishSubmit.disabled = false;
     btnWishSubmit.textContent = "🏮 Terbangkan";
     setModalOpen(wishComposeModal, false);
@@ -11642,12 +11916,14 @@
     const btnAskEl = document.getElementById("btnAskBotanist");
     const btnWhyEl = document.getElementById("btnWhyFlowerChosen");
     const lbl = {
-      id: { interpret: "✨ Tafsirkan Racikan Ini (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" },
-      en: { interpret: "✨ Interpret This Arrangement (AI)", toLetter: "💌 Use as Letter Opening", askPh: "Ask about color meaning, occasion, or flower lore...", askBtn: "Ask", why: "🔍 Why This Flower?" },
-      fr: { interpret: "✨ Interpréter ce Bouquet (IA)", toLetter: "💌 Ouvrir la Lettre avec", askPh: "Demandez le sens des couleurs ou des fleurs...", askBtn: "Demander", why: "🔍 Pourquoi cette Fleur ?" },
-      jp: { interpret: "✨ 花束の意味を読み解く (AI)", toLetter: "💌 手紙の書き出しに使う", askPh: "色や花言葉について質問...", askBtn: "質問", why: "🔍 この花を選んだ理由" },
-      ar: { interpret: "✨ تفسير معاني الباقة (AI)", toLetter: "💌 استخدمها كبداية للرسالة", askPh: "اسأل عن معنى اللون أو فلسفة الزهرة...", askBtn: "اسأل", why: "🔍 لماذا اختيرت هذه الزهرة؟" },
-    }[lang] || { interpret: "✨ Tafsirkan Racikan Ini (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" };
+      id: { kicker: "Tafsir Filosofi Rangkaian · AI", interpret: "✨ Tafsirkan Racikan Saya (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" },
+      en: { kicker: "Arrangement Philosophy · AI", interpret: "✨ Interpret My Arrangement (AI)", toLetter: "💌 Use as Letter Opening", askPh: "Ask about color meaning, occasion, or flower lore...", askBtn: "Ask", why: "🔍 Why This Flower?" },
+      fr: { kicker: "Philosophie du Bouquet · IA", interpret: "✨ Interpréter mon Bouquet (IA)", toLetter: "💌 Ouvrir la Lettre avec", askPh: "Demandez le sens des couleurs ou des fleurs...", askBtn: "Demander", why: "🔍 Pourquoi cette Fleur ?" },
+      jp: { kicker: "花束の哲学を読み解く · AI", interpret: "✨ 私の花束を読み解く (AI)", toLetter: "💌 手紙の書き出しに使う", askPh: "色や花言葉について質問...", askBtn: "質問", why: "🔍 この花を選んだ理由" },
+      ar: { kicker: "فلسفة تنسيق الباقة · AI", interpret: "✨ تفسير معاني باقتي (AI)", toLetter: "💌 استخدمها كبداية للرسالة", askPh: "اسأل عن معنى اللون أو فلسفة الزهرة...", askBtn: "اسأل", why: "🔍 لماذا اختيرت هذه الزهرة؟" },
+    }[lang] || { kicker: "Tafsir Filosofi Rangkaian · AI", interpret: "✨ Tafsirkan Racikan Saya (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" };
+    const kickerEl = document.getElementById("florioAiKicker");
+    if (kickerEl) kickerEl.textContent = lbl.kicker;
     if (btnInterpretEl && !btnInterpretEl.disabled) btnInterpretEl.textContent = lbl.interpret;
     if (btnToLetterEl) btnToLetterEl.textContent = lbl.toLetter;
     if (inputAskEl) inputAskEl.setAttribute("placeholder", lbl.askPh);
@@ -11766,8 +12042,11 @@
     updateLiveCardPreview();
     updateDedicationCard();
     updateShareOutputs();
-    switchTab("message");
-    showToast("💌 Pembuka surat diterapkan ke Kartu Pesan");
+    updateFlorioRecipeSummary();
+    if (inputMessage && typeof inputMessage.focus === "function") {
+      try { inputMessage.focus({ preventScroll: false }); } catch (_) {}
+    }
+    showToast("💌 Pembuka surat diisi ke Kartu Pesan");
   });
 
   if (btnWhyFlowerChosen) btnWhyFlowerChosen.addEventListener("click", async () => {

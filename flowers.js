@@ -1066,7 +1066,7 @@
     }
 
     function compute(t) {
-      const openMul = clamp(activeDna.open ?? 1.0, 0.2, 1.0);
+      const openMul = clamp(activeDna.open ?? 1.0, 0.10, 1.0);
       const droopBias = clamp(activeDna.droop ?? 0.5, 0.0, 1.0) - 0.5;
       const bud = smoothstep(1.90, 2.55, t);
       const midK = ((U >> 1) * V + (V >> 1)) * 3;
@@ -1722,6 +1722,39 @@
   // -------------------------------------------------------------------------
   // Main Builder: 18 HD Volumetric Flowers + 6 Zero-Clipping Vessels + Modular Mix + DNA Lab
   // -------------------------------------------------------------------------
+  function addSeedSoilMound(col, ox, baseY, oz, moundScale = 1.0) {
+    const s = clamp(moundScale, 0.6, 1.25);
+    const rings = 9;
+    for (let ir = 0; ir < rings; ir++) {
+      const rf = (ir + 0.5) / rings;
+      const rad = (0.08 + rf * 0.68) * s;
+      const domeY = baseY + Math.cos(rf * Math.PI * 0.5) * 0.24 * s;
+      const cnt = Math.max(8, Math.round(10 + rf * 20));
+      for (let j = 0; j < cnt; j++) {
+        const ang = (TAU * j) / cnt + ir * 0.37;
+        const wob = 0.025 * Math.sin(ang * 5 + ir * 1.9) * s;
+        const px = ox + Math.cos(ang) * (rad + wob);
+        const pz = oz + Math.sin(ang) * (rad + wob);
+        const py = domeY + Math.sin(ang * 3 + rf * 6) * 0.018 * s;
+        const ny = 0.86;
+        const nx = Math.cos(ang) * rf * 0.5;
+        const nz = Math.sin(ang) * rf * 0.5;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        const mat = ir <= 2 ? MAT_LEAF : MAT_STEM;
+        const rim = ir <= 1 ? 0.58 : (1 - rf) * 0.22;
+        const ao = 0.42 + (1 - rf) * 0.54;
+        col.push(px, py, pz, nx / nl, ny / nl, nz / nl, mat, rim, ao, rf, ox, baseY, oz, 0.0, 0.35);
+      }
+    }
+    // Soft glowing crest glints right where the sprout breaks through the earth
+    for (let k = 0; k < 18; k++) {
+      const ang = (TAU * k) / 18;
+      const rad = (0.07 + (k % 3) * 0.065) * s;
+      const py = baseY + (0.21 + (k % 2) * 0.04) * s;
+      col.push(ox + Math.cos(ang) * rad, py, oz + Math.sin(ang) * rad, 0, 1, 0, MAT_GOLD, 0.92, 1.0, 0.9, ox, baseY, oz, 0.0, 0.40);
+    }
+  }
+
   function buildSceneGeometry(flowerId, arrangementId = "single", addonId = "ring", opts = {}) {
     const col = createCollector();
     const lidCol = createCollector();
@@ -1734,11 +1767,15 @@
     const wrapPaper = opts.wrapPaper || "velvet_maroon";
     const ribbonStyle = opts.ribbonStyle || "classic_bow";
     const dna = opts.dna || {};
+    const stemHeightScale = clamp(Number.isFinite(dna.stemHeightScale) ? dna.stemHeightScale : 1.0, 0.22, 1.15);
+    const seedMound = Boolean(dna.seedMound);
     activeDna = {
-      open: clamp(Number.isFinite(dna.open) ? dna.open : 1.0, 0.2, 1.0),
+      open: clamp(Number.isFinite(dna.open) ? dna.open : 1.0, 0.10, 1.0),
       droop: clamp(Number.isFinite(dna.droop) ? dna.droop : 0.5, 0.0, 1.0),
       density: clamp(Number.isFinite(dna.density) ? dna.density : 1.0, 0.5, 1.5),
       scale: clamp(Number.isFinite(dna.scale) ? dna.scale : 1.0, 0.32, 1.35),
+      stemHeightScale,
+      seedMound,
     };
 
     // Pre-calibrated anchor/clipping constraints per arrangement BEFORE building flower
@@ -1753,21 +1790,36 @@
     const stemOx = isBox ? -0.44 : 0;
     const stemOz = isBox ? -0.16 : 0;
     const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.08 : isEnvelope ? -1.96 : POOL_Y;
-    const stemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
-    const stemCurveX = isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04;
-    const stemCurveZ = isSingle ? 0.09 : isBouquet ? 0.0 : 0.02;
+    const baseStemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
+    const stemTipY = Math.abs(stemHeightScale - 1.0) < 0.001
+      ? baseStemTipY
+      : stemStartY + (baseStemTipY - stemStartY) * stemHeightScale;
+    const curveScale = stemHeightScale < 1.0 ? stemHeightScale : 1.0;
+    const stemCurveX = (isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04) * curveScale;
+    const stemCurveZ = (isSingle ? 0.09 : isBouquet ? 0.0 : 0.02) * curveScale;
     const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
-    const swayMult = isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0;
+    const swayMult = (isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0) * curveScale;
 
     // Restrict leaves/thorns so zero geometry ever clips wrapper, envelope, dome, glass vase, or gift box walls
     const pickLeaves = (defaultLeaves) => {
-      if (isSingle) return defaultLeaves;
+      if (isSingle) {
+        if (stemHeightScale <= 0.35) {
+          return [[0.62, -0.55, 0.34, 0.13, 0.15, 0.08], [0.68, 2.55, 0.32, 0.12, 0.15, 0.08]];
+        }
+        if (stemHeightScale <= 0.70 && Array.isArray(defaultLeaves)) {
+          return defaultLeaves.slice(0, 2).map((lv) => [lv[0], lv[1], (lv[2] || 1.0) * 0.58, (lv[3] || 0.25) * 0.58, (lv[4] ?? 0.22) * 0.75, (lv[5] ?? 0.36) * 0.65]);
+        }
+        if (stemHeightScale < 0.99 && Array.isArray(defaultLeaves)) {
+          return defaultLeaves.map((lv) => [lv[0], lv[1], (lv[2] || 1.0) * 0.85, (lv[3] || 0.25) * 0.85, lv[4], lv[5]]);
+        }
+        return defaultLeaves;
+      }
       if (isBouquet || isEnvelope) return [[0.78, -0.5, 0.80, 0.21, 0.24, 0.34], [0.86, 2.5, 0.76, 0.19, 0.22, 0.32]];
       if (isVase) return [[0.84, -0.35, 0.92, 0.22, 0.26, 0.36], [0.89, 2.65, 0.86, 0.20, 0.24, 0.34]];
       if (isDome) return [[0.62, -0.7, 0.62, 0.16, 0.20, 0.26], [0.70, 2.4, 0.58, 0.15, 0.18, 0.24]];
       return [[0.78, -0.9, 0.56, 0.16, 0.18, 0.26], [0.84, 2.2, 0.52, 0.15, 0.16, 0.24]];
     };
-    const pickThorns = (defaultThorns) => (isSingle ? defaultThorns : null);
+    const pickThorns = (defaultThorns) => (isSingle && stemHeightScale >= 0.70 ? defaultThorns : null);
 
     let stemTip;
     let petalPool;
@@ -2503,6 +2555,9 @@
     }
 
     // Add zero-clipping vessel / bouquet wrap / ribbon + modular multi-flower companion blooms & fillers
+    if (seedMound) {
+      addSeedSoilMound(col, stemOx, stemStartY, stemOz, stemHeightScale <= 0.35 ? 1.05 : stemHeightScale <= 0.70 ? 0.95 : 0.82);
+    }
     addVesselAndAddon(col, lidCol, arrangementId, addonId, stemTip, { wrapPaper, ribbonStyle, stemCount });
     if (stemCount > 1 || filler !== "none") {
       addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, stemTip, stemStartY);

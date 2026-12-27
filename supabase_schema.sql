@@ -433,17 +433,63 @@ CREATE TABLE IF NOT EXISTS public.public_wishes (
   flower_id text NOT NULL DEFAULT 'peony_higanbana' CHECK (char_length(flower_id) BETWEEN 1 AND 40),
   wish_text text NOT NULL CHECK (char_length(wish_text) BETWEEN 3 AND 160),
   color_hex text NOT NULL DEFAULT '#F6C978' CHECK (char_length(color_hex) BETWEEN 4 AND 16),
+  intent_tag text NOT NULL DEFAULT 'doa' CHECK (intent_tag IN ('doa', 'friend', 'romance', 'confess')),
+  social_handle text NOT NULL DEFAULT '' CHECK (char_length(coalesce(social_handle, '')) <= 48),
+  replies jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(replies) = 'array' AND pg_column_size(replies) < 16000),
   user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Idempotent upgrades for existing deployments
+ALTER TABLE public.public_wishes
+  ADD COLUMN IF NOT EXISTS intent_tag text NOT NULL DEFAULT 'doa';
+ALTER TABLE public.public_wishes
+  ADD COLUMN IF NOT EXISTS social_handle text NOT NULL DEFAULT '';
+ALTER TABLE public.public_wishes
+  ADD COLUMN IF NOT EXISTS replies jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.public_wishes'::regclass
+      AND conname = 'public_wishes_intent_tag_check'
+  ) THEN
+    ALTER TABLE public.public_wishes
+      ADD CONSTRAINT public_wishes_intent_tag_check
+      CHECK (intent_tag IN ('doa', 'friend', 'romance', 'confess'));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.public_wishes'::regclass
+      AND conname = 'public_wishes_social_handle_check'
+  ) THEN
+    ALTER TABLE public.public_wishes
+      ADD CONSTRAINT public_wishes_social_handle_check
+      CHECK (char_length(coalesce(social_handle, '')) <= 48);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'public.public_wishes'::regclass
+      AND conname = 'public_wishes_replies_check'
+  ) THEN
+    ALTER TABLE public.public_wishes
+      ADD CONSTRAINT public_wishes_replies_check
+      CHECK (jsonb_typeof(replies) = 'array' AND pg_column_size(replies) < 16000);
+  END IF;
+END $$;
+
 CREATE INDEX IF NOT EXISTS idx_public_wishes_created_at
   ON public.public_wishes (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_public_wishes_intent_created
+  ON public.public_wishes (intent_tag, created_at DESC);
 
 ALTER TABLE public.public_wishes ENABLE ROW LEVEL SECURITY;
 
 GRANT SELECT, INSERT ON TABLE public.public_wishes TO anon, authenticated;
-REVOKE UPDATE, DELETE ON TABLE public.public_wishes FROM anon, authenticated;
+GRANT UPDATE (replies) ON TABLE public.public_wishes TO anon, authenticated;
+REVOKE DELETE ON TABLE public.public_wishes FROM anon, authenticated;
 
 DROP POLICY IF EXISTS "public_wishes_public_read" ON public.public_wishes;
 CREATE POLICY "public_wishes_public_read"
@@ -462,4 +508,18 @@ CREATE POLICY "public_wishes_public_insert"
     AND char_length(flower_id) BETWEEN 1 AND 40
     AND char_length(initials) BETWEEN 1 AND 32
     AND char_length(color_hex) BETWEEN 4 AND 16
+    AND intent_tag IN ('doa', 'friend', 'romance', 'confess')
+    AND char_length(coalesce(social_handle, '')) <= 48
+    AND jsonb_typeof(coalesce(replies, '[]'::jsonb)) = 'array'
+  );
+
+DROP POLICY IF EXISTS "public_wishes_public_update" ON public.public_wishes;
+CREATE POLICY "public_wishes_public_update"
+  ON public.public_wishes
+  FOR UPDATE
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (
+    jsonb_typeof(coalesce(replies, '[]'::jsonb)) = 'array'
+    AND pg_column_size(coalesce(replies, '[]'::jsonb)) < 16000
   );

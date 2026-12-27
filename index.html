@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261258" />
+  <link rel="stylesheet" href="style.css?v=20261259" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -800,20 +800,6 @@
           <div id="florioName" class="florio-name"></div>
           <p id="florioMeaning" class="florio-meaning"></p>
           <p id="florioPhilosophy" class="florio-philosophy"></p>
-          <div class="florio-ai-actions">
-            <button id="btnAiFlorioInterpret" type="button" class="florio-ai-btn">✨ Tafsirkan Racikan Ini (AI)</button>
-          </div>
-          <div id="florioAiBox" class="florio-ai-box hidden" aria-live="polite">
-            <div id="florioPoeticTitle" class="florio-poetic-title"></div>
-            <p id="florioDeepMeaning" class="florio-deep-meaning"></p>
-            <div id="florioBotanicalNote" class="florio-bot-note"></div>
-            <button id="btnFlorioToLetter" type="button" class="florio-to-letter-btn">💌 Jadikan Pembuka Surat</button>
-          </div>
-          <div class="florio-ask-row">
-            <input id="inputAskBotanist" type="text" maxlength="140" placeholder="Tanya arti warna, kecocokan momen, atau filosofi bunga..." aria-label="Tanya kurator botani" />
-            <button id="btnAskBotanist" type="button" class="btn-outline btn-compact">Tanya</button>
-          </div>
-          <div id="florioBotanistAnswer" class="florio-botanist-answer hidden" aria-live="polite"></div>
           <div class="florio-rec">
             <span id="florioRecText">Rekomendasi wadah: Crystal Vase</span>
             <button id="btnApplyRecVessel" type="button" class="florio-rec-btn" data-i18n="pairBtn">Pasangkan</button>
@@ -1014,6 +1000,27 @@
               <button type="button" class="choice-pill active" data-font="serif">Editorial</button>
               <button type="button" class="choice-pill" data-font="italic">Puitis</button>
               <button type="button" class="choice-pill" data-font="clean">Modern</button>
+            </div>
+
+            <div id="florioAiPanel" class="floriography-card florio-ai-panel" aria-live="polite">
+              <div class="florio-top">
+                <span id="florioAiKicker" class="florio-kicker">Tafsir Filosofi Rangkaian &middot; AI</span>
+              </div>
+              <div id="florioRecipeSummary" class="florio-recipe-summary">Peony &times; Lily &middot; Warna Asli &middot; Langit</div>
+              <div class="florio-ai-actions">
+                <button id="btnAiFlorioInterpret" type="button" class="florio-ai-btn">✨ Tafsirkan Racikan Saya (AI)</button>
+              </div>
+              <div id="florioAiBox" class="florio-ai-box hidden" aria-live="polite">
+                <div id="florioPoeticTitle" class="florio-poetic-title"></div>
+                <p id="florioDeepMeaning" class="florio-deep-meaning"></p>
+                <div id="florioBotanicalNote" class="florio-bot-note"></div>
+                <button id="btnFlorioToLetter" type="button" class="florio-to-letter-btn">💌 Jadikan Pembuka Surat</button>
+              </div>
+              <div class="florio-ask-row">
+                <input id="inputAskBotanist" type="text" maxlength="140" placeholder="Tanya arti warna, kecocokan momen, atau filosofi bunga..." aria-label="Tanya kurator botani" />
+                <button id="btnAskBotanist" type="button" class="btn-outline btn-compact">Tanya</button>
+              </div>
+              <div id="florioBotanistAnswer" class="florio-botanist-answer hidden" aria-live="polite"></div>
             </div>
 
             <div class="field mt-sm">
@@ -1859,27 +1866,56 @@
 
   <!-- Public Sky of Wishes HUD ("Langit Harapan") -->
   <section id="wishesHud" class="garden-hud wishes-hud hidden" hidden aria-label="Langit Harapan — Lentera Doa Publik">
-    <div class="garden-top-bar">
-      <button id="btnWishesHome" type="button" class="garden-home-btn" aria-label="Kembali ke Beranda">&larr; Beranda</button>
-      <div class="garden-top-identity">
-        <div id="wishesHudTitle" class="garden-couple-names" data-i18n="wishesTitle">Langit Harapan</div>
-        <div id="wishesHudSub" class="garden-stage-sub" data-i18n="wishesSub">Lentera Doa Anonim 3D</div>
+    <div class="wishes-top-stack">
+      <div class="garden-top-bar wishes-top-bar">
+        <button id="btnWishesHome" type="button" class="garden-home-btn" aria-label="Kembali ke Beranda">&larr; Beranda</button>
+        <div class="garden-top-identity">
+          <div id="wishesHudTitle" class="garden-couple-names" data-i18n="wishesTitle">Langit Harapan</div>
+          <div id="wishesHudSub" class="garden-stage-sub" data-i18n="wishesSub">Lentera Doa Anonim 3D</div>
+        </div>
+        <div class="garden-meta-pills">
+          <span id="wishesLiveDot" class="wishes-live-dot" title="Sinkronisasi live setiap 8 detik" aria-hidden="true"></span>
+          <span id="wishesCountPill" class="garden-streak-pill">Lentera</span>
+        </div>
       </div>
-      <div class="garden-meta-pills">
+      <div class="wishes-sub-bar">
         <span id="wishesWeeklyBadge" class="wishes-weekly-pill hidden"></span>
-        <span id="wishesCountPill" class="garden-streak-pill">Lentera Mengudara</span>
+        <div id="wishesFilterBar" class="wishes-filter-bar" role="tablist" aria-label="Filter kategori lentera">
+          <button type="button" class="wish-filter-pill active" data-wfilter="all">Semua</button>
+          <button type="button" class="wish-filter-pill" data-wfilter="romance">💘 Cari Pasangan</button>
+          <button type="button" class="wish-filter-pill" data-wfilter="friend">🤝 Cari Teman</button>
+          <button type="button" class="wish-filter-pill" data-wfilter="doa">🕊 Doa</button>
+          <button type="button" class="wish-filter-pill" data-wfilter="confess">💌 Ungkapan</button>
+        </div>
       </div>
     </div>
-    <div id="wishesTapHint" class="wishes-tap-hint">Sentuh lentera yang melayang untuk membaca doa hangat</div>
+    <div id="wishesTapHint" class="wishes-tap-hint">Sentuh lentera yang melayang untuk membaca &amp; membalas</div>
     <aside id="wishReaderCard" class="wish-reader-card hidden" hidden role="dialog" aria-label="Pesan Lentera Harapan">
       <button id="btnWishReaderClose" type="button" class="sheet-cycle-btn sheet-close-btn wish-reader-close" aria-label="Tutup pesan">&#10005;</button>
-      <div id="wishReaderFlower" class="wish-reader-eyebrow">Peony &middot; Lentera Emas</div>
+      <div class="wish-reader-head">
+        <span id="wishReaderIntentBadge" class="wish-intent-badge">🕊 Titip Doa</span>
+        <div id="wishReaderFlower" class="wish-reader-eyebrow">Peony &middot; Lentera Emas</div>
+      </div>
       <div id="wishReaderMeaning" class="wish-reader-meaning"></div>
       <p id="wishReaderMsg" class="wish-reader-msg"></p>
-      <div id="wishReaderMeta" class="wish-reader-meta">&mdash; Anonim</div>
+      <div class="wish-reader-author-row">
+        <div id="wishReaderMeta" class="wish-reader-meta">&mdash; Anonim</div>
+        <div id="wishReaderHandle" class="wish-reader-handle hidden"></div>
+      </div>
+      <div class="wish-replies-wrap">
+        <div id="wishRepliesHeading" class="wish-replies-heading">Balasan Hangat</div>
+        <div id="wishRepliesList" class="wish-replies-list"></div>
+        <div class="wish-reply-form">
+          <input id="inputWishReplyName" type="text" maxlength="32" placeholder="Nama/inisial (opsional)" aria-label="Nama balasan" />
+          <div class="wish-reply-row">
+            <input id="inputWishReplyText" type="text" maxlength="140" placeholder="💬 Tulis balasan hangat..." aria-label="Pesan balasan hangat" />
+            <button id="btnWishReplySubmit" type="button" class="btn-primary btn-compact wish-reply-send">Kirim</button>
+          </div>
+        </div>
+      </div>
       <div class="wish-reader-actions">
         <button id="btnWishReaderNext" type="button" class="btn-outline btn-compact">Lentera Lain</button>
-        <button id="btnWishReaderCompose" type="button" class="btn-primary btn-compact">🏮 Terbangkan Lenteraku</button>
+        <button id="btnWishReaderCompose" type="button" class="btn-primary btn-compact">🏮 Terbangkan</button>
       </div>
     </aside>
     <div class="wishes-bottom-bar">
@@ -1890,9 +1926,18 @@
   <!-- Wish Lantern Composer Modal -->
   <div id="wishComposeModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="wishComposeTitle">
     <div class="curtain-card modal-compact">
-      <div class="curtain-eyebrow">Langit Harapan &middot; Lentera Anonim</div>
+      <div class="curtain-eyebrow">Langit Harapan &middot; Lentera Sosial</div>
       <h2 id="wishComposeTitle" class="curtain-title modal-title" data-i18n="wishComposeTitle">Terbangkan Lentera Doamu</h2>
-      <p class="curtain-sub modal-sub">Tuliskan doa, harapan, atau kalimat penyemangat singkat yang dapat menghangatkan siapa saja di bawah langit ini.</p>
+      <p class="curtain-sub modal-sub">Titipkan doa, cari teman baru, berkenalan dengan belahan jiwa, atau ungkapkan rasa yang selama ini tersimpan.</p>
+      <div class="field">
+        <span class="field-static-lbl">Kategori Lentera</span>
+        <div id="wishIntentGrid" class="wish-intent-pills" role="group" aria-label="Pilih kategori lentera">
+          <button type="button" class="wish-intent-pill active" data-wintent="doa">🕊 Titip Doa</button>
+          <button type="button" class="wish-intent-pill" data-wintent="friend">🤝 Cari Teman</button>
+          <button type="button" class="wish-intent-pill" data-wintent="romance">💘 Cari Pasangan</button>
+          <button type="button" class="wish-intent-pill" data-wintent="confess">💌 Ungkapan Rahasia</button>
+        </div>
+      </div>
       <div class="field">
         <label for="inputWishMsg">Pesan Harapan (3&ndash;160 karakter)</label>
         <textarea id="inputWishMsg" rows="3" maxlength="160" placeholder="Semoga hari-harimu selalu lembut dan penuh kabar baik..."></textarea>
@@ -1900,6 +1945,10 @@
       <div class="field">
         <label for="inputWishAlias">Nama Samaran (Opsional)</label>
         <input id="inputWishAlias" type="text" maxlength="32" placeholder="Anonim" />
+      </div>
+      <div class="field">
+        <label for="inputWishHandle">Kontak / IG / TikTok (Opsional)</label>
+        <input id="inputWishHandle" type="text" maxlength="48" placeholder="Misal: @namamu (untuk yang ingin kenalan)" />
       </div>
       <div class="field">
         <label for="wishFlowerSelect">Bunga Penjaga Doa</label>
@@ -1926,9 +1975,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261258"></script>
-  <script src="qr.js?v=20261258"></script>
-  <script src="audio.js?v=20261258"></script>
-  <script src="app.js?v=20261258"></script>
+  <script src="flowers.js?v=20261259"></script>
+  <script src="qr.js?v=20261259"></script>
+  <script src="audio.js?v=20261259"></script>
+  <script src="app.js?v=20261259"></script>
 </body>
 </html>

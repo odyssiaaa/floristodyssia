@@ -6,6 +6,10 @@ const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ID_RE = /^[A-Za-z0-9_-]{5,16}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_WORLDS = ["sky", "land", "underwater"];
+const ALLOWED_OCCASIONS = ["wisuda", "ulang_tahun", "perpisahan", "lainnya"];
+const ALLOWED_WISH_TONES = ["gold", "crimson", "rose", "azure", "emerald"];
+const GROUP_SELECT = "id,title,recipient,occasion,creator_name,wrap_paper,world_theme,contributions,is_delivered,delivered_bouquet_id,created_at";
+const WISH_SELECT = "id,message,flower_type,color_tone,alias,created_at";
 const GARDEN_SELECT_BASE = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,created_at";
 const GARDEN_SELECT_META = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,meta,created_at";
 const GARDEN_SELECT_FULL = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,anniversary_date,capsule_7_msg,capsule_30_msg,music_type,music_source,shared_photo,memory_logs,last_pulse_by,last_pulse_at,shield_count,extra_data,meta,owner_a_id,owner_b_id,created_at";
@@ -341,7 +345,68 @@ module.exports = async function handler(req, res) {
     }
     const reqType = String((req.query && req.query.type) || reqUrl.searchParams.get("type") || "").trim().toLowerCase();
     const gardenParam = String((req.query && req.query.garden) || reqUrl.searchParams.get("garden") || "").trim();
+    const groupParam = String((req.query && req.query.group) || reqUrl.searchParams.get("group") || "").trim();
     const idParam = String((req.query && req.query.id) || reqUrl.searchParams.get("id") || "").trim();
+
+    if (reqType === "wishes") {
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key) {
+        return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+      }
+      try {
+        const endpoint = `${url}/rest/v1/wish_lanterns?select=${WISH_SELECT}&order=created_at.desc&limit=36`;
+        const resp = await fetch(endpoint, {
+          method: "GET",
+          headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+        });
+        if (!resp.ok) {
+          const detail = await resp.text().catch(() => "");
+          if (resp.status === 404 || resp.status === 400 || /wish_lanterns|PGRST205|42P01/i.test(detail)) {
+            return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+          }
+          console.error("[api/bouquet] Supabase wishes GET error:", resp.status, detail.slice(0, 200));
+          return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+        }
+        const rows = await resp.json();
+        return sendJson(res, 200, { ok: true, wishes: Array.isArray(rows) ? rows : [] });
+      } catch (err) {
+        console.error("[api/bouquet] Wishes GET network error:", err && err.message ? err.message : err);
+        return sendJson(res, 200, { ok: true, wishes: [], fallback: true });
+      }
+    }
+
+    if (reqType === "group" || groupParam) {
+      const id = groupParam || idParam;
+      if (!ID_RE.test(id)) {
+        return sendJson(res, 400, { ok: false, error: "Invalid group id" });
+      }
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key) {
+        return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
+      }
+      try {
+        const endpoint = `${url}/rest/v1/group_bouquets?id=eq.${encodeURIComponent(id)}&select=${GROUP_SELECT}&limit=1`;
+        const resp = await fetch(endpoint, {
+          method: "GET",
+          headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+        });
+        if (!resp.ok) {
+          const detail = await resp.text().catch(() => "");
+          console.error("[api/bouquet] Supabase group GET error:", resp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream read error", status: resp.status });
+        }
+        const rows = await resp.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return sendJson(res, 404, { ok: false, error: "Group bouquet not found" });
+        }
+        const row = rows[0];
+        if (!Array.isArray(row.contributions)) row.contributions = [];
+        return sendJson(res, 200, { ok: true, group: row });
+      } catch (err) {
+        console.error("[api/bouquet] Group GET network error:", err && err.message ? err.message : err);
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+      }
+    }
 
     if (reqType === "garden" || gardenParam) {
       const id = gardenParam || idParam;
@@ -437,7 +502,108 @@ module.exports = async function handler(req, res) {
       return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
     }
     const id = String((body && body.id) || "").trim();
+    const bodyType = String((body && body.type) || "").trim().toLowerCase();
     const action = String((body && body.action) || "water").trim().toLowerCase();
+
+    // PATCH type="group" — add friend flower contribution or mark group bouquet delivered
+    if (bodyType === "group") {
+      if (!ID_RE.test(id)) {
+        return sendJson(res, 400, { ok: false, error: "Invalid group id" });
+      }
+      try {
+        const getResp = await fetch(`${url}/rest/v1/group_bouquets?id=eq.${encodeURIComponent(id)}&select=${GROUP_SELECT}&limit=1`, {
+          method: "GET",
+          headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+        });
+        if (!getResp.ok) {
+          const detail = await getResp.text().catch(() => "");
+          console.error("[api/bouquet] Supabase group PATCH read error:", getResp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream read error", status: getResp.status });
+        }
+        const rows = await getResp.json();
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return sendJson(res, 404, { ok: false, error: "Group bouquet not found" });
+        }
+        const row = rows[0];
+        const contribs = Array.isArray(row.contributions) ? row.contributions.slice() : [];
+
+        if (action === "deliver") {
+          const rawDeliveredId = String((body && body.delivered_bouquet_id) || "").trim();
+          const deliveredId = rawDeliveredId && ID_RE.test(rawDeliveredId) ? rawDeliveredId : "";
+          if (rawDeliveredId && !deliveredId) {
+            return sendJson(res, 400, { ok: false, error: "Invalid delivered_bouquet_id" });
+          }
+          const patchPayload = { is_delivered: true, delivered_bouquet_id: deliveredId };
+          const pResp = await fetch(`${url}/rest/v1/group_bouquets?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify(patchPayload),
+          });
+          if (!pResp.ok) {
+            const detail = await pResp.text().catch(() => "");
+            console.error("[api/bouquet] Supabase group deliver PATCH error:", pResp.status, detail.slice(0, 200));
+            return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pResp.status });
+          }
+          return sendJson(res, 200, {
+            ok: true,
+            group: Object.assign({}, row, patchPayload, { contributions: contribs }),
+          });
+        }
+
+        // action === "contribute"
+        if (row.is_delivered) {
+          return sendJson(res, 409, { ok: false, error: "Buket grup ini sudah dikirim ke penerima" });
+        }
+        if (contribs.length >= 24) {
+          return sendJson(res, 409, { ok: false, error: "Batas maksimal 24 kuntum sahabat sudah penuh" });
+        }
+        const cName = sanitizeGardenText(body && body.name, 40);
+        const cMsg = sanitizeGardenText(body && body.message, 160);
+        if (!cName || !cMsg) {
+          return sendJson(res, 400, { ok: false, error: "Nama dan pesan singkat wajib diisi" });
+        }
+        const cFlower = sanitizeGardenText(body && body.flower, 40) || "peony_higanbana";
+        const cColor = sanitizeGardenText(body && body.color, 32) || "default";
+        const cWord = sanitizeGardenText(body && body.word, 16).toUpperCase() || "BLOOM";
+        contribs.push({
+          id: generateShortId(6),
+          name: cName,
+          flower: cFlower,
+          color: cColor,
+          word: cWord,
+          message: cMsg,
+          at: new Date().toISOString(),
+        });
+        const pResp = await fetch(`${url}/rest/v1/group_bouquets?id=eq.${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify({ contributions: contribs }),
+        });
+        if (!pResp.ok) {
+          const detail = await pResp.text().catch(() => "");
+          console.error("[api/bouquet] Supabase group contribute PATCH error:", pResp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pResp.status });
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          group: Object.assign({}, row, { contributions: contribs }),
+        });
+      } catch (err) {
+        console.error("[api/bouquet] Group PATCH network error:", err && err.message ? err.message : err);
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+      }
+    }
+
     const partner = String((body && body.partner) || "a").trim().toLowerCase();
     const note = sanitizeGardenText(body && body.note, 180);
     if (!ID_RE.test(id)) {
@@ -678,6 +844,163 @@ module.exports = async function handler(req, res) {
     body = await readJsonBody(req);
   } catch (err) {
     return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
+  }
+
+  // POST type="wish" — launch an anonymous wish lantern into Sky of Wishes
+  if (body && body.type === "wish") {
+    const message = sanitizeGardenText(body.message, 160);
+    if (message.length < 3) {
+      return sendJson(res, 400, { ok: false, error: "Pesan harapan minimal 3 karakter" });
+    }
+    const flowerType = sanitizeGardenText(body.flower_type || body.flower, 40) || "peony_higanbana";
+    const rawTone = sanitizeGardenText(body.color_tone || body.tone, 16).toLowerCase();
+    const colorTone = ALLOWED_WISH_TONES.includes(rawTone) ? rawTone : "gold";
+    const alias = sanitizeGardenText(body.alias, 32) || "Anonim";
+    const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
+    const baseWish = { message, flower_type: flowerType, color_tone: colorTone, alias };
+    const wishWithUser = verifiedUserId ? Object.assign({}, baseWish, { user_id: verifiedUserId }) : baseWish;
+    try {
+      let resp = await fetch(`${url}/rest/v1/wish_lanterns`, {
+        method: "POST",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify(wishWithUser),
+      });
+      if (!resp.ok && verifiedUserId) {
+        const detail = await resp.text().catch(() => "");
+        if (resp.status === 400 && /user_id|PGRST204/i.test(detail)) {
+          resp = await fetch(`${url}/rest/v1/wish_lanterns`, {
+            method: "POST",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              Prefer: "return=representation",
+            },
+            body: JSON.stringify(baseWish),
+          });
+        } else {
+          console.error("[api/bouquet] Supabase wish POST error:", resp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error", status: resp.status });
+        }
+      }
+      if (!resp.ok) {
+        const detail = await resp.text().catch(() => "");
+        console.error("[api/bouquet] Supabase wish POST error:", resp.status, detail.slice(0, 200));
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error", status: resp.status });
+      }
+      const created = await resp.json().catch(() => []);
+      const row = Array.isArray(created) && created[0]
+        ? created[0]
+        : Object.assign({ id: generateShortId(8), created_at: new Date().toISOString() }, baseWish);
+      return sendJson(res, 201, { ok: true, wish: row });
+    } catch (err) {
+      console.error("[api/bouquet] Wish POST network error:", err && err.message ? err.message : err);
+      return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+    }
+  }
+
+  // POST type="group" — create a new Circle / Group Bouquet ("Buket Rame-Rame")
+  if (body && body.type === "group") {
+    const title = sanitizeGardenText(body.title, 80);
+    const recipient = sanitizeGardenText(body.recipient, 48);
+    const creatorName = sanitizeGardenText(body.creator_name, 40);
+    if (!title || !recipient || !creatorName) {
+      return sendJson(res, 400, { ok: false, error: "Judul, nama penerima, dan namamu wajib diisi" });
+    }
+    const rawOcc = sanitizeGardenText(body.occasion, 24).toLowerCase();
+    const occasion = ALLOWED_OCCASIONS.includes(rawOcc) ? rawOcc : "wisuda";
+    const wrapPaper = sanitizeGardenText(body.wrap_paper, 32) || "velvet_maroon";
+    const rawWorld = sanitizeGardenText(body.world_theme, 20).toLowerCase();
+    const worldTheme = ALLOWED_WORLDS.includes(rawWorld) ? rawWorld : "sky";
+    const initFlower = sanitizeGardenText(body.initialFlower, 40);
+    const initMsg = sanitizeGardenText(body.initialMessage, 160);
+    const initColor = sanitizeGardenText(body.initialColor, 32) || "default";
+    const initWord = sanitizeGardenText(body.initialWord, 16).toUpperCase() || "BLOOM";
+    const nowIso = new Date().toISOString();
+    const contributions = (initFlower || initMsg)
+      ? [{
+          id: generateShortId(6),
+          name: creatorName,
+          flower: initFlower || "velvet_rose",
+          color: initColor,
+          word: initWord,
+          message: initMsg || "Semoga selalu bahagia dan penuh berkah!",
+          at: nowIso,
+        }]
+      : [];
+    const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const id = generateShortId(6);
+      const baseRow = {
+        id,
+        title,
+        recipient,
+        occasion,
+        creator_name: creatorName,
+        wrap_paper: wrapPaper,
+        world_theme: worldTheme,
+        contributions,
+        is_delivered: false,
+        delivered_bouquet_id: "",
+      };
+      const rowWithUser = verifiedUserId
+        ? Object.assign({}, baseRow, { creator_user_id: verifiedUserId })
+        : baseRow;
+      try {
+        let resp = await fetch(`${url}/rest/v1/group_bouquets`, {
+          method: "POST",
+          headers: {
+            apikey: key,
+            Authorization: `Bearer ${key}`,
+            "Content-Type": "application/json",
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify(rowWithUser),
+        });
+        if (!resp.ok && verifiedUserId) {
+          const detail = await resp.text().catch(() => "");
+          if (resp.status === 400 && /creator_user_id|PGRST204/i.test(detail)) {
+            resp = await fetch(`${url}/rest/v1/group_bouquets`, {
+              method: "POST",
+              headers: {
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal",
+              },
+              body: JSON.stringify(baseRow),
+            });
+          } else if (resp.status !== 409) {
+            console.error("[api/bouquet] Supabase group POST error:", resp.status, detail.slice(0, 200));
+            return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error", status: resp.status });
+          }
+        }
+        if (resp.status === 409) continue;
+        if (!resp.ok) {
+          const detail = await resp.text().catch(() => "");
+          console.error("[api/bouquet] Supabase group POST error:", resp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream write error", status: resp.status });
+        }
+        const collabUrl = `${CANONICAL_BASE}/?group=${id}`;
+        return sendJson(res, 201, {
+          ok: true,
+          id,
+          group: Object.assign({}, baseRow, { created_at: nowIso }),
+          collabUrl,
+          shortUrl: collabUrl,
+        });
+      } catch (err) {
+        console.error("[api/bouquet] Group POST network error:", err && err.message ? err.message : err);
+        return sendJson(res, 502, { ok: false, fallback: true, error: "Network error" });
+      }
+    }
+    return sendJson(res, 503, { ok: false, fallback: true, error: "Could not allocate group id" });
   }
 
   // POST type="garden" — create a new Couple Garden ("Taman Berdua")

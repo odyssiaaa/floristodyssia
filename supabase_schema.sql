@@ -302,3 +302,110 @@ CREATE POLICY "user_conservatory_delete_own"
   FOR DELETE
   TO authenticated
   USING ((select auth.uid()) = user_id);
+
+-- =========================================================================
+-- Buket Kolaborasi Rame-Rame ("Circle / Group Bouquet") — ?group=XXXXXX
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.group_bouquets (
+  id text PRIMARY KEY CHECK (char_length(id) BETWEEN 5 AND 16 AND id ~ '^[A-Za-z0-9_-]+$'),
+  title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 80),
+  recipient text NOT NULL CHECK (char_length(recipient) BETWEEN 1 AND 48),
+  occasion text NOT NULL DEFAULT 'wisuda' CHECK (occasion IN ('wisuda', 'ulang_tahun', 'perpisahan', 'lainnya')),
+  creator_name text NOT NULL CHECK (char_length(creator_name) BETWEEN 1 AND 40),
+  creator_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  wrap_paper text NOT NULL DEFAULT 'velvet_maroon' CHECK (char_length(wrap_paper) BETWEEN 1 AND 32),
+  world_theme text NOT NULL DEFAULT 'sky' CHECK (world_theme IN ('sky', 'land', 'underwater')),
+  contributions jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(contributions) = 'array' AND pg_column_size(contributions) < 48000),
+  is_delivered boolean NOT NULL DEFAULT false,
+  delivered_bouquet_id text DEFAULT '' CHECK (char_length(coalesce(delivered_bouquet_id, '')) <= 16),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_group_bouquets_created_at
+  ON public.group_bouquets (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_group_bouquets_creator_user_id
+  ON public.group_bouquets (creator_user_id)
+  WHERE creator_user_id IS NOT NULL;
+
+ALTER TABLE public.group_bouquets ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT, INSERT ON TABLE public.group_bouquets TO anon, authenticated;
+GRANT UPDATE (contributions, is_delivered, delivered_bouquet_id) ON TABLE public.group_bouquets TO anon, authenticated;
+REVOKE DELETE ON TABLE public.group_bouquets FROM anon, authenticated;
+
+DROP POLICY IF EXISTS "group_bouquets_public_read" ON public.group_bouquets;
+CREATE POLICY "group_bouquets_public_read"
+  ON public.group_bouquets
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "group_bouquets_public_insert" ON public.group_bouquets;
+CREATE POLICY "group_bouquets_public_insert"
+  ON public.group_bouquets
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (
+    char_length(id) BETWEEN 5 AND 16
+    AND id ~ '^[A-Za-z0-9_-]+$'
+    AND char_length(title) BETWEEN 1 AND 80
+    AND char_length(recipient) BETWEEN 1 AND 48
+    AND char_length(creator_name) BETWEEN 1 AND 40
+    AND occasion IN ('wisuda', 'ulang_tahun', 'perpisahan', 'lainnya')
+    AND world_theme IN ('sky', 'land', 'underwater')
+    AND jsonb_typeof(coalesce(contributions, '[]'::jsonb)) = 'array'
+    AND pg_column_size(coalesce(contributions, '[]'::jsonb)) < 48000
+  );
+
+DROP POLICY IF EXISTS "group_bouquets_public_update" ON public.group_bouquets;
+CREATE POLICY "group_bouquets_public_update"
+  ON public.group_bouquets
+  FOR UPDATE
+  TO anon, authenticated
+  USING (true)
+  WITH CHECK (
+    jsonb_typeof(coalesce(contributions, '[]'::jsonb)) = 'array'
+    AND pg_column_size(coalesce(contributions, '[]'::jsonb)) < 48000
+    AND char_length(coalesce(delivered_bouquet_id, '')) <= 16
+  );
+
+-- =========================================================================
+-- Langit Harapan Publik ("Sky of Wishes" — Lentera Anonim Interaktif)
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS public.wish_lanterns (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  message text NOT NULL CHECK (char_length(message) BETWEEN 3 AND 160),
+  flower_type text NOT NULL DEFAULT 'peony_higanbana' CHECK (char_length(flower_type) BETWEEN 1 AND 40),
+  color_tone text NOT NULL DEFAULT 'gold' CHECK (color_tone IN ('gold', 'crimson', 'rose', 'azure', 'emerald')),
+  alias text NOT NULL DEFAULT 'Anonim' CHECK (char_length(alias) BETWEEN 1 AND 32),
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_wish_lanterns_created_at
+  ON public.wish_lanterns (created_at DESC);
+
+ALTER TABLE public.wish_lanterns ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT, INSERT ON TABLE public.wish_lanterns TO anon, authenticated;
+REVOKE UPDATE, DELETE ON TABLE public.wish_lanterns FROM anon, authenticated;
+
+DROP POLICY IF EXISTS "wish_lanterns_public_read" ON public.wish_lanterns;
+CREATE POLICY "wish_lanterns_public_read"
+  ON public.wish_lanterns
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "wish_lanterns_public_insert" ON public.wish_lanterns;
+CREATE POLICY "wish_lanterns_public_insert"
+  ON public.wish_lanterns
+  FOR INSERT
+  TO anon, authenticated
+  WITH CHECK (
+    char_length(message) BETWEEN 3 AND 160
+    AND char_length(flower_type) BETWEEN 1 AND 40
+    AND color_tone IN ('gold', 'crimson', 'rose', 'azure', 'emerald')
+    AND char_length(alias) BETWEEN 1 AND 32
+  );

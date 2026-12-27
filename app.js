@@ -190,6 +190,10 @@
     pinQuestion: "",
     pinAnswer: "",
     pinHash: "",
+    lockMode: "pin",
+    trivia: [],
+    triviaScore: null,
+    groupData: null,
     unlockAt: null,
     signature: "",
     craftedAt: "",
@@ -645,6 +649,23 @@
   const DRAFT_KEY = "fo_studio_draft_v1";
   let landingMode = false;
   let gardenMode = false;
+  let groupMode = false;
+  let wishesMode = false;
+  let activeGroup = null;
+  let groupSavedDraft = null;
+  let wishesSavedDraft = null;
+  let wishLanterns = [];
+  let wishLanternHits = [];
+  let activeWishIdx = -1;
+  let selectedWishTone = "gold";
+  let lastPostedWishSig = "";
+  let triviaHashPending = Promise.resolve();
+  let triviaStep = 0;
+  let triviaCorrectCount = 0;
+  let activeOracle = null;
+  const ORACLE_STORAGE_KEY = "odyssia_daily_oracle_v1";
+  const GROUP_ARCHIVE_KEY = "odyssia_groups_v1";
+  const LOCAL_WISHES_KEY = "odyssia_local_wishes_v1";
   let activeGarden = null;
   let activeGardenRole = "a";
   let activeGardenToday = "";
@@ -2380,6 +2401,9 @@
       if (gardenMode && activeGarden && typeof drawGardenAtmosphereFX === "function") {
         drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t);
       }
+      if (wishesMode && typeof drawWishLanterns3D === "function") {
+        drawWishLanterns3D(tCtx, w, h, t);
+      }
     }
 
     if (showFullStoryCard && (state.recipient.trim() || state.sender.trim() || state.message.trim() || state.signature)) {
@@ -3261,6 +3285,7 @@
     if (certMeaningShort) certMeaningShort.textContent = fm.meaning || "";
     if (certMeaning) certMeaning.textContent = fm.philosophy || fm.meaning || "Keindahan yang disimpan dengan tenang.";
     if (certDate) certDate.textContent = crafted;
+    if (typeof updateCertTriviaDisplay === "function") updateCertTriviaDisplay();
     if (certValidity) {
       certValidity.textContent = state.permanent
         ? "Permanen (Aktif Selamanya)"
@@ -3334,6 +3359,7 @@
       dedicationMeaning.textContent = `${fm.name} — ${fm.meaning || ""}`;
     }
     dedicationMsg.textContent = hasMsg ? state.message : "";
+    if (typeof renderGroupContributorsOnCard === "function") renderGroupContributorsOnCard();
     if (!sigRevealRaf) renderDedicationSignature(1.0);
     updateCertificateCard();
     if (royalRibbonTitle) royalRibbonTitle.textContent = hasRec ? formatRecipientHeading(state.recipient) : "Untuk Kamu";
@@ -3411,9 +3437,15 @@
     const safeVn = sanitizeVoiceSource(state.voiceUrl);
     if (safePh && safePh.length <= 30720) payload.ph = safePh;
     if (safeVn) payload.vn = safeVn;
-    if (state.pinHash) {
+    if (state.pinHash && state.lockMode !== "trivia") {
       payload.phash = state.pinHash;
       if (state.pinQuestion.trim()) payload.pq = state.pinQuestion.trim();
+    }
+    if (state.lockMode === "trivia" && Array.isArray(state.trivia) && state.trivia.length === 3) {
+      payload.trv = state.trivia.map((it) => ({ q: it.q, h: it.h }));
+    }
+    if (state.groupData && Array.isArray(state.groupData.contributions) && state.groupData.contributions.length > 0) {
+      payload.grp = state.groupData;
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
     if (state.signature) payload.sg = state.signature;
@@ -3449,8 +3481,9 @@
   }
 
   async function ensureShortShareUrl() {
-    try { await pinHashPending; } catch (_) {}
+    try { await pinHashPending; await triviaHashPending; } catch (_) {}
     const payload = buildSharePayloadObject();
+    if (typeof maybePublishOptInWish === "function") maybePublishOptInWish();
     const sig = getSharePayloadSignature(payload);
     if (cachedShortUrl && cachedShortSig === sig) return cachedShortUrl;
     if (shortUrlInFlight && shortUrlInFlight.sig === sig) return shortUrlInFlight.promise;
@@ -3580,9 +3613,12 @@
       x: Date.now() + FREE_LINK_MS,
       dt: /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate(),
     };
-    if (state.pinHash) {
+    if (state.pinHash && state.lockMode !== "trivia") {
       compact.phash = state.pinHash;
       if (state.pinQuestion.trim()) compact.pq = state.pinQuestion.trim();
+    }
+    if (state.lockMode === "trivia" && Array.isArray(state.trivia) && state.trivia.length === 3) {
+      compact.trv = state.trivia.map((it) => ({ q: it.q, h: it.h }));
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) compact.ul = state.unlockAt;
     if (state.signature) compact.sg = state.signature;
@@ -3695,9 +3731,12 @@
     const safeVn = sanitizeVoiceSource(state.voiceUrl);
     if (safePh) obj.photoUrl = safePh;
     if (safeVn) obj.voiceUrl = safeVn;
-    if (state.pinHash) {
+    if (state.pinHash && state.lockMode !== "trivia") {
       obj.pinQuestion = state.pinQuestion.trim();
       obj.pinHash = state.pinHash;
+    }
+    if (state.lockMode === "trivia" && Array.isArray(state.trivia) && state.trivia.length === 3) {
+      obj.trv = state.trivia.map((it) => ({ q: it.q, h: it.h }));
     }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) obj.unlockAt = state.unlockAt;
     if (state.signature) obj.signature = state.signature;
@@ -5176,6 +5215,21 @@
     }
 
     timeCapsuleBox.classList.add("hidden");
+    const triviaGateEl = document.getElementById("triviaGate");
+    if (state.lockMode === "trivia" && Array.isArray(state.trivia) && state.trivia.length === 3 && !pinUnlocked) {
+      pinGate.classList.add("hidden");
+      if (triviaGateEl) {
+        triviaGateEl.classList.remove("hidden");
+        if (typeof renderTriviaStep === "function") renderTriviaStep();
+      }
+      btnWaxSeal.classList.add("locked");
+      btnWaxSeal.disabled = true;
+      if (btnOpenBouquet) { btnOpenBouquet.disabled = true; btnOpenBouquet.textContent = "Terkunci"; }
+      waxCaption.textContent = "Jawab kuis 3 pertanyaan di atas";
+      return;
+    }
+    if (triviaGateEl) triviaGateEl.classList.add("hidden");
+
     if (state.pinHash && !pinUnlocked) {
       pinGate.classList.remove("hidden");
       pinQuestionText.textContent = state.pinQuestion.trim() || "Masukkan PIN Rahasia untuk membuka hadiah:";
@@ -5518,6 +5572,15 @@
     inputPinAnswer.value = "";
     state.pinHash = "";
     pinHashPending = Promise.resolve();
+    state.lockMode = "pin";
+    state.trivia = [];
+    state.triviaScore = null;
+    state.groupData = null;
+    triviaHashPending = Promise.resolve();
+    triviaStep = 0;
+    triviaCorrectCount = 0;
+    if (typeof syncLockModeUI === "function") syncLockModeUI();
+    if (typeof clearTriviaInputs === "function") clearTriviaInputs();
     inputUnlockAt.value = "";
     sigStrokes = [];
     redrawSigPad();
@@ -5800,6 +5863,10 @@
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
   function handleTap(x, y) {
+    if (wishesMode && typeof handleWishCanvasTap === "function") {
+      handleWishCanvasTap(x, y);
+      return;
+    }
     const distToFlower = Math.hypot(x - curCx, y - (curCy - 20));
     if (distToFlower < Math.min(viewW, viewH) * 0.25) {
       const nowMs = performance.now();
@@ -5977,6 +6044,33 @@
     } else {
       state.pinHash = "";
     }
+    if (Array.isArray(cfg.trv) && cfg.trv.length === 3 && cfg.trv.every((x) => x && typeof x.q === "string" && /^sha256:[0-9a-f]{64}$/i.test(String(x.h || "")))) {
+      state.lockMode = "trivia";
+      state.trivia = cfg.trv.map((x) => ({ q: clampText(x.q, 90), h: String(x.h).toLowerCase() }));
+      state.pinHash = "";
+    } else {
+      state.lockMode = "pin";
+      state.trivia = [];
+    }
+    state.triviaScore = null;
+    triviaStep = 0;
+    triviaCorrectCount = 0;
+    if (cfg.grp && typeof cfg.grp === "object" && Array.isArray(cfg.grp.contributions)) {
+      state.groupData = {
+        title: clampText(cfg.grp.title || "Buket Gabungan", 80),
+        recipient: clampText(cfg.grp.recipient || "", 48),
+        occasion: clampText(cfg.grp.occasion || "wisuda", 24),
+        contributions: cfg.grp.contributions.slice(0, 24).map((c) => ({
+          name: clampText(c && c.name, 40) || "Sahabat",
+          flower: validId(c && c.flower, FLOWER_META, "velvet_rose"),
+          color: clampText(c && c.color, 32) || "default",
+          word: clampText(c && c.word, 16) || "BLOOM",
+          message: clampText(c && c.message, 160) || "",
+        })),
+      };
+    } else {
+      state.groupData = null;
+    }
     const ulVal = Number(cfg.unlockAt || cfg.ul);
     state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
     state.signature = clampText(cfg.signature || cfg.sg, 240);
@@ -6097,11 +6191,14 @@
       const toSlug = params.get("to");
       const pathMatch = String(window.location.pathname || "").match(/^\/g\/([A-Za-z0-9_-]{5,16})\/?$/);
       const gardenPathMatch = String(window.location.pathname || "").match(/^\/garden\/([A-Za-z0-9_-]{5,16})\/?$/);
+      const groupPathMatch = String(window.location.pathname || "").match(/^\/group\/([A-Za-z0-9_-]{5,16})\/?$/);
       const gardenId = (params.get("garden") || (gardenPathMatch ? gardenPathMatch[1] : "")).trim();
+      const groupId = (params.get("group") || (groupPathMatch ? groupPathMatch[1] : "")).trim();
+      const wishesParam = params.get("wishes") === "1";
       const shortId = (params.get("g") || (pathMatch ? pathMatch[1] : "")).trim();
       const isHashGift = hash.startsWith("#g=") && hash.length > 3;
       const isHashGarden = hash.startsWith("#garden=") && hash.length > 8;
-      hasRouteParam = Boolean(toSlug || gardenId || shortId || isHashGift || isHashGarden);
+      hasRouteParam = Boolean(toSlug || gardenId || groupId || wishesParam || shortId || isHashGift || isHashGarden);
 
       if (!hasRouteParam) {
         try {
@@ -6137,6 +6234,16 @@
         const opened = await loadAndOpenGarden(gardenId, true);
         if (opened) return;
         enterLandingMode();
+        return;
+      }
+      if (groupId && /^[A-Za-z0-9_-]{5,16}$/.test(groupId)) {
+        const openedGrp = await loadAndOpenGroup(groupId, true);
+        if (openedGrp) return;
+        enterLandingMode();
+        return;
+      }
+      if (wishesParam) {
+        enterWishesMode();
         return;
       }
       if (shortId && /^[A-Za-z0-9_-]{5,16}$/.test(shortId)) {
@@ -8172,19 +8279,33 @@
   function enterLandingMode() {
     if (state.giftMode) return;
     const wasGarden = gardenMode;
+    const wasGroup = groupMode;
+    const wasWishes = wishesMode;
     landingMode = true;
     gardenMode = false;
+    groupMode = false;
+    wishesMode = false;
     activeGarden = null;
+    activeGroup = null;
     document.body.classList.add("landing-mode");
-    document.body.classList.remove("garden-mode");
+    document.body.classList.remove("garden-mode", "group-mode", "wishes-mode");
     setModalOpen(maisonEntrance, true);
     setModalOpen(gardenHud, false);
+    const gHud = document.getElementById("groupHud");
+    const wHud = document.getElementById("wishesHud");
+    const wCard = document.getElementById("wishReaderCard");
+    if (gHud) setModalOpen(gHud, false);
+    if (wHud) setModalOpen(wHud, false);
+    if (wCard) setModalOpen(wCard, false);
     if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
 
-    if (wasGarden) {
-      if (gardenSavedDraft) {
-        Object.assign(state, gardenSavedDraft);
+    if (wasGarden || wasGroup || wasWishes) {
+      const saved = wasGarden ? gardenSavedDraft : (wasGroup ? groupSavedDraft : wishesSavedDraft);
+      if (saved) {
+        Object.assign(state, saved);
         gardenSavedDraft = null;
+        groupSavedDraft = null;
+        wishesSavedDraft = null;
       } else {
         state.flower = "peony_higanbana";
         state.word = "CRIMSON";
@@ -8204,7 +8325,7 @@
       try {
         if (window.location.protocol !== "file:") {
           const clean = new URL(window.location.href);
-          if (clean.searchParams.has("garden") || /^\/garden\//.test(clean.pathname)) {
+          if (clean.searchParams.has("garden") || clean.searchParams.has("group") || clean.searchParams.has("wishes") || /^\/(?:garden|group)\//.test(clean.pathname)) {
             window.history.replaceState({}, "", "/");
           }
         }
@@ -8219,10 +8340,15 @@
 
   function enterStudioMode() {
     const wasGarden = gardenMode;
+    const wasGroup = groupMode;
+    const wasWishes = wishesMode;
     landingMode = false;
     gardenMode = false;
+    groupMode = false;
+    wishesMode = false;
     activeGarden = null;
-    document.body.classList.remove("landing-mode", "garden-mode");
+    activeGroup = null;
+    document.body.classList.remove("landing-mode", "garden-mode", "group-mode", "wishes-mode");
     if (maisonEntrance && !maisonEntrance.classList.contains("hidden")) {
       maisonEntrance.classList.add("is-leaving");
       setTimeout(() => {
@@ -8237,10 +8363,19 @@
     setModalOpen(gardenHud, false);
     setModalOpen(gardenCreateModal, false);
     setModalOpen(gardenWaterModal, false);
-    if (wasGarden) {
-      if (gardenSavedDraft) {
-        Object.assign(state, gardenSavedDraft);
+    const gHud = document.getElementById("groupHud");
+    const wHud = document.getElementById("wishesHud");
+    const gCreate = document.getElementById("groupCreateModal");
+    if (gHud) setModalOpen(gHud, false);
+    if (wHud) setModalOpen(wHud, false);
+    if (gCreate) setModalOpen(gCreate, false);
+    if (wasGarden || wasGroup || wasWishes) {
+      const saved = wasGarden ? gardenSavedDraft : (wasGroup ? groupSavedDraft : wishesSavedDraft);
+      if (saved) {
+        Object.assign(state, saved);
         gardenSavedDraft = null;
+        groupSavedDraft = null;
+        wishesSavedDraft = null;
       } else {
         state.dnaScale = 1.0;
         state.dnaOpen = 1.0;
@@ -9397,6 +9532,1264 @@
     } catch (_) {}
   }
 
+  // =========================================================================
+  // WAVE 2: 3-Question Trivia Seal, Daily Floral Oracle, Group Bouquet
+  //         (?group=XXXXXX) & Public Sky of Wishes (3D Interactive Lanterns)
+  // =========================================================================
+
+  // --- 1. 3-Question Love & Friendship Trivia Seal ---
+  const lockModeGrid = document.getElementById("lockModeGrid");
+  const pinConfigWrap = document.getElementById("pinConfigWrap");
+  const triviaConfigWrap = document.getElementById("triviaConfigWrap");
+  const btnFillTriviaSample = document.getElementById("btnFillTriviaSample");
+  const triviaInputs = [
+    [document.getElementById("inputTriviaQ1"), document.getElementById("inputTriviaA1")],
+    [document.getElementById("inputTriviaQ2"), document.getElementById("inputTriviaA2")],
+    [document.getElementById("inputTriviaQ3"), document.getElementById("inputTriviaA3")],
+  ];
+  const triviaGateEl = document.getElementById("triviaGate");
+  const triviaStepBadge = document.getElementById("triviaStepBadge");
+  const triviaQuestionText = document.getElementById("triviaQuestionText");
+  const inputTriviaGuess = document.getElementById("inputTriviaGuess");
+  const btnSubmitTrivia = document.getElementById("btnSubmitTrivia");
+  const triviaFeedback = document.getElementById("triviaFeedback");
+  const btnRetryTrivia = document.getElementById("btnRetryTrivia");
+  const certTriviaRow = document.getElementById("certTriviaRow");
+  const certTriviaScore = document.getElementById("certTriviaScore");
+
+  function syncLockModeUI() {
+    const isTrivia = state.lockMode === "trivia";
+    if (lockModeGrid) {
+      lockModeGrid.querySelectorAll("[data-lock-mode]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.lockMode === (isTrivia ? "trivia" : "pin"));
+      });
+    }
+    if (pinConfigWrap) pinConfigWrap.classList.toggle("hidden", isTrivia);
+    if (triviaConfigWrap) triviaConfigWrap.classList.toggle("hidden", !isTrivia);
+  }
+
+  function clearTriviaInputs() {
+    triviaInputs.forEach(([qEl, aEl]) => {
+      if (qEl) qEl.value = "";
+      if (aEl) aEl.value = "";
+    });
+  }
+
+  function refreshTriviaHashes() {
+    const pairs = triviaInputs.map(([qEl, aEl]) => ({
+      q: String(qEl ? qEl.value : "").trim().slice(0, 90),
+      a: String(aEl ? aEl.value : "").trim().toLowerCase().slice(0, 40),
+    }));
+    const allFilled = pairs.every((p) => p.q && p.a);
+    if (!allFilled) {
+      state.trivia = [];
+      triviaHashPending = Promise.resolve();
+      updateShareOutputs();
+      return;
+    }
+    const snap = JSON.stringify(pairs);
+    triviaHashPending = Promise.all(
+      pairs.map((p) => sha256Hex("fo-trivia-v1:" + p.a).then((hex) => ({ q: p.q, h: "sha256:" + hex })))
+    ).then((hashed) => {
+      const curPairs = triviaInputs.map(([qEl, aEl]) => ({
+        q: String(qEl ? qEl.value : "").trim().slice(0, 90),
+        a: String(aEl ? aEl.value : "").trim().toLowerCase().slice(0, 40),
+      }));
+      if (JSON.stringify(curPairs) === snap) {
+        state.trivia = hashed;
+        updateShareOutputs();
+      }
+    }).catch(() => {});
+  }
+
+  if (lockModeGrid) {
+    lockModeGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-lock-mode]");
+      if (!btn) return;
+      state.lockMode = btn.dataset.lockMode === "trivia" ? "trivia" : "pin";
+      syncLockModeUI();
+      if (state.lockMode === "trivia") refreshTriviaHashes();
+      updateShareOutputs();
+    });
+  }
+
+  triviaInputs.forEach(([qEl, aEl]) => {
+    if (qEl) qEl.addEventListener("input", refreshTriviaHashes);
+    if (aEl) aEl.addEventListener("input", refreshTriviaHashes);
+  });
+
+  if (btnFillTriviaSample) {
+    btnFillTriviaSample.addEventListener("click", () => {
+      const samples = [
+        ["Kota atau tempat pertama kita mengobrol lama?", "jakarta"],
+        ["Minuman favoritku saat malam?", "matcha"],
+        ["Bulan yang paling berarti buat kita?", "februari"],
+      ];
+      triviaInputs.forEach(([qEl, aEl], i) => {
+        if (qEl) qEl.value = samples[i][0];
+        if (aEl) aEl.value = samples[i][1];
+      });
+      state.lockMode = "trivia";
+      syncLockModeUI();
+      refreshTriviaHashes();
+      showToast("Contoh 3 pertanyaan diisi — silakan ubah sesuai ceritamu");
+    });
+  }
+
+  function renderTriviaStep() {
+    if (!triviaGateEl || !Array.isArray(state.trivia) || state.trivia.length !== 3) return;
+    if (triviaStep >= 3) {
+      if (triviaStepBadge) triviaStepBadge.textContent = "Selesai";
+      if (triviaQuestionText) triviaQuestionText.textContent = `Skor akhir: ${triviaCorrectCount} / 3 benar.`;
+      if (inputTriviaGuess) inputTriviaGuess.disabled = true;
+      if (btnSubmitTrivia) btnSubmitTrivia.disabled = true;
+      if (btnRetryTrivia) btnRetryTrivia.classList.remove("hidden");
+      return;
+    }
+    if (triviaStepBadge) triviaStepBadge.textContent = `Pertanyaan ${triviaStep + 1} / 3`;
+    if (triviaQuestionText) triviaQuestionText.textContent = state.trivia[triviaStep].q;
+    if (inputTriviaGuess) { inputTriviaGuess.disabled = false; inputTriviaGuess.value = ""; }
+    if (btnSubmitTrivia) btnSubmitTrivia.disabled = false;
+    if (btnRetryTrivia) btnRetryTrivia.classList.add("hidden");
+  }
+
+  async function submitTriviaAnswer() {
+    if (!Array.isArray(state.trivia) || state.trivia.length !== 3 || triviaStep >= 3) return;
+    const raw = String(inputTriviaGuess ? inputTriviaGuess.value : "").trim().toLowerCase();
+    if (!raw) {
+      if (triviaFeedback) {
+        triviaFeedback.textContent = "Tulis jawabanmu dulu ya...";
+        triviaFeedback.classList.remove("hidden");
+      }
+      return;
+    }
+    const guessHash = "sha256:" + await sha256Hex("fo-trivia-v1:" + raw);
+    const ok = safeEqual(guessHash, state.trivia[triviaStep].h);
+    if (ok) triviaCorrectCount += 1;
+    if (triviaFeedback) {
+      triviaFeedback.textContent = ok
+        ? "✦ Tepat sekali! Lanjut ke pertanyaan berikutnya."
+        : "Belum tepat, tidak apa-apa — lanjut dulu ya.";
+      triviaFeedback.classList.remove("hidden");
+    }
+    triviaStep += 1;
+    if (triviaStep < 3) {
+      setTimeout(() => { renderTriviaStep(); }, 420);
+      return;
+    }
+    const pct = Math.round((triviaCorrectCount / 3) * 100);
+    state.triviaScore = { correct: triviaCorrectCount, total: 3, pct };
+    if (triviaCorrectCount >= 1) {
+      pinUnlocked = true;
+      refreshGiftCurtainLocks();
+      updateCertificateCard();
+      showToast(`✦ Skor Kecocokan ${triviaCorrectCount}/3 (${pct}%)! Segel lilin terbuka`);
+    } else {
+      if (triviaFeedback) {
+        triviaFeedback.textContent = "Skor 0/3 — yuk coba ulangi kuis untuk membuka segel!";
+        triviaFeedback.classList.remove("hidden");
+      }
+      renderTriviaStep();
+      if (triviaGateEl) {
+        triviaGateEl.classList.remove("shake");
+        void triviaGateEl.offsetWidth;
+        triviaGateEl.classList.add("shake");
+      }
+    }
+  }
+
+  if (btnSubmitTrivia) btnSubmitTrivia.addEventListener("click", submitTriviaAnswer);
+  if (inputTriviaGuess) {
+    inputTriviaGuess.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitTriviaAnswer(); }
+    });
+  }
+  if (btnRetryTrivia) {
+    btnRetryTrivia.addEventListener("click", () => {
+      triviaStep = 0;
+      triviaCorrectCount = 0;
+      if (triviaFeedback) triviaFeedback.classList.add("hidden");
+      renderTriviaStep();
+    });
+  }
+
+  function updateCertTriviaDisplay() {
+    if (!certTriviaRow || !certTriviaScore) return;
+    if (state.triviaScore && Number.isFinite(state.triviaScore.correct)) {
+      const c = state.triviaScore.correct;
+      const pct = Math.round((c / 3) * 100);
+      const label = c === 3 ? "Jiwa yang Sepaham" : c === 2 ? "Sangat Dekat" : "Kenangan Hangat";
+      certTriviaScore.textContent = `${c}/3 (${pct}%) — ${label}`;
+      certTriviaRow.classList.remove("hidden");
+    } else {
+      certTriviaRow.classList.add("hidden");
+    }
+  }
+
+  // --- 2. Daily Floral Oracle ("Takdir Bunga Hari Ini") ---
+  const ORACLE_REFLECTIONS = [
+    "Tidak semua yang tumbuh pelan sedang tertinggal; sebagian akar memang butuh sunyi agar kelopaknya tahan angin.",
+    "Hari ini izinkan dirimu memilih hal yang menenangkan, bukan sekadar yang paling cepat selesai.",
+    "Ada kebaikan kecil yang sedang mendekat dengan langkah paling pelan — tetap buka ruang untuk menerimanya.",
+    "Sama seperti embun yang pergi tanpa suara, hal-hal yang melelahkan juga boleh kamu lepaskan hari ini.",
+    "Kelembutanmu bukan kelemahan; itu adalah cara paling berani untuk tetap utuh di dunia yang tergesa.",
+    "Satu percakapan jujur hari ini bisa menghangatkan musim yang sempat terasa panjang.",
+    "Jika hari ini terasa berat, cukup selesaikan satu langkah kecil dan biarkan malam merawat sisanya.",
+    "Kamu sudah melewati versi tersulit dari tahun-tahun sebelumnya; beri ruang bagi dirimu untuk bangga.",
+    "Cahaya tidak pernah meminta izin kepada gelap — cukup jaga nyala kecil di dalam dadamu.",
+    "Beberapa jawaban baru terdengar jelas setelah kamu berhenti memaksa semuanya terjawab sekarang.",
+    "Hari ini cocok untuk mengirim kabar singkat kepada seseorang yang sering muncul dalam doamu.",
+    "Keindahan paling awet selalu tumbuh dari kebiasaan kecil yang dijalani dengan tulus.",
+    "Istirahat yang kamu ambil tanpa rasa bersalah adalah bagian dari pertumbuhanmu.",
+    "Bila ada pintu yang belum terbuka, mungkin tamannya memang sedang disiram untuk menyambutmu nanti.",
+    "Jangan meremehkan senyum tipis yang kamu bagikan; ia mungkin menyelamatkan hari seseorang.",
+    "Fokuslah pada hal yang bisa kamu peluk dengan dua tangan hari ini — sisanya titipkan pada waktu.",
+    "Perasaan yang rumit tidak perlu segera dirapikan; kadang cukup ditemani sampai ia tenang sendiri.",
+    "Kejutan paling manis sering hadir justru ketika kamu berhenti menghitung menit.",
+    "Pilih kata-kata yang lembut hari ini, terutama saat berbicara kepada dirimu sendiri.",
+    "Setiap babak baru selalu dimulai dengan keberanian kecil untuk menutup halaman yang sudah selesai.",
+    "Hari ini adalah pengingat lembut bahwa kamu tidak perlu sempurna untuk layak dicintai.",
+    "Aroma kenangan baik tidak pernah benar-benar hilang; ia hanya menunggu momen yang tepat untuk menyapa.",
+    "Bila langkahmu ragu, dengarkan bagian paling tenang di dalam hatimu — biasanya ia paling jujur.",
+    "Semoga hari ini membawa satu alasan sederhana yang membuatmu ingin tersenyum sebelum tidur.",
+  ];
+  const ORACLE_LUCKY_COLORS = [
+    { id: "default", name: "Velvet Crimson", hex: "#B81D3A", word: "PASSION" },
+    { id: "royal_gold", name: "Champagne Gold", hex: "#E6C17A", word: "RADIANCE" },
+    { id: "blush_pink", name: "Antique Rose", hex: "#E28FA3", word: "TENDERNESS" },
+    { id: "twilight_blue", name: "Midnight Blue", hex: "#5C89D6", word: "SERENITY" },
+    { id: "midnight_violet", name: "Amethyst Mist", hex: "#9E77D9", word: "INTUITION" },
+    { id: "ivory_white", name: "Moonlight Ivory", hex: "#F0E6DC", word: "CLARITY" },
+    { id: "emerald_velvet", name: "Forest Emerald", hex: "#4FA87B", word: "RENEWAL" },
+    { id: "sunset_coral", name: "Twilight Blush", hex: "#E9A28C", word: "WARMTH" },
+  ];
+
+  const doorOracle = document.getElementById("doorOracle");
+  const oracleModal = document.getElementById("oracleModal");
+  const btnOracleClose = document.getElementById("btnOracleClose");
+  const oracleSealedStage = document.getElementById("oracleSealedStage");
+  const oracleDateEyebrow = document.getElementById("oracleDateEyebrow");
+  const btnOracleDraw = document.getElementById("btnOracleDraw");
+  const oracleResultStage = document.getElementById("oracleResultStage");
+  const oracleArcanaBadge = document.getElementById("oracleArcanaBadge");
+  const oracleFlowerName = document.getElementById("oracleFlowerName");
+  const oracleFlowerLatin = document.getElementById("oracleFlowerLatin");
+  const oraclePhilosophy = document.getElementById("oraclePhilosophy");
+  const oracleReflection = document.getElementById("oracleReflection");
+  const oracleLuckySwatch = document.getElementById("oracleLuckySwatch");
+  const oracleLuckyColorName = document.getElementById("oracleLuckyColorName");
+  const oracleEnergyWord = document.getElementById("oracleEnergyWord");
+  const btnOracleSaveStory = document.getElementById("btnOracleSaveStory");
+  const btnOracleToStudio = document.getElementById("btnOracleToStudio");
+
+  function hashOracleSeed(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function getOrCreateOracleSalt() {
+    try {
+      const k = "odyssia_oracle_salt_v1";
+      let s = localStorage.getItem(k);
+      if (!s) {
+        s = Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(k, s);
+      }
+      return s;
+    } catch (_) { return "atelier"; }
+  }
+
+  function getDailyOracleObject(dateStr) {
+    const h = hashOracleSeed(`${dateStr}|${getOrCreateOracleSalt()}`);
+    const flowers = window.BotanicalLibrary.FLOWER_META;
+    const fl = flowers[h % flowers.length];
+    const ref = ORACLE_REFLECTIONS[(h >>> 4) % ORACLE_REFLECTIONS.length];
+    const lc = ORACLE_LUCKY_COLORS[(h >>> 9) % ORACLE_LUCKY_COLORS.length];
+    return {
+      date: dateStr,
+      flowerId: fl.id,
+      flowerName: fl.name,
+      latin: fl.latin || "Botanica 3D",
+      meaning: fl.meaning || "",
+      philosophy: fl.philosophy || fl.meaning || "",
+      reflection: ref,
+      luckyColorId: lc.id,
+      luckyColorName: lc.name,
+      luckyHex: lc.hex,
+      energyWord: lc.word,
+    };
+  }
+
+  function loadSavedOracleToday() {
+    const today = getClientWibDateStr();
+    try {
+      const raw = localStorage.getItem(ORACLE_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.date === today ? parsed : null;
+    } catch (_) { return null; }
+  }
+
+  function renderOracleResult(o) {
+    if (!o) return;
+    activeOracle = o;
+    if (oracleSealedStage) oracleSealedStage.classList.add("hidden");
+    if (oracleResultStage) oracleResultStage.classList.remove("hidden");
+    if (oracleArcanaBadge) oracleArcanaBadge.textContent = `Takdir Bunga · ${o.date}`;
+    if (oracleFlowerName) oracleFlowerName.textContent = o.flowerName;
+    if (oracleFlowerLatin) oracleFlowerLatin.textContent = o.latin;
+    if (oraclePhilosophy) oraclePhilosophy.textContent = o.philosophy;
+    if (oracleReflection) oracleReflection.textContent = `“${o.reflection}”`;
+    if (oracleLuckySwatch) oracleLuckySwatch.style.background = o.luckyHex;
+    if (oracleLuckyColorName) oracleLuckyColorName.textContent = o.luckyColorName;
+    if (oracleEnergyWord) oracleEnergyWord.textContent = o.energyWord;
+  }
+
+  function applyOracleToScene(o) {
+    if (!o) return;
+    state.flower = validId(o.flowerId, FLOWER_META, "peony_higanbana");
+    state.color = validId(o.luckyColorId, COLOR_META, "default");
+    state.word = o.energyWord || "SERENITY";
+    state.arrangement = "single";
+    state.dnaScale = 1.0;
+    state.dnaOpen = 1.0;
+    rebuildGeometry();
+    rebuildThemeAssets();
+    resetEffects();
+    simTime = Math.max(simTime, 4.6);
+  }
+
+  function openOracleModal() {
+    const today = getClientWibDateStr();
+    if (oracleDateEyebrow) oracleDateEyebrow.textContent = `Oracle Harian · ${today}`;
+    const saved = loadSavedOracleToday();
+    if (saved) {
+      renderOracleResult(saved);
+    } else {
+      activeOracle = null;
+      if (oracleSealedStage) oracleSealedStage.classList.remove("hidden");
+      if (oracleResultStage) oracleResultStage.classList.add("hidden");
+      if (btnOracleDraw) btnOracleDraw.classList.remove("breaking");
+    }
+    setModalOpen(oracleModal, true);
+  }
+
+  async function exportOracleStoryPng(o) {
+    if (!o) return;
+    const w = 1080, h = 1920, cw = 6, ch = 8;
+    showRenderOverlay("Menyiapkan Kartu Story 9:16", "Melukis takdir bunga & segel Florist Odyssia...", 24, false);
+    await nextPaint();
+    const expCanvas = document.createElement("canvas");
+    expCanvas.width = w; expCanvas.height = h;
+    const ectx = expCanvas.getContext("2d", { alpha: false });
+    const expZbuf = createZBuffer(Math.floor(w / cw), Math.floor(h / ch));
+    const fState = flower.update(Math.max(simTime, 4.6));
+    const expCam = computeExportCamera(w, h);
+
+    renderSceneToTarget(ectx, w, h, expZbuf, {
+      t: Math.max(simTime, 4.6), fState,
+      cellW: cw, cellH: ch,
+      fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
+      cx: w * 0.5, cy: h * 0.37, fov: expCam.fov * 0.94, camDistOverride: expCam.camDist * 1.05,
+      curRotM: rotM, curSkyRotM: skyRotM,
+      starCap: skyStars.length, ambMax: ambient.length,
+      stride: 1, bakeWatermark: false, centerWatermark: false, watermarkScale: 1.0,
+      showFullStoryCard: false,
+    });
+
+    // Subtle dark vignette at bottom for legible editorial typography
+    const vig = ectx.createLinearGradient(0, h * 0.48, 0, h);
+    vig.addColorStop(0, "rgba(10,4,7,0)");
+    vig.addColorStop(0.42, "rgba(12,4,8,0.82)");
+    vig.addColorStop(1, "rgba(8,2,5,0.97)");
+    ectx.fillStyle = vig;
+    ectx.fillRect(0, h * 0.48, w, h * 0.52);
+
+    // Double champagne-gold editorial border
+    ectx.strokeStyle = "rgba(243,201,139,0.52)";
+    ectx.lineWidth = 3;
+    ectx.strokeRect(42, 42, w - 84, h - 84);
+    ectx.strokeStyle = "rgba(243,201,139,0.20)";
+    ectx.lineWidth = 1.5;
+    ectx.strokeRect(56, 56, w - 112, h - 112);
+
+    ectx.textAlign = "center";
+    ectx.fillStyle = "#f3d6a4";
+    ectx.font = '500 22px "JetBrains Mono", Consolas, monospace';
+    ectx.fillText(`TAKDIR BUNGA HARIAN · ${o.date}`, w * 0.5, 118);
+
+    ectx.fillStyle = "#f8ecee";
+    ectx.font = 'italic 500 74px "Cormorant Garamond", Georgia, serif';
+    ectx.fillText(o.flowerName, w * 0.5, h * 0.61);
+
+    ectx.fillStyle = "rgba(243,214,164,0.86)";
+    ectx.font = 'italic 400 32px "Cormorant Garamond", Georgia, serif';
+    ectx.fillText(o.latin, w * 0.5, h * 0.642);
+
+    ectx.fillStyle = "rgba(248,236,238,0.84)";
+    ectx.font = '400 28px "Plus Jakarta Sans", sans-serif';
+    wrapCanvasText(ectx, o.philosophy, w * 0.5, h * 0.688, w - 190, 40, 3);
+
+    // Reflection card box
+    ectx.fillStyle = "rgba(122,16,38,0.26)";
+    ectx.strokeStyle = "rgba(243,201,139,0.34)";
+    ectx.lineWidth = 2;
+    ectx.beginPath();
+    if (ectx.roundRect) ectx.roundRect(108, h * 0.752, w - 216, 190, 26);
+    else ectx.rect(108, h * 0.752, w - 216, 190);
+    ectx.fill(); ectx.stroke();
+
+    ectx.fillStyle = "#f8ecee";
+    ectx.font = 'italic 400 35px "Cormorant Garamond", Georgia, serif';
+    wrapCanvasText(ectx, `“${o.reflection}”`, w * 0.5, h * 0.794, w - 270, 46, 3);
+
+    // Lucky color pill
+    ectx.fillStyle = o.luckyHex;
+    ectx.beginPath(); ectx.arc(w * 0.5 - 150, h * 0.878, 12, 0, TAU); ectx.fill();
+    ectx.fillStyle = "#f3d6a4";
+    ectx.font = '500 23px "JetBrains Mono", Consolas, monospace';
+    ectx.fillText(`${o.luckyColorName.toUpperCase()}  ·  ${o.energyWord}`, w * 0.5 + 16, h * 0.883);
+
+    // Emblem stamp
+    if (brandLogoImg.complete && brandLogoImg.naturalWidth > 0) {
+      ectx.save();
+      ectx.beginPath();
+      ectx.arc(w * 0.5, h * 0.928, 42, 0, TAU);
+      ectx.closePath();
+      ectx.clip();
+      ectx.drawImage(brandLogoImg, w * 0.5 - 48, h * 0.928 - 48, 96, 96);
+      ectx.restore();
+      ectx.strokeStyle = "rgba(243,201,139,0.58)";
+      ectx.lineWidth = 2;
+      ectx.beginPath(); ectx.arc(w * 0.5, h * 0.928, 42, 0, TAU); ectx.stroke();
+    }
+
+    ectx.fillStyle = "rgba(248,236,238,0.68)";
+    ectx.font = '500 21px "JetBrains Mono", Consolas, monospace';
+    ectx.fillText("floristodyssia.vercel.app", w * 0.5, h - 78);
+
+    updateRenderOverlay(90, "Mengunduh kartu Story...");
+    expCanvas.toBlob((blob) => {
+      updateRenderOverlay(100, "Selesai!");
+      setTimeout(hideRenderOverlay, 240);
+      if (!blob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Takdir-Bunga-${o.date}.png`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      showToast("✦ Kartu Story 9:16 berhasil disimpan");
+    }, "image/png");
+  }
+
+  if (doorOracle) doorOracle.addEventListener("click", openOracleModal);
+  if (btnOracleClose) btnOracleClose.addEventListener("click", () => setModalOpen(oracleModal, false));
+  if (oracleModal) oracleModal.addEventListener("click", (e) => { if (e.target === oracleModal) setModalOpen(oracleModal, false); });
+  if (btnOracleDraw) {
+    btnOracleDraw.addEventListener("click", () => {
+      btnOracleDraw.classList.add("breaking");
+      if (audio.playWaxSealSfx) audio.playWaxSealSfx();
+      const today = getClientWibDateStr();
+      const oracle = getDailyOracleObject(today);
+      try { localStorage.setItem(ORACLE_STORAGE_KEY, JSON.stringify(oracle)); } catch (_) {}
+      setTimeout(() => {
+        applyOracleToScene(oracle);
+        renderOracleResult(oracle);
+        if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
+      }, 360);
+    });
+  }
+  if (btnOracleSaveStory) btnOracleSaveStory.addEventListener("click", () => {
+    if (!activeOracle) return;
+    applyOracleToScene(activeOracle);
+    exportOracleStoryPng(activeOracle);
+  });
+  if (btnOracleToStudio) btnOracleToStudio.addEventListener("click", () => {
+    if (activeOracle) applyOracleToScene(activeOracle);
+    setModalOpen(oracleModal, false);
+    enterStudioMode();
+    showToast("✦ Bunga takdirmu siap dirangkai di Studio");
+  });
+
+  // --- 3. Buket Kolaborasi Rame-Rame (?group=XXXXXX) ---
+  const doorGroup = document.getElementById("doorGroup");
+  const groupCreateModal = document.getElementById("groupCreateModal");
+  const btnGroupCreateClose = document.getElementById("btnGroupCreateClose");
+  const inputGroupRecipient = document.getElementById("inputGroupRecipient");
+  const groupOccasionSelect = document.getElementById("groupOccasionSelect");
+  const inputGroupTitle = document.getElementById("inputGroupTitle");
+  const inputGroupCreator = document.getElementById("inputGroupCreator");
+  const groupWrapSelect = document.getElementById("groupWrapSelect");
+  const groupInitFlowerSelect = document.getElementById("groupInitFlowerSelect");
+  const groupWorldSelect = document.getElementById("groupWorldSelect");
+  const inputGroupInitMsg = document.getElementById("inputGroupInitMsg");
+  const btnGroupCreateSubmit = document.getElementById("btnGroupCreateSubmit");
+  const inputGroupJoinCode = document.getElementById("inputGroupJoinCode");
+  const btnGroupJoinBtn = document.getElementById("btnGroupJoinBtn");
+  const groupHud = document.getElementById("groupHud");
+  const btnGroupHome = document.getElementById("btnGroupHome");
+  const groupHudTitle = document.getElementById("groupHudTitle");
+  const groupHudSub = document.getElementById("groupHudSub");
+  const groupCountPill = document.getElementById("groupCountPill");
+  const groupHudList = document.getElementById("groupHudList");
+  const btnGroupAddStem = document.getElementById("btnGroupAddStem");
+  const btnGroupShareCollab = document.getElementById("btnGroupShareCollab");
+  const btnGroupDeliver = document.getElementById("btnGroupDeliver");
+  const groupContribModal = document.getElementById("groupContribModal");
+  const inputContribName = document.getElementById("inputContribName");
+  const inputContribWord = document.getElementById("inputContribWord");
+  const contribFlowerSelect = document.getElementById("contribFlowerSelect");
+  const contribColorSelect = document.getElementById("contribColorSelect");
+  const inputContribMsg = document.getElementById("inputContribMsg");
+  const btnContribCancel = document.getElementById("btnContribCancel");
+  const btnContribSubmit = document.getElementById("btnContribSubmit");
+  const groupDeliveredModal = document.getElementById("groupDeliveredModal");
+  const groupDeliveredInfo = document.getElementById("groupDeliveredInfo");
+  const groupDeliveredUrl = document.getElementById("groupDeliveredUrl");
+  const btnGroupDeliveredWA = document.getElementById("btnGroupDeliveredWA");
+  const btnGroupDeliveredCopy = document.getElementById("btnGroupDeliveredCopy");
+  const btnGroupDeliveredPreview = document.getElementById("btnGroupDeliveredPreview");
+  const btnGroupDeliveredClose = document.getElementById("btnGroupDeliveredClose");
+  const groupContributorsSection = document.getElementById("groupContributorsSection");
+  const groupContribHeading = document.getElementById("groupContribHeading");
+  const groupContribList = document.getElementById("groupContribList");
+
+  function loadLocalGroups() {
+    try {
+      const raw = localStorage.getItem(GROUP_ARCHIVE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveLocalGroup(grp) {
+    if (!grp || !grp.id) return;
+    try {
+      const list = loadLocalGroups().filter((x) => x && x.id !== grp.id);
+      list.unshift(grp);
+      localStorage.setItem(GROUP_ARCHIVE_KEY, JSON.stringify(list.slice(0, 15)));
+    } catch (_) {}
+  }
+
+  function populateGroupSelects() {
+    const fls = window.BotanicalLibrary.FLOWER_META;
+    const cols = window.BotanicalLibrary.COLOR_META;
+    [groupInitFlowerSelect, contribFlowerSelect].forEach((sel) => {
+      if (!sel || sel.options.length > 0) return;
+      fls.forEach((f) => {
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = f.short || f.name;
+        sel.appendChild(opt);
+      });
+    });
+    if (contribColorSelect && contribColorSelect.options.length === 0) {
+      cols.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        contribColorSelect.appendChild(opt);
+      });
+    }
+  }
+
+  function applyGroupBouquetVisuals(grp) {
+    if (!grp) return;
+    const contribs = Array.isArray(grp.contributions) ? grp.contributions : [];
+    const n = contribs.length;
+    state.arrangement = "bouquet";
+    state.wrapPaper = validId(grp.wrap_paper, WRAP_META, "velvet_maroon");
+    state.world = grp.world_theme === "land" || grp.world_theme === "underwater" ? grp.world_theme : "sky";
+    state.stemCount = n >= 8 ? 12 : n >= 4 ? 7 : n >= 2 ? 3 : 1;
+    state.flower = n > 0 ? validId(contribs[0].flower, FLOWER_META, "velvet_rose") : "velvet_rose";
+    state.secondaryFlower = n > 1 ? validId(contribs[1].flower, FLOWER_META, "none") : "none";
+    state.filler = n > 0 ? "babys_breath" : "none";
+    state.color = n > 0 ? validId(contribs[n - 1].color, COLOR_META, "default") : "default";
+    state.word = "TOGETHER";
+    state.dnaOpen = 1.0;
+    state.dnaScale = 1.0;
+    if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+    rebuildGeometry();
+    rebuildThemeAssets();
+    resetEffects();
+    simTime = Math.max(simTime, 4.6);
+  }
+
+  function renderContributorItems(targetEl, contribs) {
+    if (!targetEl) return;
+    targetEl.innerHTML = "";
+    if (!Array.isArray(contribs) || contribs.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "group-contrib-msg";
+      empty.textContent = "Belum ada kuntum — jadilah teman pertama yang menitipkan bunga!";
+      targetEl.appendChild(empty);
+      return;
+    }
+    contribs.forEach((c) => {
+      const card = document.createElement("div");
+      card.className = "group-contrib-item";
+      const top = document.createElement("div");
+      top.className = "group-contrib-top";
+      const nameEl = document.createElement("span");
+      nameEl.className = "group-contrib-name";
+      nameEl.textContent = String(c.name || "Sahabat");
+      const flEl = document.createElement("span");
+      flEl.className = "group-contrib-flower";
+      const fm = getFlowerMeta(c.flower || "velvet_rose");
+      flEl.textContent = fm.short || fm.name;
+      top.appendChild(nameEl);
+      top.appendChild(flEl);
+      const msgEl = document.createElement("div");
+      msgEl.className = "group-contrib-msg";
+      msgEl.textContent = String(c.message || "");
+      card.appendChild(top);
+      card.appendChild(msgEl);
+      targetEl.appendChild(card);
+    });
+  }
+
+  function renderGroupContributorsOnCard() {
+    if (!groupContributorsSection || !groupContribList) return;
+    const gd = state.groupData;
+    if (!gd || !Array.isArray(gd.contributions) || gd.contributions.length === 0) {
+      groupContributorsSection.classList.add("hidden");
+      return;
+    }
+    if (groupContribHeading) {
+      groupContribHeading.textContent = `${gd.title || "Buket Gabungan"} · ${gd.contributions.length} Sahabat`;
+    }
+    renderContributorItems(groupContribList, gd.contributions);
+    groupContributorsSection.classList.remove("hidden");
+  }
+
+  function renderGroupHud(grp) {
+    if (!grp) return;
+    const contribs = Array.isArray(grp.contributions) ? grp.contributions : [];
+    if (groupHudTitle) groupHudTitle.textContent = grp.title || "Buket Grup";
+    if (groupHudSub) groupHudSub.textContent = `Untuk ${grp.recipient || "Sahabat"} · ${grp.is_delivered ? "Terkirim" : "Mengumpulkan ucapan"}`;
+    if (groupCountPill) groupCountPill.textContent = `${contribs.length} Kuntum`;
+    renderContributorItems(groupHudList, contribs);
+    if (btnGroupAddStem) btnGroupAddStem.disabled = Boolean(grp.is_delivered || contribs.length >= 24);
+    if (btnGroupDeliver) btnGroupDeliver.textContent = grp.is_delivered ? "Lihat Link Penerima" : "✦ Kirim ke Penerima";
+  }
+
+  function enterGroupMode(grp) {
+    if (!grp) return;
+    if (!groupMode && !gardenMode && !wishesMode) {
+      groupSavedDraft = Object.assign({}, state);
+    }
+    landingMode = false;
+    gardenMode = false;
+    wishesMode = false;
+    groupMode = true;
+    activeGroup = grp;
+    saveLocalGroup(grp);
+    document.body.classList.remove("landing-mode", "garden-mode", "wishes-mode");
+    document.body.classList.add("group-mode");
+    setModalOpen(maisonEntrance, false);
+    setModalOpen(groupCreateModal, false);
+    setModalOpen(gardenHud, false);
+    const wHud = document.getElementById("wishesHud");
+    if (wHud) setModalOpen(wHud, false);
+    setModalOpen(groupHud, true);
+    applyGroupBouquetVisuals(grp);
+    renderGroupHud(grp);
+    try {
+      if (window.location.protocol !== "file:") {
+        window.history.replaceState({}, "", `/?group=${encodeURIComponent(grp.id)}`);
+      }
+    } catch (_) {}
+    resize();
+  }
+
+  async function loadAndOpenGroup(id, quietIfMissing = false) {
+    const cleanId = String(id || "").trim();
+    if (!/^[A-Za-z0-9_-]{5,16}$/.test(cleanId)) {
+      if (!quietIfMissing) showToast("Kode grup tidak valid (5–16 karakter)");
+      return false;
+    }
+    try {
+      const res = await fetch(`/api/bouquet?group=${encodeURIComponent(cleanId)}`, { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok && data.group) {
+          enterGroupMode(data.group);
+          return true;
+        }
+      }
+    } catch (_) {}
+    const localHit = loadLocalGroups().find((x) => x && x.id === cleanId);
+    if (localHit) {
+      enterGroupMode(localHit);
+      showToast("Membuka buket grup tersimpan lokal");
+      return true;
+    }
+    if (!quietIfMissing) showToast("Buket grup tidak ditemukan — pastikan migrasi SQL sudah aktif");
+    return false;
+  }
+
+  let lastDeliveredUrl = "";
+  function openGroupDeliveredModal(url, grp) {
+    lastDeliveredUrl = url;
+    const count = Array.isArray(grp.contributions) ? grp.contributions.length : 0;
+    if (groupDeliveredInfo) {
+      groupDeliveredInfo.textContent = `${grp.title} — berisi ${count} kuntum bunga & ucapan sahabat untuk ${grp.recipient}.`;
+    }
+    if (groupDeliveredUrl) groupDeliveredUrl.textContent = url;
+    if (btnGroupDeliveredWA) {
+      const txt = `💐 Halo ${grp.recipient}! Ada Buket Rame-Rame "${grp.title}" dari ${count} sahabatmu di Florist Odyssia:\n${url}`;
+      btnGroupDeliveredWA.href = `https://wa.me/?text=${encodeURIComponent(txt)}`;
+    }
+    setModalOpen(groupDeliveredModal, true);
+  }
+
+  if (doorGroup) doorGroup.addEventListener("click", () => {
+    populateGroupSelects();
+    if (currentAuthUser && inputGroupCreator && !inputGroupCreator.value.trim()) {
+      const meta = currentAuthUser.user_metadata || {};
+      inputGroupCreator.value = String(meta.full_name || meta.name || "").split(/\s+/)[0].slice(0, 40);
+    }
+    setModalOpen(groupCreateModal, true);
+  });
+  if (btnGroupCreateClose) btnGroupCreateClose.addEventListener("click", () => setModalOpen(groupCreateModal, false));
+  if (groupCreateModal) groupCreateModal.addEventListener("click", (e) => { if (e.target === groupCreateModal) setModalOpen(groupCreateModal, false); });
+
+  if (btnGroupCreateSubmit) {
+    btnGroupCreateSubmit.addEventListener("click", async () => {
+      const recipient = String(inputGroupRecipient ? inputGroupRecipient.value : "").trim();
+      const title = String(inputGroupTitle ? inputGroupTitle.value : "").trim() || `Untuk ${recipient}`;
+      const creatorName = String(inputGroupCreator ? inputGroupCreator.value : "").trim();
+      if (!recipient || !creatorName) {
+        showToast("Nama penerima dan namamu wajib diisi");
+        return;
+      }
+      btnGroupCreateSubmit.disabled = true;
+      btnGroupCreateSubmit.textContent = "Membuat link grup...";
+      const payload = {
+        type: "group",
+        title,
+        recipient,
+        occasion: groupOccasionSelect ? groupOccasionSelect.value : "wisuda",
+        creator_name: creatorName,
+        wrap_paper: groupWrapSelect ? groupWrapSelect.value : "velvet_maroon",
+        world_theme: groupWorldSelect ? groupWorldSelect.value : "sky",
+        initialFlower: groupInitFlowerSelect ? groupInitFlowerSelect.value : "velvet_rose",
+        initialMessage: String(inputGroupInitMsg ? inputGroupInitMsg.value : "").trim(),
+        initialColor: "default",
+        initialWord: "BLOOM",
+      };
+      let grp = null;
+      try {
+        const res = await fetch("/api/bouquet", {
+          method: "POST",
+          headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && data.group) grp = data.group;
+        }
+      } catch (_) {}
+      if (!grp) {
+        const lid = makeLocalGardenId();
+        grp = {
+          id: lid,
+          title,
+          recipient,
+          occasion: payload.occasion,
+          creator_name: creatorName,
+          wrap_paper: payload.wrap_paper,
+          world_theme: payload.world_theme,
+          contributions: [{
+            id: `c_${Date.now()}`,
+            name: creatorName,
+            flower: payload.initialFlower,
+            color: "default",
+            word: "BLOOM",
+            message: payload.initialMessage || "Selamat dan bahagia selalu!",
+            at: new Date().toISOString(),
+          }],
+          is_delivered: false,
+          delivered_bouquet_id: "",
+          localOnly: true,
+        };
+        showToast("Buket grup dibuat lokal (sinkron cloud aktif setelah migrasi SQL)");
+      } else {
+        showToast("✦ Link kolaborasi grup siap dibagikan!");
+      }
+      btnGroupCreateSubmit.disabled = false;
+      btnGroupCreateSubmit.textContent = "Buat Link Kolaborasi";
+      enterGroupMode(grp);
+    });
+  }
+
+  if (btnGroupJoinBtn) btnGroupJoinBtn.addEventListener("click", async () => {
+    const raw = String(inputGroupJoinCode ? inputGroupJoinCode.value : "").trim();
+    const match = raw.match(/group=([A-Za-z0-9_-]{5,16})/i) || raw.match(/\/group\/([A-Za-z0-9_-]{5,16})/i);
+    await loadAndOpenGroup(match ? match[1] : raw, false);
+  });
+
+  if (btnGroupHome) btnGroupHome.addEventListener("click", enterLandingMode);
+  if (btnGroupAddStem) btnGroupAddStem.addEventListener("click", () => {
+    if (!activeGroup) return;
+    populateGroupSelects();
+    if (inputContribMsg) inputContribMsg.value = "";
+    setModalOpen(groupContribModal, true);
+  });
+  if (btnContribCancel) btnContribCancel.addEventListener("click", () => setModalOpen(groupContribModal, false));
+  if (groupContribModal) groupContribModal.addEventListener("click", (e) => { if (e.target === groupContribModal) setModalOpen(groupContribModal, false); });
+
+  if (btnContribSubmit) btnContribSubmit.addEventListener("click", async () => {
+    if (!activeGroup) return;
+    const name = String(inputContribName ? inputContribName.value : "").trim();
+    const message = String(inputContribMsg ? inputContribMsg.value : "").trim();
+    if (!name || !message) {
+      showToast("Nama dan pesan singkat wajib diisi");
+      return;
+    }
+    const flowerId = contribFlowerSelect ? contribFlowerSelect.value : "velvet_rose";
+    const colorId = contribColorSelect ? contribColorSelect.value : "default";
+    const word = String(inputContribWord ? inputContribWord.value : "").trim().toUpperCase() || "BLOOM";
+    btnContribSubmit.disabled = true;
+    btnContribSubmit.textContent = "Menambahkan...";
+    let updated = null;
+    if (!activeGroup.localOnly) {
+      try {
+        const res = await fetch("/api/bouquet", {
+          method: "PATCH",
+          headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+          body: JSON.stringify({
+            type: "group",
+            action: "contribute",
+            id: activeGroup.id,
+            name,
+            flower: flowerId,
+            color: colorId,
+            word,
+            message,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && data.group) updated = data.group;
+        }
+      } catch (_) {}
+    }
+    if (!updated) {
+      const nextContribs = Array.isArray(activeGroup.contributions) ? activeGroup.contributions.slice() : [];
+      nextContribs.push({ id: `c_${Date.now()}`, name, flower: flowerId, color: colorId, word, message, at: new Date().toISOString() });
+      updated = Object.assign({}, activeGroup, { contributions: nextContribs });
+    }
+    activeGroup = updated;
+    saveLocalGroup(updated);
+    applyGroupBouquetVisuals(updated);
+    renderGroupHud(updated);
+    setModalOpen(groupContribModal, false);
+    btnContribSubmit.disabled = false;
+    btnContribSubmit.textContent = "Tambahkan ke Buket";
+    if (typeof spawnLanternBurst === "function") spawnLanternBurst(curCx, curCy, 6);
+    showToast(`✦ Kuntum bunga dari ${name} berhasil ditambahkan!`);
+  });
+
+  if (btnGroupShareCollab) btnGroupShareCollab.addEventListener("click", async () => {
+    if (!activeGroup) return;
+    const collabUrl = `${CANONICAL_ORIGIN}/?group=${encodeURIComponent(activeGroup.id)}`;
+    try { await navigator.clipboard.writeText(collabUrl); showToast("Link kolaborasi grup disalin!"); }
+    catch (_) { showToast(collabUrl); }
+  });
+
+  if (btnGroupDeliver) btnGroupDeliver.addEventListener("click", async () => {
+    if (!activeGroup) return;
+    if (activeGroup.is_delivered && activeGroup.delivered_bouquet_id) {
+      openGroupDeliveredModal(`${CANONICAL_ORIGIN}/g/${activeGroup.delivered_bouquet_id}`, activeGroup);
+      return;
+    }
+    const contribs = Array.isArray(activeGroup.contributions) ? activeGroup.contributions : [];
+    if (contribs.length === 0) {
+      showToast("Tambahkan minimal 1 kuntum bunga dulu ya");
+      return;
+    }
+    btnGroupDeliver.disabled = true;
+    btnGroupDeliver.textContent = "Menyegel...";
+    const giftPayload = {
+      f: validId(contribs[0].flower, FLOWER_META, "velvet_rose"),
+      ar: "bouquet",
+      sc: contribs.length >= 8 ? 12 : contribs.length >= 4 ? 7 : contribs.length >= 2 ? 3 : 1,
+      sf: contribs.length > 1 ? validId(contribs[1].flower, FLOWER_META, "none") : "none",
+      fl: "babys_breath",
+      wp: validId(activeGroup.wrap_paper, WRAP_META, "velvet_maroon"),
+      wd: activeGroup.world_theme || "sky",
+      c: validId(contribs[contribs.length - 1].color, COLOR_META, "default"),
+      w: "TOGETHER",
+      r: activeGroup.recipient,
+      fr: `${contribs.length} Sahabat (${activeGroup.creator_name})`,
+      m: `${activeGroup.title} — dirangkai bersama oleh ${contribs.map((x) => x.name).slice(0, 6).join(", ")}${contribs.length > 6 ? " & lainnya" : ""}.`,
+      grp: {
+        title: activeGroup.title,
+        recipient: activeGroup.recipient,
+        occasion: activeGroup.occasion,
+        contributions: contribs,
+      },
+      dt: todayIsoDate(),
+    };
+    let deliveredId = "";
+    let finalUrl = `${CANONICAL_ORIGIN}/#g=${encodeGiftPayload(giftPayload)}`;
+    try {
+      const bRes = await fetch("/api/bouquet", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+        body: JSON.stringify({ payload: giftPayload }),
+      });
+      if (bRes.ok) {
+        const bData = await bRes.json();
+        if (bData && bData.ok && bData.id) {
+          deliveredId = bData.id;
+          finalUrl = bData.shortUrl || `${CANONICAL_ORIGIN}/g/${deliveredId}`;
+        }
+      }
+      if (!activeGroup.localOnly) {
+        const pRes = await fetch("/api/bouquet", {
+          method: "PATCH",
+          headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+          body: JSON.stringify({ type: "group", action: "deliver", id: activeGroup.id, delivered_bouquet_id: deliveredId }),
+        });
+        if (pRes.ok) {
+          const pData = await pRes.json();
+          if (pData && pData.ok && pData.group) activeGroup = pData.group;
+        }
+      }
+    } catch (_) {}
+    activeGroup = Object.assign({}, activeGroup, { is_delivered: true, delivered_bouquet_id: deliveredId });
+    saveLocalGroup(activeGroup);
+    renderGroupHud(activeGroup);
+    btnGroupDeliver.disabled = false;
+    openGroupDeliveredModal(finalUrl, activeGroup);
+  });
+
+  if (btnGroupDeliveredCopy) btnGroupDeliveredCopy.addEventListener("click", async () => {
+    if (!lastDeliveredUrl) return;
+    try { await navigator.clipboard.writeText(lastDeliveredUrl); showToast("Tautan buket gabungan disalin!"); }
+    catch (_) { showToast("Gagal menyalin tautan"); }
+  });
+  if (btnGroupDeliveredPreview) btnGroupDeliveredPreview.addEventListener("click", () => {
+    if (lastDeliveredUrl) window.location.href = lastDeliveredUrl;
+  });
+  if (btnGroupDeliveredClose) btnGroupDeliveredClose.addEventListener("click", () => setModalOpen(groupDeliveredModal, false));
+
+  // --- 4. Langit Harapan Publik ("Sky of Wishes" — Interactive 3D Lanterns) ---
+  const SEED_WISH_LANTERNS = [
+    { message: "Semoga hati yang sedang lelah menemukan tempat pulang yang tenang malam ini.", flower_type: "sacred_lotus", color_tone: "gold", alias: "Bintang Utara" },
+    { message: "Untuk semua yang sedang berjuang diam-diam, langkah kecilmu sangat berarti.", flower_type: "golden_sunflower", color_tone: "amber", alias: "Pengembara" },
+    { message: "Semoga mimpi baik yang kamu rawat segera mekar pada musim paling tepat.", flower_type: "sakura", color_tone: "rose", alias: "Anonim" },
+    { message: "Terima kasih sudah tetap bertahan sejauh ini. Dunia butuh kelembutanmu.", flower_type: "lavender_sprigs", color_tone: "azure", alias: "Senja" },
+    { message: "Semoga kesehatan dan kabar baik selalu mengiringi orang-orang yang kita sayangi.", flower_type: "lily_of_the_valley", color_tone: "emerald", alias: "Doa Kecil" },
+    { message: "Bila ada rindu yang belum terucap, biarkan lentera ini membawanya ke langit.", flower_type: "velvet_rose", color_tone: "crimson", alias: "Odyssia" },
+    { message: "Semoga esok pagi membawa secangkir ketenangan dan keberanian baru.", flower_type: "camellia", color_tone: "gold", alias: "Anonim" },
+    { message: "Untuk sahabat jauh: semoga tawa kita bertemu lagi tanpa terburu-buru.", flower_type: "hydrangea", color_tone: "azure", alias: "Teman Lama" },
+    { message: "Jangan lupa berterima kasih pada dirimu sendiri hari ini.", flower_type: "midnight_tulip", color_tone: "rose", alias: "Cahaya Malam" },
+    { message: "Semoga setiap doa baik kembali sebagai pelukan hangat saat kamu membutuhkannya.", flower_type: "peony_higanbana", color_tone: "crimson", alias: "Anonim" },
+    { message: "Semoga langkahmu selalu dimudahkan ke tempat yang paling membahagiakanmu.", flower_type: "moonlight_orchid", color_tone: "gold", alias: "Penjaga Lentera" },
+    { message: "Mari tumbuh pelan namun pasti, seperti bunga yang percaya pada fajar.", flower_type: "blue_dandelion", color_tone: "emerald", alias: "Fajar" },
+  ];
+  const WISH_TONE_RGB = {
+    gold: [246, 201, 120],
+    crimson: [255, 77, 109],
+    rose: [255, 158, 181],
+    azure: [116, 192, 252],
+    emerald: [105, 219, 124],
+    amber: [255, 192, 110],
+  };
+
+  const doorWishes = document.getElementById("doorWishes");
+  const btnHeaderWishes = document.getElementById("btnHeaderWishes");
+  const wishesHud = document.getElementById("wishesHud");
+  const btnWishesHome = document.getElementById("btnWishesHome");
+  const wishesCountPill = document.getElementById("wishesCountPill");
+  const wishesTapHint = document.getElementById("wishesTapHint");
+  const wishReaderCard = document.getElementById("wishReaderCard");
+  const btnWishReaderClose = document.getElementById("btnWishReaderClose");
+  const wishReaderFlower = document.getElementById("wishReaderFlower");
+  const wishReaderMsg = document.getElementById("wishReaderMsg");
+  const wishReaderMeta = document.getElementById("wishReaderMeta");
+  const btnWishReaderNext = document.getElementById("btnWishReaderNext");
+  const btnWishReaderCompose = document.getElementById("btnWishReaderCompose");
+  const btnOpenWishComposer = document.getElementById("btnOpenWishComposer");
+  const wishComposeModal = document.getElementById("wishComposeModal");
+  const inputWishMsg = document.getElementById("inputWishMsg");
+  const inputWishAlias = document.getElementById("inputWishAlias");
+  const wishToneGrid = document.getElementById("wishToneGrid");
+  const btnWishCancel = document.getElementById("btnWishCancel");
+  const btnWishSubmit = document.getElementById("btnWishSubmit");
+  const chkSharePublicWish = document.getElementById("chkSharePublicWish");
+
+  function loadLocalWishes() {
+    try {
+      const raw = localStorage.getItem(LOCAL_WISHES_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveLocalWish(w) {
+    if (!w || !w.message) return;
+    try {
+      const list = loadLocalWishes();
+      list.unshift(w);
+      localStorage.setItem(LOCAL_WISHES_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (_) {}
+  }
+
+  function initWishLanternScene(items) {
+    const merged = [];
+    const seen = new Set();
+    items.concat(loadLocalWishes()).concat(SEED_WISH_LANTERNS).forEach((w) => {
+      if (!w || !w.message) return;
+      const key = String(w.message).trim().toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      merged.push(w);
+    });
+    const list = merged.slice(0, 32);
+    wishLanterns = list.map((w, i) => {
+      const ang = (i / Math.max(1, list.length)) * Math.PI * 2 + (i * 0.618);
+      const rad = 2.0 + (i % 4) * 0.92;
+      return {
+        wish: w,
+        ang,
+        rad,
+        baseY: -1.6 + ((i * 0.73) % 3.5),
+        speed: 0.06 + (i % 5) * 0.018,
+        drift: 0.06 + (i % 3) * 0.025,
+        phase: i * 1.41,
+        heroBoost: 0,
+      };
+    });
+    if (wishesCountPill) wishesCountPill.textContent = `${wishLanterns.length} Lentera`;
+  }
+
+  function drawWishLanterns3D(tCtx, w, h, t) {
+    if (!wishLanterns.length) return;
+    const cx = w * 0.5;
+    const cy = h * 0.48;
+    const fov = Math.min(w, h) * 0.85;
+    const yaw = userYaw + t * 0.08;
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const hits = [];
+    const proj = [];
+
+    for (let i = 0; i < wishLanterns.length; i++) {
+      const l = wishLanterns[i];
+      if (l.heroBoost > 0) l.heroBoost = Math.max(0, l.heroBoost - 0.008);
+      const lx = Math.cos(l.ang + t * l.speed * 0.45) * l.rad;
+      const lz = Math.sin(l.ang + t * l.speed * 0.45) * l.rad;
+      const ly = l.baseY + Math.sin(t * 0.7 + l.phase) * 0.24 - l.heroBoost * 1.2;
+      const rx = lx * cosY - lz * sinY;
+      const rz = lx * sinY + lz * cosY + 6.4;
+      if (rz <= 1.2) continue;
+      const sc = fov / rz;
+      const sx = cx + rx * sc;
+      const sy = cy - ly * sc;
+      const size = clamp(sc * 0.16, 10, 34);
+      proj.push({ idx: i, sx, sy, rz, size, l });
+    }
+    proj.sort((a, b) => b.rz - a.rz);
+
+    tCtx.save();
+    for (let k = 0; k < proj.length; k++) {
+      const p = proj[k];
+      const rgb = WISH_TONE_RGB[p.l.wish.color_tone] || WISH_TONE_RGB.gold;
+      const pulse = 0.82 + 0.18 * Math.sin(t * 2.2 + p.l.phase);
+      const isSelected = p.idx === activeWishIdx;
+      const rGlow = p.size * (isSelected ? 3.2 : 2.3) * pulse;
+      const g = tCtx.createRadialGradient(p.sx, p.sy, 1, p.sx, p.sy, rGlow);
+      g.addColorStop(0, `rgba(255,248,232,${isSelected ? 0.95 : 0.78})`);
+      g.addColorStop(0.32, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${isSelected ? 0.70 : 0.46})`);
+      g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+      tCtx.globalCompositeOperation = "screen";
+      tCtx.fillStyle = g;
+      tCtx.beginPath(); tCtx.arc(p.sx, p.sy, rGlow, 0, TAU); tCtx.fill();
+
+      // Lantern body silhouette
+      tCtx.globalCompositeOperation = "source-over";
+      tCtx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.90)`;
+      tCtx.strokeStyle = isSelected ? "rgba(255,248,220,0.95)" : "rgba(255,235,190,0.55)";
+      tCtx.lineWidth = isSelected ? 2 : 1;
+      const bw = p.size * 0.74;
+      const bh = p.size * 1.02;
+      tCtx.beginPath();
+      if (tCtx.roundRect) tCtx.roundRect(p.sx - bw * 0.5, p.sy - bh * 0.5, bw, bh, bw * 0.32);
+      else tCtx.rect(p.sx - bw * 0.5, p.sy - bh * 0.5, bw, bh);
+      tCtx.fill(); tCtx.stroke();
+
+      // Warm core flame
+      tCtx.fillStyle = "rgba(255,252,235,0.95)";
+      tCtx.beginPath(); tCtx.arc(p.sx, p.sy + bh * 0.12, p.size * 0.14 * pulse, 0, TAU); tCtx.fill();
+
+      hits.push({ idx: p.idx, sx: p.sx, sy: p.sy, r: Math.max(26, p.size * 1.65) });
+    }
+    tCtx.restore();
+    wishLanternHits = hits.reverse();
+  }
+
+  function openWishReader(idx) {
+    if (!wishLanterns.length) return;
+    const safeIdx = ((idx % wishLanterns.length) + wishLanterns.length) % wishLanterns.length;
+    activeWishIdx = safeIdx;
+    const w = wishLanterns[safeIdx].wish;
+    const fm = getFlowerMeta(w.flower_type || "peony_higanbana");
+    if (wishReaderFlower) wishReaderFlower.textContent = `${fm.short || fm.name} · Lentera ${(w.color_tone || "gold").toUpperCase()}`;
+    if (wishReaderMsg) wishReaderMsg.textContent = `“${String(w.message || "")}”`;
+    if (wishReaderMeta) wishReaderMeta.textContent = `— ${String(w.alias || "Anonim")}`;
+    if (wishesTapHint) wishesTapHint.classList.add("hidden");
+    setModalOpen(wishReaderCard, true);
+  }
+
+  function handleWishCanvasTap(x, y) {
+    for (let i = 0; i < wishLanternHits.length; i++) {
+      const h = wishLanternHits[i];
+      if (Math.hypot(x - h.sx, y - h.sy) <= h.r) {
+        openWishReader(h.idx);
+        if (typeof spawnStardustRipple === "function") spawnStardustRipple(h.sx, h.sy, true);
+        return;
+      }
+    }
+  }
+
+  async function enterWishesMode() {
+    if (!wishesMode && !gardenMode && !groupMode) {
+      wishesSavedDraft = Object.assign({}, state);
+    }
+    landingMode = false;
+    gardenMode = false;
+    groupMode = false;
+    wishesMode = true;
+    activeWishIdx = -1;
+    document.body.classList.remove("landing-mode", "garden-mode", "group-mode");
+    document.body.classList.add("wishes-mode");
+    setModalOpen(maisonEntrance, false);
+    setModalOpen(gardenHud, false);
+    setModalOpen(groupHud, false);
+    setModalOpen(wishReaderCard, false);
+    if (wishesTapHint) wishesTapHint.classList.remove("hidden");
+    setModalOpen(wishesHud, true);
+    state.world = "sky";
+    state.theme = "blood_moon";
+    state.dnaScale = 0.68;
+    rebuildGeometry();
+    rebuildThemeAssets();
+    resetEffects();
+    simTime = Math.max(simTime, 4.6);
+    initWishLanternScene([]);
+    resize();
+    try {
+      const res = await fetch("/api/bouquet?type=wishes", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.wishes)) {
+          initWishLanternScene(data.wishes);
+        }
+      }
+    } catch (_) {}
+  }
+
+  async function maybePublishOptInWish() {
+    if (!chkSharePublicWish || !chkSharePublicWish.checked) return;
+    const msg = String(state.message || "").trim().slice(0, 160);
+    if (msg.length < 3 || msg === lastPostedWishSig) return;
+    lastPostedWishSig = msg;
+    const wish = {
+      type: "wish",
+      message: msg,
+      flower_type: state.flower,
+      color_tone: "gold",
+      alias: state.sender.trim() ? state.sender.trim().slice(0, 32) : "Anonim",
+    };
+    saveLocalWish(wish);
+    try {
+      await fetch("/api/bouquet", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+        body: JSON.stringify(wish),
+      });
+    } catch (_) {}
+  }
+
+  if (doorWishes) doorWishes.addEventListener("click", enterWishesMode);
+  if (btnHeaderWishes) btnHeaderWishes.addEventListener("click", () => { closeHeaderPopovers(); enterWishesMode(); });
+  if (btnWishesHome) btnWishesHome.addEventListener("click", enterLandingMode);
+  if (btnWishReaderClose) btnWishReaderClose.addEventListener("click", () => {
+    setModalOpen(wishReaderCard, false);
+    if (wishesTapHint) wishesTapHint.classList.remove("hidden");
+  });
+  if (btnWishReaderNext) btnWishReaderNext.addEventListener("click", () => openWishReader(activeWishIdx + 1));
+  if (btnWishReaderCompose) btnWishReaderCompose.addEventListener("click", () => {
+    setModalOpen(wishReaderCard, false);
+    setModalOpen(wishComposeModal, true);
+  });
+  if (btnOpenWishComposer) btnOpenWishComposer.addEventListener("click", () => setModalOpen(wishComposeModal, true));
+  if (btnWishCancel) btnWishCancel.addEventListener("click", () => setModalOpen(wishComposeModal, false));
+  if (wishComposeModal) wishComposeModal.addEventListener("click", (e) => { if (e.target === wishComposeModal) setModalOpen(wishComposeModal, false); });
+
+  if (wishToneGrid) {
+    wishToneGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-wtone]");
+      if (!btn) return;
+      selectedWishTone = btn.dataset.wtone || "gold";
+      wishToneGrid.querySelectorAll("[data-wtone]").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  }
+
+  if (btnWishSubmit) btnWishSubmit.addEventListener("click", async () => {
+    const msg = String(inputWishMsg ? inputWishMsg.value : "").trim().slice(0, 160);
+    if (msg.length < 3) {
+      showToast("Tulis pesan harapan minimal 3 karakter");
+      return;
+    }
+    const alias = String(inputWishAlias ? inputWishAlias.value : "").trim().slice(0, 32) || "Anonim";
+    btnWishSubmit.disabled = true;
+    btnWishSubmit.textContent = "Menerbangkan...";
+    let saved = { message: msg, flower_type: state.flower, color_tone: selectedWishTone, alias, created_at: new Date().toISOString() };
+    try {
+      const res = await fetch("/api/bouquet", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
+        body: JSON.stringify({
+          type: "wish",
+          message: msg,
+          flower_type: state.flower,
+          color_tone: selectedWishTone,
+          alias,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok && data.wish) saved = data.wish;
+      }
+    } catch (_) {}
+    saveLocalWish(saved);
+    wishLanterns.unshift({
+      wish: saved,
+      ang: 0,
+      rad: 2.0,
+      baseY: 0.4,
+      speed: 0.08,
+      drift: 0.08,
+      phase: 0,
+      heroBoost: 1.0,
+    });
+    if (wishesCountPill) wishesCountPill.textContent = `${wishLanterns.length} Lentera`;
+    if (inputWishMsg) inputWishMsg.value = "";
+    btnWishSubmit.disabled = false;
+    btnWishSubmit.textContent = "🏮 Terbangkan";
+    setModalOpen(wishComposeModal, false);
+    openWishReader(0);
+    if (typeof spawnLanternBurst === "function") spawnLanternBurst(curCx, curCy, 7);
+    showToast("✦ Lentera harapanmu telah mengudara!");
+  });
+
   cleanupOAuthErrorParams();
   initSupabaseAuth();
   initRoutes();
@@ -9412,6 +10805,12 @@
       setModalOpen(gardenWaterModal, false);
       setModalOpen(gardenInviteModal, false);
       setModalOpen(gardenDrawer, false);
+      setModalOpen(oracleModal, false);
+      setModalOpen(groupCreateModal, false);
+      setModalOpen(groupContribModal, false);
+      setModalOpen(groupDeliveredModal, false);
+      setModalOpen(wishComposeModal, false);
+      setModalOpen(wishReaderCard, false);
     }
   });
 

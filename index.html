@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261245" />
+  <link rel="stylesheet" href="style.css?v=20261246" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -151,7 +151,6 @@
       <span data-i18n="replayShort">Ulang</span>
     </button>
     <button id="btnHeaderSend" type="button" class="icon-pill icon-pill-primary hide-gift" title="Kirim Buket" aria-label="Kirim Buket">
-      <span aria-hidden="true">✦</span>
       <span data-i18n="sendBouquet">Kirim</span>
     </button>
   </div>
@@ -183,38 +182,38 @@
       <div class="entrance-grid" role="navigation" aria-label="Pilih pengalaman Florist Odyssia">
         <button id="doorStudio" type="button" class="portal-card portal-primary">
           <div class="portal-head">
-            <span class="portal-icon" aria-hidden="true">✦</span>
+            <span class="portal-icon" aria-hidden="true">I</span>
             <span class="portal-badge" data-i18n="doorStudioBadge">Gratis &middot; 3D Interaktif</span>
           </div>
           <div class="portal-title" data-i18n="doorStudioTitle">Rangkai &amp; Kirim Buket</div>
-          <p class="portal-desc" data-i18n="doorStudioDesc">Cipta buket bunga 3D interaktif lengkap dengan lagu, Polaroid kenangan &amp; tautan hadiah.</p>
+          <p class="portal-desc" data-i18n="doorStudioDesc">Susun rangkaian bunga 3D bersama lagu, foto kenangan &amp; tautan pribadi.</p>
         </button>
         <button id="doorGarden" type="button" class="portal-card">
           <div class="portal-head">
-            <span class="portal-icon" aria-hidden="true">💑</span>
-            <span class="portal-badge" data-i18n="doorGardenBadge">Couple Botanical Streak</span>
+            <span class="portal-icon" aria-hidden="true">II</span>
+            <span class="portal-badge" data-i18n="doorGardenBadge">Taman Harian Pasangan</span>
           </div>
           <div class="portal-title" data-i18n="doorGardenTitle">Taman Berdua</div>
-          <p class="portal-desc" data-i18n="doorGardenDesc">Tanam benih bunga bersama pasangan dan siram cahaya setiap hari hingga mekar abadi.</p>
+          <p class="portal-desc" data-i18n="doorGardenDesc">Tanam benih bunga bersama pasangan dan rawat setiap hari hingga mekar sempurna.</p>
         </button>
         <button id="doorHaute" type="button" class="portal-card">
           <div class="portal-head">
-            <span class="portal-icon" aria-hidden="true">👑</span>
-            <span class="portal-badge" data-i18n="doorHauteBadge">Video Render Ultra-HD</span>
+            <span class="portal-icon" aria-hidden="true">III</span>
+            <span class="portal-badge" data-i18n="doorHauteBadge">Kualitas Sinematik</span>
           </div>
           <div class="portal-title" data-i18n="doorHauteTitle">Haute Couture</div>
-          <p class="portal-desc" data-i18n="doorHauteDesc">Galeri pratinjau video 60fps eksklusif &amp; pemesanan rangkaian bespoken.</p>
+          <p class="portal-desc" data-i18n="doorHauteDesc">Galeri pratinjau video 60fps eksklusif &amp; pemesanan rangkaian khusus.</p>
         </button>
         <button id="doorConservatory" type="button" class="portal-card">
           <div class="portal-head">
-            <span class="portal-icon" aria-hidden="true">🏛</span>
+            <span class="portal-icon" aria-hidden="true">IV</span>
             <span class="portal-meta-group">
-              <span class="portal-badge" data-i18n="doorConsBadge">My Conservatory</span>
+              <span class="portal-badge" data-i18n="doorConsBadge">Arsip Pribadi</span>
               <span id="landingConservatoryBadge" class="portal-count-badge hidden">0</span>
             </span>
           </div>
           <div class="portal-title" data-i18n="doorConsTitle">Koleksiku</div>
-          <p class="portal-desc" data-i18n="doorConsDesc">Arsip buket hadiah yang pernah diterima &amp; taman berdua yang aktif dirawat.</p>
+          <p class="portal-desc" data-i18n="doorConsDesc">Simpan kembali buket yang pernah diterima &amp; taman berdua yang aktif dirawat.</p>
         </button>
       </div>
     </div>
@@ -224,12 +223,12 @@
   <section id="gardenHud" class="garden-hud hidden" hidden aria-label="Taman Berdua — Couple Botanical Streak">
     <div class="garden-top-bar">
       <div class="garden-top-row">
-        <div id="gardenStreakTitle" class="garden-streak-title">🔥 Streak 1 Hari &middot; Pasangan</div>
-        <div id="gardenStageBadge" class="garden-stage-badge">🌱 Tunas Cahaya (35%)</div>
+        <div id="gardenStreakTitle" class="garden-streak-title">Streak 1 Hari &middot; Pasangan</div>
+        <div id="gardenStageBadge" class="garden-stage-badge">Tunas Cahaya (35%)</div>
       </div>
       <div class="garden-partners-row">
-        <span id="gardenStatusA" class="garden-partner-pill">⏳ Pasangan A</span>
-        <span id="gardenStatusB" class="garden-partner-pill">⏳ Pasangan B</span>
+        <span id="gardenStatusA" class="garden-partner-pill">Pasangan A</span>
+        <span id="gardenStatusB" class="garden-partner-pill">Pasangan B</span>
       </div>
     </div>
 
@@ -245,11 +244,11 @@
       </div>
       <div class="garden-water-row">
         <input id="gardenNoteInput" type="text" maxlength="140" placeholder="Tulis pesan singkat 1 kalimat (opsional)..." aria-label="Catatan harian untuk pasangan" />
-        <button id="btnGardenWater" type="button" class="btn-primary garden-water-btn">💧 Siram Cahaya Hari Ini</button>
+        <button id="btnGardenWater" type="button" class="btn-primary garden-water-btn">Siram Cahaya Hari Ini</button>
       </div>
       <div class="garden-actions-row">
-        <button id="btnGardenShare" type="button" class="btn-outline garden-share-btn">📤 Undang / Bagikan ke Pasangan</button>
-        <button id="btnGardenNew" type="button" class="btn-outline btn-compact">🌱 Taman Baru</button>
+        <button id="btnGardenShare" type="button" class="btn-outline garden-share-btn">Bagikan ke Pasangan</button>
+        <button id="btnGardenNew" type="button" class="btn-outline btn-compact">Taman Baru</button>
       </div>
     </div>
   </section>
@@ -324,7 +323,7 @@
       <div class="royal-folio-crest gift-only" aria-hidden="true">MAISON ROYALE &middot; LETTRE D&rsquo;ATELIER</div>
       <div class="dedication-top">
         <div id="giftBadge" class="gift-badge hidden"></div>
-        <button id="btnCertToggle" type="button" class="msg-toggle-btn cert-toggle-btn gift-only" title="Lihat Sertifikat Keaslian Bunga">📜 Detail Rangkaian</button>
+        <button id="btnCertToggle" type="button" class="msg-toggle-btn cert-toggle-btn gift-only" title="Lihat Sertifikat Keaslian Bunga">Detail Rangkaian</button>
         <button id="btnCollapseMsg" type="button" class="msg-toggle-btn" title="Lipat / Buka Surat" data-i18n="closeLetter">&#10005; Lipat Surat</button>
       </div>
       <div id="dedicationBody" class="dedication-body">
@@ -334,7 +333,11 @@
       </figure>
       <div id="dedicationName" class="dedication-name"></div>
       <div id="dedicationSender" class="dedication-sender hidden"></div>
-      <div id="dedicationMeaning" class="dedication-meaning gift-only"></div>
+      <div id="dedicationMeaning" class="dedication-meaning gift-only">
+        <span class="dedication-meaning-label">Makna Rangkaian</span>
+        <strong id="dedicationMeaningShort" class="dedication-meaning-short"></strong>
+        <span id="dedicationPhilosophy" class="dedication-philosophy"></span>
+      </div>
       <p id="dedicationMsg" class="dedication-msg"></p>
       <canvas id="dedicationSigCanvas" class="dedication-sig hidden" width="260" height="72" aria-label="Tanda tangan pengirim"></canvas>
       <button id="btnReplayVoiceGift" type="button" class="btn-replay-voice gift-only hidden">🔊 Putar Ulang Voice Note</button>
@@ -349,7 +352,11 @@
           <div><span class="cert-k">Nama Latin</span><em id="certLatin" class="cert-v"></em></div>
           <div><span class="cert-k">Dirangkai</span><strong id="certDate" class="cert-v cert-mono"></strong></div>
         </div>
-        <p id="certMeaning" class="cert-meaning"></p>
+        <div class="cert-meaning-block">
+          <span class="cert-k">Makna Rangkaian</span>
+          <strong id="certMeaningShort" class="cert-meaning-short"></strong>
+          <p id="certMeaning" class="cert-meaning"></p>
+        </div>
         <div class="cert-foot">Masa berlaku: <span id="certValidity"></span></div>
         <div class="order-slip">
           <div class="slip-head">
@@ -382,9 +389,9 @@
         <div id="reactionSavedDisplay" class="reaction-saved hidden" aria-live="polite"></div>
       </div>
       <div class="gift-action-row gift-only">
-        <button id="btnGiftLantern" type="button" class="btn-lantern-gift">🏮 Lepas Lentera Harapan</button>
-        <button id="btnMakeOwnCard" type="button" class="btn-make-own studio-dup-hide">✨ Balas dengan Bunga Baru</button>
-        <button id="btnShareMoment" type="button" class="btn-moment studio-dup-hide">📸 Simpan / Bagikan Momen</button>
+        <button id="btnGiftLantern" type="button" class="btn-lantern-gift">Lepas Lentera</button>
+        <button id="btnMakeOwnCard" type="button" class="btn-make-own studio-dup-hide">Balas dengan Bunga Baru</button>
+        <button id="btnShareMoment" type="button" class="btn-moment studio-dup-hide">Simpan / Bagikan Momen</button>
       </div>
       <div class="dedication-stamp-row gift-only" aria-hidden="true">
         <span class="dedication-stamp-caption">Maison de Sang &middot; Verified Seal</span>
@@ -400,7 +407,7 @@
       <span id="royalStatusBadge" class="royal-status-badge">◷ Aktif 7H</span>
       <span id="royalRibbonTitle" class="royal-ribbon-title">Untuk Kamu</span>
     </div>
-    <button id="btnOpenRoyalLetter" type="button" class="royal-open-btn" data-i18n="openRoyalLetter">📜 Buka Surat &amp; Detail</button>
+    <button id="btnOpenRoyalLetter" type="button" class="royal-open-btn" data-i18n="openRoyalLetter">Buka Surat &amp; Detail</button>
   </div>
 
   <!-- Dedicated Two-Row Recipient Action Bar (Zero Collisions) -->
@@ -420,14 +427,14 @@
       </button>
     </div>
     <div class="recipient-secondary-row">
-      <button id="btnGiftLanternDock" type="button" class="rec-sec-btn">🏮 Lepas Lentera</button>
-      <button id="btnGiftMakeOwnFooter" type="button" class="rec-sec-btn rec-sec-gold" data-i18n="makeOwnFree">✨ Balas dengan Bunga (Gratis)</button>
+      <button id="btnGiftLanternDock" type="button" class="rec-sec-btn">Lepas Lentera</button>
+      <button id="btnGiftMakeOwnFooter" type="button" class="rec-sec-btn rec-sec-gold" data-i18n="makeOwnFree">Balas dengan Bunga (Gratis)</button>
     </div>
   </div>
 
   <!-- Floating Corner CTA in Gift Viewer Mode -->
   <button id="btnMakeOwnCorner" type="button" class="make-own-corner gift-only">
-    ✨ Balas dengan Bunga
+    Balas dengan Bunga
   </button>
 
   <!-- Minimal Maroon Audio Visualizer -->
@@ -442,7 +449,7 @@
           <span class="sheet-flower-dot" aria-hidden="true"></span>
           <span id="sheetFlowerName">Peony &times; Lily</span>
         </div>
-        <button id="btnSheetOpen" type="button" class="sheet-open-cta">✨ Kustomisasi Bunga</button>
+        <button id="btnSheetOpen" type="button" class="sheet-open-cta">Rangkai Bunga</button>
       </div>
       <div class="sheet-open-row">
         <span id="sheetOpenFlowerName" class="sheet-open-label">Peony &times; Lily</span>
@@ -456,7 +463,7 @@
     <div class="drawer-head">
       <div>
         <div class="drawer-kicker" data-i18n="studioTitle">Studio Kustomisasi</div>
-        <div class="drawer-subtitle" data-i18n="studioSub">✦ 1.400+ bunga 3D telah diracik &amp; dikirim</div>
+        <div class="drawer-subtitle" data-i18n="studioSub">Maison de Sang &middot; Atelier Botani</div>
       </div>
       <div class="drawer-head-actions">
         <button id="btnResetZero" type="button" class="reset-zero-btn" title="Reset semua pengaturan ke awal (0)">Reset (0)</button>
@@ -466,10 +473,10 @@
 
     <!-- Live Connected Recipe Bar (Cross-Feature Integration) -->
     <div id="recipeSummaryBar" class="recipe-summary-bar" role="group" aria-label="Ringkasan rangkaian aktif">
-      <button id="rcpFlower" type="button" class="recipe-pill" data-jump-tab="flower" title="Bunga aktif">🌸 Peony &times; Lily</button>
-      <button id="rcpWorld" type="button" class="recipe-pill" data-jump-tab="theme" title="Dunia latar aktif">🌌 Langit</button>
-      <button id="rcpAudio" type="button" class="recipe-pill" data-jump-tab="message" title="Musik &amp; Kartu">♪ BGM</button>
-      <button id="rcpCard" type="button" class="recipe-pill" data-jump-tab="share" title="Bagikan Hadiah">✦ Kirim</button>
+      <button id="rcpFlower" type="button" class="recipe-pill" data-jump-tab="flower" title="Bunga aktif">Peony &times; Lily</button>
+      <button id="rcpWorld" type="button" class="recipe-pill" data-jump-tab="theme" title="Dunia latar aktif">Langit</button>
+      <button id="rcpAudio" type="button" class="recipe-pill" data-jump-tab="message" title="Musik &amp; Kartu">Audio</button>
+      <button id="rcpCard" type="button" class="recipe-pill" data-jump-tab="share" title="Bagikan Hadiah">Kirim</button>
     </div>
 
     <!-- Underline Editorial Tabs -->
@@ -486,7 +493,7 @@
         <!-- Automatic Seasonal Spotlight -->
         <div id="seasonalSpotlightCard" class="seasonal-spotlight" role="region" aria-label="Sorotan Edisi Musiman">
           <div class="seasonal-meta">
-            <span id="seasonalBadge" class="seasonal-badge">✦ Edisi Musiman</span>
+            <span id="seasonalBadge" class="seasonal-badge">Edisi Musiman</span>
             <strong id="seasonalTitle" class="seasonal-title">Edisi Spesial Tahun Baru 2027</strong>
             <span id="seasonalDesc" class="seasonal-desc">Kembang api emas lembut &amp; bunga abadi pembuka tahun.</span>
           </div>
@@ -495,10 +502,10 @@
         <!-- EXCLUSIVE PAID HAUTE COUTURE (PRE-RENDERED ULTRA-HD VIDEO) -->
         <section class="hc-section" aria-label="Haute Couture Pre-Rendered Ultra-HD">
           <div class="hc-section-head">
-            <span class="hc-crown-title" data-i18n="hcSectionTitle">👑 Haute Couture (Video HD)</span>
+            <span class="hc-crown-title" data-i18n="hcSectionTitle">Haute Couture &middot; Edisi Video</span>
             <span class="hc-paid-badge" data-i18n="hcPaidBadge">Eksklusif</span>
           </div>
-          <p class="hc-section-sub" data-i18n="hcSectionSub">Render offline ultra-tajam siap kirim WhatsApp &amp; IG Reels.</p>
+          <p class="hc-section-sub" data-i18n="hcSectionSub">Video berkualitas sinematik siap dikirim ke WhatsApp &amp; IG Reels.</p>
           <div class="h-scroll-wrap">
             <button type="button" class="h-arrow h-arrow-left" aria-label="Geser kiri">&lsaquo;</button>
             <div id="hauteCoutureTrack" class="h-scroll-track hc-track"></div>
@@ -537,18 +544,19 @@
         <div class="section-head-row">
           <div class="section-label compact-label no-mt" data-i18n="flowersTitle">Jenis Bunga 3D Klasik (24)</div>
           <div class="head-row-actions">
-            <button id="btnOpenMatchmaker" type="button" class="matchmaker-btn" title="Kuis singkat pilih bunga bermakna">🧭 Bantu Pilih</button>
+            <button id="btnOpenMatchmaker" type="button" class="matchmaker-btn" title="Panduan singkat memilih bunga">Bantu Pilih</button>
             <button id="btnAllFlowers" type="button" class="mobile-see-all-btn" data-i18n="seeAllFlowers">Lihat Semua (24) &rsaquo;</button>
           </div>
         </div>
         <div id="flowerGrid" class="flower-grid"></div>
         <div id="floriographyCard" class="floriography-card" aria-live="polite">
           <div class="florio-top">
-            <span class="florio-kicker" data-i18n="florioKicker">Kamus Bahasa Bunga</span>
+            <span class="florio-kicker" data-i18n="florioKicker">Filosofi Bunga</span>
             <em id="florioLatin" class="florio-latin"></em>
           </div>
           <div id="florioName" class="florio-name"></div>
           <p id="florioMeaning" class="florio-meaning"></p>
+          <p id="florioPhilosophy" class="florio-philosophy"></p>
           <div class="florio-rec">
             <span id="florioRecText">Rekomendasi wadah: Crystal Vase</span>
             <button id="btnApplyRecVessel" type="button" class="florio-rec-btn" data-i18n="pairBtn">Pasangkan</button>
@@ -597,7 +605,7 @@
         </details>
 
         <details id="dnaAccordion" class="studio-acc">
-          <summary class="acc-head">Custom DNA Lab (Kelopak &amp; Dual-Tone)</summary>
+          <summary class="acc-head">Detail Kelopak &amp; Gradasi</summary>
           <div class="acc-body">
             <div class="dna-slider-row">
               <div class="dna-slider-top"><label for="sliderOpen">Tingkat Mekar</label><span id="valOpen">100%</span></div>
@@ -632,7 +640,7 @@
                 </label>
               </div>
             </div>
-            <button id="btnResetDna" type="button" class="btn-outline btn-compact btn-reset-dna">Reset DNA Kelopak</button>
+            <button id="btnResetDna" type="button" class="btn-outline btn-compact btn-reset-dna">Kembalikan Bentuk Awal</button>
           </div>
         </details>
 
@@ -644,7 +652,7 @@
             </div>
             <div class="save-catalog-row">
               <input id="inputPresetName" type="text" maxlength="28" placeholder="Nama racikanmu (opsional)" />
-              <button id="btnSaveMyPreset" type="button" class="btn-outline btn-save-catalog">💾 Simpan</button>
+              <button id="btnSaveMyPreset" type="button" class="btn-outline btn-save-catalog">Simpan</button>
             </div>
           </div>
         </details>
@@ -684,8 +692,8 @@
               <input id="sliderOrbitSpeed" type="range" min="0" max="200" step="10" value="100" />
             </div>
             <div class="fx-quick-row">
-              <button id="btnQuickPetalRain" type="button" class="choice-pill" data-i18n="petalRainBtn">🌸 Hujan Kelopak</button>
-              <button id="btnQuickLantern" type="button" class="choice-pill" data-i18n="releaseLanternBtn">🏮 Lepas Lentera</button>
+              <button id="btnQuickPetalRain" type="button" class="choice-pill" data-i18n="petalRainBtn">Hujan Kelopak</button>
+              <button id="btnQuickLantern" type="button" class="choice-pill" data-i18n="releaseLanternBtn">Lepas Lentera</button>
             </div>
           </div>
         </details>
@@ -762,7 +770,7 @@
             <div class="field">
               <div class="field-label-row">
                 <label for="inputMessage" data-i18n="lblMessage">Kartu Pesan / Kutipan</label>
-                <button id="btnInspireQuote" type="button" class="inspire-btn" data-i18n="inspireBtn">✨ Inspirasi Kalimat</button>
+                <button id="btnInspireQuote" type="button" class="inspire-btn" data-i18n="inspireBtn">Inspirasi Kalimat</button>
               </div>
               <textarea id="inputMessage" rows="3" maxlength="220" placeholder="Tulis pesan hangat atau puisi singkat..." data-i18n-placeholder="phMessage"></textarea>
             </div>
@@ -1008,7 +1016,7 @@
                 <div class="review-author">&mdash; Kolektor, Yogyakarta</div>
               </article>
             </div>
-            <a id="btnConsultFloristWA" class="btn-outline btn-consult-wa" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">💬 Konsultasi Pilih Bunga ke Florist</a>
+            <a id="btnConsultFloristWA" class="btn-outline btn-consult-wa" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer">Konsultasi dengan Florist</a>
           </div>
         </details>
       </div>
@@ -1017,7 +1025,7 @@
 
   <!-- One-Time Mobile Onboarding Tooltip (< 768px only) -->
   <div id="mobileOnboardTip" class="mobile-onboard-tip hidden" role="status" aria-live="polite">
-    <span>Ketuk <strong>🌸 Bunga</strong> untuk mulai merangkai</span>
+    <span>Ketuk <strong>Bunga</strong> untuk mulai merangkai</span>
     <i class="onboard-arrow" aria-hidden="true"></i>
   </div>
 
@@ -1056,14 +1064,14 @@
           <div id="hcThumbs" class="hc-thumbs" role="group" aria-label="Pilih edisi Haute Couture"></div>
         </div>
         <div class="hc-info-col">
-          <div id="hcBadge" class="hc-eyebrow">👑 Haute Couture &middot; Pre-Rendered Ultra-HD</div>
+          <div id="hcBadge" class="hc-eyebrow">Haute Couture &middot; Kualitas Sinematik</div>
           <h2 id="hcModalTitle" class="curtain-title hc-title">Starlit Roses</h2>
-          <p id="hcDesc" class="hc-desc">Video buket cahaya render offline 60fps beresolusi tinggi dengan detail kelopak berlapis, kilau satin, dan nuansa sinematik mewah.</p>
+          <p id="hcDesc" class="hc-desc">Video rangkaian buket kualitas sinematik 60fps dengan detail kelopak berlapis, kilau satin, dan pencahayaan lembut.</p>
           <ul class="hc-perks">
-            <li data-i18n="hcPerk1">✦ Ultra-HD 60fps Offline Render (Super Tajam)</li>
-            <li data-i18n="hcPerk2">✦ Custom Nama Penerima &amp; Musik Eksklusif</li>
-            <li data-i18n="hcPerk3">✦ Tanpa Watermark · Hak Kirim Pribadi</li>
-            <li data-i18n="hcPerk4">✦ File Video Siap Kirim WhatsApp &amp; IG Reels</li>
+            <li data-i18n="hcPerk1">Video 60fps Kualitas Sinematik (Ultra-HD)</li>
+            <li data-i18n="hcPerk2">Custom Nama Penerima &amp; Musik Pilihan</li>
+            <li data-i18n="hcPerk3">Tanpa Watermark &middot; Koleksi Pribadi</li>
+            <li data-i18n="hcPerk4">Siap Dikirim ke WhatsApp &amp; IG Reels</li>
           </ul>
           <div id="hcTierGroup" class="hc-tier-group" role="group" aria-label="Pilih paket Haute Couture">
             <button type="button" class="hc-tier-btn active" data-tier="reel">
@@ -1081,8 +1089,8 @@
           </div>
           <div id="hcUnlockMsg" class="hc-unlock-msg hidden"></div>
           <a id="hcDownloadPoster" class="btn-outline hc-dl-btn hidden" href="./haute/starlit-roses.jpg" download="Florist-Odyssia-Haute-Couture.jpg" data-i18n="hcDownloadBtn">⬇ Unduh Poster HD</a>
-          <button id="hcBtnTry3D" type="button" class="btn-outline hc-try3d-btn" data-i18n="hcTry3DBtn">✨ Coba Nuansa di Studio 3D</button>
-          <a id="hcBtnOrder" class="btn-primary hc-order-btn" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer" data-i18n="hcOrderBtn">👑 Pesan Edisi Haute Couture (WA)</a>
+          <button id="hcBtnTry3D" type="button" class="btn-outline hc-try3d-btn" data-i18n="hcTry3DBtn">Coba Nuansa di Studio</button>
+          <a id="hcBtnOrder" class="btn-primary hc-order-btn" href="https://wa.me/6281211713200" target="_blank" rel="noopener noreferrer" data-i18n="hcOrderBtn">Pesan Edisi Haute Couture</a>
         </div>
       </div>
     </div>
@@ -1132,7 +1140,7 @@
             <span class="seal-ring" aria-hidden="true"></span>
           </button>
         </div>
-        <button id="btnOpenBouquet" type="button" class="btn-primary curtain-open-btn">Buka Buket ✨</button>
+        <button id="btnOpenBouquet" type="button" class="btn-primary curtain-open-btn">Buka Buket</button>
         <div id="waxCaption" class="wax-caption">Ketuk untuk Membuka</div>
         <div id="giftCurtainMeta" class="curtain-meta"></div>
       </div>
@@ -1235,10 +1243,10 @@
   <!-- Cinematic Velvet Maroon Render Progress Overlay -->
   <div id="renderOverlay" class="curtain render-overlay hidden" hidden role="status" aria-live="polite">
     <div class="curtain-card modal-compact render-card">
-      <div class="curtain-eyebrow">Smart Export Pipeline &middot; Florist Odyssia</div>
+      <div class="curtain-eyebrow">Menyiapkan Gambar HD &middot; Florist Odyssia</div>
       <div class="render-pulse-ring" aria-hidden="true"></div>
-      <h2 id="renderOverlayTitle" class="curtain-title modal-title">Memproses HD...</h2>
-      <p id="renderOverlaySub" class="curtain-sub modal-sub">Auto-framing 3D &amp; watermark Florist Odyssia</p>
+      <h2 id="renderOverlayTitle" class="curtain-title modal-title">Menyiapkan karya...</h2>
+      <p id="renderOverlaySub" class="curtain-sub modal-sub">Menyesuaikan bingkai karya &amp; cap Florist Odyssia</p>
       <div class="render-progress-track">
         <div id="renderProgressBar" class="render-progress-bar"></div>
       </div>
@@ -1257,10 +1265,10 @@
         <button id="btnConservatoryClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Koleksiku">&#10005;</button>
       </div>
       <div id="conservatoryGardensWrap" class="conservatory-section hidden">
-        <div class="cons-section-label">💑 Taman Berdua Aktif</div>
+        <div class="cons-section-label">Taman Berdua Aktif</div>
         <div id="conservatoryGardenList" class="conservatory-list"></div>
       </div>
-      <div class="cons-section-label">💐 Buket Hadiah Diterima</div>
+      <div class="cons-section-label">Buket Hadiah Diterima</div>
       <div id="conservatoryList" class="conservatory-list"></div>
       <p id="conservatoryEmpty" class="conservatory-empty">Belum ada buket atau taman yang tersimpan. Setiap tautan hadiah dan Taman Berdua yang Anda buka akan otomatis diarsipkan di sini.</p>
     </div>
@@ -1324,9 +1332,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261245"></script>
-  <script src="qr.js?v=20261245"></script>
-  <script src="audio.js?v=20261245"></script>
-  <script src="app.js?v=20261245"></script>
+  <script src="flowers.js?v=20261246"></script>
+  <script src="qr.js?v=20261246"></script>
+  <script src="audio.js?v=20261246"></script>
+  <script src="app.js?v=20261246"></script>
 </body>
 </html>

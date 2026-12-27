@@ -132,10 +132,10 @@
   // -------------------------------------------------------------------------
   const OCCASION_META = [
     { id: "all", label: "Semua" },
-    { id: "holiday", label: "✨ Hari Besar" },
-    { id: "romantic", label: "❤️ Romantis" },
-    { id: "classic", label: "🏛️ Klasik" },
-    { id: "mix", label: "💐 Mix Bouquet" },
+    { id: "holiday", label: "Hari Besar" },
+    { id: "romantic", label: "Romantis" },
+    { id: "classic", label: "Klasik" },
+    { id: "mix", label: "Mix Bouquet" },
   ];
 
   // 10 Complete 1-Click Auto-Craft Holiday & Special Moment Collections
@@ -147,7 +147,7 @@
       arrangement: "bouquet", wrapPaper: "ivory_silk", ribbonColor: "gold", ribbonStyle: "flowing_tails",
       theme: "rose_gold_dawn", color: "blush_pink", effect: "petals", audio: "music_box",
       word: "BUNDA", fxOverride: { butterflies: true, petals: true },
-      greeting: "Terima kasih atas cinta tanpa syarat, doa yang tak pernah putus, dan hangatnya pelukan Ibu. Selamat Hari Ibu.",
+      greeting: "Terima kasih atas segala kesabaran, doa yang tidak pernah putus, dan rumah yang selalu hangat untuk pulang. Selamat Hari Ibu.",
     },
     {
       id: "natal", emoji: "🎄", name: "Hari Natal", en: "Christmas",
@@ -165,7 +165,7 @@
       arrangement: "bouquet", wrapPaper: "obsidian_gold", ribbonColor: "gold", ribbonStyle: "classic_bow",
       theme: "midnight_starlight", color: "default", effect: "dew", audio: "unethical",
       word: "NEWYEAR", fxOverride: { fireworks: true, comets: true }, timeCapsuleHint: true,
-      greeting: "Selamat Tahun Baru! Semoga babak baru ini penuh cahaya, mimpi yang terwujud, dan alasan baru untuk tersenyum.",
+      greeting: "Selamat Tahun Baru. Semoga tahun ini berjalan lebih lapang, membawa kabar baik, dan memberi kita lebih banyak waktu bersama.",
     },
     {
       id: "valentine", emoji: "🌹", name: "Valentine & Anniv", en: "Valentine & Anniversary",
@@ -174,7 +174,7 @@
       arrangement: "bouquet", wrapPaper: "velvet_maroon", ribbonColor: "crimson", ribbonStyle: "flowing_tails",
       theme: "blood_moon", color: "blood_maroon", effect: "petals", audio: "unethical",
       word: "FOREVER", fxOverride: { petals: true, lanterns: true, comets: true },
-      greeting: "Di antara jutaan bintang malam ini, terima kasih sudah selalu menjadi rumah terindah bagi hatiku.",
+      greeting: "Tidak perlu banyak alasan—aku hanya ingin bilang terima kasih sudah selalu ada dan menemani hariku.",
     },
     {
       id: "idul_fitri", emoji: "🌙", name: "Idul Fitri", en: "Eid Mubarak",
@@ -201,7 +201,7 @@
       arrangement: "bouquet", wrapPaper: "vintage_kraft", ribbonColor: "gold", ribbonStyle: "classic_bow",
       theme: "golden_hour", color: "default", effect: "petals", audio: "rain_piano",
       word: "GRADUATE", fxOverride: { petals: true, stars: true },
-      greeting: "Selamat atas kelulusanmu! Bangga sekali melihat perjalanan hebatmu hingga hari ini. Terus bersinar!",
+      greeting: "Selamat lulus. Aku ikut bangga melihat semua usaha dan malam panjangmu akhirnya sampai di titik ini.",
     },
     {
       id: "ulang_tahun", emoji: "🎂", name: "Ulang Tahun", en: "Birthday",
@@ -210,7 +210,7 @@
       arrangement: "bouquet", wrapPaper: "frosted", ribbonColor: "blush", ribbonStyle: "flowing_tails",
       theme: "rose_gold_dawn", color: "default", effect: "petals", audio: "music_box",
       word: "BIRTHDAY", fxOverride: { butterflies: true, petals: true },
-      greeting: "Selamat ulang tahun! Semoga setiap harapan baikmu mekar indah tahun ini dan kebahagiaan selalu menemukanmu.",
+      greeting: "Selamat ulang tahun. Semoga tahun ini terasa lebih tenang, sehat, dan dipenuhi hal-hal baik yang kamu tunggu.",
     },
     {
       id: "hari_guru", emoji: "📚", name: "Hari Guru", en: "Teacher's Day",
@@ -228,7 +228,7 @@
       arrangement: "bouquet", wrapPaper: "ivory_silk", ribbonColor: "ivory", ribbonStyle: "classic_bow",
       theme: "misty_pine", color: "ivory_white", effect: "dew", audio: "music_box",
       word: "PULIH", fxOverride: { scent: true, petals: true },
-      greeting: "Semoga hari-harimu segera kembali tenang dan hangat. Aku meminta maaf dengan tulus dan selalu mendoakan yang terbaik.",
+      greeting: "Semoga harimu segera membaik dan kembali tenang. Aku minta maaf dengan tulus atas apa yang terjadi.",
     },
   ];
 
@@ -236,7 +236,8 @@
     {
       id: "peony_higanbana", name: "Crimson Peony × Higanbana", short: "Peony × Lily",
       latin: "Paeonia suffruticosa × Lycoris radiata",
-      meaning: "Cinta mendalam yang berani, kenangan abadi, dan keindahan dalam bayang malam.",
+      meaning: "Romansa, keberanian & kenangan",
+      philosophy: "Peony membawa doa kebahagiaan dan kehormatan dalam tradisi Timur, sementara higanbana mengingatkan pada ikatan yang tetap hidup meski berjarak.",
       occasions: ["romantic", "gothic"], recommendedVessel: "vase",
       desc: "36 kelopak keriting + 24 sari", defaultWord: "CRIMSON",
       petalStops: [[0.0, [34, 0, 5]], [0.45, [133, 0, 20]], [0.78, [200, 8, 36]], [1.0, [255, 30, 60]]],
@@ -248,7 +249,8 @@
     {
       id: "velvet_rose", name: "Velvet Heritage Rose", short: "Velvet Rose",
       latin: "Rosa damascena × gallica",
-      meaning: "Janji suci, gairah yang elegan, dan kesetiaan yang tak lekang oleh waktu.",
+      meaning: "Cinta sejati & keberanian",
+      philosophy: "Dalam tradisi floriography klasik, mawar merah tua adalah pernyataan cinta yang teguh dan berani—diberikan saat perasaan tak lagi cukup hanya disimpan.",
       occasions: ["romantic", "birthday", "apology"], recommendedVessel: "gift_box",
       desc: "32 kelopak spiral golden-angle", defaultWord: "ROSE",
       petalStops: [[0.0, [28, 2, 8]], [0.40, [118, 6, 26]], [0.76, [196, 20, 48]], [1.0, [255, 102, 128]]],
@@ -260,7 +262,8 @@
     {
       id: "spider_lily", name: "Weeping Red Spider Lily", short: "Spider Lily",
       latin: "Lycoris radiata",
-      meaning: "Kerinduan yang puitis, perpisahan penuh hormat, dan ikatan jiwa yang tak putus.",
+      meaning: "Kerinduan & ikatan jiwa",
+      philosophy: "Di Jepang, higanbana mekar saat pergantian musim sebagai pengingat yang puitis tentang kerinduan, penghormatan, dan pertemuan kembali.",
       occasions: ["gothic", "apology"], recommendedVessel: "vase",
       desc: "6 kelopak lengkung + 30 sari", defaultWord: "HIGANBANA",
       petalStops: [[0.0, [42, 0, 6]], [0.42, [158, 8, 22]], [0.78, [224, 18, 40]], [1.0, [255, 72, 92]]],
@@ -272,7 +275,8 @@
     {
       id: "royal_iris", name: "Royal Violet & Iris", short: "Royal Iris",
       latin: "Iris germanica",
-      meaning: "Kebijaksanaan, pengaguman tulus, serta harapan baik yang bercahaya di masa depan.",
+      meaning: "Kebijaksanaan & harapan baik",
+      philosophy: "Dinamai dari dewi pelangi Yunani, iris ungu diberikan untuk menghormati ketajaman budi, kekaguman tulus, dan langkah baru yang penuh percaya diri.",
       occasions: ["graduation", "birthday", "gothic"], recommendedVessel: "vase",
       desc: "Kelopak ungu royal & emas", defaultWord: "IRIS",
       petalStops: [[0.0, [22, 8, 44]], [0.45, [92, 38, 168]], [0.80, [148, 86, 232]], [1.0, [216, 180, 255]]],
@@ -284,7 +288,8 @@
     {
       id: "sakura", name: "Sakura Blossoms", short: "Sakura",
       latin: "Prunus serrulata",
-      meaning: "Keindahan momen yang fana, awal baru yang lembut, dan kehangatan kenangan.",
+      meaning: "Keindahan momen berharga",
+      philosophy: "Bunga sakura mekar singkat setiap musim semi untuk mengingatkan kita menghargai kehadiran orang terkasih hari ini sebelum waktu berlalu.",
       occasions: ["romantic", "birthday", "apology"], recommendedVessel: "bouquet",
       desc: "Ranting 5 gugusan sakura", defaultWord: "SAKURA",
       petalStops: [[0.0, [104, 26, 48]], [0.42, [212, 108, 142]], [0.78, [246, 178, 200]], [1.0, [255, 232, 240]]],
@@ -296,7 +301,8 @@
     {
       id: "sacred_lotus", name: "Midnight Sacred Lotus", short: "Sacred Lotus",
       latin: "Nelumbo nucifera",
-      meaning: "Keteguhan hati, kesucian jiwa, dan kedamaian yang tumbuh di tengah kegelapan.",
+      meaning: "Keteguhan & kedamaian batin",
+      philosophy: "Tumbuh bersih dari dasar air yang gelap, teratai menjadi lambang ketenangan jiwa, ketulusan hati, dan kekuatan untuk pulih.",
       occasions: ["apology", "gothic"], recommendedVessel: "lantern_dome",
       desc: "32 kelopak simetris & daun", defaultWord: "LOTUS",
       petalStops: [[0.0, [48, 10, 32]], [0.42, [148, 42, 92]], [0.78, [228, 124, 168]], [1.0, [255, 212, 230]]],
@@ -308,7 +314,8 @@
     {
       id: "stargazer_lily", name: "Stargazer Lily", short: "Stargazer",
       latin: "Lilium orientalis 'Stargazer'",
-      meaning: "Ambisi mulia, kekaguman mendalam, dan keyakinan untuk bermimpi tinggi.",
+      meaning: "Ketulusan & lembaran baru",
+      philosophy: "Kelopaknya yang menghadap langit melambangkan niat yang jernih, rasa bangga atas pencapaian, serta keberanian membuka babak baru.",
       occasions: ["graduation", "birthday", "romantic"], recommendedVessel: "bouquet",
       desc: "Kelopak bintang besar berbintik", defaultWord: "STAR",
       petalStops: [[0.0, [52, 6, 24]], [0.38, [178, 26, 78]], [0.74, [238, 118, 160]], [1.0, [255, 236, 244]]],
@@ -320,7 +327,8 @@
     {
       id: "moonlight_orchid", name: "Moonlight Orchid", short: "Orchid",
       latin: "Phalaenopsis amabilis",
-      meaning: "Keanggunan langka, ketulusan cinta, dan pesona tenang di bawah sinar bulan.",
+      meaning: "Kekaguman pada keanggunan",
+      philosophy: "Anggrek bulan dirayakan sebagai simbol keindahan yang langka dan tenang—hadiah untuk seseorang yang pesonanya tak perlu berisik.",
       occasions: ["romantic", "apology", "graduation"], recommendedVessel: "vase",
       desc: "3 kuntum anggrek & labellum", defaultWord: "ORCHID",
       petalStops: [[0.0, [48, 42, 62]], [0.40, [168, 158, 192]], [0.78, [226, 218, 240]], [1.0, [255, 250, 255]]],
@@ -332,7 +340,8 @@
     {
       id: "blue_dandelion", name: "Blue Dandelion / Wish Puff", short: "Wish Puff",
       latin: "Taraxacum caeruleum",
-      meaning: "Harapan yang diterbangkan angin, doa diam-diam, dan impian yang selalu hidup.",
+      meaning: "Doa diam & harapan baru",
+      philosophy: "Biji dandelion yang terbawa angin melambangkan doa-doa kecil yang dikirim diam-diam agar kebaikan selalu menemukan penerimanya.",
       occasions: ["birthday", "graduation", "apology"], recommendedVessel: "lantern_dome",
       desc: "Bola biji bercahaya interaktif", defaultWord: "WISH",
       petalStops: [[0.0, [18, 42, 86]], [0.45, [58, 138, 218]], [0.80, [142, 214, 255]], [1.0, [232, 248, 255]]],
@@ -344,7 +353,8 @@
     {
       id: "hydrangea", name: "Hydrangea Cluster", short: "Hortensia",
       latin: "Hydrangea macrophylla",
-      meaning: "Rasa syukur atas kebersamaan, empati tulus, dan perasaan yang berlimpah.",
+      meaning: "Rasa syukur & pengertian",
+      philosophy: "Rimbunan kelopak hortensia melambangkan ucapan terima kasih atas hati yang mau mendengar, memahami, dan tetap tinggal.",
       occasions: ["apology", "birthday", "romantic"], recommendedVessel: "bouquet",
       desc: "Kubah 22 kuntum 3D rimbun", defaultWord: "BLOOM",
       petalStops: [[0.0, [32, 24, 68]], [0.42, [96, 86, 192]], [0.78, [168, 152, 242]], [1.0, [238, 224, 255]]],
@@ -356,7 +366,8 @@
     {
       id: "calla_lily", name: "Calla Lily Noir", short: "Calla Lily",
       latin: "Zantedeschia aethiopica",
-      meaning: "Kesederhanaan modern, wibawa elegan, dan pengabdian yang tenang namun kuat.",
+      meaning: "Ketulusan & wibawa tenang",
+      philosophy: "Garis corongnya yang bersih dan modern melambangkan pengabdian yang tenang, kehormatan, serta awal baru yang dewasa.",
       occasions: ["gothic", "graduation", "romantic"], recommendedVessel: "envelope_bouquet",
       desc: "Corong spiral modern & anggun", defaultWord: "CALLA",
       petalStops: [[0.0, [24, 6, 16]], [0.46, [118, 18, 46]], [0.80, [212, 64, 96]], [1.0, [255, 206, 218]]],
@@ -368,7 +379,8 @@
     {
       id: "camellia", name: "Camellia Japonica", short: "Camellia",
       latin: "Camellia japonica",
-      meaning: "Rasa rindu yang dalam, kesempurnaan simetris, dan cinta yang tak mudah pudar.",
+      meaning: "Rindu & pengabdian tulus",
+      philosophy: "Dalam tradisi Asia Timur, camellia yang tetap mekar di musim dingin melambangkan kesetiaan dan kerinduan yang hangat.",
       occasions: ["romantic", "apology"], recommendedVessel: "gift_box",
       desc: "7 lapis 42 kelopak simetris", defaultWord: "CAMELLIA",
       petalStops: [[0.0, [42, 4, 14]], [0.45, [158, 16, 48]], [0.78, [232, 68, 102]], [1.0, [255, 198, 212]]],
@@ -380,7 +392,8 @@
     {
       id: "midnight_tulip", name: "Midnight Tulip", short: "Midnight Tulip",
       latin: "Tulipa 'Queen of Night'",
-      meaning: "Cinta sejati yang sempurna, keanggunan misterius, dan pesona malam yang dalam.",
+      meaning: "Pernyataan cinta & maaf tulus",
+      philosophy: "Tulip membawa kejujuran perasaan—cocok untuk menyatakan cinta secara utuh maupun menyampaikan permohonan maaf tanpa berbelit.",
       occasions: ["romantic", "gothic", "birthday"], recommendedVessel: "envelope_bouquet",
       desc: "6 kelopak piala simetris", defaultWord: "TULIP",
       petalStops: [[0.0, [18, 4, 22]], [0.44, [82, 12, 58]], [0.80, [148, 32, 92]], [1.0, [224, 118, 168]]],
@@ -392,7 +405,8 @@
     {
       id: "golden_sunflower", name: "Golden Sunflower", short: "Sunflower",
       latin: "Helianthus annuus",
-      meaning: "Kehangatan abadi, kesetiaan penuh sukacita, dan cahaya yang selalu menuntun pulang.",
+      meaning: "Kehangatan & setia pada cahaya",
+      philosophy: "Selalu menoleh ke arah matahari, bunga ini melambangkan kesetiaan yang hangat, optimisme, dan kehadiran yang menerangi hari seseorang.",
       occasions: ["birthday", "graduation"], recommendedVessel: "bouquet",
       desc: "Cakram Fibonacci & 28 kelopak emas", defaultWord: "SUNFLOWER",
       petalStops: [[0.0, [112, 58, 6]], [0.42, [218, 142, 18]], [0.78, [252, 198, 42]], [1.0, [255, 240, 148]]],
@@ -404,7 +418,8 @@
     {
       id: "babys_breath", name: "Baby's Breath Cloud", short: "Baby's Breath",
       latin: "Gypsophila paniculata",
-      meaning: "Cinta yang murni dan abadi, kelembutan hati, serta kebahagiaan dalam hal sederhana.",
+      meaning: "Ketulusan & cinta murni",
+      philosophy: "Gugusan kuntum mungil ini melambangkan kasih yang sederhana namun tulus—kehadiran lembut yang melengkapi setiap rangkaian.",
       occasions: ["romantic", "apology", "birthday"], recommendedVessel: "envelope_bouquet",
       desc: "36 kuntum awan mungil rimbun", defaultWord: "CLOUD",
       petalStops: [[0.0, [118, 108, 122]], [0.44, [212, 198, 208]], [0.80, [246, 238, 242]], [1.0, [255, 252, 255]]],
@@ -416,7 +431,8 @@
     {
       id: "lavender_sprigs", name: "Lavender Sprigs", short: "Lavender",
       latin: "Lavandula angustifolia",
-      meaning: "Ketenangan jiwa, pengabdian lembut, dan keharuman kenangan yang menenangkan.",
+      meaning: "Ketenangan & kesetiaan",
+      philosophy: "Aroma lavender sejak lama dikenal membawa rasa teduh dan damai, diberikan sebagai doa agar hati penerimanya selalu tenang.",
       occasions: ["apology", "birthday", "graduation"], recommendedVessel: "envelope_bouquet",
       desc: "3 tangkai bertingkat ungu-indigo", defaultWord: "LAVENDER",
       petalStops: [[0.0, [34, 18, 68]], [0.44, [112, 76, 198]], [0.80, [178, 146, 248]], [1.0, [238, 224, 255]]],
@@ -428,7 +444,8 @@
     {
       id: "hibiscus_crimson", name: "Hibiscus Crimson", short: "Hibiscus",
       latin: "Hibiscus rosa-sinensis",
-      meaning: "Kehangatan pesona, keberanian mencintai, dan kecantikan tropis yang memikat.",
+      meaning: "Pesona hangat & keberanian",
+      philosophy: "Kelopak merah terbukanya melambangkan kehangatan hati, semangat hidup, dan keberanian untuk mencintai sepenuh hati.",
       occasions: ["romantic", "birthday"], recommendedVessel: "bouquet",
       desc: "5 kelopak lebar & putik menjulur", defaultWord: "HIBISCUS",
       petalStops: [[0.0, [48, 2, 12]], [0.42, [178, 12, 42]], [0.78, [238, 48, 78]], [1.0, [255, 138, 158]]],
@@ -440,7 +457,8 @@
     {
       id: "black_dahlia", name: "Black Dahlia", short: "Black Dahlia",
       latin: "Dahlia 'Karma Choc'",
-      meaning: "Kekuatan dalam keanggunan gelap, misteri tak terlupakan, dan keteguhan hati.",
+      meaning: "Keteguhan & pesona berkarakter",
+      philosophy: "Dahlia gelap diberikan kepada pribadi yang kuat, autentik, dan tetap berdiri anggun dengan caranya sendiri.",
       occasions: ["gothic", "romantic"], recommendedVessel: "lantern_dome",
       desc: "56 kelopak geometris gotik", defaultWord: "DAHLIA",
       petalStops: [[0.0, [12, 2, 6]], [0.46, [68, 6, 20]], [0.80, [148, 16, 42]], [1.0, [255, 62, 92]]],
@@ -452,7 +470,8 @@
     {
       id: "lily_of_the_valley", name: "Lily of the Valley", short: "Müge / Lily Bell",
       latin: "Convallaria majalis",
-      meaning: "Kembalinya kebahagiaan, ketulusan hati yang murni, dan kelembutan yang menerangi malam.",
+      meaning: "Kembalinya kebahagiaan",
+      philosophy: "Lonceng putih mungil ini secara tradisional diberikan pada awal Mei di Prancis sebagai tanda pulihnya rasa bahagia dan ketulusan hati.",
       occasions: ["romantic", "apology", "birthday", "graduation"], recommendedVessel: "bouquet",
       desc: "14 lonceng cahaya menggantung", defaultWord: "LILY",
       petalStops: [[0.0, [148, 142, 134]], [0.42, [218, 214, 206]], [0.78, [246, 244, 236]], [1.0, [255, 252, 228]]],
@@ -464,7 +483,8 @@
     {
       id: "butterfly_blossoms", name: "Butterfly Blossoms", short: "Butterfly",
       latin: "Prunus × papilio",
-      meaning: "Transformasi indah, kebebasan jiwa, dan kebahagiaan ringan yang selalu menghampirimu.",
+      meaning: "Tumbuh & kebahagiaan ringan",
+      philosophy: "Melambangkan fase baru yang penuh kelegaan—doa agar hari-hari ke depan terasa lebih ringan dan membahagiakan.",
       occasions: ["birthday", "romantic", "graduation"], recommendedVessel: "bouquet",
       desc: "Kubah peach & kupu-kupu ASCII", defaultWord: "BUTTERFLY",
       petalStops: [[0.0, [168, 92, 56]], [0.45, [242, 168, 122]], [0.80, [255, 214, 178]], [1.0, [255, 244, 232]]],
@@ -476,7 +496,8 @@
     {
       id: "daisy_bouquet", name: "Sunlit Daisy", short: "Daisy",
       latin: "Bellis perennis",
-      meaning: "Ketulusan hati yang murni, awal baru yang cerah, dan cinta yang setia tanpa pamrih.",
+      meaning: "Kejujuran & awal yang cerah",
+      philosophy: "Bunga aster putih melambangkan hati yang jujur, persahabatan tanpa pamrih, dan semangat memulai hari dengan bersih.",
       occasions: ["birthday", "apology", "graduation"], recommendedVessel: "bouquet",
       desc: "12 daisy putih & inti emas", defaultWord: "SUNLIGHT",
       petalStops: [[0.0, [186, 176, 118]], [0.35, [236, 232, 214]], [0.78, [252, 250, 244]], [1.0, [255, 255, 252]]],
@@ -488,7 +509,8 @@
     {
       id: "kokina_bouquet", name: "Winter Kokina", short: "Kokina",
       latin: "Ruscus aculeatus",
-      meaning: "Harapan keberuntungan, kehangatan di musim dingin, dan kebahagiaan yang bertahan lama.",
+      meaning: "Keberuntungan & kehangatan rumah",
+      philosophy: "Dalam tradisi musim dingin Istanbul, buket kokina merah dihadiahkan sebagai doa keberuntungan dan kehangatan sepanjang tahun baru.",
       occasions: ["birthday", "romantic", "gothic"], recommendedVessel: "bouquet",
       desc: "Beri crimson & salju musim dingin", defaultWord: "KOKINA",
       petalStops: [[0.0, [82, 6, 14]], [0.42, [192, 18, 34]], [0.80, [246, 56, 68]], [1.0, [255, 168, 162]]],
@@ -500,7 +522,8 @@
     {
       id: "ribbon_heart", name: "Neon Ribbon Heart", short: "Ribbon Heart",
       latin: "Cor sericum",
-      meaning: "Cinta yang menyala terang, ikatan abadi yang lembut, dan detak rindu untuk seseorang.",
+      meaning: "Kasih yang hangat & tulus",
+      philosophy: "Rangkaian berbentuk hati ini merangkum perasaan sederhana: seseorang sedang memikirkanmu dengan sepenuh rasa.",
       occasions: ["romantic", "birthday"], recommendedVessel: "bouquet",
       desc: "Hati pita neon & 7 mawar", defaultWord: "LOVE",
       petalStops: [[0.0, [84, 8, 44]], [0.44, [212, 26, 108]], [0.80, [252, 92, 168]], [1.0, [255, 204, 232]]],
@@ -512,7 +535,8 @@
     {
       id: "silk_peonies", name: "Silk Peonies", short: "Silk Peony",
       latin: "Paeonia lactiflora 'Sericum'",
-      meaning: "Keanggunan sutra yang bercahaya, kelembutan jiwa, dan kehangatan cinta yang menenangkan.",
+      meaning: "Romansa & doa kebahagiaan",
+      philosophy: "Kelopak peony yang berlapis lembut menjadi lambang kasih sayang, kemakmuran batin, dan doa kebahagiaan bagi penerimanya.",
       occasions: ["romantic", "birthday", "graduation"], recommendedVessel: "bouquet",
       desc: "3 peoni sutra & benang cahaya", defaultWord: "SILK",
       petalStops: [[0.0, [74, 12, 46]], [0.38, [196, 48, 104]], [0.74, [250, 108, 150]], [1.0, [255, 212, 226]]],

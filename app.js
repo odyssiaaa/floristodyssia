@@ -617,6 +617,8 @@
   const giftSenderLine = document.getElementById("giftSenderLine");
   const dedicationSender = document.getElementById("dedicationSender");
   const dedicationMeaning = document.getElementById("dedicationMeaning");
+  const dedicationMeaningShort = document.getElementById("dedicationMeaningShort");
+  const dedicationPhilosophy = document.getElementById("dedicationPhilosophy");
   const btnGiftPhoto = document.getElementById("btnGiftPhoto");
   const btnGiftVideo = document.getElementById("btnGiftVideo");
   const btnGiftShare = document.getElementById("btnGiftShare");
@@ -703,6 +705,7 @@
   const certLatin = document.getElementById("certLatin");
   const certSerial = document.getElementById("certSerial");
   const certMeaning = document.getElementById("certMeaning");
+  const certMeaningShort = document.getElementById("certMeaningShort");
   const certDate = document.getElementById("certDate");
   const certValidity = document.getElementById("certValidity");
   const btnMakeOwnCard = document.getElementById("btnMakeOwnCard");
@@ -763,6 +766,7 @@
   const florioLatin = document.getElementById("florioLatin");
   const florioName = document.getElementById("florioName");
   const florioMeaning = document.getElementById("florioMeaning");
+  const florioPhilosophy = document.getElementById("florioPhilosophy");
   const florioRecText = document.getElementById("florioRecText");
   const btnApplyRecVessel = document.getElementById("btnApplyRecVessel");
   const slipOrderNo = document.getElementById("slipOrderNo");
@@ -2731,8 +2735,9 @@
     const recArr = getArrangementMeta(fm.recommendedVessel || "bouquet");
     if (florioLatin) florioLatin.textContent = fm.latin || "";
     if (florioName) florioName.textContent = fm.name;
-    if (florioMeaning) florioMeaning.textContent = `"${fm.meaning || ""}"`;
-    if (florioRecText) florioRecText.textContent = `Rekomendasi wadah: ${recArr.name}`;
+    if (florioMeaning) florioMeaning.textContent = fm.meaning || "";
+    if (florioPhilosophy) florioPhilosophy.textContent = fm.philosophy || "";
+    if (florioRecText) florioRecText.textContent = `Wadah serasi: ${recArr.name}`;
     if (btnApplyRecVessel) {
       const already = state.arrangement === recArr.id;
       btnApplyRecVessel.textContent = already ? "✓ Terpasang" : "Pasangkan";
@@ -3159,7 +3164,8 @@
     if (certSpecies) certSpecies.textContent = fm.name;
     if (certLatin) certLatin.textContent = fm.latin || "Botanica 3D";
     if (certSerial) certSerial.textContent = serial;
-    if (certMeaning) certMeaning.textContent = fm.meaning || "Keindahan abadi dalam setiap kelopak.";
+    if (certMeaningShort) certMeaningShort.textContent = fm.meaning || "";
+    if (certMeaning) certMeaning.textContent = fm.philosophy || fm.meaning || "Keindahan yang disimpan dengan tenang.";
     if (certDate) certDate.textContent = crafted;
     if (certValidity) {
       certValidity.textContent = state.permanent
@@ -3224,8 +3230,14 @@
       dedicationSender.textContent = sName ? `Dari ${sName}` : "";
       dedicationSender.classList.toggle("hidden", !sName);
     }
-    if (dedicationMeaning) {
-      dedicationMeaning.textContent = `${fm.name} — "${fm.meaning || ""}"`;
+    if (dedicationMeaningShort) {
+      dedicationMeaningShort.textContent = `${fm.name} — ${fm.meaning || ""}`;
+    }
+    if (dedicationPhilosophy) {
+      dedicationPhilosophy.textContent = fm.philosophy || "";
+    }
+    if (dedicationMeaning && !dedicationMeaningShort) {
+      dedicationMeaning.textContent = `${fm.name} — ${fm.meaning || ""}`;
     }
     dedicationMsg.textContent = hasMsg ? state.message : "";
     if (!sigRevealRaf) renderDedicationSignature(1.0);
@@ -5275,7 +5287,7 @@
   btnMakeOwnCorner.addEventListener("click", enterStudioFromGift);
 
   // -------------------------------------------------------------------------
-  // Smart Export Pipeline (Auto-Framing, Progress Overlay, Mobile 30fps Guard)
+  // Export Helper (Framing, Progress Overlay, Mobile 30fps Guard)
   // -------------------------------------------------------------------------
   function computeExportCamera(w, h) {
     const exportCamDist = 7.4;
@@ -5310,7 +5322,7 @@
   // Instant 9:16 1080x1920 Story Moment Share (Web Share API + PNG Fallback)
   async function shareMomentStory() {
     const w = 1080, h = 1920, cw = 6, ch = 8;
-    showRenderOverlay("Merender Momen Story 9:16", "Auto-framing HD & watermark Florist Odyssia...", 28, false);
+    showRenderOverlay("Menyiapkan Gambar Story 9:16", "Menyesuaikan bingkai karya & cap Florist Odyssia...", 28, false);
     await nextPaint();
 
     const expCanvas = document.createElement("canvas");
@@ -5530,7 +5542,7 @@
   if (btnExportModePng) btnExportModePng.addEventListener("click", () => openExportModal("png"));
 
   async function exportHdPng(preset) {
-    showRenderOverlay(`Merender PNG HD (${preset.ratio})`, `${preset.w}×${preset.h} · Auto-framing & Retina shader...`, 24, false);
+    showRenderOverlay(`Menyiapkan Gambar HD (${preset.ratio})`, `${preset.w}×${preset.h} · Menyesuaikan bingkai karya...`, 24, false);
     await nextPaint();
 
     const expCanvas = document.createElement("canvas");
@@ -6286,12 +6298,12 @@
   }
 
   const HAUTE_COUTURE_EDITIONS = [
-    { id: "starlit-roses", title: "Starlit Roses", badge: "👑 Best Seller", price: "Rp25.000", img: "./haute/starlit-roses.jpg", desc: "Buket mawar berkilau dengan detail kelopak berlapis, pita satin, dan pendar cahaya sinematik render offline Ultra-HD." },
-    { id: "peony-bouquet", title: "Peony Bouquet", badge: "👑 Limited", price: "Rp25.000", img: "./haute/peony-bouquet.jpg", desc: "Rangkaian peony merah muda mewah dengan tekstur kertas lipat butik dan cahaya lembut 60fps siap kirim Reels/WA." },
-    { id: "moonlit-sakura", title: "Moonlit Sakura", badge: "👑 Poetique", price: "Rp25.000", img: "./haute/moonlit-sakura.jpg", desc: "Ranting sakura di bawah cahaya bulan perak dengan kelopak gugur halus dalam resolusi render offline super tajam." },
-    { id: "lavender-mist", title: "Lavender Mist", badge: "👑 Serenity", price: "Rp25.000", img: "./haute/lavender-mist.jpg", desc: "Buket lavender bercahaya ungu-indigo dengan aroma ketenangan dan kilau selofan mewah untuk hadiah penuh makna." },
-    { id: "opal-tulips", title: "Opal Tulips", badge: "👑 Signature", price: "Rp25.000", img: "./haute/opal-tulips.jpg", desc: "Tulip opal iridescent dengan gradasi mutiara-persik dramatis, ideal untuk ulang tahun, wisuda, dan perayaan spesial." },
-    { id: "kokina-winter", title: "Kokina Winter", badge: "👑 Holiday", price: "Rp25.000", img: "./haute/kokina-winter.jpg", desc: "Buket musim dingin merah-emas ikonik dengan detail daun runcing dan pendar cahaya hangat khas butik Eropa." },
+    { id: "starlit-roses", title: "Starlit Roses", badge: "Best Seller", price: "Rp25.000", img: "./haute/starlit-roses.jpg", desc: "Buket mawar berkilau dengan detail kelopak berlapis, pita satin, dan pencahayaan berkualitas sinematik Ultra-HD." },
+    { id: "peony-bouquet", title: "Peony Bouquet", badge: "Limited", price: "Rp25.000", img: "./haute/peony-bouquet.jpg", desc: "Rangkaian peony merah muda dengan tekstur kertas lipat butik dan gerak lembut 60fps siap kirim Reels atau WhatsApp." },
+    { id: "moonlit-sakura", title: "Moonlit Sakura", badge: "Poétique", price: "Rp25.000", img: "./haute/moonlit-sakura.jpg", desc: "Ranting sakura di bawah cahaya bulan perak dengan kelopak gugur halus dalam kualitas sinematik tajam." },
+    { id: "lavender-mist", title: "Lavender Mist", badge: "Serenity", price: "Rp25.000", img: "./haute/lavender-mist.jpg", desc: "Buket lavender bercahaya ungu-indigo dengan nuansa tenang dan kilau pembungkus satin untuk hadiah bermakna." },
+    { id: "opal-tulips", title: "Opal Tulips", badge: "Signature", price: "Rp25.000", img: "./haute/opal-tulips.jpg", desc: "Tulip opal iridescent dengan gradasi mutiara-persik hangat, cocok untuk ulang tahun, wisuda, dan perayaan spesial." },
+    { id: "kokina-winter", title: "Kokina Winter", badge: "Holiday", price: "Rp25.000", img: "./haute/kokina-winter.jpg", desc: "Buket musim dingin merah-emas ikonik dengan detail daun runcing dan pendar cahaya hangat khas butik Eropa." },
   ];
   const HC_VOUCHERS = new Set(["ODYSSIA-VIP", "COUTURE2026", "MAISONVIP"]);
   let activeHcId = HAUTE_COUTURE_EDITIONS[0].id;
@@ -6319,7 +6331,7 @@
     activeHcId = ed.id;
     if (hcPreviewImg) hcPreviewImg.src = ed.img;
     if (hcModalTitle) hcModalTitle.textContent = ed.title;
-    if (hcBadge) hcBadge.textContent = ed.badge + " · Pre-Rendered Ultra-HD";
+    if (hcBadge) hcBadge.textContent = ed.badge + " · Kualitas Sinematik";
     if (hcDesc) hcDesc.textContent = ed.desc;
     if (hcDownloadPoster) {
       hcDownloadPoster.href = ed.img;
@@ -6450,63 +6462,63 @@
     id: {
       audio: "Audio", hideUi: "Hide UI", sendBouquet: "Kirim",
       lantern: "Lentera", record: "Rekam", pause: "Pause", replay: "Replay", replayShort: "Ulang",
-      customize: "Kustomisasi", makeOwnFree: "✨ Balas dengan Bunga (Gratis)", openRoyalLetter: "📜 Buka Surat & Detail", closeLetter: "✕ Lipat Surat",
-      studioTitle: "Studio Kustomisasi", studioSub: "✦ 1.400+ bunga 3D telah diracik & dikirim",
+      customize: "Kustomisasi", makeOwnFree: "Balas dengan Bunga (Gratis)", openRoyalLetter: "Buka Surat & Detail", closeLetter: "Lipat Surat",
+      studioTitle: "Studio Kustomisasi", studioSub: "Maison de Sang · Atelier Botani",
       tabFlower: "Bunga", tabTheme: "Tema", tabMessage: "Pesan & Lagu", tabShare: "Kirim",
-      hcSectionTitle: "👑 Haute Couture (Video HD)", hcPaidBadge: "Eksklusif",
-      hcSectionSub: "Render offline ultra-tajam siap kirim WhatsApp & IG Reels.",
-      hcPerk1: "✦ Ultra-HD 60fps Offline Render (Super Tajam)", hcPerk2: "✦ Custom Nama Penerima & Musik Eksklusif",
-      hcPerk3: "✦ Tanpa Watermark · Hak Kirim Pribadi", hcPerk4: "✦ File Video Siap Kirim WhatsApp & IG Reels",
+      hcSectionTitle: "Haute Couture · Edisi Video", hcPaidBadge: "Eksklusif",
+      hcSectionSub: "Video berkualitas sinematik siap dikirim ke WhatsApp & IG Reels.",
+      hcPerk1: "Video 60fps Kualitas Sinematik (Ultra-HD)", hcPerk2: "Custom Nama Penerima & Musik Pilihan",
+      hcPerk3: "Tanpa Watermark · Koleksi Pribadi", hcPerk4: "Siap Dikirim ke WhatsApp & IG Reels",
       hcTierReel: "Couture Reel", hcTierRoyal: "Royal Bespoke Suite",
-      hcVoucherPh: "Kode voucher (opsional)", hcUnlockBtn: "Buka", hcDownloadBtn: "⬇ Unduh Poster HD",
-      hcOrderBtn: "👑 Pesan Edisi Haute Couture (WA)",
-      colModeMoments: "Momen & Hari Besar (13)", colModeBest: "Koleksi Terlaris (24)", hcTry3DBtn: "✨ Coba Nuansa di Studio 3D",
+      hcVoucherPh: "Kode voucher (opsional)", hcUnlockBtn: "Buka", hcDownloadBtn: "Unduh Poster HD",
+      hcOrderBtn: "Pesan Edisi Haute Couture",
+      colModeMoments: "Momen & Hari Besar (13)", colModeBest: "Koleksi Terlaris (24)", hcTry3DBtn: "Coba Nuansa di Studio",
       holidaysTitle: "Koleksi Momen & Hari Besar (13)", seeAll: "Lihat Semua ›",
       bestsellersTitle: "Koleksi Terlaris · 1 Klik + Musik", flowersTitle: "Jenis Bunga 3D Klasik (24)",
-      seeAllFlowers: "Lihat Semua (24) ›", florioKicker: "Kamus Bahasa Bunga", pairBtn: "Pasangkan",
+      seeAllFlowers: "Lihat Semua (24) ›", florioKicker: "Filosofi Bunga", pairBtn: "Pasangkan",
       compSizeTitle: "Ukuran Rangkaian", vesselsTitle: "Wadah & Rangkaian (6)",
       worldTitle: "Tema Dunia Latar Hidup (3)",
       worldSky: "Langit", worldSkySub: "Celestial Sky", worldLand: "Darat", worldLandSub: "Enchanted Garden",
       worldWater: "Underwater", worldWaterSub: "Abyssal Biolume",
       fxDramaticTitle: "Kontrol Efek Dramatis", bloomLabel: "Intensitas Kilau / Bloom",
-      orbitSpeedLabel: "Kecepatan Orbit 360°", petalRainBtn: "🌸 Hujan Kelopak", releaseLanternBtn: "🏮 Lepas Lentera",
+      orbitSpeedLabel: "Kecepatan Orbit 360°", petalRainBtn: "Hujan Kelopak", releaseLanternBtn: "Lepas Lentera",
       atmosTitle: "Atmosfer Sinematik (14 Tema)", cardPreviewTitle: "Kartu Ucapan & Teks Kelopak",
       paperColorTitle: "Warna Kertas Kartu", cardFontTitle: "Gaya Font Kartu",
       lblRecipient: "Nama Penerima", phRecipient: "Misal: Untuk Kamu",
       lblSender: "Nama Pengirim (Opsional)", phSender: "Misal: Odyssia / Florist Odyssia / Pengagum Rahasia",
       lblMessage: "Kartu Pesan / Kutipan", phMessage: "Tulis pesan hangat atau puisi singkat...",
-      inspireBtn: "✨ Inspirasi Kalimat", lblWord: "Teks / Kata Pembentuk Kelopak 3D",
+      inspireBtn: "Inspirasi Kalimat", lblWord: "Teks / Kata Pembentuk Kelopak 3D",
       quotes: [
-        "Bunga ini mungkin terbuat dari cahaya, namun rasa syukurku padamu nyata dan abadi.",
-        "Untukmu yang selalu menghangatkan hari-hariku tanpa banyak kata.",
-        "Di antara ribuan bintang malam ini, semoga hatimu selalu menemukan tenang.",
-        "Selamat merayakan dirimu sendiri — terima kasih telah bertahan dan bertumbuh.",
+        "Tidak ada alasan khusus, aku hanya ingin kamu tahu betapa berharganya kehadiranmu.",
+        "Terima kasih sudah menemani hari-hariku dengan tenang dan tanpa banyak tuntutan.",
+        "Semoga malam ini membawa istirahat yang nyaman dan pagi esok terasa sedikit lebih ringan.",
+        "Simpan bunga ini baik-baik—sebagai pengingat bahwa ada seseorang yang selalu mendoakanmu.",
       ],
-      entranceTitle: "Abadikan Perasaan dalam Kelopak Cahaya yang Tak Pernah Layu",
-      entranceSub: "Rangkai buket bunga 3D kata-kata bercahaya dengan melodi, rawat taman harian bersama pasangan, atau pesan edisi Haute Couture.",
+      entranceTitle: "Abadikan Perasaan dalam Kelopak yang Tak Pernah Layu",
+      entranceSub: "Susun rangkaian bunga 3D bersama melodi, rawat taman harian berdua, atau pilih edisi video Haute Couture.",
       doorStudioBadge: "Gratis · 3D Interaktif", doorStudioTitle: "Rangkai & Kirim Buket",
-      doorStudioDesc: "Cipta buket bunga 3D interaktif lengkap dengan lagu, Polaroid kenangan & tautan hadiah.",
-      doorGardenBadge: "Couple Botanical Streak", doorGardenTitle: "Taman Berdua",
-      doorGardenDesc: "Tanam benih bunga bersama pasangan dan siram cahaya setiap hari hingga mekar abadi.",
-      doorHauteBadge: "Video Render Ultra-HD", doorHauteTitle: "Haute Couture",
-      doorHauteDesc: "Galeri pratinjau video 60fps eksklusif & pemesanan rangkaian bespoken.",
-      doorConsBadge: "My Conservatory", doorConsTitle: "Koleksiku",
-      doorConsDesc: "Arsip buket hadiah yang pernah diterima & taman berdua yang aktif dirawat.",
+      doorStudioDesc: "Susun rangkaian bunga 3D bersama lagu, foto kenangan & tautan pribadi.",
+      doorGardenBadge: "Taman Harian Pasangan", doorGardenTitle: "Taman Berdua",
+      doorGardenDesc: "Tanam benih bunga bersama pasangan dan rawat setiap hari hingga mekar sempurna.",
+      doorHauteBadge: "Kualitas Sinematik", doorHauteTitle: "Haute Couture",
+      doorHauteDesc: "Galeri pratinjau video 60fps eksklusif & pemesanan rangkaian khusus.",
+      doorConsBadge: "Arsip Pribadi", doorConsTitle: "Koleksiku",
+      doorConsDesc: "Simpan kembali buket yang pernah diterima & taman berdua yang aktif dirawat.",
     },
     en: {
       audio: "Audio", hideUi: "Hide UI", sendBouquet: "Send",
       lantern: "Lanterns", record: "Record", pause: "Pause", replay: "Replay", replayShort: "Replay",
-      customize: "Customize", makeOwnFree: "✨ Reply with Flowers (Free)", openRoyalLetter: "📜 Open Letter & Details", closeLetter: "✕ Close Letter",
-      studioTitle: "Bespoke Studio", studioSub: "✦ 1,400+ 3D bouquets crafted & delivered",
+      customize: "Customize", makeOwnFree: "Reply with Flowers (Free)", openRoyalLetter: "Open Letter & Details", closeLetter: "Close Letter",
+      studioTitle: "Bespoke Studio", studioSub: "Maison de Sang · Botanical Atelier",
       tabFlower: "Florals", tabTheme: "World", tabMessage: "Card & Music", tabShare: "Send",
-      hcSectionTitle: "👑 Haute Couture (HD Video)", hcPaidBadge: "Exclusive",
-      hcSectionSub: "Ultra-sharp offline rendered films ready for Reels & WhatsApp.",
-      hcPerk1: "✦ Ultra-HD 60fps Offline Render", hcPerk2: "✦ Custom Recipient Name & Exclusive Music",
-      hcPerk3: "✦ Watermark-Free Personal Keepsake", hcPerk4: "✦ Ready-to-Share WhatsApp & IG Reels File",
+      hcSectionTitle: "Haute Couture · Video Edition", hcPaidBadge: "Exclusive",
+      hcSectionSub: "Cinema-quality films ready for Reels & WhatsApp.",
+      hcPerk1: "Cinema-Quality 60fps Video (Ultra-HD)", hcPerk2: "Custom Recipient Name & Curated Music",
+      hcPerk3: "Watermark-Free Personal Keepsake", hcPerk4: "Ready to Share on WhatsApp & IG Reels",
       hcTierReel: "Couture Reel", hcTierRoyal: "Royal Bespoke Suite",
-      hcVoucherPh: "Voucher code (optional)", hcUnlockBtn: "Unlock", hcDownloadBtn: "⬇ Download HD Poster",
-      hcOrderBtn: "👑 Order Haute Couture (WA)",
-      colModeMoments: "Occasions (13)", colModeBest: "Bestsellers (24)", hcTry3DBtn: "✨ Try Look in 3D Studio",
+      hcVoucherPh: "Voucher code (optional)", hcUnlockBtn: "Unlock", hcDownloadBtn: "Download HD Poster",
+      hcOrderBtn: "Order Haute Couture",
+      colModeMoments: "Occasions (13)", colModeBest: "Bestsellers (24)", hcTry3DBtn: "Try Look in Studio",
       holidaysTitle: "Moments & Occasions (13)", seeAll: "See All ›",
       bestsellersTitle: "Bestsellers · 1-Click + Music", flowersTitle: "Classic 3D Botanicals (24)",
       seeAllFlowers: "See All (24) ›", florioKicker: "Floriography", pairBtn: "Pair",
@@ -6515,44 +6527,44 @@
       worldSky: "Sky", worldSkySub: "Celestial Sky", worldLand: "Garden", worldLandSub: "Enchanted Garden",
       worldWater: "Underwater", worldWaterSub: "Abyssal Biolume",
       fxDramaticTitle: "Dramatic FX Controls", bloomLabel: "Bloom / Glow Intensity",
-      orbitSpeedLabel: "360° Orbit Speed", petalRainBtn: "🌸 Petal Rain", releaseLanternBtn: "🏮 Release Lantern",
+      orbitSpeedLabel: "360° Orbit Speed", petalRainBtn: "Petal Rain", releaseLanternBtn: "Release Lantern",
       atmosTitle: "Cinematic Atmospheres (14)", cardPreviewTitle: "Greeting Card & Petal Word",
       paperColorTitle: "Card Paper Finish", cardFontTitle: "Typography Style",
       lblRecipient: "Recipient Name", phRecipient: "e.g., Dearest You",
       lblSender: "Sender Name (Optional)", phSender: "e.g., Secret Admirer",
-      lblMessage: "Card Message / Note", phMessage: "Write a poetic note...",
-      inspireBtn: "✨ Inspire Me", lblWord: "Word / Text Woven Into 3D Petals",
+      lblMessage: "Card Message / Note", phMessage: "Write a personal note...",
+      inspireBtn: "Suggest a Note", lblWord: "Word / Text Woven Into 3D Petals",
       quotes: [
-        "Like these timeless blossoms of light, may every quiet joy stay close to you.",
-        "For the grace you bring into ordinary days — crafted to never fade.",
-        "Under tonight's velvet sky, may your heart always find calm and wonder.",
-        "A private garden kept forever in bloom, just for you.",
+        "No occasion needed—I just wanted you to have something lovely waiting for you today.",
+        "Thank you for being a steady, quiet kindness in my days.",
+        "I hope tonight brings real rest, and that tomorrow feels a little lighter.",
+        "Keep this close whenever you need a reminder that someone is cheering for you.",
       ],
-      entranceTitle: "Immortalize Your Feelings in Luminous Petals That Never Fade",
-      entranceSub: "Craft interactive 3D word-art bouquets with music, nurture a shared daily garden with your partner, or order Haute Couture films.",
+      entranceTitle: "Keep What Matters in Petals That Never Fade",
+      entranceSub: "Compose interactive 3D word-art bouquets with music, tend a daily garden together, or explore our Haute Couture films.",
       doorStudioBadge: "Free · 3D Interactive", doorStudioTitle: "Craft & Send Bouquet",
-      doorStudioDesc: "Design an interactive 3D bouquet complete with melody, Polaroid frame & gift link.",
-      doorGardenBadge: "Couple Botanical Streak", doorGardenTitle: "Couple Garden",
-      doorGardenDesc: "Plant a shared seed together and water it with light every day until eternal bloom.",
-      doorHauteBadge: "Ultra-HD Video Render", doorHauteTitle: "Haute Couture",
-      doorHauteDesc: "Exclusive 60fps offline rendered films & bespoke commissions.",
-      doorConsBadge: "My Conservatory", doorConsTitle: "My Collection",
+      doorStudioDesc: "Design an interactive 3D bouquet complete with melody, memory frame & private link.",
+      doorGardenBadge: "Shared Daily Garden", doorGardenTitle: "Couple Garden",
+      doorGardenDesc: "Plant a shared seed together and tend it with light every day as it blooms.",
+      doorHauteBadge: "Cinema Quality", doorHauteTitle: "Haute Couture",
+      doorHauteDesc: "Exclusive 60fps cinema-quality films & bespoke commissions.",
+      doorConsBadge: "Private Archive", doorConsTitle: "My Collection",
       doorConsDesc: "Archive of received bouquets & active shared gardens you tend together.",
     },
     fr: {
       audio: "Audio", hideUi: "Masquer", sendBouquet: "Offrir",
       lantern: "Lanternes", record: "Filmer", pause: "Pause", replay: "Revoir", replayShort: "Revoir",
-      customize: "Atelier", makeOwnFree: "✨ Offrir en Retour (Gratuit)", openRoyalLetter: "📜 Ouvrir la Lettre", closeLetter: "✕ Fermer",
-      studioTitle: "Atelier Maison de Sang", studioSub: "✦ 1 400+ bouquets 3D offerts avec élégance",
+      customize: "Atelier", makeOwnFree: "Offrir en Retour (Gratuit)", openRoyalLetter: "Ouvrir la Lettre", closeLetter: "Fermer",
+      studioTitle: "Atelier Maison de Sang", studioSub: "Maison de Sang · Atelier Botanique",
       tabFlower: "Fleurs", tabTheme: "Univers", tabMessage: "Carte & Son", tabShare: "Offrir",
-      hcSectionTitle: "👑 Haute Couture (Vidéo HD)", hcPaidBadge: "Exclusif",
-      hcSectionSub: "Films rendus hors ligne ultra-nets prêts pour Reels & WhatsApp.",
-      hcPerk1: "✦ Rendu Ultra-HD 60fps Hors Ligne", hcPerk2: "✦ Nom Personnalisé & Musique Exclusive",
-      hcPerk3: "✦ Sans Filigrane · Édition Privée", hcPerk4: "✦ Format Idéal WhatsApp & IG Reels",
+      hcSectionTitle: "Haute Couture · Édition Vidéo", hcPaidBadge: "Exclusif",
+      hcSectionSub: "Films de qualité cinématographique prêts pour Reels & WhatsApp.",
+      hcPerk1: "Qualité Cinématographique 60fps (Ultra-HD)", hcPerk2: "Nom Personnalisé & Musique Choisie",
+      hcPerk3: "Sans Filigrane · Édition Privée", hcPerk4: "Format Idéal WhatsApp & IG Reels",
       hcTierReel: "Couture Reel", hcTierRoyal: "Suite Royale Sur-Mesure",
-      hcVoucherPh: "Code privilège", hcUnlockBtn: "Ouvrir", hcDownloadBtn: "⬇ Télécharger l'Affiche HD",
-      hcOrderBtn: "👑 Commander Haute Couture (WA)",
-      colModeMoments: "Moments (13)", colModeBest: "Coups de Cœur (24)", hcTry3DBtn: "✨ Essayer en 3D",
+      hcVoucherPh: "Code privilège", hcUnlockBtn: "Ouvrir", hcDownloadBtn: "Télécharger l'Affiche HD",
+      hcOrderBtn: "Commander Haute Couture",
+      colModeMoments: "Moments (13)", colModeBest: "Coups de Cœur (24)", hcTry3DBtn: "Essayer en Studio",
       holidaysTitle: "Collections & Moments (13)", seeAll: "Tout voir ›",
       bestsellersTitle: "Coups de Cœur · 1 Clic", flowersTitle: "Fleurs 3D Classiques (24)",
       seeAllFlowers: "Tout voir (24) ›", florioKicker: "Langage des Fleurs", pairBtn: "Associer",
@@ -6561,17 +6573,17 @@
       worldSky: "Ciel", worldSkySub: "Voûte Céleste", worldLand: "Jardin", worldLandSub: "Jardin Enchanté",
       worldWater: "Abysses", worldWaterSub: "Bioluminescence",
       fxDramaticTitle: "Effets Cinématiques", bloomLabel: "Intensité Lumineuse / Bloom",
-      orbitSpeedLabel: "Vitesse Orbite 360°", petalRainBtn: "🌸 Pluie de Pétales", releaseLanternBtn: "🏮 Lanterne",
+      orbitSpeedLabel: "Vitesse Orbite 360°", petalRainBtn: "Pluie de Pétales", releaseLanternBtn: "Lanterne",
       atmosTitle: "Atmosphères (14 Thèmes)", cardPreviewTitle: "Carte Parfumée & Mot",
       paperColorTitle: "Papier de la Carte", cardFontTitle: "Typographie",
       lblRecipient: "Destinataire", phRecipient: "ex., Pour Vous",
       lblSender: "Expéditeur (Optionnel)", phSender: "ex., Avec Tendresse",
       lblMessage: "Message Poétique", phMessage: "Écrivez quelques mots...",
-      inspireBtn: "✨ Inspiration", lblWord: "Mot Tissé dans les Pétales 3D",
+      inspireBtn: "Idée de Mot", lblWord: "Mot Tissé dans les Pétales 3D",
       quotes: [
-        "Telles ces fleurs de velours et de lumière, mon affection pour vous ne fanera jamais.",
-        "À la douceur que vous semez chaque jour, une création de la Maison de Sang.",
-        "Sous la voûte étoilée, que votre cœur trouve toujours paix et émerveillement.",
+        "Sans occasion particulière—je voulais simplement vous laisser un peu de douceur aujourd'hui.",
+        "Merci pour votre présence apaisante dans les jours ordinaires.",
+        "Je vous souhaite une nuit paisible et un lendemain plus léger.",
       ],
       entranceTitle: "Éternisez vos Sentiments dans des Pétales de Lumière",
       entranceSub: "Composez un bouquet 3D poétique en musique, cultivez un jardin quotidien à deux ou commandez une édition Haute Couture.",
@@ -6587,17 +6599,17 @@
     jp: {
       audio: "音楽", hideUi: "UI非表示", sendBouquet: "贈る",
       lantern: "灯籠", record: "録画", pause: "停止", replay: "再生", replayShort: "再生",
-      customize: "カスタマイズ", makeOwnFree: "✨ お返しに花を贈る（無料）", openRoyalLetter: "📜 手紙と詳細を開く", closeLetter: "✕ 閉じる",
-      studioTitle: "アトリエ設定", studioSub: "✦ 1,400以上の3D花束を制作・お届け",
+      customize: "カスタマイズ", makeOwnFree: "お返しに花を贈る（無料）", openRoyalLetter: "手紙と詳細を開く", closeLetter: "閉じる",
+      studioTitle: "アトリエ設定", studioSub: "Maison de Sang · ボタニカルアトリエ",
       tabFlower: "花", tabTheme: "世界", tabMessage: "手紙・音楽", tabShare: "贈る",
-      hcSectionTitle: "👑 オートクチュール (HD映像)", hcPaidBadge: "限定",
-      hcSectionSub: "超高精細オフライン描画、Reels・WhatsAppに最適。",
-      hcPerk1: "✦ 超高精細 60fps オフライン描画", hcPerk2: "✦ お名前＆専用BGMカスタマイズ",
-      hcPerk3: "✦ 透かしなし・特別な贈り物", hcPerk4: "✦ SNS・メッセージ送信対応",
+      hcSectionTitle: "オートクチュール・映像版", hcPaidBadge: "限定",
+      hcSectionSub: "シネマ品質の映像をReelsやWhatsAppでお届けできます。",
+      hcPerk1: "シネマ品質 60fps（Ultra-HD）", hcPerk2: "お名前＆専用BGMカスタマイズ",
+      hcPerk3: "透かしなし・特別な贈り物", hcPerk4: "SNS・メッセージ送信対応",
       hcTierReel: "クチュール・リール", hcTierRoyal: "ロイヤル特別版",
-      hcVoucherPh: "招待コード（任意）", hcUnlockBtn: "解除", hcDownloadBtn: "⬇ HDポスター保存",
-      hcOrderBtn: "👑 オートクチュールを注文 (WA)",
-      colModeMoments: "記念日 (13)", colModeBest: "人気作 (24)", hcTry3DBtn: "✨ 3Dスタジオで試す",
+      hcVoucherPh: "招待コード（任意）", hcUnlockBtn: "解除", hcDownloadBtn: "HDポスター保存",
+      hcOrderBtn: "オートクチュールを注文",
+      colModeMoments: "記念日 (13)", colModeBest: "人気作 (24)", hcTry3DBtn: "スタジオで試す",
       holidaysTitle: "季節・記念日コレクション (13)", seeAll: "すべて見る ›",
       bestsellersTitle: "人気コレクション · ワンクリック", flowersTitle: "3Dクラシック花材 (24)",
       seeAllFlowers: "すべて見る (24) ›", florioKicker: "花言葉", pairBtn: "合わせる",
@@ -6606,17 +6618,17 @@
       worldSky: "夜空", worldSkySub: "セレスティアル", worldLand: "庭園", worldLandSub: "幻想の庭",
       worldWater: "深海", worldWaterSub: "発光アクア",
       fxDramaticTitle: "演出エフェクト", bloomLabel: "光の強さ / Bloom",
-      orbitSpeedLabel: "360°回転速度", petalRainBtn: "🌸 花びら吹雪", releaseLanternBtn: "🏮 灯籠を飛ばす",
+      orbitSpeedLabel: "360°回転速度", petalRainBtn: "花びら吹雪", releaseLanternBtn: "灯籠を飛ばす",
       atmosTitle: "シネマティック空 (14)", cardPreviewTitle: "メッセージカード",
       paperColorTitle: "紙の質感", cardFontTitle: "書体",
       lblRecipient: "お相手の名前", phRecipient: "例：大切なあなたへ",
       lblSender: "差出人（任意）", phSender: "例：いつも見守る人",
       lblMessage: "メッセージ", phMessage: "心を込めた言葉を...",
-      inspireBtn: "✨ 文例を提案", lblWord: "3Dの花びらを作る言葉",
+      inspireBtn: "文例を提案", lblWord: "3Dの花びらを作る言葉",
       quotes: [
-        "光で編んだこの花束のように、あなたへの想いが永遠に枯れませんように。",
-        "何気ない日々にそっと寄り添う優しさへ、心からの感謝を込めて。",
-        "今夜の静かな星空の下、あなたの心がいつも穏やかでありますように。",
+        "特別な理由はないけれど、今日あなたを思い浮かべてこの花を贈ります。",
+        "いつも変わらずそばにいてくれる優しさに、心からありがとう。",
+        "今夜はゆっくり休んで、明日が少しだけ軽い一日になりますように。",
       ],
       entranceTitle: "決して枯れない光の言葉の花びらに、想いを永遠に",
       entranceSub: "音楽とともに3D花束を紡ぐか、大切な人と毎日の庭を育てるか、オートクチュール映像をご覧ください。",
@@ -6632,36 +6644,36 @@
     ar: {
       audio: "صوت", hideUi: "إخفاء", sendBouquet: "إرسال",
       lantern: "فوانيس", record: "تسجيل", pause: "إيقاف", replay: "إعادة", replayShort: "إعادة",
-      customize: "تخصيص", makeOwnFree: "✨ أهدِ باقة بالمثل (مجاناً)", openRoyalLetter: "📜 افتح الرسالة والتفاصيل", closeLetter: "✕ إغلاق",
-      studioTitle: "استوديو ميزون دو سانغ", studioSub: "✦ أكثر من 1,400 باقة ثلاثية الأبعاد أُرسلت",
+      customize: "تخصيص", makeOwnFree: "أهدِ باقة بالمثل (مجاناً)", openRoyalLetter: "افتح الرسالة والتفاصيل", closeLetter: "إغلاق",
+      studioTitle: "استوديو ميزون دو سانغ", studioSub: "ميزون دو سانغ · أتيليه نباتي",
       tabFlower: "الزهور", tabTheme: "العالم", tabMessage: "البطاقة والموسيقى", tabShare: "إرسال",
-      hcSectionTitle: "👑 هوت كوتور (فيديو HD)", hcPaidBadge: "حصري",
-      hcSectionSub: "عرض فائق الدقة جاهز للمشاركة عبر واتساب وريلز.",
-      hcPerk1: "✦ دقة Ultra-HD بمعدل 60 إطاراً", hcPerk2: "✦ اسم مخصص وموسيقى حصرية",
-      hcPerk3: "✦ بدون علامة مائية · هدية خاصة", hcPerk4: "✦ جاهز للإرسال عبر واتساب وإنستغرام",
+      hcSectionTitle: "هوت كوتور · إصدار الفيديو", hcPaidBadge: "حصري",
+      hcSectionSub: "فيديو بجودة سينمائية جاهز للمشاركة عبر واتساب وريلز.",
+      hcPerk1: "جودة سينمائية 60 إطاراً (Ultra-HD)", hcPerk2: "اسم مخصص وموسيقى مختارة",
+      hcPerk3: "بدون علامة مائية · هدية خاصة", hcPerk4: "جاهز للإرسال عبر واتساب وإنستغرام",
       hcTierReel: "ريل الكوتور", hcTierRoyal: "الباقة الملكية الخاصة",
-      hcVoucherPh: "رمز الدعوة (اختياري)", hcUnlockBtn: "فتح", hcDownloadBtn: "⬇ تحميل البوستر HD",
-      hcOrderBtn: "👑 اطلب هوت كوتور عبر واتساب",
-      colModeMoments: "المناسبات (13)", colModeBest: "الأكثر طلباً (24)", hcTry3DBtn: "✨ جرّب التنسيق ثلاثي الأبعاد",
+      hcVoucherPh: "رمز الدعوة (اختياري)", hcUnlockBtn: "فتح", hcDownloadBtn: "تحميل البوستر HD",
+      hcOrderBtn: "اطلب هوت كوتور",
+      colModeMoments: "المناسبات (13)", colModeBest: "الأكثر طلباً (24)", hcTry3DBtn: "جرّب التنسيق في الاستوديو",
       holidaysTitle: "مجموعات المناسبات (13)", seeAll: "عرض الكل ›",
       bestsellersTitle: "الأكثر طلباً · نقرة واحدة", flowersTitle: "زهور ثلاثية الأبعاد (24)",
-      seeAllFlowers: "عرض الكل (24) ›", florioKicker: "لغة الزهور", pairBtn: "تنسيق",
+      seeAllFlowers: "عرض الكل (24) ›", florioKicker: "فلسفة الزهور", pairBtn: "تنسيق",
       compSizeTitle: "حجم الباقة", vesselsTitle: "الأواني والتغليف (6)",
       worldTitle: "العوالم الحية (3)",
       worldSky: "السماء", worldSkySub: "سماء سماوية", worldLand: "الحديقة", worldLandSub: "حديقة مسحورة",
       worldWater: "الأعماق", worldWaterSub: "إضاءة بحرية",
       fxDramaticTitle: "التأثيرات السينمائية", bloomLabel: "شدة التوهج / Bloom",
-      orbitSpeedLabel: "سرعة الدوران 360°", petalRainBtn: "🌸 مطر البتلات", releaseLanternBtn: "🏮 إطلاق فانوس",
+      orbitSpeedLabel: "سرعة الدوران 360°", petalRainBtn: "مطر البتلات", releaseLanternBtn: "إطلاق فانوس",
       atmosTitle: "الأجواء السينمائية (14)", cardPreviewTitle: "بطاقة الإهداء",
       paperColorTitle: "لون الورق", cardFontTitle: "نمط الخط",
       lblRecipient: "اسم المستلم", phRecipient: "مثال: إلى من أحب",
       lblSender: "اسم المرسل (اختياري)", phSender: "مثال: مع كل الود",
       lblMessage: "رسالة البطاقة", phMessage: "اكتب رسالة دافئة...",
-      inspireBtn: "✨ إلهام عبارة", lblWord: "الكلمة التي تشكّل البتلات ثلاثية الأبعاد",
+      inspireBtn: "اقتراح عبارة", lblWord: "الكلمة التي تشكّل البتلات ثلاثية الأبعاد",
       quotes: [
-        "كما لا تذبل هذه الأزهار المضيئة، تبقى محبتنا لك نابضة بالدفء والصفاء.",
-        "كل عام وأنت بخير وسعادة، باقة من النور صيغت خصيصاً لقلبك.",
-        "تحت سماء الليل الهادئة، أتمنى لك طمأنينة دائمة وفرحاً لا ينتهي.",
+        "لا مناسبة معينة، أردت فقط أن أترك لك شيئاً لطيفاً يُسعد يومك.",
+        "شكراً لوجودك الهادئ الذي يمنح الأيام العادية دفئاً خاصاً.",
+        "أتمنى لك ليلة مريحة وغداً أخفّ وطمأنينةً على قلبك.",
       ],
       entranceTitle: "خلّد مشاعرك في بتلات مضيئة لا تذبل أبداً",
       entranceSub: "صمّم باقة ثلاثية الأبعاد مع الموسيقى، أو اعتنِ بحديقة يومية مع شريكك، أو اطلب إصدار هوت كوتور الحصري.",
@@ -6757,8 +6769,8 @@
     const fm = getFlowerMeta(state.flower);
     const wIcon = state.world === "land" ? "🌿" : state.world === "underwater" ? "🌊" : "🌌";
     const wLbl = state.world === "land" ? "Darat" : state.world === "underwater" ? "Laut" : "Langit";
-    if (rcpFlower) rcpFlower.textContent = "🌸 " + (fm.short || state.flower);
-    if (rcpWorld) rcpWorld.textContent = wIcon + " " + wLbl;
+    if (rcpFlower) rcpFlower.textContent = fm.short || state.flower;
+    if (rcpWorld) rcpWorld.textContent = wLbl;
     if (rcpAudio) {
       const audioShort = state.musicType === "youtube"
         ? "YouTube"
@@ -7482,18 +7494,18 @@
     const now = new Date();
     const m = now.getMonth() + 1, d = now.getDate();
     if ((m === 12 && d >= 26) || (m === 1 && d <= 7)) {
-      return { badge: "🎆 Edisi Tahun Baru", title: "Edisi Spesial Tahun Baru 2027", desc: "Kembang api emas lembut & bunga abadi pembuka tahun.", flower: "midnight_tulip", theme: "aurora_night", world: "sky", word: "2027", greeting: "Selamat menyambut tahun baru 2027 — semoga setiap hari dipenuhi cahaya dan ketenangan.", firework: true };
+      return { badge: "Edisi Tahun Baru", title: "Edisi Spesial Tahun Baru 2027", desc: "Kembang api emas lembut & bunga pembuka tahun.", flower: "midnight_tulip", theme: "aurora_night", world: "sky", word: "2027", greeting: "Selamat menyambut 2027—semoga tahun ini membawa kesehatan, kabar baik, dan hari-hari yang lebih tenang.", firework: true };
     }
     if (m === 2 && d >= 1 && d <= 16) {
-      return { badge: "🌹 Edisi Valentine", title: "Crimson Velvet Valentine", desc: "Mawar merah pekat & rasi bintang untuk orang tersayang.", flower: "velvet_rose", theme: "blood_moon", world: "sky", word: "LOVE", greeting: "Untukmu yang selalu membuat hatiku menemukan rumah.", firework: false };
+      return { badge: "Edisi Valentine", title: "Crimson Velvet Valentine", desc: "Mawar merah tua & rasi bintang untuk orang tersayang.", flower: "velvet_rose", theme: "blood_moon", world: "sky", word: "LOVE", greeting: "Tidak perlu banyak alasan—aku hanya ingin bilang terima kasih sudah selalu ada.", firework: false };
     }
     if (m === 12 && d >= 15 && d <= 25) {
-      return { badge: "🎄 Edisi Natal", title: "Winter Kokina & Gold", desc: "Rangkaian hangat merah-emas malam Natal.", flower: "kokina_bouquet", theme: "candlelight_cathedral", world: "land", word: "NOEL", greeting: "Selamat Natal — damai dan hangat selalu menyertaimu.", firework: false };
+      return { badge: "Edisi Natal", title: "Winter Kokina & Gold", desc: "Rangkaian hangat merah-emas malam Natal.", flower: "kokina_bouquet", theme: "candlelight_cathedral", world: "land", word: "NOEL", greeting: "Selamat Natal. Semoga rumahmu selalu hangat, damai, dan dipenuhi tawa.", firework: false };
     }
     if (m === 12 && d >= 1 && d <= 14) {
-      return { badge: "🤍 Edisi Hari Ibu", title: "Grace & Gratitude Peony", desc: "Peony lembut penuh syukur untuk sosok terkasih.", flower: "silk_peonies", theme: "rose_gold_dawn", world: "land", word: "GRACE", greeting: "Terima kasih atas setiap doa dan peluk yang tak pernah pudar.", firework: false };
+      return { badge: "Edisi Hari Ibu", title: "Grace & Gratitude Peony", desc: "Peony lembut penuh syukur untuk sosok terkasih.", flower: "silk_peonies", theme: "rose_gold_dawn", world: "land", word: "GRACE", greeting: "Terima kasih atas kesabaran, doa, dan kasih yang tak pernah putus.", firework: false };
     }
-    return { badge: "✦ Kurasi Musiman", title: "Midnight Atelier Edition", desc: "Perpaduan ikonik Crimson Peony & lentera langit malam.", flower: "peony_higanbana", theme: "blood_moon", world: "sky", word: "CRIMSON", greeting: "Sebuah bunga abadi dari cahaya, dirangkai khusus untukmu.", firework: true };
+    return { badge: "Kurasi Musiman", title: "Midnight Atelier Edition", desc: "Perpaduan Crimson Peony & lentera langit malam.", flower: "peony_higanbana", theme: "blood_moon", world: "sky", word: "CRIMSON", greeting: "Simpan bunga ini baik-baik—sebagai pengingat bahwa ada seseorang yang selalu mendoakanmu.", firework: true };
   }
   const activeSeasonal = getActiveSeasonalEdition();
   if (seasonalBadge) seasonalBadge.textContent = activeSeasonal.badge;
@@ -7709,14 +7721,14 @@
     const doneA = garden.last_watered_a === today;
     const doneB = garden.last_watered_b === today;
 
-    if (gardenStreakTitle) gardenStreakTitle.textContent = `🔥 Streak ${streak} Hari · ${nameA} & ${nameB}`;
-    if (gardenStageBadge) gardenStageBadge.textContent = `${stage.icon} ${stage.name} (${stage.scalePct}%)`;
+    if (gardenStreakTitle) gardenStreakTitle.textContent = `Streak ${streak} Hari · ${nameA} & ${nameB}`;
+    if (gardenStageBadge) gardenStageBadge.textContent = `${stage.name} (${stage.scalePct}%)`;
     if (gardenStatusA) {
-      gardenStatusA.textContent = `${doneA ? "✅" : "⏳"} ${nameA}`;
+      gardenStatusA.textContent = `${doneA ? "✓" : "·"} ${nameA}`;
       gardenStatusA.classList.toggle("is-done", doneA);
     }
     if (gardenStatusB) {
-      gardenStatusB.textContent = `${doneB ? "✅" : "⏳"} ${nameB}`;
+      gardenStatusB.textContent = `${doneB ? "✓" : "·"} ${nameB}`;
       gardenStatusB.classList.toggle("is-done", doneB);
     }
     if (btnGardenRoleA) {
@@ -7734,7 +7746,7 @@
     }
     if (btnGardenWater) {
       const myDone = activeGardenRole === "a" ? doneA : doneB;
-      btnGardenWater.textContent = myDone ? "💧 Perbarui Catatan Hari Ini" : "💧 Siram Cahaya Hari Ini";
+      btnGardenWater.textContent = myDone ? "Perbarui Catatan Hari Ini" : "Siram Cahaya Hari Ini";
     }
   }
 

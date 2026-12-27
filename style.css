@@ -7077,3 +7077,230 @@ body.ui-hidden .gothic-backdrop {
     padding: 22px 16px;
   }
 }
+
+/* =========================================================================
+   Visual & UX Polish Pass: Pure 3D Studio, Unified Dark Boutique Buttons,
+   Custom 5px Scrollbars, Clean Sky of Wishes & Weekly Sanctuary Bloom
+   ========================================================================= */
+
+/* 1. Keep Gothic illustration strictly on Maison Entrance & thematic modals */
+.gothic-backdrop {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* 2. Clean Fullscreen Sky of Wishes & Group Bouquet (fixes .studio-drawer selector!) */
+body.group-mode .studio-drawer,
+body.group-mode #studioDrawer,
+body.group-mode .canvas-quick-dock,
+body.group-mode .mobile-dock,
+body.group-mode .mobile-quick-pill,
+body.group-mode .mobile-onboard-tip,
+body.group-mode #brandHud,
+body.group-mode #btnHeaderSend,
+body.group-mode #btnHeaderMenu,
+body.group-mode .rec-banner,
+body.group-mode #maisonEntrance,
+body.group-mode #dedicationCard,
+body.group-mode #royalLetterRibbon,
+body.group-mode #recipientDock,
+body.wishes-mode .studio-drawer,
+body.wishes-mode #studioDrawer,
+body.wishes-mode .canvas-quick-dock,
+body.wishes-mode .mobile-dock,
+body.wishes-mode .mobile-quick-pill,
+body.wishes-mode .mobile-onboard-tip,
+body.wishes-mode #brandHud,
+body.wishes-mode #btnHeaderSend,
+body.wishes-mode #btnHeaderMenu,
+body.wishes-mode .rec-banner,
+body.wishes-mode #maisonEntrance,
+body.wishes-mode #dedicationCard,
+body.wishes-mode #royalLetterRibbon,
+body.wishes-mode #recipientDock {
+  display: none !important;
+}
+
+/* 3. Unified Maison de Sang Dark Glass Buttons (Zero White Browser Defaults!) */
+.mobile-see-all-btn,
+.always-visible-btn,
+.inspire-btn,
+.matchmaker-btn,
+.florio-rec-btn,
+.why-flower-btn,
+.sheet-cycle-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 190, 205, 0.22);
+  color: #f7e7eb;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), color 0.2s var(--ease);
+}
+.mobile-see-all-btn:hover,
+.always-visible-btn:hover,
+.inspire-btn:hover,
+.matchmaker-btn:hover,
+.florio-rec-btn:hover,
+.why-flower-btn:hover,
+.sheet-cycle-btn:hover {
+  background: rgba(184, 29, 58, 0.24);
+  border-color: rgba(243, 201, 139, 0.62);
+  box-shadow: 0 0 14px rgba(184, 29, 58, 0.28);
+  color: #fff6e8;
+}
+.sheet-close-btn,
+.oracle-close-btn,
+.wish-reader-close,
+.hc-close-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 190, 205, 0.22);
+  color: #f7e7eb;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), color 0.2s var(--ease);
+}
+.sheet-close-btn:hover,
+.oracle-close-btn:hover,
+.wish-reader-close:hover,
+.hc-close-btn:hover {
+  background: rgba(184, 29, 58, 0.30);
+  border-color: rgba(243, 201, 139, 0.72);
+  box-shadow: 0 0 14px rgba(184, 29, 58, 0.34);
+  color: #fff6e8;
+}
+#btnCatalogClose {
+  width: auto;
+  padding: 0 12px;
+  border-radius: 999px;
+  gap: 4px;
+}
+.garden-whisper-close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 190, 205, 0.22);
+  color: #f7e7eb;
+}
+.garden-whisper-close:hover {
+  background: rgba(184, 29, 58, 0.28);
+  border-color: rgba(243, 201, 139, 0.65);
+}
+
+/* 4. Custom Luxury 5px Scrollbars Across All Modals & Panels */
+.curtain-card,
+.drawer-body,
+.garden-drawer-body,
+.group-hud-list-wrap,
+.catalog-modal-grid,
+.conservatory-list,
+.maison-entrance,
+.garden-existing-list,
+.garden-journal-list,
+.dedication-body,
+.studio-drawer {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(225, 130, 155, 0.28) transparent;
+}
+.curtain-card::-webkit-scrollbar,
+.drawer-body::-webkit-scrollbar,
+.garden-drawer-body::-webkit-scrollbar,
+.group-hud-list-wrap::-webkit-scrollbar,
+.catalog-modal-grid::-webkit-scrollbar,
+.conservatory-list::-webkit-scrollbar,
+.maison-entrance::-webkit-scrollbar,
+.garden-existing-list::-webkit-scrollbar,
+.garden-journal-list::-webkit-scrollbar,
+.dedication-body::-webkit-scrollbar,
+.studio-drawer::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.curtain-card::-webkit-scrollbar-track,
+.drawer-body::-webkit-scrollbar-track,
+.garden-drawer-body::-webkit-scrollbar-track,
+.group-hud-list-wrap::-webkit-scrollbar-track,
+.catalog-modal-grid::-webkit-scrollbar-track,
+.conservatory-list::-webkit-scrollbar-track,
+.maison-entrance::-webkit-scrollbar-track,
+.garden-existing-list::-webkit-scrollbar-track,
+.garden-journal-list::-webkit-scrollbar-track,
+.dedication-body::-webkit-scrollbar-track,
+.studio-drawer::-webkit-scrollbar-track {
+  background: transparent;
+}
+.curtain-card::-webkit-scrollbar-thumb,
+.drawer-body::-webkit-scrollbar-thumb,
+.garden-drawer-body::-webkit-scrollbar-thumb,
+.group-hud-list-wrap::-webkit-scrollbar-thumb,
+.catalog-modal-grid::-webkit-scrollbar-thumb,
+.conservatory-list::-webkit-scrollbar-thumb,
+.maison-entrance::-webkit-scrollbar-thumb,
+.garden-existing-list::-webkit-scrollbar-thumb,
+.garden-journal-list::-webkit-scrollbar-thumb,
+.dedication-body::-webkit-scrollbar-thumb,
+.studio-drawer::-webkit-scrollbar-thumb {
+  background: rgba(225, 130, 155, 0.28);
+  border-radius: 999px;
+}
+.curtain-card::-webkit-scrollbar-thumb:hover,
+.drawer-body::-webkit-scrollbar-thumb:hover,
+.garden-drawer-body::-webkit-scrollbar-thumb:hover,
+.group-hud-list-wrap::-webkit-scrollbar-thumb:hover,
+.catalog-modal-grid::-webkit-scrollbar-thumb:hover,
+.conservatory-list::-webkit-scrollbar-thumb:hover,
+.maison-entrance::-webkit-scrollbar-thumb:hover {
+  background: rgba(243, 201, 139, 0.52);
+}
+
+/* 5. Weekly Sanctuary Bloom Badges */
+.weekly-bloom-badge,
+.wishes-weekly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.34);
+  background: rgba(20, 6, 12, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  color: rgba(248, 236, 238, 0.88);
+  max-width: 100%;
+}
+.weekly-bloom-badge strong,
+.wishes-weekly-pill strong {
+  color: #f3d6a4;
+  font-weight: 500;
+}
+@media (max-width: 480px) {
+  .wishes-weekly-pill {
+    display: none;
+  }
+}

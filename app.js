@@ -6793,6 +6793,24 @@
       doorHauteDesc: "Galeri pratinjau video 60fps eksklusif & pemesanan rangkaian khusus.",
       doorConsBadge: "Arsip Pribadi", doorConsTitle: "Koleksiku",
       doorConsDesc: "Simpan kembali buket yang pernah diterima & taman berdua yang aktif dirawat.",
+      doorGroupBadge: "Kolaborasi Grup", doorGroupTitle: "Buket Rame-Rame",
+      doorGroupDesc: "Rangkai 1 buket bersama sahabat untuk Wisuda, Ulang Tahun & Perpisahan.",
+      doorOracleBadge: "Story 9:16 · AI", doorOracleTitle: "Takdir Bunga Hari Ini",
+      doorOracleDesc: "Tarik 1 kartu bunga 3D harian + refleksi AI & unduh Story IG/TikTok.",
+      doorWishesBadge: "Lentera Publik 3D", doorWishesTitle: "Langit Harapan Publik",
+      doorWishesDesc: "Sentuh lentera doa anonim di langit malam & ikut menerbangkan harapanmu.",
+      doorComboBadge: "Galeri & Arsip", doorComboTitle: "Haute Couture & Koleksiku",
+      doorComboDesc: "Video sinematik 60fps & arsip tersinkron Google (buket, grup, takdir & taman).",
+      doorHauteBtn: "Haute Couture", doorConsBtn: "Koleksiku",
+      loginGoogle: "Masuk Google", weeklyBloomPrefix: "Bunga Tema Minggu Ini:",
+      menuWishes: "Langit Harapan", oracleTitle: "Takdir Bunga Hari Ini",
+      oracleSaveStory: "Simpan Kartu Story (9:16)", oracleToStudio: "Rangkai Bunga Ini untuk Seseorang",
+      gardenModalTitle: "Taman Berdua", gardenPlantBtn: "Tanam Benih Berdua", gardenAiBtn: "✨ Tafsirkan Benih",
+      groupCreateTitle: "Buat Buket Rame-Rame", groupCreateBtn: "Buat Link Kolaborasi",
+      consModalTitle: "Koleksi Buket Diterima", mmModalTitle: "Temukan Bunga Paling Bermakna",
+      wishesTitle: "Langit Harapan", wishesSub: "Lentera Doa Anonim 3D", wishesLaunchBtn: "Terbangkan Lenteraku",
+      wishComposeTitle: "Terbangkan Lentera Doamu", aiLetterToggle: "✨ Rangkai Kata",
+      sommelierPill: "✨ Ceritakan Momen", matchmakerBtn: "Bantu Pilih", fillSampleBtn: "Isi Contoh",
     },
     en: {
       audio: "Audio", hideUi: "Hide UI", sendBouquet: "Send",
@@ -6839,6 +6857,24 @@
       doorHauteDesc: "Exclusive 60fps cinema-quality films & bespoke commissions.",
       doorConsBadge: "Private Archive", doorConsTitle: "My Collection",
       doorConsDesc: "Archive of received bouquets & active shared gardens you tend together.",
+      doorGroupBadge: "Group Collab", doorGroupTitle: "Group Bouquet",
+      doorGroupDesc: "Gather stems & notes from friends for graduations, birthdays & farewells.",
+      doorOracleBadge: "Story 9:16 · AI", doorOracleTitle: "Daily Floral Oracle",
+      doorOracleDesc: "Draw 1 daily 3D flower card with AI reflection & save a 9:16 Story.",
+      doorWishesBadge: "Public 3D Lanterns", doorWishesTitle: "Sky of Wishes",
+      doorWishesDesc: "Tap drifting anonymous wish lanterns & launch a warm prayer into the night sky.",
+      doorComboBadge: "Gallery & Archive", doorComboTitle: "Haute Couture & Collection",
+      doorComboDesc: "Cinema-grade 60fps films & Google-synced archive (gifts, groups, oracle & gardens).",
+      doorHauteBtn: "Haute Couture", doorConsBtn: "My Collection",
+      loginGoogle: "Sign in with Google", weeklyBloomPrefix: "Weekly Sanctuary Bloom:",
+      menuWishes: "Sky of Wishes", oracleTitle: "Daily Floral Oracle",
+      oracleSaveStory: "Save Story Card (9:16)", oracleToStudio: "Craft This Bloom for Someone",
+      gardenModalTitle: "Couple Garden", gardenPlantBtn: "Plant Shared Seed", gardenAiBtn: "✨ Interpret Seed",
+      groupCreateTitle: "Create Group Bouquet", groupCreateBtn: "Create Collab Link",
+      consModalTitle: "My Botanical Archive", mmModalTitle: "Find the Right Bloom",
+      wishesTitle: "Sky of Wishes", wishesSub: "Public 3D Wish Lanterns", wishesLaunchBtn: "Release My Lantern",
+      wishComposeTitle: "Launch Your Wish Lantern", aiLetterToggle: "✨ Compose Note",
+      sommelierPill: "✨ Share a Moment", matchmakerBtn: "Guide Me", fillSampleBtn: "Fill Sample",
     },
     fr: {
       audio: "Audio", hideUi: "Masquer", sendBouquet: "Offrir",
@@ -6884,6 +6920,24 @@
       doorHauteDesc: "Galerie de vidéos 60fps exclusives et créations sur mesure.",
       doorConsBadge: "Mon Conservatoire", doorConsTitle: "Ma Collection",
       doorConsDesc: "Archive de vos bouquets reçus et de vos jardins partagés actifs.",
+      doorGroupBadge: "Collectif", doorGroupTitle: "Bouquet de Groupe",
+      doorGroupDesc: "Réunissez les fleurs & messages de vos proches pour fêter un grand moment.",
+      doorOracleBadge: "Story 9:16 · IA", doorOracleTitle: "Oracle Floral du Jour",
+      doorOracleDesc: "Tirez 1 carte florale 3D quotidienne avec réflexion IA & Story 9:16.",
+      doorWishesBadge: "Lanternes 3D", doorWishesTitle: "Ciel des Vœux",
+      doorWishesDesc: "Touchez les lanternes anonymes dérivantes & envoyez un vœu dans la nuit.",
+      doorComboBadge: "Galerie & Archive", doorComboTitle: "Haute Couture & Collection",
+      doorComboDesc: "Films 60fps exclusifs & archive synchronisée (bouquets, groupes, oracles).",
+      doorHauteBtn: "Haute Couture", doorConsBtn: "Ma Collection",
+      loginGoogle: "Connexion Google", weeklyBloomPrefix: "Fleur de la Semaine :",
+      menuWishes: "Ciel des Vœux", oracleTitle: "Oracle Floral du Jour",
+      oracleSaveStory: "Enregistrer la Story (9:16)", oracleToStudio: "Composer cette Fleur",
+      gardenModalTitle: "Jardin Partagé", gardenPlantBtn: "Planter la Graine", gardenAiBtn: "✨ Interpréter",
+      groupCreateTitle: "Créer un Bouquet Collectif", groupCreateBtn: "Créer le Lien",
+      consModalTitle: "Ma Collection Botanique", mmModalTitle: "Trouver la Fleur Idéale",
+      wishesTitle: "Ciel des Vœux", wishesSub: "Lanternes Anonymes 3D", wishesLaunchBtn: "Lancer ma Lanterne",
+      wishComposeTitle: "Lancer un Vœu Anonyme", aiLetterToggle: "✨ Rédiger",
+      sommelierPill: "✨ Raconter un Moment", matchmakerBtn: "Me Guider", fillSampleBtn: "Exemple",
     },
     jp: {
       audio: "音楽", hideUi: "UI非表示", sendBouquet: "贈る",
@@ -6929,6 +6983,24 @@
       doorHauteDesc: "限定60fps高精細レンダリング映像とオーダーメイド制作。",
       doorConsBadge: "マイコレクション", doorConsTitle: "コレクション",
       doorConsDesc: "受け取った花束と育てている庭園のアーカイブ。",
+      doorGroupBadge: "寄せ書き花束", doorGroupTitle: "グループ花束",
+      doorGroupDesc: "卒業・誕生日・送別に、友達みんなで1輪とメッセージを寄せ合おう。",
+      doorOracleBadge: "Story 9:16・AI", doorOracleTitle: "今日の運命の花",
+      doorOracleDesc: "1日1枚の3D花カードとAIメッセージを引いて9:16 Storyを保存。",
+      doorWishesBadge: "3D灯籠スカイ", doorWishesTitle: "願いの夜空",
+      doorWishesDesc: "夜空に浮かぶ灯籠をタップして匿名の祈りを読み、自分の願いも飛ばそう。",
+      doorComboBadge: "映像＆保管庫", doorComboTitle: "オートクチュール＆保管庫",
+      doorComboDesc: "限定60fps映像とGoogle同期アーカイブ（花束・グループ・占い・庭園）。",
+      doorHauteBtn: "オートクチュール", doorConsBtn: "コレクション",
+      loginGoogle: "Googleログイン", weeklyBloomPrefix: "今週のテーマ花：",
+      menuWishes: "願いの夜空", oracleTitle: "今日の運命の花",
+      oracleSaveStory: "Storyカード保存 (9:16)", oracleToStudio: "この花を誰かに贈る",
+      gardenModalTitle: "ふたりの庭園", gardenPlantBtn: "種を植える", gardenAiBtn: "✨ 花言葉を読む",
+      groupCreateTitle: "グループ花束を作成", groupCreateBtn: "共有リンクを作成",
+      consModalTitle: "マイボタニカル保管庫", mmModalTitle: "ぴったりの花を探す",
+      wishesTitle: "願いの夜空", wishesSub: "3D匿名灯籠スカイ", wishesLaunchBtn: "灯籠を飛ばす",
+      wishComposeTitle: "願いの灯籠を飛ばす", aiLetterToggle: "✨ AIで綴る",
+      sommelierPill: "✨ 想いを話す", matchmakerBtn: "案内する", fillSampleBtn: "例文を入力",
     },
     ar: {
       audio: "صوت", hideUi: "إخفاء", sendBouquet: "إرسال",
@@ -6974,8 +7046,61 @@
       doorHauteDesc: "معرض فيديوهات حصرية بدقة 60 إطاراً وطلبات خاصة.",
       doorConsBadge: "أرشيفي الخاص", doorConsTitle: "مجموعتي",
       doorConsDesc: "أرشيف الباقات المستلمة والحدائق الثنائية النشطة.",
+      doorGroupBadge: "باقة جماعية", doorGroupTitle: "باقة الأصدقاء",
+      doorGroupDesc: "اجمع زهرة ورسالة من كل صديق للتخرج أو أعياد الميلاد أو الوداع.",
+      doorOracleBadge: "ستوري 9:16 · AI", doorOracleTitle: "زهرة اليوم",
+      doorOracleDesc: "اسحب بطاقة زهرة 3D يومية مع تأمل AI واحفظ بطاقة ستوري 9:16.",
+      doorWishesBadge: "فوانيس 3D عامة", doorWishesTitle: "سماء الأمنيات",
+      doorWishesDesc: "المس الفوانيس المضيئة لقراءة أمنيات الزوار وأطلق أمنيتك في السماء.",
+      doorComboBadge: "المعرض والأرشيف", doorComboTitle: "هوت كوتور ومجموعتي",
+      doorComboDesc: "فيديوهات سينمائية 60fps وأرشيف متزامن مع Google لجميع ذكرياتك.",
+      doorHauteBtn: "هوت كوتور", doorConsBtn: "مجموعتي",
+      loginGoogle: "دخول Google", weeklyBloomPrefix: "زهرة الأسبوع:",
+      menuWishes: "سماء الأمنيات", oracleTitle: "زهرة اليوم",
+      oracleSaveStory: "حفظ بطاقة ستوري (9:16)", oracleToStudio: "أهدِ هذه الزهرة لشخص ما",
+      gardenModalTitle: "حديقة الثنائي", gardenPlantBtn: "ازرع البذرة معاً", gardenAiBtn: "✨ تفسير البذرة",
+      groupCreateTitle: "إنشاء باقة جماعية", groupCreateBtn: "إنشاء رابط المشاركة",
+      consModalTitle: "أرشيف الزهور الخاص", mmModalTitle: "اختر الزهرة الأنسب",
+      wishesTitle: "سماء الأمنيات", wishesSub: "فوانيس أمنيات 3D عامة", wishesLaunchBtn: "أطلق فانوسي",
+      wishComposeTitle: "أطلق فانوس أمنيتك", aiLetterToggle: "✨ صياغة بالذكاء",
+      sommelierPill: "✨ احكِ اللحظة", matchmakerBtn: "ساعدني", fillSampleBtn: "مثال جاهز",
     },
   };
+
+  // Automatic Weekly Sanctuary Bloom Rotation (ISO-8601 week number)
+  var WEEKLY_SANCTUARY_BLOOMS = [
+    { name: "Starlit Crimson Rose", flower: "velvet_rose", color: "default", theme: "blood_moon", world: "sky", word: "STARLIT" },
+    { name: "Blue Dandelion & Moonlight", flower: "blue_dandelion", color: "twilight_blue", theme: "midnight_starlight", world: "sky", word: "MOONLIGHT" },
+    { name: "Opal Midnight Tulip", flower: "midnight_tulip", color: "midnight_violet", theme: "violet_dusk", world: "sky", word: "SERENITY" },
+    { name: "Golden Sunflower & Dawn", flower: "golden_sunflower", color: "royal_gold", theme: "golden_hour", world: "land", word: "RADIANCE" },
+    { name: "Moonlit Sakura", flower: "sakura", color: "blush_pink", theme: "sakura_night", world: "land", word: "CHERRY" },
+    { name: "Sacred Biolume Lotus", flower: "sacred_lotus", color: "ivory_white", theme: "aurora_night", world: "underwater", word: "ETERNAL" },
+    { name: "Celestial Moonlight Orchid", flower: "moonlight_orchid", color: "champagne_pearl", theme: "celestial_nebula", world: "sky", word: "GRACE" },
+    { name: "Velvet Cathedral Peony", flower: "silk_peonies", color: "blood_maroon", theme: "candlelight_cathedral", world: "land", word: "DEVOTION" },
+  ];
+  function getISOWeekNumber(date = new Date()) {
+    const tmp = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+    const dayNum = tmp.getUTCDay() || 7;
+    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+    return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+  }
+  function getWeeklySanctuaryBloom() {
+    const wk = getISOWeekNumber();
+    return Object.assign({ week: wk }, WEEKLY_SANCTUARY_BLOOMS[(wk - 1) % WEEKLY_SANCTUARY_BLOOMS.length]);
+  }
+  function updateWeeklyBloomBadges() {
+    const wb = getWeeklySanctuaryBloom();
+    const dict = I18N[state.lang] || I18N.id;
+    const pref = dict.weeklyBloomPrefix || "Bunga Tema Minggu Ini:";
+    const nameEl = document.getElementById("weeklyBloomName");
+    if (nameEl) nameEl.textContent = wb.name;
+    const wPill = document.getElementById("wishesWeeklyBadge");
+    if (wPill) {
+      wPill.textContent = `${pref} ${wb.name}`;
+      wPill.classList.remove("hidden");
+    }
+  }
 
   var quoteIdx = 0;
   function applyLanguage(lang, save = true) {
@@ -6993,7 +7118,15 @@
     if (langSwitcher) langSwitcher.querySelectorAll(".lang-btn").forEach((el) => el.classList.toggle("active", el.dataset.lang === safeLang));
     if (landingLangSwitcher) landingLangSwitcher.querySelectorAll(".lang-btn").forEach((el) => el.classList.toggle("active", el.dataset.lang === safeLang));
     const isRtl = safeLang === "ar";
-    [liveCardPreview, dedicationCard, giftCurtainCard, maisonEntrance, gardenHud].forEach((c) => {
+    [
+      liveCardPreview, dedicationCard, giftCurtainCard, maisonEntrance, gardenHud,
+      document.getElementById("oracleModal"),
+      document.getElementById("groupCreateModal"),
+      document.getElementById("groupHud"),
+      document.getElementById("wishesHud"),
+      document.getElementById("conservatoryModal"),
+      document.getElementById("matchmakerModal"),
+    ].forEach((c) => {
       if (c) c.setAttribute("dir", isRtl ? "rtl" : "ltr");
     });
     if (save) {
@@ -7001,6 +7134,7 @@
       updateShareOutputs();
     }
     updateLiveCardPreview();
+    updateWeeklyBloomBadges();
     if (typeof syncFloriographyI18n === "function") syncFloriographyI18n(safeLang);
   }
   if (langSwitcher) langSwitcher.querySelectorAll(".lang-btn").forEach((b) => {
@@ -8523,6 +8657,19 @@
         }
       } catch (_) {}
     }
+    // Apply Weekly Sanctuary Bloom rotation on Beranda landing scene
+    const wb = getWeeklySanctuaryBloom();
+    if (state.flower === DEFAULT_STATE.flower && state.recipient === "") {
+      state.flower = validId(wb.flower, FLOWER_META, DEFAULT_STATE.flower);
+      state.color = validId(wb.color, COLOR_META, "default");
+      state.theme = validId(wb.theme, THEME_META, DEFAULT_STATE.theme);
+      state.world = wb.world || "sky";
+      state.word = wb.word || "CRIMSON";
+      if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+      rebuildGeometry();
+      rebuildThemeAssets();
+    }
+    updateWeeklyBloomBadges();
     // Always ensure the 3D Word-Art flower is fully bloomed on frame 1
     simTime = Math.max(simTime, 4.6);
     if (maisonEntrance) maisonEntrance.classList.remove("is-leaving");
@@ -11063,9 +11210,14 @@
     setModalOpen(wishReaderCard, false);
     if (wishesTapHint) wishesTapHint.classList.remove("hidden");
     setModalOpen(wishesHud, true);
-    state.world = "sky";
-    state.theme = "blood_moon";
+    const wbWish = getWeeklySanctuaryBloom();
+    state.flower = validId(wbWish.flower, FLOWER_META, DEFAULT_STATE.flower);
+    state.color = validId(wbWish.color, COLOR_META, "default");
+    state.world = wbWish.world || "sky";
+    state.theme = validId(wbWish.theme, THEME_META, "blood_moon");
+    state.word = wbWish.word || "WISHES";
     state.dnaScale = 0.68;
+    updateWeeklyBloomBadges();
     rebuildGeometry();
     rebuildThemeAssets();
     resetEffects();

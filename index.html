@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261249" />
+  <link rel="stylesheet" href="style.css?v=20261250" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -262,24 +262,109 @@
       <button id="btnGardenHome" type="button" class="garden-home-btn" aria-label="Kembali ke Beranda">&larr; Beranda</button>
       <div class="garden-top-identity">
         <div id="gardenCoupleNames" class="garden-couple-names">Pasangan</div>
-        <div id="gardenStageBadge" class="garden-stage-sub">Tunas Cahaya &middot; 35%</div>
+        <div id="gardenStageBadge" class="garden-stage-sub">Seed of Promise &middot; 35%</div>
       </div>
-      <span id="gardenStreakTitle" class="garden-streak-pill">🔥 Streak 1 Hari</span>
+      <div class="garden-meta-pills">
+        <span id="gardenAnnivBadge" class="garden-anniv-pill hidden"></span>
+        <span id="gardenShieldBadge" class="garden-shield-pill hidden" title="Perisai Embun (Streak Shield)"></span>
+        <span id="gardenStreakTitle" class="garden-streak-pill">Streak 1 Hari</span>
+      </div>
     </div>
 
-    <div class="garden-bottom-dock garden-sanctuary-card">
-      <div class="garden-partners-row">
-        <span id="gardenStatusA" class="garden-partner-pill">Pasangan A ⏳</span>
-        <span id="gardenStatusB" class="garden-partner-pill">Pasangan B ⏳</span>
-        <button id="btnGardenNew" type="button" class="garden-new-link">+ Taman Baru</button>
+    <div class="garden-bottom-wrap">
+      <!-- Collapsible 4-Tab Sanctuary Drawer -->
+      <div id="gardenDrawer" class="garden-drawer hidden" hidden role="region" aria-label="Ruang Kenangan Berdua">
+        <div class="garden-drawer-head">
+          <strong>Ruang Kenangan Berdua</strong>
+          <button id="btnGardenDrawerClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup laci">&#10005;</button>
+        </div>
+        <div class="garden-drawer-tabs" role="tablist" aria-label="Tab Ruang Kenangan">
+          <button type="button" class="garden-dtab active" data-gdtab="journal" role="tab" aria-selected="true">Jurnal</button>
+          <button type="button" class="garden-dtab" data-gdtab="capsules" role="tab" aria-selected="false">Kapsul</button>
+          <button type="button" class="garden-dtab" data-gdtab="music" role="tab" aria-selected="false">Lagu</button>
+          <button type="button" class="garden-dtab" data-gdtab="remind" role="tab" aria-selected="false">Pengingat</button>
+        </div>
+        <div class="garden-drawer-body">
+          <div class="garden-dpanel active" data-gdpanel="journal">
+            <div class="garden-polaroid-card">
+              <div id="gardenPolaroidWrap" class="garden-polaroid-wrap hidden">
+                <img id="gardenPolaroidImg" alt="Foto kenangan berdua" loading="lazy" />
+              </div>
+              <div id="gardenPolaroidEmpty" class="garden-polaroid-empty">Belum ada foto Polaroid berdua.</div>
+              <div class="garden-polaroid-actions">
+                <input id="inputGardenPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <button id="btnGardenUploadPhoto" type="button" class="btn-outline btn-compact">Ganti Foto Berdua</button>
+                <button id="btnGardenClearPhoto" type="button" class="btn-outline btn-compact hidden">Hapus</button>
+              </div>
+            </div>
+            <div class="garden-journal-label">Catatan Harian (10 Terbaru)</div>
+            <div id="gardenJournalList" class="garden-journal-list"></div>
+          </div>
+
+          <div class="garden-dpanel hidden" data-gdpanel="capsules">
+            <div id="capsuleCard7" class="capsule-vault-card is-locked">
+              <div class="capsule-vault-head">
+                <span class="capsule-seal-emblem"><img src="./stemp%20floristodyssia.png" alt="" width="30" height="30" /></span>
+                <div>
+                  <div class="capsule-vault-kicker">Kapsul Hari ke-7</div>
+                  <div id="capsuleStatus7" class="capsule-vault-status">Terkunci hingga Streak 7 Hari</div>
+                </div>
+              </div>
+              <p id="capsuleText7" class="capsule-vault-text"></p>
+            </div>
+            <div id="capsuleCard30" class="capsule-vault-card is-locked">
+              <div class="capsule-vault-head">
+                <span class="capsule-seal-emblem"><img src="./stemp%20floristodyssia.png" alt="" width="30" height="30" /></span>
+                <div>
+                  <div class="capsule-vault-kicker">Kapsul Hari ke-30</div>
+                  <div id="capsuleStatus30" class="capsule-vault-status">Terkunci hingga Streak 30 Hari</div>
+                </div>
+              </div>
+              <p id="capsuleText30" class="capsule-vault-text"></p>
+            </div>
+          </div>
+
+          <div class="garden-dpanel hidden" data-gdpanel="music">
+            <div class="garden-journal-label">Lagu Khusus Taman Berdua</div>
+            <div id="gardenMusicPresets" class="garden-music-presets">
+              <button type="button" class="choice-pill" data-gtrack="lana_yb">Lana Del Rey</button>
+              <button type="button" class="choice-pill" data-gtrack="rain_piano">Rain Piano</button>
+              <button type="button" class="choice-pill" data-gtrack="music_box">Music Box</button>
+              <button type="button" class="choice-pill" data-gtrack="unethical">Unethical</button>
+            </div>
+            <div class="garden-music-row">
+              <input id="inputGardenMusicUrl" type="url" maxlength="320" placeholder="Tempel link YouTube atau file .mp3..." aria-label="Link lagu YouTube atau audio" />
+              <button id="btnGardenSaveMusic" type="button" class="btn-primary btn-compact">Pasang</button>
+            </div>
+            <div id="gardenMusicStatus" class="garden-music-status">Lagu aktif: Lana Del Rey (Default)</div>
+          </div>
+
+          <div class="garden-dpanel hidden" data-gdpanel="remind">
+            <div id="gardenAnnivDetail" class="garden-remind-box"></div>
+            <div id="gardenShieldDetail" class="garden-remind-box"></div>
+            <button id="btnGardenIcs" type="button" class="btn-primary garden-full-btn">Pasang Pengingat 20.00 WIB (.ics)</button>
+            <button id="btnGardenShowInvite" type="button" class="btn-outline garden-full-btn">Lihat Sertifikat Undangan</button>
+          </div>
+        </div>
       </div>
-      <div id="gardenNoteBox" class="garden-note-box hidden">
-        <span class="garden-note-label">Catatan Harian</span>
-        <p id="gardenNoteText"></p>
-      </div>
-      <div class="garden-actions-row">
-        <button id="btnGardenWater" type="button" class="btn-primary garden-water-btn">💧 Siram Cahaya Hari Ini</button>
-        <button id="btnGardenShare" type="button" class="btn-outline garden-share-btn">📤 Bagikan ke Pasangan</button>
+
+      <div class="garden-bottom-dock garden-sanctuary-card">
+        <div class="garden-partners-row">
+          <span id="gardenStatusA" class="garden-partner-pill">Pasangan A ⏳</span>
+          <span id="gardenStatusB" class="garden-partner-pill">Pasangan B ⏳</span>
+          <button id="btnGardenNew" type="button" class="garden-new-link">+ Baru</button>
+        </div>
+        <div id="gardenSyncBanner" class="garden-sync-banner hidden"></div>
+        <div id="gardenNoteBox" class="garden-note-box hidden">
+          <span class="garden-note-label">Catatan Harian</span>
+          <p id="gardenNoteText"></p>
+        </div>
+        <div class="garden-sanctuary-actions">
+          <button id="btnGardenWater" type="button" class="btn-primary garden-act-btn">💧 Siram</button>
+          <button id="btnGardenPulse" type="button" class="btn-outline garden-act-btn garden-pulse-btn">🤍 Rindu</button>
+          <button id="btnGardenDrawerToggle" type="button" class="btn-outline garden-act-btn">Jurnal</button>
+          <button id="btnGardenShare" type="button" class="btn-outline garden-act-btn">Bagikan</button>
+        </div>
       </div>
     </div>
   </section>
@@ -305,9 +390,10 @@
           <span>Nama Pasangan</span>
           <input id="inputGardenPartnerB" type="text" maxlength="40" placeholder="Misal: Alya" />
         </label>
-        <label class="garden-field">
-          <span>Jenis Bunga</span>
-          <select id="gardenFlowerSelect">
+        <div class="garden-field garden-field-full">
+          <span>Kurasi Benih Bunga &amp; Filosofi Cinta</span>
+          <div id="gardenSeedGrid" class="garden-seed-grid" role="group" aria-label="Pilih benih bunga"></div>
+          <select id="gardenFlowerSelect" class="hidden" aria-hidden="true">
             <option value="peony_higanbana">Crimson Peony &times; Higanbana</option>
             <option value="velvet_rose">Velvet Heritage Rose</option>
             <option value="sakura">Moonlit Sakura Blossoms</option>
@@ -315,28 +401,77 @@
             <option value="sacred_lotus">Midnight Sacred Lotus</option>
             <option value="royal_iris">Royal Violet &amp; Iris</option>
           </select>
+        </div>
+        <div class="garden-field garden-field-full">
+          <span>Warna Kelopak</span>
+          <div id="gardenTintGrid" class="garden-tint-row" role="group" aria-label="Pilih warna kelopak"></div>
+        </div>
+        <div class="garden-field garden-field-full">
+          <span>Kata Kelopak 3D</span>
+          <input id="inputGardenWord" type="text" maxlength="24" value="FOREVER" placeholder="FOREVER, SOULMATE, ALWAYS" />
+          <div class="word-chips garden-word-chips" role="group" aria-label="Pilihan kata kelopak">
+            <button type="button" class="word-chip" data-gword="FOREVER">FOREVER</button>
+            <button type="button" class="word-chip" data-gword="SOULMATE">SOULMATE</button>
+            <button type="button" class="word-chip" data-gword="ALWAYS">ALWAYS</button>
+          </div>
+        </div>
+        <label class="garden-field">
+          <span>Tanggal Spesial / Anniversary</span>
+          <input id="inputGardenAnniversary" type="date" />
         </label>
         <label class="garden-field">
-          <span>Kata Kelopak 3D</span>
-          <input id="inputGardenWord" type="text" maxlength="24" value="FOREVER" placeholder="FOREVER, ALWAYS, US" />
-        </label>
-        <label class="garden-field garden-field-full">
           <span>Tema Dunia Latar</span>
           <select id="gardenWorldSelect">
-            <option value="sky">🌌 Langit (Celestial Sky)</option>
-            <option value="land">🌿 Darat (Enchanted Garden)</option>
-            <option value="underwater">🌊 Laut (Abyssal Biolume)</option>
+            <option value="sky">Langit (Celestial Sky)</option>
+            <option value="land">Darat (Enchanted Garden)</option>
+            <option value="underwater">Laut (Abyssal Biolume)</option>
           </select>
         </label>
         <label class="garden-field garden-field-full">
           <span>Janji / Pesan Hari Pertama (Opsional)</span>
           <input id="inputGardenInitNote" type="text" maxlength="140" placeholder="Rawat bunga ini bersama setiap hari..." />
         </label>
+        <details class="studio-acc garden-capsule-acc garden-field-full">
+          <summary class="acc-head">Kapsul Waktu Streak (Hari ke-7 &amp; Hari ke-30)</summary>
+          <div class="acc-body">
+            <label class="garden-field">
+              <span>Pesan Rahasia Hari ke-7 (Terkunci Segel Emas)</span>
+              <textarea id="inputGardenCapsule7" rows="2" maxlength="240" placeholder="Terbuka otomatis saat streak mencapai 7 hari..."></textarea>
+            </label>
+            <label class="garden-field">
+              <span>Pesan Rahasia Hari ke-30 (Terkunci Segel Emas)</span>
+              <textarea id="inputGardenCapsule30" rows="2" maxlength="240" placeholder="Terbuka otomatis saat streak mencapai 30 hari..."></textarea>
+            </label>
+          </div>
+        </details>
       </div>
-      <button id="btnGardenPlant" type="button" class="btn-primary garden-plant-btn">🌱 Tanam Benih Berdua</button>
+      <button id="btnGardenPlant" type="button" class="btn-primary garden-plant-btn">Tanam Benih Berdua</button>
       <div class="garden-join-row">
         <input id="inputGardenJoinCode" type="text" maxlength="16" placeholder="Sudah punya kode? (mis. ab12cd)" aria-label="Masukkan kode taman" />
         <button id="btnGardenJoin" type="button" class="btn-outline btn-compact">Buka</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Official Stamped Couple Invite Certificate Modal -->
+  <div id="gardenInviteModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenInviteTitle">
+    <div class="curtain-card modal-compact garden-invite-card">
+      <div class="curtain-eyebrow">Sertifikat Undangan &middot; Maison de Sang</div>
+      <div class="invite-seal-ring" aria-hidden="true">
+        <img src="./stemp%20floristodyssia.png" alt="Stempel Resmi Florist Odyssia" class="invite-seal-img" width="76" height="76" />
+      </div>
+      <h2 id="gardenInviteTitle" class="curtain-title modal-title">Taman Berdua Telah Ditanam</h2>
+      <div id="inviteCoupleNames" class="invite-couple-names"></div>
+      <p id="inviteFlowerInfo" class="invite-flower-info"></p>
+      <div class="invite-code-box">
+        <span class="invite-code-kicker">Kode Taman 6 Karakter</span>
+        <strong id="inviteCodeBadge" class="invite-code-val">------</strong>
+        <span id="inviteUrlText" class="invite-url-text"></span>
+      </div>
+      <div class="invite-actions">
+        <a id="btnInviteWA" class="btn-primary" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Bagikan via WhatsApp</a>
+        <button id="btnInviteCopy" type="button" class="btn-outline">Salin Tautan</button>
+        <button id="btnInviteEnter" type="button" class="btn-outline">Masuk ke Taman</button>
       </div>
     </div>
   </div>
@@ -1387,9 +1522,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261249"></script>
-  <script src="qr.js?v=20261249"></script>
-  <script src="audio.js?v=20261249"></script>
-  <script src="app.js?v=20261249"></script>
+  <script src="flowers.js?v=20261250"></script>
+  <script src="qr.js?v=20261250"></script>
+  <script src="audio.js?v=20261250"></script>
+  <script src="app.js?v=20261250"></script>
 </body>
 </html>

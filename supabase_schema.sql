@@ -81,10 +81,31 @@ CREATE INDEX IF NOT EXISTS idx_couple_gardens_created_at
 
 ALTER TABLE public.couple_gardens ENABLE ROW LEVEL SECURITY;
 
--- Least-privilege grants: UPDATE restricted strictly to daily watering columns; DELETE revoked
+-- Least-privilege grants: UPDATE restricted strictly to daily watering + meta columns; DELETE revoked
 GRANT SELECT, INSERT ON TABLE public.couple_gardens TO anon, authenticated;
 GRANT UPDATE (streak_count, last_watered_a, last_watered_b, daily_note) ON TABLE public.couple_gardens TO anon, authenticated;
 REVOKE DELETE ON TABLE public.couple_gardens FROM anon, authenticated;
+
+-- Upgrade couple_gardens with owner_a_id, owner_b_id & bounded JSONB meta (capsules, pulse, music, photo, notes, shield)
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS owner_a_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS owner_b_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS meta jsonb NOT NULL DEFAULT '{}'::jsonb
+  CHECK (jsonb_typeof(meta) = 'object' AND pg_column_size(meta) < 60000);
+
+CREATE INDEX IF NOT EXISTS idx_couple_gardens_owner_a_id
+  ON public.couple_gardens (owner_a_id)
+  WHERE owner_a_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_couple_gardens_owner_b_id
+  ON public.couple_gardens (owner_b_id)
+  WHERE owner_b_id IS NOT NULL;
+
+GRANT UPDATE (streak_count, last_watered_a, last_watered_b, daily_note, meta) ON TABLE public.couple_gardens TO anon, authenticated;
 
 DROP POLICY IF EXISTS "couple_gardens_public_read" ON public.couple_gardens;
 CREATE POLICY "couple_gardens_public_read"
@@ -119,6 +140,8 @@ CREATE POLICY "couple_gardens_public_update"
     streak_count >= 1
     AND streak_count <= 9999
     AND char_length(coalesce(daily_note, '')) <= 180
+    AND jsonb_typeof(coalesce(meta, '{}'::jsonb)) = 'object'
+    AND pg_column_size(coalesce(meta, '{}'::jsonb)) < 60000
   );
 
 -- =========================================================================

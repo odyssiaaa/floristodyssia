@@ -8585,7 +8585,8 @@
       }
       btnGoogleLogin.disabled = true;
       try {
-        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const isLocalHost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+        const redirectTo = isLocalHost ? window.location.origin : "https://floristodyssia.vercel.app/";
         const { error } = await supabaseClient.auth.signInWithOAuth({
           provider: "google",
           options: { redirectTo },
@@ -8634,6 +8635,27 @@
     });
   }
 
+  function cleanupOAuthErrorParams() {
+    try {
+      const qParams = new URLSearchParams(window.location.search);
+      const rawHash = window.location.hash || "";
+      const hashHasError = /(?:^|[#&])(?:error|error_code)=/.test(rawHash);
+      const hParams = hashHasError ? new URLSearchParams(rawHash.replace(/^#/, "")) : null;
+      const errVal = qParams.get("error") || (hParams ? hParams.get("error") : "");
+      const codeVal = qParams.get("error_code") || (hParams ? hParams.get("error_code") : "");
+      if (errVal === "invalid_request" || codeVal === "bad_oauth_state") {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("error");
+        cleanUrl.searchParams.delete("error_code");
+        cleanUrl.searchParams.delete("error_description");
+        const nextHash = hashHasError ? "" : cleanUrl.hash;
+        window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + nextHash);
+        showToast("Sesi login kedaluwarsa, silakan coba Masuk Google kembali");
+      }
+    } catch (_) {}
+  }
+
+  cleanupOAuthErrorParams();
   initSupabaseAuth();
   initRoutes();
 

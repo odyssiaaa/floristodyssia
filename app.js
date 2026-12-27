@@ -197,6 +197,7 @@
     unlockAt: null,
     signature: "",
     craftedAt: "",
+    floriographyMeaning: null,
     world: "sky",
     lang: "id",
     cardFont: "serif",
@@ -663,6 +664,8 @@
   let triviaStep = 0;
   let triviaCorrectCount = 0;
   let activeOracle = null;
+  let pendingGardenPhilosophy = null;
+  let lastFlorioOpening = "";
   const ORACLE_STORAGE_KEY = "odyssia_daily_oracle_v1";
   const ORACLE_HISTORY_KEY = "odyssia_oracle_history_v1";
   const GROUP_ARCHIVE_KEY = "odyssia_groups_v1";
@@ -2852,8 +2855,11 @@
   function updateFloriographyCard() {
     const fm = getFlowerMeta(state.flower);
     const recArr = getArrangementMeta(fm.recommendedVessel || "bouquet");
+    const secName = state.secondaryFlower && state.secondaryFlower !== "none"
+      ? ` × ${getFlowerMeta(state.secondaryFlower).short || getFlowerMeta(state.secondaryFlower).name}`
+      : "";
     if (florioLatin) florioLatin.textContent = fm.latin || "";
-    if (florioName) florioName.textContent = fm.name;
+    if (florioName) florioName.textContent = `${fm.name}${secName}`;
     if (florioMeaning) florioMeaning.textContent = fm.meaning || "";
     if (florioPhilosophy) florioPhilosophy.textContent = fm.philosophy || "";
     if (florioRecText) florioRecText.textContent = `Wadah serasi: ${recArr.name}`;
@@ -2862,6 +2868,7 @@
       btnApplyRecVessel.textContent = already ? "✓ Terpasang" : "Pasangkan";
       btnApplyRecVessel.disabled = already;
     }
+    if (typeof renderFlorioAiBox === "function") renderFlorioAiBox();
   }
 
   function renderStudioControls() {
@@ -3283,8 +3290,8 @@
     if (certSpecies) certSpecies.textContent = fm.name;
     if (certLatin) certLatin.textContent = fm.latin || "Botanica 3D";
     if (certSerial) certSerial.textContent = serial;
-    if (certMeaningShort) certMeaningShort.textContent = fm.meaning || "";
-    if (certMeaning) certMeaning.textContent = fm.philosophy || fm.meaning || "Keindahan yang disimpan dengan tenang.";
+    if (certMeaningShort) certMeaningShort.textContent = (state.floriographyMeaning && state.floriographyMeaning.poetic_title) || fm.meaning || "";
+    if (certMeaning) certMeaning.textContent = (state.floriographyMeaning && (state.floriographyMeaning.botanical_note || state.floriographyMeaning.deep_meaning)) || fm.philosophy || fm.meaning || "Keindahan yang disimpan dengan tenang.";
     if (certDate) certDate.textContent = crafted;
     if (typeof updateCertTriviaDisplay === "function") updateCertTriviaDisplay();
     if (certValidity) {
@@ -3350,11 +3357,17 @@
       dedicationSender.textContent = sName ? `Dari ${sName}` : "";
       dedicationSender.classList.toggle("hidden", !sName);
     }
+    const dedPtEl = document.getElementById("dedicationPoeticTitle");
+    if (dedPtEl) {
+      const pt = state.floriographyMeaning && state.floriographyMeaning.poetic_title;
+      dedPtEl.textContent = pt || "";
+      dedPtEl.classList.toggle("hidden", !pt);
+    }
     if (dedicationMeaningShort) {
       dedicationMeaningShort.textContent = `${fm.name} — ${fm.meaning || ""}`;
     }
     if (dedicationPhilosophy) {
-      dedicationPhilosophy.textContent = fm.philosophy || "";
+      dedicationPhilosophy.textContent = (state.floriographyMeaning && state.floriographyMeaning.deep_meaning) || fm.philosophy || "";
     }
     if (dedicationMeaning && !dedicationMeaningShort) {
       dedicationMeaning.textContent = `${fm.name} — ${fm.meaning || ""}`;
@@ -3448,6 +3461,13 @@
     if (state.groupData && Array.isArray(state.groupData.contributions) && state.groupData.contributions.length > 0) {
       payload.grp = state.groupData;
     }
+    if (state.floriographyMeaning && state.floriographyMeaning.poetic_title) {
+      payload.fm = {
+        pt: String(state.floriographyMeaning.poetic_title).slice(0, 72),
+        dm: String(state.floriographyMeaning.deep_meaning || "").slice(0, 280),
+        bn: String(state.floriographyMeaning.botanical_note || "").slice(0, 160),
+      };
+    }
     if (state.unlockAt && Number.isFinite(state.unlockAt)) payload.ul = state.unlockAt;
     if (state.signature) payload.sg = state.signature;
     if (state.stemCount > 1) payload.sc = state.stemCount;
@@ -3514,9 +3534,12 @@
             if (shortLinkBadge) shortLinkBadge.textContent = "Link Pendek · 7 Hari";
             if (typeof saveSentBouquet === "function") {
               const fmSent = getFlowerMeta(state.flower);
+              const aiFm = state.floriographyMeaning;
               saveSentBouquet({
                 id: data.id,
-                title: fmSent.short || fmSent.name,
+                title: (aiFm && aiFm.poetic_title) || fmSent.short || fmSent.name,
+                poeticTitle: (aiFm && aiFm.poetic_title) || "",
+                meaning: (aiFm && aiFm.botanical_note) || fmSent.meaning || "",
                 recipient: state.recipient.trim() || "Seseorang",
                 date: todayIsoDate(),
                 url: cachedShortUrl,
@@ -3751,6 +3774,9 @@
       obj.dnaOpen = state.dnaOpen; obj.dnaDroop = state.dnaDroop; obj.dnaDensity = state.dnaDensity; obj.dnaScale = state.dnaScale;
     }
     if (state.dualTone) { obj.dualTone = true; obj.coreColor = state.coreColor; obj.tipColor = state.tipColor; }
+    if (state.floriographyMeaning && state.floriographyMeaning.poetic_title) {
+      obj.floriographyMeaning = state.floriographyMeaning;
+    }
     obj.craftedAt = /^\d{4}-\d{2}-\d{2}$/.test(state.craftedAt || "") ? state.craftedAt : todayIsoDate();
     obj.permanent = true;
     return obj;
@@ -5577,6 +5603,7 @@
     state.trivia = [];
     state.triviaScore = null;
     state.groupData = null;
+    state.floriographyMeaning = null;
     triviaHashPending = Promise.resolve();
     triviaStep = 0;
     triviaCorrectCount = 0;
@@ -6061,6 +6088,13 @@
         title: clampText(cfg.grp.title || "Buket Gabungan", 80),
         recipient: clampText(cfg.grp.recipient || "", 48),
         occasion: clampText(cfg.grp.occasion || "wisuda", 24),
+        synthesis: cfg.grp.synthesis && typeof cfg.grp.synthesis === "object"
+          ? {
+              poetic_title: clampText(cfg.grp.synthesis.poetic_title, 72),
+              synthesis: clampText(cfg.grp.synthesis.synthesis, 300),
+              botanical_note: clampText(cfg.grp.synthesis.botanical_note, 160),
+            }
+          : null,
         contributions: cfg.grp.contributions.slice(0, 24).map((c) => ({
           name: clampText(c && c.name, 40) || "Sahabat",
           flower: validId(c && c.flower, FLOWER_META, "velvet_rose"),
@@ -6071,6 +6105,17 @@
       };
     } else {
       state.groupData = null;
+    }
+    const rawFm = cfg.fm || cfg.floriographyMeaning;
+    if (rawFm && typeof rawFm === "object") {
+      state.floriographyMeaning = {
+        poetic_title: clampText(rawFm.pt || rawFm.poetic_title, 72),
+        deep_meaning: clampText(rawFm.dm || rawFm.deep_meaning, 280),
+        botanical_note: clampText(rawFm.bn || rawFm.botanical_note, 160),
+        letter_opening: clampText(rawFm.letter_opening, 180),
+      };
+    } else {
+      state.floriographyMeaning = null;
     }
     const ulVal = Number(cfg.unlockAt || cfg.ul);
     state.unlockAt = Number.isFinite(ulVal) && ulVal > 0 ? ulVal : null;
@@ -6947,6 +6992,7 @@
       updateShareOutputs();
     }
     updateLiveCardPreview();
+    if (typeof syncFloriographyI18n === "function") syncFloriographyI18n(safeLang);
   }
   if (langSwitcher) langSwitcher.querySelectorAll(".lang-btn").forEach((b) => {
     b.addEventListener("click", () => applyLanguage(b.dataset.lang, true));
@@ -7634,7 +7680,7 @@
         sender: entry.recipient || "Seseorang",
         saved_date: entry.date || todayIsoDate(),
         url: entry.url,
-        meta: { id: entry.id || "", recipient: entry.recipient || "" },
+        meta: { id: entry.id || "", recipient: entry.recipient || "", poeticTitle: entry.poeticTitle || "", meaning: entry.meaning || "" },
       });
     } catch (_) {}
     updateLandingConservatoryBadge();
@@ -7644,9 +7690,12 @@
       const href = activeGiftShortId ? `${CANONICAL_ORIGIN}/g/${activeGiftShortId}` : window.location.href;
       const list = loadConservatory().filter((item) => item && item.url !== href);
       const fm = getFlowerMeta(state.flower);
+      const aiFm = state.floriographyMeaning;
       const entry = {
         id: activeGiftShortId || "",
-        title: fm.short || fm.name,
+        title: (aiFm && aiFm.poetic_title) || fm.short || fm.name,
+        poeticTitle: (aiFm && aiFm.poetic_title) || "",
+        meaning: (aiFm && aiFm.botanical_note) || fm.meaning || "",
         sender: state.sender.trim() || "Pengirim Rahasia",
         date: new Date().toISOString().slice(0, 10),
         url: href,
@@ -7658,7 +7707,7 @@
         sender: entry.sender,
         saved_date: entry.date,
         url: entry.url,
-        meta: { id: entry.id },
+        meta: { id: entry.id, poeticTitle: entry.poeticTitle, meaning: entry.meaning },
       });
     } catch (_) {}
   }
@@ -7793,6 +7842,12 @@
         s.className = "cons-sub";
         s.textContent = `Untuk ${item.recipient || "Seseorang"} · ${item.date || ""}`;
         meta.appendChild(t); meta.appendChild(s);
+        if (item.meaning) {
+          const dn = document.createElement("div");
+          dn.className = "cons-diary-note";
+          dn.textContent = item.meaning;
+          meta.appendChild(dn);
+        }
 
         const acts = document.createElement("div");
         acts.className = "cons-actions";
@@ -7830,6 +7885,12 @@
       s.className = "cons-sub";
       s.textContent = `Dari ${item.sender || "Anonim"} · ${item.date || ""}`;
       meta.appendChild(t); meta.appendChild(s);
+      if (item.meaning) {
+        const dn = document.createElement("div");
+        dn.className = "cons-diary-note";
+        dn.textContent = item.meaning;
+        meta.appendChild(dn);
+      }
 
       const acts = document.createElement("div");
       acts.className = "cons-actions";
@@ -7972,6 +8033,15 @@
       if (inputMessage) inputMessage.value = state.message;
       updateLiveCardPreview();
       updateDedicationCard();
+    }
+    if (mmRec.poetic_title || mmRec.reason || mmRec.botanical_note) {
+      state.floriographyMeaning = {
+        poetic_title: String(mmRec.poetic_title || getFlowerMeta(state.flower).name).slice(0, 72),
+        deep_meaning: String(mmRec.reason || getFlowerMeta(state.flower).philosophy || "").slice(0, 280),
+        botanical_note: String(mmRec.botanical_note || getFlowerMeta(state.flower).meaning || "").slice(0, 160),
+        letter_opening: String(mmRec.draftMessage || "").slice(0, 180),
+      };
+      if (typeof renderFlorioAiBox === "function") renderFlorioAiBox();
     }
     if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
     rebuildGeometry(); rebuildThemeAssets(); resetEffects();
@@ -8239,6 +8309,17 @@
       : `${CANONICAL_ORIGIN}/?garden=${encodeURIComponent(garden.id)}`;
     if (inviteCoupleNames) inviteCoupleNames.textContent = `${garden.partner_a} & ${garden.partner_b}`;
     if (inviteFlowerInfo) inviteFlowerInfo.textContent = `${fm.name} — ${fm.meaning || ""}`;
+    const invPhilEl = document.getElementById("invitePhilosophyText");
+    if (invPhilEl) {
+      const gm = ensureGardenMeta(garden);
+      const lp = gm.lovePhilosophy || pendingGardenPhilosophy;
+      if (lp && (lp.deep_meaning || lp.poetic_title)) {
+        invPhilEl.textContent = lp.poetic_title ? `“${lp.poetic_title} — ${lp.deep_meaning || ""}”` : `“${lp.deep_meaning}”`;
+        invPhilEl.classList.remove("hidden");
+      } else {
+        invPhilEl.classList.add("hidden");
+      }
+    }
     if (inviteCodeBadge) inviteCodeBadge.textContent = String(garden.id || "------").toUpperCase();
     if (inviteUrlText) inviteUrlText.textContent = url;
     if (btnInviteWA) {
@@ -8685,6 +8766,7 @@
         btn.addEventListener("click", () => {
           if (gardenFlowerSelect) gardenFlowerSelect.value = fid;
           gardenSeedGrid.querySelectorAll(".garden-seed-card").forEach((c) => c.classList.toggle("active", c === btn));
+          if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
         });
         gardenSeedGrid.appendChild(btn);
       });
@@ -8701,6 +8783,7 @@
         dot.addEventListener("click", () => {
           selectedGardenTint = tn.id;
           gardenTintGrid.querySelectorAll(".garden-tint-dot").forEach((c) => c.classList.toggle("active", c === dot));
+          if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
         });
         gardenTintGrid.appendChild(dot);
       });
@@ -8731,11 +8814,13 @@
         gardenExistingList.appendChild(row);
       });
     }
+    if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
     setModalOpen(gardenCreateModal, true);
   }
   document.querySelectorAll("[data-gword]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (inputGardenWord) inputGardenWord.value = btn.dataset.gword || "FOREVER";
+      if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
     });
   });
 
@@ -8810,6 +8895,7 @@
           anniversary,
           capsule7,
           capsule30,
+          lovePhilosophy: pendingGardenPhilosophy,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -8844,6 +8930,7 @@
           anniversary, capsule7, capsule30, shields: 1, shieldUsedAt: null,
           lastLovePulse: null, music: { type: "default", source: "default", label: "Lana Del Rey" },
           photo: "", notes: dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: new Date().toISOString() }] : [],
+          lovePhilosophy: pendingGardenPhilosophy,
         },
         localOnly: true,
       };
@@ -10224,10 +10311,19 @@
     exportOracleStoryPng(activeOracle);
   });
   if (btnOracleToStudio) btnOracleToStudio.addEventListener("click", () => {
-    if (activeOracle) applyOracleToScene(activeOracle);
+    if (activeOracle) {
+      applyOracleToScene(activeOracle);
+      state.floriographyMeaning = {
+        poetic_title: `${activeOracle.flowerName} · ${activeOracle.energyWord}`,
+        deep_meaning: `${activeOracle.philosophy || ""} ${activeOracle.reflection || ""}`.trim().slice(0, 280),
+        letter_opening: String(activeOracle.reflection || "").slice(0, 180),
+        botanical_note: String(activeOracle.philosophy || "").slice(0, 160),
+      };
+      if (typeof renderFlorioAiBox === "function") renderFlorioAiBox();
+    }
     setModalOpen(oracleModal, false);
     enterStudioMode();
-    showToast("✦ Bunga takdirmu siap dirangkai di Studio");
+    showToast("✦ Bunga & makna takdirmu siap dirangkai di Studio");
   });
 
   // --- 3. Buket Kolaborasi Rame-Rame (?group=XXXXXX) ---
@@ -10389,6 +10485,16 @@
     }
     if (groupContribHeading) {
       groupContribHeading.textContent = `${gd.title || "Buket Gabungan"} · ${gd.contributions.length} Sahabat`;
+    }
+    const synBox = document.getElementById("groupSynthesisBox");
+    const synTitle = document.getElementById("groupSynthesisTitle");
+    const synText = document.getElementById("groupSynthesisText");
+    if (synBox && gd.synthesis && (gd.synthesis.synthesis || gd.synthesis.poetic_title)) {
+      if (synTitle) synTitle.textContent = gd.synthesis.poetic_title || "";
+      if (synText) synText.textContent = gd.synthesis.synthesis || "";
+      synBox.classList.remove("hidden");
+    } else if (synBox) {
+      synBox.classList.add("hidden");
     }
     renderContributorItems(groupContribList, gd.contributions);
     groupContributorsSection.classList.remove("hidden");
@@ -10566,6 +10672,7 @@
     if (!activeGroup) return;
     populateGroupSelects();
     if (inputContribMsg) inputContribMsg.value = "";
+    if (typeof updateContribFlowerMeaning === "function") updateContribFlowerMeaning();
     setModalOpen(groupContribModal, true);
   });
   if (btnContribCancel) btnContribCancel.addEventListener("click", () => setModalOpen(groupContribModal, false));
@@ -10642,6 +10749,20 @@
       return;
     }
     btnGroupDeliver.disabled = true;
+    btnGroupDeliver.textContent = "Merangkai makna...";
+    const grpSyn = await requestAtelierAI({
+      mode: "group_synthesis",
+      title: activeGroup.title,
+      recipient: activeGroup.recipient,
+      occasion: activeGroup.occasion,
+      lang: state.lang,
+      contributions: contribs.map((x) => ({
+        name: x.name,
+        flower: x.flower,
+        flowerName: getFlowerMeta(x.flower).short || getFlowerMeta(x.flower).name,
+        message: x.message,
+      })),
+    }, null);
     btnGroupDeliver.textContent = "Menyegel...";
     const giftPayload = {
       f: validId(contribs[0].flower, FLOWER_META, "velvet_rose"),
@@ -10660,8 +10781,10 @@
         title: activeGroup.title,
         recipient: activeGroup.recipient,
         occasion: activeGroup.occasion,
+        synthesis: grpSyn ? { poetic_title: grpSyn.poetic_title, synthesis: grpSyn.synthesis, botanical_note: grpSyn.botanical_note } : null,
         contributions: contribs,
       },
+      ...(grpSyn && grpSyn.poetic_title ? { fm: { pt: grpSyn.poetic_title, dm: grpSyn.synthesis || "", bn: grpSyn.botanical_note || "" } } : {}),
       dt: todayIsoDate(),
     };
     let deliveredId = "";
@@ -10856,6 +10979,16 @@
       tCtx.fillStyle = "rgba(255,252,235,0.95)";
       tCtx.beginPath(); tCtx.arc(p.sx, p.sy + bh * 0.12, p.size * 0.14 * pulse, 0, TAU); tCtx.fill();
 
+      // Subtle floating flower meaning tag on selected or closest 2 lanterns
+      if (isSelected || k >= proj.length - 2) {
+        const wfm = getFlowerMeta(p.l.wish.flower_type || p.l.wish.flower_id || "peony_higanbana");
+        const tag = wfm.meaning ? `${wfm.short || wfm.name} · ${String(wfm.meaning).split(",")[0].slice(0, 22)}` : (wfm.short || wfm.name);
+        tCtx.font = `500 ${isSelected ? 10.5 : 9.5}px "JetBrains Mono", Consolas, monospace`;
+        tCtx.textAlign = "center";
+        tCtx.fillStyle = isSelected ? "rgba(255,244,214,0.94)" : "rgba(243,214,164,0.72)";
+        tCtx.fillText(tag, p.sx, p.sy + bh * 0.5 + 14);
+      }
+
       hits.push({ idx: p.idx, sx: p.sx, sy: p.sy, r: Math.max(26, p.size * 1.65) });
     }
     tCtx.restore();
@@ -10869,6 +11002,8 @@
     const w = wishLanterns[safeIdx].wish;
     const fm = getFlowerMeta(w.flower_type || "peony_higanbana");
     if (wishReaderFlower) wishReaderFlower.textContent = `${fm.short || fm.name} · Lentera ${(w.color_tone || "gold").toUpperCase()}`;
+    const wrMeaning = document.getElementById("wishReaderMeaning");
+    if (wrMeaning) wrMeaning.textContent = fm.meaning ? `Makna bunga: ${fm.meaning}` : "";
     if (wishReaderMsg) wishReaderMsg.textContent = `“${String(w.message || "")}”`;
     if (wishReaderMeta) wishReaderMeta.textContent = `— ${String(w.alias || "Anonim")}`;
     if (wishesTapHint) wishesTapHint.classList.add("hidden");
@@ -10961,9 +11096,13 @@
   if (btnWishReaderNext) btnWishReaderNext.addEventListener("click", () => openWishReader(activeWishIdx + 1));
   if (btnWishReaderCompose) btnWishReaderCompose.addEventListener("click", () => {
     setModalOpen(wishReaderCard, false);
+    if (typeof populateWishFlowerSelect === "function") populateWishFlowerSelect();
     setModalOpen(wishComposeModal, true);
   });
-  if (btnOpenWishComposer) btnOpenWishComposer.addEventListener("click", () => setModalOpen(wishComposeModal, true));
+  if (btnOpenWishComposer) btnOpenWishComposer.addEventListener("click", () => {
+    if (typeof populateWishFlowerSelect === "function") populateWishFlowerSelect();
+    setModalOpen(wishComposeModal, true);
+  });
   if (btnWishCancel) btnWishCancel.addEventListener("click", () => setModalOpen(wishComposeModal, false));
   if (wishComposeModal) wishComposeModal.addEventListener("click", (e) => { if (e.target === wishComposeModal) setModalOpen(wishComposeModal, false); });
 
@@ -10983,9 +11122,12 @@
       return;
     }
     const alias = String(inputWishAlias ? inputWishAlias.value : "").trim().slice(0, 32) || "Anonim";
+    const wishFlEl = document.getElementById("wishFlowerSelect");
+    const chosenWishFlower = (wishFlEl && wishFlEl.value) ? wishFlEl.value : state.flower;
     btnWishSubmit.disabled = true;
     btnWishSubmit.textContent = "Menerbangkan...";
-    let saved = { message: msg, flower_type: state.flower, color_tone: selectedWishTone, alias, created_at: new Date().toISOString() };
+    const hexMap = { gold: "#F6C978", crimson: "#FF4D6D", rose: "#FF9EB5", azure: "#74C0FC", emerald: "#69DB7C" };
+    let saved = { message: msg, wish_text: msg, flower_type: chosenWishFlower, flower_id: chosenWishFlower, color_tone: selectedWishTone, color_hex: hexMap[selectedWishTone] || "#F6C978", alias, initials: alias, created_at: new Date().toISOString() };
     try {
       const res = await fetch("/api/bouquet", {
         method: "POST",
@@ -10993,9 +11135,13 @@
         body: JSON.stringify({
           type: "wish",
           message: msg,
-          flower_type: state.flower,
+          wish_text: msg,
+          flower_type: chosenWishFlower,
+          flower_id: chosenWishFlower,
           color_tone: selectedWishTone,
+          color_hex: hexMap[selectedWishTone] || "#F6C978",
           alias,
+          initials: alias,
         }),
       });
       if (res.ok) {
@@ -11104,6 +11250,7 @@
       recipient: state.recipient,
       sender: state.sender,
       flower: getFlowerMeta(state.flower).name,
+      floriographyMeaning: state.floriographyMeaning,
       lang: state.lang,
     }, () => localLetterFallback(aiSelectedTone, idea));
     btnAiLetterGen.disabled = false;
@@ -11238,11 +11385,16 @@
   }
 
   async function triggerGardenAiWhisper(ctx) {
+    const gfm = activeGarden ? getFlowerMeta(activeGarden.flower_type) : getFlowerMeta(state.flower);
+    const gm = activeGarden ? ensureGardenMeta(activeGarden) : {};
+    const philStr = gm.lovePhilosophy ? `${gm.lovePhilosophy.poetic_title || ""} ${gm.lovePhilosophy.deep_meaning || ""}`.trim() : "";
     const res = await requestAtelierAI({
       mode: "whisper",
       partnerA: ctx.partnerA,
       partnerB: ctx.partnerB,
       actorName: ctx.actorName,
+      flowerName: gfm.name,
+      gardenPhilosophy: philStr,
       streak: ctx.streak,
       stageName: ctx.stageName,
       bothWatered: ctx.bothWatered,
@@ -11251,10 +11403,10 @@
       lang: state.lang,
     }, () => ({
       whisper: ctx.isPulse
-        ? `Denyut rindu di hari ke-${ctx.streak} telah tiba pelan-pelan di taman milik ${ctx.partnerA} dan ${ctx.partnerB}.`
+        ? `Denyut rindu di hari ke-${ctx.streak} menyentuh kelopak ${gfm.short || gfm.name} milik ${ctx.partnerA} dan ${ctx.partnerB}.`
         : ctx.bothWatered
-          ? `Hari ke-${ctx.streak} terasa utuh — cahaya dari ${ctx.partnerA} dan ${ctx.partnerB} sudah menyatu menjaga kelopak ini.`
-          : `Satu percik cahaya di hari ke-${ctx.streak} tersimpan hangat di taman kalian.`,
+          ? `Hari ke-${ctx.streak} terasa utuh — cahaya dari ${ctx.partnerA} dan ${ctx.partnerB} sudah menyatu merawat ${gfm.short || gfm.name}.`
+          : `Satu percik cahaya di hari ke-${ctx.streak} tersimpan hangat pada ${gfm.short || gfm.name}.`,
     }));
     if (gardenMode && res && res.whisper) showGardenWhisper(res.whisper);
   }
@@ -11279,6 +11431,240 @@
       if (oracleReflection) oracleReflection.textContent = `“${activeOracle.reflection}”`;
     }
   }
+
+  // =========================================================================
+  // WAVE 4: Connected AI Floriography & Botanical Intelligence
+  // =========================================================================
+  const btnAiFlorioInterpret = document.getElementById("btnAiFlorioInterpret");
+  const florioAiBox = document.getElementById("florioAiBox");
+  const florioPoeticTitle = document.getElementById("florioPoeticTitle");
+  const florioDeepMeaning = document.getElementById("florioDeepMeaning");
+  const florioBotanicalNote = document.getElementById("florioBotanicalNote");
+  const btnFlorioToLetter = document.getElementById("btnFlorioToLetter");
+  const inputAskBotanist = document.getElementById("inputAskBotanist");
+  const btnAskBotanist = document.getElementById("btnAskBotanist");
+  const florioBotanistAnswer = document.getElementById("florioBotanistAnswer");
+  const btnWhyFlowerChosen = document.getElementById("btnWhyFlowerChosen");
+  const whyFlowerBox = document.getElementById("whyFlowerBox");
+  const whyFlowerText = document.getElementById("whyFlowerText");
+  const whyFlowerNote = document.getElementById("whyFlowerNote");
+  const gardenSeedPhilTitle = document.getElementById("gardenSeedPhilTitle");
+  const gardenSeedPhilText = document.getElementById("gardenSeedPhilText");
+  const btnGardenAiInterpret = document.getElementById("btnGardenAiInterpret");
+  const contribFlowerMeaning = document.getElementById("contribFlowerMeaning");
+  const wishFlowerSelect = document.getElementById("wishFlowerSelect");
+  const wishFlowerMeaning = document.getElementById("wishFlowerMeaning");
+
+  function syncFloriographyI18n(lang) {
+    const lbl = {
+      id: { interpret: "✨ Tafsirkan Racikan Ini (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" },
+      en: { interpret: "✨ Interpret This Arrangement (AI)", toLetter: "💌 Use as Letter Opening", askPh: "Ask about color meaning, occasion, or flower lore...", askBtn: "Ask", why: "🔍 Why This Flower?" },
+      fr: { interpret: "✨ Interpréter ce Bouquet (IA)", toLetter: "💌 Ouvrir la Lettre avec", askPh: "Demandez le sens des couleurs ou des fleurs...", askBtn: "Demander", why: "🔍 Pourquoi cette Fleur ?" },
+      jp: { interpret: "✨ 花束の意味を読み解く (AI)", toLetter: "💌 手紙の書き出しに使う", askPh: "色や花言葉について質問...", askBtn: "質問", why: "🔍 この花を選んだ理由" },
+      ar: { interpret: "✨ تفسير معاني الباقة (AI)", toLetter: "💌 استخدمها كبداية للرسالة", askPh: "اسأل عن معنى اللون أو فلسفة الزهرة...", askBtn: "اسأل", why: "🔍 لماذا اختيرت هذه الزهرة؟" },
+    }[lang] || { interpret: "✨ Tafsirkan Racikan Ini (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" };
+    if (btnAiFlorioInterpret && !btnAiFlorioInterpret.disabled) btnAiFlorioInterpret.textContent = lbl.interpret;
+    if (btnFlorioToLetter) btnFlorioToLetter.textContent = lbl.toLetter;
+    if (inputAskBotanist) inputAskBotanist.setAttribute("placeholder", lbl.askPh);
+    if (btnAskBotanist && !btnAskBotanist.disabled) btnAskBotanist.textContent = lbl.askBtn;
+    if (btnWhyFlowerChosen) btnWhyFlowerChosen.textContent = lbl.why;
+  }
+
+  function buildCurrentRecipeFlorioPayload(question = "") {
+    const fm = getFlowerMeta(state.flower);
+    const secFm = state.secondaryFlower && state.secondaryFlower !== "none" ? getFlowerMeta(state.secondaryFlower) : null;
+    const cm = getColorMeta(state.color);
+    const tm = getThemeMeta(state.theme);
+    return {
+      mode: "floriography",
+      flower: state.flower,
+      flowerName: fm.name,
+      secondaryFlower: state.secondaryFlower || "none",
+      secondaryFlowerName: secFm ? secFm.name : "none",
+      filler: state.filler || "none",
+      color: state.color,
+      colorName: cm.name,
+      dualTone: Boolean(state.dualTone),
+      coreColor: state.coreColor,
+      tipColor: state.tipColor,
+      word: state.word || "CRIMSON",
+      themeName: tm.name,
+      question,
+      lang: state.lang,
+    };
+  }
+
+  function renderFlorioAiBox() {
+    if (!florioAiBox) return;
+    const m = state.floriographyMeaning;
+    if (!m || (!m.poetic_title && !m.deep_meaning)) {
+      florioAiBox.classList.add("hidden");
+      return;
+    }
+    if (florioPoeticTitle) florioPoeticTitle.textContent = m.poetic_title || "";
+    if (florioDeepMeaning) florioDeepMeaning.textContent = m.deep_meaning || "";
+    if (florioBotanicalNote) florioBotanicalNote.textContent = m.botanical_note || "";
+    lastFlorioOpening = m.letter_opening || "";
+    florioAiBox.classList.remove("hidden");
+  }
+
+  async function runAiFloriographyInterpret() {
+    if (!btnAiFlorioInterpret) return;
+    const orig = btnAiFlorioInterpret.textContent;
+    btnAiFlorioInterpret.disabled = true;
+    btnAiFlorioInterpret.textContent = "Menafsirkan...";
+    const fm = getFlowerMeta(state.flower);
+    const res = await requestAtelierAI(buildCurrentRecipeFlorioPayload(""), () => ({
+      poetic_title: `${fm.short || fm.name} dalam Cahaya Tenang`,
+      deep_meaning: fm.philosophy || fm.meaning || "",
+      letter_opening: `Seperti ${fm.short || fm.name}, ada rasa hangat yang diam-diam kujaga untukmu.`,
+      botanical_note: `${fm.name} — ${fm.meaning || ""}`,
+    }));
+    btnAiFlorioInterpret.disabled = false;
+    btnAiFlorioInterpret.textContent = orig;
+    if (!res) return;
+    state.floriographyMeaning = {
+      poetic_title: res.poetic_title || fm.name,
+      deep_meaning: res.deep_meaning || fm.philosophy || "",
+      letter_opening: res.letter_opening || "",
+      botanical_note: res.botanical_note || fm.meaning || "",
+    };
+    renderFlorioAiBox();
+    updateCertificateCard();
+    updateDedicationCard();
+    updateShareOutputs();
+    showToast("✦ Tafsir filosofi racikan selesai");
+  }
+  if (btnAiFlorioInterpret) btnAiFlorioInterpret.addEventListener("click", runAiFloriographyInterpret);
+
+  async function runAskBotanist() {
+    if (!btnAskBotanist || !inputAskBotanist || !florioBotanistAnswer) return;
+    const q = inputAskBotanist.value.trim();
+    if (q.length < 3) {
+      showToast("Tulis pertanyaan singkat tentang bunga atau warna");
+      return;
+    }
+    const orig = btnAskBotanist.textContent;
+    btnAskBotanist.disabled = true;
+    btnAskBotanist.textContent = "...";
+    const fm = getFlowerMeta(state.flower);
+    const res = await requestAtelierAI(buildCurrentRecipeFlorioPayload(q), () => ({
+      answer: `${fm.name} melambangkan ${fm.meaning || "ketulusan"} — cocok untuk pesan hangat yang ingin disimpan lama.`,
+    }));
+    btnAskBotanist.disabled = false;
+    btnAskBotanist.textContent = orig;
+    if (res && (res.answer || res.deep_meaning)) {
+      florioBotanistAnswer.textContent = res.answer || res.deep_meaning;
+      florioBotanistAnswer.classList.remove("hidden");
+    }
+  }
+  if (btnAskBotanist) btnAskBotanist.addEventListener("click", runAskBotanist);
+  if (inputAskBotanist) inputAskBotanist.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); runAskBotanist(); }
+  });
+
+  if (btnFlorioToLetter) btnFlorioToLetter.addEventListener("click", () => {
+    const opening = lastFlorioOpening || (state.floriographyMeaning && state.floriographyMeaning.letter_opening) || "";
+    if (!opening) return;
+    state.message = opening.slice(0, 220);
+    if (inputMessage) inputMessage.value = state.message;
+    if (inputWord && (!inputWord.value.trim() || inputWord.value.trim().toUpperCase() === "CRIMSON")) {
+      const fm = getFlowerMeta(state.flower);
+      const autoWord = String((fm.short || "BLOOM").split(/\s+/)[0] || "BLOOM").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 12) || "BLOOM";
+      state.word = autoWord;
+      inputWord.value = autoWord;
+    }
+    updateLiveCardPreview();
+    updateDedicationCard();
+    updateShareOutputs();
+    switchTab("message");
+    showToast("💌 Pembuka surat diterapkan ke Kartu Pesan");
+  });
+
+  if (btnWhyFlowerChosen) btnWhyFlowerChosen.addEventListener("click", async () => {
+    if (!whyFlowerBox) return;
+    const isHidden = whyFlowerBox.classList.contains("hidden");
+    if (!isHidden) { whyFlowerBox.classList.add("hidden"); return; }
+    whyFlowerBox.classList.remove("hidden");
+    const fm = getFlowerMeta(state.flower);
+    if (state.floriographyMeaning && state.floriographyMeaning.deep_meaning) {
+      if (whyFlowerText) whyFlowerText.textContent = state.floriographyMeaning.deep_meaning;
+      if (whyFlowerNote) whyFlowerNote.textContent = state.floriographyMeaning.botanical_note || fm.meaning || "";
+      return;
+    }
+    if (whyFlowerText) whyFlowerText.textContent = "Merangkai alasan puitis di balik pilihan bunga ini...";
+    const res = await requestAtelierAI(buildCurrentRecipeFlorioPayload(""), () => ({
+      poetic_title: fm.name,
+      deep_meaning: fm.philosophy || fm.meaning || "",
+      botanical_note: `${fm.name} — ${fm.meaning || ""}`,
+    }));
+    if (res) {
+      state.floriographyMeaning = res;
+      if (whyFlowerText) whyFlowerText.textContent = res.deep_meaning || fm.philosophy || "";
+      if (whyFlowerNote) whyFlowerNote.textContent = res.botanical_note || fm.meaning || "";
+      updateCertificateCard();
+    }
+  });
+
+  async function updateGardenSeedPhilosophy(useAi) {
+    const fid = gardenFlowerSelect ? gardenFlowerSelect.value : "peony_higanbana";
+    const fm = getFlowerMeta(fid);
+    const word = String(inputGardenWord ? inputGardenWord.value : "FOREVER").trim().toUpperCase() || "FOREVER";
+    const tintObj = GARDEN_TINTS.find((x) => x.id === selectedGardenTint) || GARDEN_TINTS[0];
+    if (!useAi) {
+      pendingGardenPhilosophy = {
+        poetic_title: `${fm.short || fm.name} · ${word}`,
+        deep_meaning: `${fm.philosophy || fm.meaning || ""} (${tintObj ? tintObj.name : "Velvet"})`.trim(),
+      };
+      if (gardenSeedPhilTitle) gardenSeedPhilTitle.textContent = pendingGardenPhilosophy.poetic_title;
+      if (gardenSeedPhilText) gardenSeedPhilText.textContent = pendingGardenPhilosophy.deep_meaning;
+      return;
+    }
+    if (btnGardenAiInterpret) { btnGardenAiInterpret.disabled = true; btnGardenAiInterpret.textContent = "Menafsirkan..."; }
+    const res = await requestAtelierAI({
+      mode: "floriography",
+      flower: fid,
+      flowerName: fm.name,
+      color: selectedGardenTint,
+      colorName: tintObj ? tintObj.name : "Velvet",
+      word,
+      themeName: "Couple Sanctuary",
+      lang: state.lang,
+    }, () => pendingGardenPhilosophy || { poetic_title: fm.name, deep_meaning: fm.philosophy || fm.meaning || "" });
+    if (btnGardenAiInterpret) { btnGardenAiInterpret.disabled = false; btnGardenAiInterpret.textContent = "✨ Tafsirkan Benih"; }
+    if (res) {
+      pendingGardenPhilosophy = { poetic_title: res.poetic_title, deep_meaning: res.deep_meaning };
+      if (gardenSeedPhilTitle) gardenSeedPhilTitle.textContent = res.poetic_title;
+      if (gardenSeedPhilText) gardenSeedPhilText.textContent = res.deep_meaning;
+    }
+  }
+  if (btnGardenAiInterpret) btnGardenAiInterpret.addEventListener("click", () => updateGardenSeedPhilosophy(true));
+
+  function updateContribFlowerMeaning() {
+    if (!contribFlowerMeaning || !contribFlowerSelect) return;
+    const fm = getFlowerMeta(contribFlowerSelect.value || "velvet_rose");
+    contribFlowerMeaning.textContent = `${fm.name} — ${fm.meaning || ""}`;
+  }
+  if (contribFlowerSelect) contribFlowerSelect.addEventListener("change", updateContribFlowerMeaning);
+
+  function populateWishFlowerSelect() {
+    if (!wishFlowerSelect) return;
+    if (wishFlowerSelect.options.length === 0) {
+      window.BotanicalLibrary.FLOWER_META.forEach((f) => {
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = f.short || f.name;
+        wishFlowerSelect.appendChild(opt);
+      });
+    }
+    if (!wishFlowerSelect.value) wishFlowerSelect.value = state.flower;
+    const fm = getFlowerMeta(wishFlowerSelect.value);
+    if (wishFlowerMeaning) wishFlowerMeaning.textContent = fm.meaning ? `Makna: ${fm.meaning}` : "";
+  }
+  if (wishFlowerSelect) wishFlowerSelect.addEventListener("change", () => {
+    const fm = getFlowerMeta(wishFlowerSelect.value);
+    if (wishFlowerMeaning) wishFlowerMeaning.textContent = fm.meaning ? `Makna: ${fm.meaning}` : "";
+  });
 
   cleanupOAuthErrorParams();
   initSupabaseAuth();

@@ -4,7 +4,7 @@
  */
 "use strict";
 
-const CACHE_NAME = "fo-atelier-v20261254";
+const CACHE_NAME = "fo-atelier-v20261255";
 const CORE_ASSETS = [
   "/",
   "/index.html",

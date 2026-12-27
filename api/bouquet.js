@@ -198,6 +198,10 @@ function normalizeGardenRow(row) {
   const shieldUsedAt = extra.shieldUsedAt || curMeta.shieldUsedAt || null;
   if (shieldUsedAt && !extra.shieldUsedAt) extra.shieldUsedAt = shieldUsedAt;
   if (music && music.label && !extra.musicLabel) extra.musicLabel = music.label;
+  const lovePhilosophy = (curMeta.lovePhilosophy && typeof curMeta.lovePhilosophy === "object")
+    ? curMeta.lovePhilosophy
+    : ((extra.lovePhilosophy && typeof extra.lovePhilosophy === "object") ? extra.lovePhilosophy : null);
+  if (lovePhilosophy && !extra.lovePhilosophy) extra.lovePhilosophy = lovePhilosophy;
 
   const normalizedMeta = Object.assign({}, curMeta, {
     anniversary,
@@ -209,6 +213,7 @@ function normalizeGardenRow(row) {
     lastLovePulse,
     shields,
     shieldUsedAt,
+    lovePhilosophy,
   });
 
   return Object.assign({}, row, {
@@ -1080,7 +1085,15 @@ module.exports = async function handler(req, res) {
     const today = getWibDateStr(0);
     const nowIso = new Date().toISOString();
     const notes = dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: nowIso }] : [];
+    const rawLp = body.lovePhilosophy && typeof body.lovePhilosophy === "object" ? body.lovePhilosophy : null;
+    const lovePhilosophy = rawLp && (rawLp.poetic_title || rawLp.deep_meaning)
+      ? {
+          poetic_title: sanitizeGardenText(rawLp.poetic_title, 72),
+          deep_meaning: sanitizeGardenText(rawLp.deep_meaning, 280),
+        }
+      : null;
     const extraData = { musicLabel: music.label };
+    if (lovePhilosophy) extraData.lovePhilosophy = lovePhilosophy;
     const meta = {
       anniversary,
       capsule7,
@@ -1091,6 +1104,7 @@ module.exports = async function handler(req, res) {
       music,
       photo: "",
       notes,
+      lovePhilosophy,
     };
     const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
 

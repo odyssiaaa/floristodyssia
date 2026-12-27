@@ -6734,3 +6734,223 @@ body.wishes-mode #recipientDock {
     font-size: 13px;
   }
 }
+
+/* =========================================================================
+   Connected AI Floriography & Botanical Intelligence
+   ========================================================================= */
+.florio-ai-actions {
+  margin-top: 8px;
+}
+.florio-ai-btn {
+  width: 100%;
+  appearance: none;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 201, 139, 0.48);
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.48), rgba(32, 9, 20, 0.72));
+  color: #fff2d8;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.florio-ai-btn:hover {
+  border-color: rgba(243, 201, 139, 0.85);
+  background: linear-gradient(135deg, rgba(148, 22, 48, 0.62), rgba(44, 12, 26, 0.86));
+}
+.florio-ai-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.34);
+  background: rgba(16, 5, 11, 0.68);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.florio-poetic-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 16px;
+  color: #f6dfb2;
+  line-height: 1.25;
+}
+.florio-deep-meaning {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(248, 236, 238, 0.90);
+}
+.florio-bot-note {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--mauve);
+  border-top: 1px solid rgba(243, 201, 139, 0.16);
+  padding-top: 6px;
+}
+.florio-to-letter-btn {
+  align-self: flex-start;
+  appearance: none;
+  margin-top: 2px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.45);
+  background: rgba(122, 16, 38, 0.38);
+  color: #fff3db;
+  font-size: 11px;
+  cursor: pointer;
+}
+.florio-to-letter-btn:hover {
+  border-color: rgba(243, 201, 139, 0.85);
+}
+.florio-ask-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  align-items: center;
+}
+.florio-ask-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(190, 45, 75, 0.28);
+  background: rgba(12, 4, 9, 0.82);
+  color: var(--ivory);
+  font-size: 11.5px;
+}
+.florio-botanist-answer {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-left: 2px solid rgba(243, 201, 139, 0.56);
+  background: rgba(122, 16, 38, 0.18);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: rgba(248, 236, 238, 0.92);
+}
+
+/* Recipient Why-Chosen & Poetic Title */
+.dedication-poetic-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: #f6dfb2;
+  margin-top: 2px;
+}
+.why-flower-btn {
+  margin-top: 6px;
+  appearance: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 201, 139, 0.36);
+  background: rgba(28, 8, 16, 0.58);
+  color: #f3d6a4;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.why-flower-box {
+  margin-top: 7px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 201, 139, 0.24);
+  background: rgba(14, 5, 10, 0.68);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: rgba(248, 236, 238, 0.90);
+}
+.why-flower-note {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #f3d6a4;
+}
+
+/* Group Synthesis & Contributor Flower Preview */
+.group-synthesis-box {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.34);
+  background: linear-gradient(135deg, rgba(122, 16, 38, 0.28), rgba(22, 7, 14, 0.70));
+}
+.group-synthesis-title {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: #f6dfb2;
+  margin-bottom: 3px;
+}
+.group-synthesis-text {
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: rgba(248, 236, 238, 0.90);
+}
+.contrib-flower-meaning {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #f3d6a4;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px dashed rgba(243, 201, 139, 0.26);
+  background: rgba(16, 5, 11, 0.48);
+}
+
+/* Taman Berdua Seed AI Philosophy & Invite Quote */
+.garden-seed-ai-box {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 201, 139, 0.28);
+  background: rgba(18, 6, 12, 0.62);
+}
+.garden-seed-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.garden-seed-ai-head strong {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  color: #f6dfb2;
+}
+.garden-seed-phil-text {
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(248, 236, 238, 0.86);
+}
+.invite-phil-quote {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border-left: 2px solid rgba(243, 201, 139, 0.56);
+  background: rgba(122, 16, 38, 0.20);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: rgba(248, 236, 238, 0.92);
+  text-align: left;
+}
+
+/* Wishes Flower Meaning & Conservatory Diary Note */
+.wish-flower-meaning {
+  font-size: 11px;
+  color: #f3d6a4;
+  margin-top: 5px;
+}
+.wish-reader-meaning {
+  font-size: 11px;
+  color: rgba(243, 214, 164, 0.86);
+  margin: -4px 0 8px;
+}
+.cons-diary-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11.5px;
+  color: rgba(243, 214, 164, 0.84);
+  margin-top: 2px;
+}

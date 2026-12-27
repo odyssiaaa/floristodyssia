@@ -4,7 +4,7 @@
  */
 "use strict";
 
-const CACHE_NAME = "fo-atelier-v20261256";
+const CACHE_NAME = "fo-atelier-v20261257";
 const CORE_ASSETS = [
   "/",
   "/index.html",
@@ -17,6 +17,8 @@ const CORE_ASSETS = [
   "/manifest.webmanifest",
   "/Logo%20floristodyssia.png",
   "/stemp%20floristodyssia.png",
+  "/BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png",
+  "/BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png",
 ];
 
 self.addEventListener("install", (event) => {

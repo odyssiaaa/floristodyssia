@@ -5658,6 +5658,7 @@
   function toggleUI() {
     uiHidden = !uiHidden;
     document.body.classList.toggle("ui-hidden", uiHidden);
+    syncGothicBackdropState();
   }
   function resetScene() {
     simTime = 0; autoYaw = 0; userYaw = 0; pitch = DEFAULT_PITCH; camDist = DEFAULT_CAM_DIST;
@@ -8456,6 +8457,14 @@
     landingConservatoryBadge.classList.toggle("hidden", total <= 0);
   }
 
+  function syncGothicBackdropState() {
+    const bd = document.getElementById("gothicBackdrop");
+    if (!bd) return;
+    const hideBackdrop = landingMode || wishesMode || uiHidden;
+    bd.classList.toggle("is-dimmed", !hideBackdrop);
+    bd.setAttribute("aria-hidden", "true");
+  }
+
   function enterLandingMode() {
     if (state.giftMode) return;
     const wasGarden = gardenMode;
@@ -8469,6 +8478,7 @@
     activeGroup = null;
     document.body.classList.add("landing-mode");
     document.body.classList.remove("garden-mode", "group-mode", "wishes-mode");
+    syncGothicBackdropState();
     setModalOpen(maisonEntrance, true);
     setModalOpen(gardenHud, false);
     const gHud = document.getElementById("groupHud");
@@ -8531,6 +8541,7 @@
     activeGarden = null;
     activeGroup = null;
     document.body.classList.remove("landing-mode", "garden-mode", "group-mode", "wishes-mode");
+    syncGothicBackdropState();
     if (maisonEntrance && !maisonEntrance.classList.contains("hidden")) {
       maisonEntrance.classList.add("is-leaving");
       setTimeout(() => {
@@ -11045,6 +11056,7 @@
     activeWishIdx = -1;
     document.body.classList.remove("landing-mode", "garden-mode", "group-mode");
     document.body.classList.add("wishes-mode");
+    syncGothicBackdropState();
     setModalOpen(maisonEntrance, false);
     setModalOpen(gardenHud, false);
     setModalOpen(groupHud, false);

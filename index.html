@@ -34,7 +34,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261256" />
+  <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
+  <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
+  <link rel="stylesheet" href="style.css?v=20261257" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -77,6 +79,7 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
+  <div id="gothicBackdrop" class="gothic-backdrop" aria-hidden="true"></div>
 
   <!-- Minimal Editorial Brand (Click to return to Maison Entrance) -->
   <header id="brandHud" class="brand-hud" role="button" tabindex="0" title="Kembali ke Beranda — Florist Odyssia" aria-label="Kembali ke Beranda Florist Odyssia">
@@ -397,7 +400,7 @@
   </section>
 
   <!-- Couple Garden Create / Join Modal -->
-  <div id="gardenCreateModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenModalTitle">
+  <div id="gardenCreateModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenModalTitle">
     <div class="curtain-card modal-compact garden-modal-card">
       <div class="catalog-modal-head">
         <div>
@@ -488,7 +491,7 @@
   </div>
 
   <!-- Official Stamped Couple Invite Certificate Modal -->
-  <div id="gardenInviteModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenInviteTitle">
+  <div id="gardenInviteModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenInviteTitle">
     <div class="curtain-card modal-compact garden-invite-card">
       <div class="curtain-eyebrow">Sertifikat Undangan &middot; Maison de Sang</div>
       <div class="invite-seal-ring" aria-hidden="true">
@@ -1396,7 +1399,7 @@
   </div>
 
   <!-- Gift Viewer Opening Curtain with Live Florist Dispatch & Maroon Wax Seal -->
-  <div id="giftCurtain" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="giftCurtainTitle">
+  <div id="giftCurtain" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="giftCurtainTitle">
     <div id="giftCurtainCard" class="curtain-card">
       <div class="curtain-eyebrow">Florist Odyssia &middot; Maison de Sang</div>
 
@@ -1664,7 +1667,7 @@
   </div>
 
   <!-- Daily Floral Oracle Modal ("Takdir Bunga Hari Ini") -->
-  <div id="oracleModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="oracleTitle">
+  <div id="oracleModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="oracleTitle">
     <div class="curtain-card modal-compact oracle-card">
       <button id="btnOracleClose" type="button" class="sheet-cycle-btn sheet-close-btn oracle-close-btn" aria-label="Tutup Oracle">&#10005;</button>
       <div id="oracleSealedStage" class="oracle-stage">
@@ -1704,7 +1707,7 @@
   </div>
 
   <!-- Circle / Group Bouquet Create Modal ("Buket Rame-Rame") -->
-  <div id="groupCreateModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="groupCreateTitle">
+  <div id="groupCreateModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="groupCreateTitle">
     <div class="curtain-card modal-compact garden-modal-card">
       <div class="catalog-modal-head">
         <div>
@@ -1832,7 +1835,7 @@
   </div>
 
   <!-- Group Bouquet Delivered Modal -->
-  <div id="groupDeliveredModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="groupDeliveredTitle">
+  <div id="groupDeliveredModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="groupDeliveredTitle">
     <div class="curtain-card modal-compact garden-invite-card">
       <div class="curtain-eyebrow">Buket Gabungan Siap Dikirim</div>
       <div class="invite-seal-ring" aria-hidden="true">
@@ -1921,9 +1924,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261256"></script>
-  <script src="qr.js?v=20261256"></script>
-  <script src="audio.js?v=20261256"></script>
-  <script src="app.js?v=20261256"></script>
+  <script src="flowers.js?v=20261257"></script>
+  <script src="qr.js?v=20261257"></script>
+  <script src="audio.js?v=20261257"></script>
+  <script src="app.js?v=20261257"></script>
 </body>
 </html>

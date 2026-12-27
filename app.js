@@ -664,6 +664,26 @@
   var activeWishFilter = "all";
   var selectedWishIntent = "doa";
   var allWishesRaw = [];
+  var activeGroupFocusIdx = -1;
+  var oraclePreviewRaf = 0;
+  var oraclePreviewState = null;
+
+  function setBtnLoading(btn, loading, loadingLabel) {
+    if (!btn) return;
+    if (loading) {
+      if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent || "";
+      btn.disabled = true;
+      btn.classList.add("is-loading");
+      if (loadingLabel) btn.textContent = loadingLabel;
+    } else {
+      btn.disabled = false;
+      btn.classList.remove("is-loading");
+      if (btn.dataset.origLabel !== undefined) {
+        btn.textContent = btn.dataset.origLabel;
+        delete btn.dataset.origLabel;
+      }
+    }
+  }
   let triviaHashPending = Promise.resolve();
   let triviaStep = 0;
   let triviaCorrectCount = 0;
@@ -7357,7 +7377,7 @@
     const fState = flower.update(t);
     if (!paused) updateEffects(t, dt, flower.dripWorld);
 
-    const centered = uiHidden || state.giftMode || landingMode || gardenMode || mob;
+    const centered = uiHidden || state.giftMode || landingMode || gardenMode || groupMode || wishesMode || mob;
     let targetFrac = 0.50;
     if (!centered && studioDrawer) {
       const dRect = studioDrawer.getBoundingClientRect();
@@ -7367,10 +7387,15 @@
     curCxFrac += (targetFrac - curCxFrac) * Math.min(1, dt * 7);
     const scaleFit = Math.min(viewW / 1280, viewH / 800) * flower.camScale;
     let mobFovMul = 0.88;
+    let deskFovMul = 1.02;
     let targetCy = viewH * 0.52;
     if (landingMode) {
       targetCy = viewH * (mob ? 0.44 : 0.48);
       mobFovMul = 0.94;
+    } else if (groupMode) {
+      targetCy = viewH * (mob ? 0.37 : 0.41);
+      mobFovMul = 0.78;
+      deskFovMul = 0.86;
     } else if (gardenMode) {
       targetCy = viewH * (mob ? 0.45 : 0.47);
       mobFovMul = 0.88;
@@ -7416,7 +7441,7 @@
       const cardOpen = dedicationCard && !dedicationCard.classList.contains("hidden") && !dedicationCard.classList.contains("collapsed");
       targetCy = viewH * 0.44;
     }
-    const targetFov = 860 * Math.max(0.46, scaleFit * (mob ? mobFovMul : 1.02));
+    const targetFov = 860 * Math.max(0.46, scaleFit * (mob ? mobFovMul : deskFovMul));
     curFov += (targetFov - curFov) * Math.min(1, dt * 8);
     curCx = viewW * curCxFrac;
     curCy += (targetCy - curCy) * Math.min(1, dt * 8);
@@ -9030,7 +9055,14 @@
         btn.type = "button";
         btn.className = "cons-open";
         btn.textContent = "Lanjutkan";
-        btn.addEventListener("click", () => loadAndOpenGarden(g.id, false));
+        btn.addEventListener("click", async () => {
+          setBtnLoading(btn, true, "Memasuki Taman...");
+          try {
+            await loadAndOpenGarden(g.id, false);
+          } finally {
+            setBtnLoading(btn, false);
+          }
+        });
         row.appendChild(meta); row.appendChild(btn);
         gardenExistingList.appendChild(row);
       });
@@ -9096,8 +9128,7 @@
     const capsule30 = clampText(inputGardenCapsule30 ? inputGardenCapsule30.value : "", 240);
     const tint = selectedGardenTint || "default";
 
-    btnGardenPlant.disabled = true;
-    btnGardenPlant.textContent = "Menanam benih...";
+    setBtnLoading(btnGardenPlant, true, "Menanam Benih...");
     let garden = null;
     let today = getClientWibDateStr();
     try {
@@ -9160,8 +9191,7 @@
       showToast("Taman Berdua berhasil ditanam");
     }
 
-    btnGardenPlant.disabled = false;
-    btnGardenPlant.textContent = "Tanam Benih Berdua";
+    setBtnLoading(btnGardenPlant, false);
     activeGardenRole = "a";
     enterGardenMode(garden, today);
     openGardenInviteModal(garden);
@@ -9171,7 +9201,12 @@
     const raw = String(inputGardenJoinCode ? inputGardenJoinCode.value : "").trim();
     const match = raw.match(/garden=([A-Za-z0-9_-]{5,16})/i) || raw.match(/\/garden\/([A-Za-z0-9_-]{5,16})/i);
     const code = match ? match[1] : raw;
-    await loadAndOpenGarden(code, false);
+    setBtnLoading(btnGardenJoin, true, "Memasuki Taman...");
+    try {
+      await loadAndOpenGarden(code, false);
+    } finally {
+      setBtnLoading(btnGardenJoin, false);
+    }
   });
 
   if (btnGardenHome) btnGardenHome.addEventListener("click", enterLandingMode);
@@ -9187,7 +9222,7 @@
   if (btnGardenWaterConfirm) btnGardenWaterConfirm.addEventListener("click", async () => {
     if (!activeGarden) return;
     const note = clampText(gardenNoteInput ? gardenNoteInput.value : "", 140);
-    btnGardenWaterConfirm.disabled = true;
+    setBtnLoading(btnGardenWaterConfirm, true, "Menyiram...");
     let updated = null;
     let today = activeGardenToday || getClientWibDateStr();
     let streakIncreased = false;
@@ -9286,7 +9321,7 @@
         note,
       });
     }
-    btnGardenWaterConfirm.disabled = false;
+    setBtnLoading(btnGardenWaterConfirm, false);
   });
 
   // Love Pulse ("🤍 Kirim Rindu"), Sanctuary Drawer, Memory Wall, Couple Song, Invite & .ics
@@ -10356,6 +10391,121 @@
     } catch (_) { return null; }
   }
 
+  function stopOraclePreview() {
+    if (oraclePreviewRaf) {
+      cancelAnimationFrame(oraclePreviewRaf);
+      oraclePreviewRaf = 0;
+    }
+    oraclePreviewState = null;
+  }
+
+  function startOraclePreview(o) {
+    stopOraclePreview();
+    if (!o) return;
+    const canvasEl = document.getElementById("oraclePreviewCanvas");
+    const auraEl = document.getElementById("oraclePreviewAura");
+    if (auraEl && o.luckyHex) {
+      auraEl.style.background = `radial-gradient(circle, ${o.luckyHex}99 0%, rgba(243, 201, 139, 0.22) 48%, transparent 72%)`;
+    }
+    if (!canvasEl || typeof canvasEl.getContext !== "function") return;
+    const pCtx = canvasEl.getContext("2d");
+    if (!pCtx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = 192, cssH = 192;
+    canvasEl.width = Math.round(cssW * dpr);
+    canvasEl.height = Math.round(cssH * dpr);
+    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const oFlowerId = validId(o.flowerId, FLOWER_META, "peony_higanbana");
+    const oColorId = validId(o.luckyColorId, COLOR_META, "default");
+    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.06 } });
+    const oPalBuilt = buildPalettes(oFlowerId, oColorId, "blood_moon", "single", "ring");
+    const oPals = oPalBuilt.palettes || oPalBuilt;
+    const oPalMax = oPalBuilt.palMax || oPals.map((arr) => (arr ? arr.length - 1 : 0));
+    const fSt = oFlower.update(5.4);
+    const pp = oFlower.petalPool;
+    const cw = 4.6, ch = 6.2;
+    const cols = Math.floor(cssW / cw), rows = Math.floor(cssH / ch);
+    const zb = createZBuffer(cols, rows);
+    const gridOx = Math.floor((cssW - cols * cw) * 0.5);
+    const gridOy = Math.floor((cssH - rows * ch) * 0.5);
+    const rMat = new Float32Array(9);
+    const wordStr = String(o.energyWord || "BLOOM").trim().toUpperCase() || "BLOOM";
+    const wordLen = wordStr.length;
+    const dlx = -0.35, dly = 0.65, dlz = -0.66;
+    oraclePreviewState = { yaw: 0.35 };
+
+    function tickPreview() {
+      if (!oraclePreviewState) return;
+      const modalEl = document.getElementById("oracleModal");
+      if (modalEl && modalEl.classList.contains("hidden")) {
+        stopOraclePreview();
+        return;
+      }
+      oraclePreviewState.yaw += 0.014;
+      buildRotMatrix(-0.22, oraclePreviewState.yaw, 0, rMat);
+      beginZBufferFrame(zb);
+      const cam = { rotM: rMat, fov: 225, cx: cssW * 0.5, cy: cssH * 0.52, gridOx, gridOy, cellW: cw, cellH: ch, camDist: 6.4 };
+      const fol = oFlower.foliage;
+      for (let i = 0; i < fol.count; i += 2) {
+        const k = i * 3;
+        plotPointToBuf(zb, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
+      }
+      if (fSt.hasPetals) {
+        for (let i = 0; i < pp.pCount; i += 2) {
+          const k = i * 3;
+          plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
+        }
+      }
+      if (fSt.hasFil) {
+        for (let i = 0; i < oFlower.fCount; i += 2) {
+          const k = i * 3;
+          plotPointToBuf(zb, cam, oFlower.fDynPts[k], oFlower.fDynPts[k + 1], oFlower.fDynPts[k + 2], oFlower.fRestNrm[k], oFlower.fRestNrm[k + 1], oFlower.fRestNrm[k + 2], MAT_FILAMENT, oFlower.fRim[i], 1.0, null, false);
+        }
+      }
+      if (fSt.hasTip) {
+        for (let i = 0; i < oFlower.tCount; i++) {
+          const k = i * 3;
+          plotPointToBuf(zb, cam, oFlower.tDynPts[k], oFlower.tDynPts[k + 1], oFlower.tDynPts[k + 2], oFlower.tRestNrm[k], oFlower.tRestNrm[k + 1], oFlower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
+        }
+      }
+      pCtx.clearRect(0, 0, cssW, cssH);
+      pCtx.font = '6.4px "JetBrains Mono", Consolas, monospace';
+      pCtx.textAlign = "center";
+      pCtx.textBaseline = "middle";
+      let lastCol = "";
+      for (let j = 0; j < zb.occCount; j++) {
+        const idx = zb.occList[j];
+        const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
+        const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
+        const ndotl = nx * dlx + ny * dly + nz * dlz;
+        const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.2);
+        const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
+        const lum = clamp(isP
+          ? (0.26 + 0.52 * Math.max(Math.max(0, ndotl), Math.max(0, -ndotl) * 0.42) + 0.24 * fresnel) * ao + 0.72 * rim
+          : (0.24 + 0.54 * Math.max(ndotl, 0.18) + 0.30 * rim) * ao, 0, 1);
+        const pal = oPals[mat] || oPals[MAT_PETAL];
+        if (!pal || !pal.length) continue;
+        const sIdx = clamp(Math.round(lum * (oPalMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
+        const col = pal[sIdx];
+        if (col !== lastCol) { pCtx.fillStyle = col; lastCol = col; }
+        const gx = idx % cols, gy = (idx / cols) | 0;
+        let ch = zb.cellOv[idx];
+        if (ch === null) {
+          if (isP && lum >= 0.44) {
+            const wp = (gx + gy) % (wordLen + 2);
+            ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+          } else {
+            ch = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+          }
+        }
+        pCtx.fillText(ch, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
+      }
+      oraclePreviewRaf = requestAnimationFrame(tickPreview);
+    }
+    tickPreview();
+  }
+
   function renderOracleResult(o) {
     if (!o) return;
     activeOracle = o;
@@ -10369,6 +10519,7 @@
     if (oracleLuckySwatch) oracleLuckySwatch.style.background = o.luckyHex;
     if (oracleLuckyColorName) oracleLuckyColorName.textContent = o.luckyColorName;
     if (oracleEnergyWord) oracleEnergyWord.textContent = o.energyWord;
+    startOraclePreview(o);
   }
 
   function applyOracleToScene(o) {
@@ -10392,6 +10543,7 @@
     if (saved) {
       renderOracleResult(saved);
     } else {
+      stopOraclePreview();
       activeOracle = null;
       if (oracleSealedStage) oracleSealedStage.classList.remove("hidden");
       if (oracleResultStage) oracleResultStage.classList.add("hidden");
@@ -10510,8 +10662,8 @@
   }
 
   if (doorOracle) doorOracle.addEventListener("click", openOracleModal);
-  if (btnOracleClose) btnOracleClose.addEventListener("click", () => setModalOpen(oracleModal, false));
-  if (oracleModal) oracleModal.addEventListener("click", (e) => { if (e.target === oracleModal) setModalOpen(oracleModal, false); });
+  if (btnOracleClose) btnOracleClose.addEventListener("click", () => { stopOraclePreview(); setModalOpen(oracleModal, false); });
+  if (oracleModal) oracleModal.addEventListener("click", (e) => { if (e.target === oracleModal) { stopOraclePreview(); setModalOpen(oracleModal, false); } });
   if (btnOracleDraw) {
     btnOracleDraw.addEventListener("click", () => {
       btnOracleDraw.classList.add("breaking");
@@ -10544,6 +10696,7 @@
       };
       if (typeof renderFlorioAiBox === "function") renderFlorioAiBox();
     }
+    stopOraclePreview();
     setModalOpen(oracleModal, false);
     enterStudioMode();
     showToast("✦ Bunga & makna takdirmu siap dirangkai di Studio");
@@ -10666,7 +10819,42 @@
     simTime = Math.max(simTime, 4.6);
   }
 
-  function renderContributorItems(targetEl, contribs) {
+  function focusGroupContributor(idx) {
+    if (!activeGroup) return;
+    const contribs = Array.isArray(activeGroup.contributions) ? activeGroup.contributions : [];
+    const focusBar = document.getElementById("groupFocusBar");
+    const focusLbl = document.getElementById("groupFocusLabel");
+    if (idx < 0 || idx >= contribs.length || idx === activeGroupFocusIdx) {
+      activeGroupFocusIdx = -1;
+      if (focusBar) focusBar.classList.add("hidden");
+      applyGroupBouquetVisuals(activeGroup);
+      renderGroupHud(activeGroup);
+      return;
+    }
+    activeGroupFocusIdx = idx;
+    const c = contribs[idx];
+    const fm = getFlowerMeta(c.flower || "velvet_rose");
+    state.arrangement = "single";
+    state.stemCount = 1;
+    state.flower = validId(c.flower, FLOWER_META, "velvet_rose");
+    state.secondaryFlower = "none";
+    state.filler = "none";
+    state.color = validId(c.color, COLOR_META, "default");
+    state.word = clampText(c.word || c.name || "BLOOM", 16).toUpperCase() || "BLOOM";
+    state.dnaOpen = 1.0;
+    state.dnaScale = 1.0;
+    userYaw = 0;
+    rebuildGeometry();
+    rebuildThemeAssets();
+    resetEffects();
+    simTime = Math.max(simTime, 4.6);
+    if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
+    if (focusLbl) focusLbl.textContent = `Menyorot: ${String(c.name || "Sahabat")} · ${fm.short || fm.name}`;
+    if (focusBar) focusBar.classList.remove("hidden");
+    renderGroupHud(activeGroup);
+  }
+
+  function renderContributorItems(targetEl, contribs, interactive = false) {
     if (!targetEl) return;
     targetEl.innerHTML = "";
     if (!Array.isArray(contribs) || contribs.length === 0) {
@@ -10676,9 +10864,17 @@
       targetEl.appendChild(empty);
       return;
     }
-    contribs.forEach((c) => {
-      const card = document.createElement("div");
-      card.className = "group-contrib-item";
+    contribs.forEach((c, idx) => {
+      const card = document.createElement(interactive ? "button" : "div");
+      card.className = interactive
+        ? `group-contrib-item group-contrib-card${activeGroupFocusIdx === idx ? " active" : ""}`
+        : "group-contrib-item";
+      if (interactive) {
+        card.type = "button";
+        card.dataset.cidx = String(idx);
+        card.setAttribute("aria-pressed", activeGroupFocusIdx === idx ? "true" : "false");
+        card.addEventListener("click", () => focusGroupContributor(idx));
+      }
       const top = document.createElement("div");
       top.className = "group-contrib-top";
       const nameEl = document.createElement("span");
@@ -10732,10 +10928,13 @@
     if (groupHudTitle) groupHudTitle.textContent = grp.title || "Buket Grup";
     if (groupHudSub) groupHudSub.textContent = `Untuk ${grp.recipient || "Sahabat"} · ${grp.is_delivered ? "Terkirim" : "Mengumpulkan ucapan"}`;
     if (groupCountPill) groupCountPill.textContent = `${contribs.length} Kuntum`;
-    renderContributorItems(groupHudList, contribs);
+    renderContributorItems(groupHudList, contribs, true);
     if (btnGroupAddStem) btnGroupAddStem.disabled = Boolean(grp.is_delivered || contribs.length >= 24);
     if (btnGroupDeliver) btnGroupDeliver.textContent = grp.is_delivered ? "Lihat Link Penerima" : "✦ Kirim ke Penerima";
   }
+
+  const btnGroupViewAllEl = document.getElementById("btnGroupViewAll");
+  if (btnGroupViewAllEl) btnGroupViewAllEl.addEventListener("click", () => focusGroupContributor(-1));
 
   function enterGroupMode(grp) {
     if (!grp) return;
@@ -10743,6 +10942,9 @@
       groupSavedDraft = Object.assign({}, state);
     }
     if (typeof stopWishesPolling === "function") stopWishesPolling();
+    activeGroupFocusIdx = -1;
+    const focusBar = document.getElementById("groupFocusBar");
+    if (focusBar) focusBar.classList.add("hidden");
     landingMode = false;
     gardenMode = false;
     wishesMode = false;
@@ -10828,8 +11030,7 @@
         showToast("Nama penerima dan namamu wajib diisi");
         return;
       }
-      btnGroupCreateSubmit.disabled = true;
-      btnGroupCreateSubmit.textContent = "Membuat link grup...";
+      setBtnLoading(btnGroupCreateSubmit, true, "Membuat Link...");
       const payload = {
         type: "group",
         title,
@@ -10882,8 +11083,7 @@
       } else {
         showToast("✦ Link kolaborasi grup siap dibagikan!");
       }
-      btnGroupCreateSubmit.disabled = false;
-      btnGroupCreateSubmit.textContent = "Buat Link Kolaborasi";
+      setBtnLoading(btnGroupCreateSubmit, false);
       enterGroupMode(grp);
     });
   }
@@ -10891,7 +11091,12 @@
   if (btnGroupJoinBtn) btnGroupJoinBtn.addEventListener("click", async () => {
     const raw = String(inputGroupJoinCode ? inputGroupJoinCode.value : "").trim();
     const match = raw.match(/group=([A-Za-z0-9_-]{5,16})/i) || raw.match(/\/group\/([A-Za-z0-9_-]{5,16})/i);
-    await loadAndOpenGroup(match ? match[1] : raw, false);
+    setBtnLoading(btnGroupJoinBtn, true, "Memasuki Grup...");
+    try {
+      await loadAndOpenGroup(match ? match[1] : raw, false);
+    } finally {
+      setBtnLoading(btnGroupJoinBtn, false);
+    }
   });
 
   if (btnGroupHome) btnGroupHome.addEventListener("click", enterLandingMode);
@@ -10916,8 +11121,7 @@
     const flowerId = contribFlowerSelect ? contribFlowerSelect.value : "velvet_rose";
     const colorId = contribColorSelect ? contribColorSelect.value : "default";
     const word = String(inputContribWord ? inputContribWord.value : "").trim().toUpperCase() || "BLOOM";
-    btnContribSubmit.disabled = true;
-    btnContribSubmit.textContent = "Menambahkan...";
+    setBtnLoading(btnContribSubmit, true, "Menambahkan...");
     let updated = null;
     if (!activeGroup.localOnly) {
       try {
@@ -10951,8 +11155,7 @@
     applyGroupBouquetVisuals(updated);
     renderGroupHud(updated);
     setModalOpen(groupContribModal, false);
-    btnContribSubmit.disabled = false;
-    btnContribSubmit.textContent = "Tambahkan ke Buket";
+    setBtnLoading(btnContribSubmit, false);
     if (typeof spawnLanternBurst === "function") spawnLanternBurst(curCx, curCy, 6);
     showToast(`✦ Kuntum bunga dari ${name} berhasil ditambahkan!`);
   });
@@ -10975,8 +11178,7 @@
       showToast("Tambahkan minimal 1 kuntum bunga dulu ya");
       return;
     }
-    btnGroupDeliver.disabled = true;
-    btnGroupDeliver.textContent = "Merangkai makna...";
+    setBtnLoading(btnGroupDeliver, true, "Merangkai Makna...");
     const grpSyn = await requestAtelierAI({
       mode: "group_synthesis",
       title: activeGroup.title,
@@ -11044,7 +11246,7 @@
     activeGroup = Object.assign({}, activeGroup, { is_delivered: true, delivered_bouquet_id: deliveredId });
     saveLocalGroup(activeGroup);
     renderGroupHud(activeGroup);
-    btnGroupDeliver.disabled = false;
+    setBtnLoading(btnGroupDeliver, false);
     openGroupDeliveredModal(finalUrl, activeGroup);
   });
 
@@ -12153,6 +12355,7 @@
       setModalOpen(gardenWaterModal, false);
       setModalOpen(gardenInviteModal, false);
       setModalOpen(gardenDrawer, false);
+      stopOraclePreview();
       setModalOpen(oracleModal, false);
       setModalOpen(groupCreateModal, false);
       setModalOpen(groupContribModal, false);

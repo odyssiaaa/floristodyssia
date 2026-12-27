@@ -120,3 +120,79 @@ CREATE POLICY "couple_gardens_public_update"
     AND streak_count <= 9999
     AND char_length(coalesce(daily_note, '')) <= 180
   );
+
+-- =========================================================================
+-- Optional Google OAuth User Linking & Cloud Synced Conservatory
+-- =========================================================================
+ALTER TABLE public.bouquets
+  ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_bouquets_user_id
+  ON public.bouquets (user_id)
+  WHERE user_id IS NOT NULL;
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS partner_b_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_couple_gardens_user_id
+  ON public.couple_gardens (user_id)
+  WHERE user_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_couple_gardens_partner_b_user_id
+  ON public.couple_gardens (partner_b_user_id)
+  WHERE partner_b_user_id IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS public.user_conservatory (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  item_type text NOT NULL DEFAULT 'bouquet' CHECK (item_type IN ('bouquet', 'garden')),
+  item_key text NOT NULL CHECK (char_length(item_key) BETWEEN 1 AND 240),
+  title text NOT NULL DEFAULT '' CHECK (char_length(title) <= 120),
+  sender text DEFAULT '' CHECK (char_length(coalesce(sender, '')) <= 80),
+  saved_date text DEFAULT '' CHECK (char_length(coalesce(saved_date, '')) <= 32),
+  url text NOT NULL CHECK (char_length(url) BETWEEN 1 AND 512),
+  meta jsonb DEFAULT '{}'::jsonb CHECK (jsonb_typeof(meta) = 'object' AND pg_column_size(meta) < 8192),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, item_type, item_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_conservatory_user_updated
+  ON public.user_conservatory (user_id, updated_at DESC);
+
+ALTER TABLE public.user_conservatory ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.user_conservatory FROM anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_conservatory TO authenticated;
+
+DROP POLICY IF EXISTS "user_conservatory_select_own" ON public.user_conservatory;
+CREATE POLICY "user_conservatory_select_own"
+  ON public.user_conservatory
+  FOR SELECT
+  TO authenticated
+  USING ((select auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "user_conservatory_insert_own" ON public.user_conservatory;
+CREATE POLICY "user_conservatory_insert_own"
+  ON public.user_conservatory
+  FOR INSERT
+  TO authenticated
+  WITH CHECK ((select auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "user_conservatory_update_own" ON public.user_conservatory;
+CREATE POLICY "user_conservatory_update_own"
+  ON public.user_conservatory
+  FOR UPDATE
+  TO authenticated
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
+
+DROP POLICY IF EXISTS "user_conservatory_delete_own" ON public.user_conservatory;
+CREATE POLICY "user_conservatory_delete_own"
+  ON public.user_conservatory
+  FOR DELETE
+  TO authenticated
+  USING ((select auth.uid()) = user_id);

@@ -4,6 +4,7 @@ const crypto = require("crypto");
 
 const ID_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const ID_RE = /^[A-Za-z0-9_-]{5,16}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_WORLDS = ["sky", "land", "underwater"];
 const GARDEN_SELECT = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,created_at";
 
@@ -22,6 +23,57 @@ const ADMIN_PASS_HASH = String(
   "8a3e0aac0962e3b4c7c015df09e24c9c4afd25f56f1e43d8586c8ecb1e03e9e2"
 ).trim().toLowerCase();
 
+function getPublicSupabaseConfig() {
+  const url = String(
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    ""
+  ).trim().replace(/\/+$/, "");
+  const anonKey = String(
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
+    ""
+  ).trim();
+  return { url, anonKey };
+}
+
+async function resolveVerifiedUserId(req, url, key) {
+  if (!url || !key || !req || !req.headers) return null;
+  const auth = String(req.headers.authorization || req.headers.Authorization || "").trim();
+  if (!auth.startsWith("Bearer ")) return null;
+  const token = auth.slice(7).trim();
+  if (token.length < 20) return null;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 1200) : null;
+  try {
+    const resp = await fetch(`${url}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const uid = data && typeof data.id === "string" ? data.id.trim() : "";
+    return UUID_RE.test(uid) ? uid : null;
+  } catch (_) {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function isMissingUserIdColumnError(status, detail) {
+  if (status !== 400) return false;
+  const s = String(detail || "");
+  return /user_id|partner_b_user_id|PGRST204/i.test(s);
+}
+
 function getSupabaseConfig() {
   const url = String(
     process.env.SUPABASE_URL ||
@@ -29,15 +81,15 @@ function getSupabaseConfig() {
     ""
   ).trim().replace(/\/+$/, "");
   const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
-  const key = String(
-    serviceKey ||
+  const anonKey = String(
     process.env.SUPABASE_ANON_KEY ||
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
     ""
   ).trim();
-  return { url, key, serviceKey };
+  const key = serviceKey || anonKey;
+  return { url, key, serviceKey, anonKey };
 }
 
 function isValidAdminToken(token) {
@@ -129,6 +181,16 @@ module.exports = async function handler(req, res) {
 
   if (method === "GET") {
     const reqUrl = new URL(req.url || "/", CANONICAL_BASE);
+    const wantConfig = String((req.query && req.query.config) || reqUrl.searchParams.get("config") || "").trim().toLowerCase();
+    if (wantConfig === "1" || wantConfig === "true") {
+      const pub = getPublicSupabaseConfig();
+      return sendJson(res, 200, {
+        ok: true,
+        configured: Boolean(pub.url && pub.anonKey),
+        supabaseUrl: pub.url,
+        supabaseAnonKey: pub.anonKey,
+      });
+    }
     const reqType = String((req.query && req.query.type) || reqUrl.searchParams.get("type") || "").trim().toLowerCase();
     const gardenParam = String((req.query && req.query.garden) || reqUrl.searchParams.get("garden") || "").trim();
     const idParam = String((req.query && req.query.id) || reqUrl.searchParams.get("id") || "").trim();
@@ -288,7 +350,15 @@ module.exports = async function handler(req, res) {
       };
       if (note) patchBody.daily_note = note;
 
-      const patchResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
+      const { anonKey } = getSupabaseConfig();
+      const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
+      const patchWithUser = Object.assign({}, patchBody);
+      if (verifiedUserId) {
+        if (partner === "a") patchWithUser.user_id = verifiedUserId;
+        else patchWithUser.partner_b_user_id = verifiedUserId;
+      }
+
+      let patchResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: {
           apikey: key,
@@ -296,8 +366,26 @@ module.exports = async function handler(req, res) {
           "Content-Type": "application/json",
           Prefer: "return=minimal",
         },
-        body: JSON.stringify(patchBody),
+        body: JSON.stringify(patchWithUser),
       });
+      if (!patchResp.ok && verifiedUserId) {
+        const retryDetail = await patchResp.text().catch(() => "");
+        if (isMissingUserIdColumnError(patchResp.status, retryDetail)) {
+          patchResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify(patchBody),
+          });
+        } else {
+          console.error("[api/bouquet] Supabase garden PATCH write error:", patchResp.status, retryDetail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: patchResp.status });
+        }
+      }
       if (!patchResp.ok) {
         const detail = await patchResp.text().catch(() => "");
         console.error("[api/bouquet] Supabase garden PATCH write error:", patchResp.status, detail.slice(0, 200));
@@ -318,7 +406,7 @@ module.exports = async function handler(req, res) {
   }
 
   // POST — store bouquet snapshot in Supabase & return short link (?g=XXXXXX)
-  const { url, key, serviceKey } = getSupabaseConfig();
+  const { url, key, serviceKey, anonKey } = getSupabaseConfig();
   if (!url || !key) {
     return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
   }
@@ -344,6 +432,7 @@ module.exports = async function handler(req, res) {
     const tint = sanitizeGardenText(body.tint, 32) || "default";
     const dailyNote = sanitizeGardenText(body.daily_note, 180);
     const today = getWibDateStr(0);
+    const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const id = generateShortId(6);
@@ -360,8 +449,9 @@ module.exports = async function handler(req, res) {
         last_watered_b: null,
         daily_note: dailyNote,
       };
+      const rowToSend = verifiedUserId ? Object.assign({}, row, { user_id: verifiedUserId }) : row;
       try {
-        const resp = await fetch(`${url}/rest/v1/couple_gardens`, {
+        let resp = await fetch(`${url}/rest/v1/couple_gardens`, {
           method: "POST",
           headers: {
             apikey: key,
@@ -369,8 +459,32 @@ module.exports = async function handler(req, res) {
             "Content-Type": "application/json",
             Prefer: "return=minimal",
           },
-          body: JSON.stringify(row),
+          body: JSON.stringify(rowToSend),
         });
+        if (!resp.ok && verifiedUserId) {
+          const retryDetail = await resp.text().catch(() => "");
+          if (isMissingUserIdColumnError(resp.status, retryDetail)) {
+            resp = await fetch(`${url}/rest/v1/couple_gardens`, {
+              method: "POST",
+              headers: {
+                apikey: key,
+                Authorization: `Bearer ${key}`,
+                "Content-Type": "application/json",
+                Prefer: "return=minimal",
+              },
+              body: JSON.stringify(row),
+            });
+          } else if (resp.status !== 409) {
+            console.error("[api/bouquet] Supabase garden POST error:", resp.status, retryDetail.slice(0, 200));
+            return sendJson(res, 502, {
+              ok: false,
+              fallback: true,
+              error: "Upstream write error",
+              status: resp.status,
+              detail: retryDetail.slice(0, 200),
+            });
+          }
+        }
         if (resp.status === 409) continue;
         if (!resp.ok) {
           const detail = await resp.text().catch(() => "");
@@ -476,11 +590,14 @@ module.exports = async function handler(req, res) {
     : new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
 
   const cleanupPromise = cleanupExpiredBouquets(url, serviceKey);
+  const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
   const maxAttempts = useCustomSlug ? 1 : 3;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const id = useCustomSlug ? rawCustomSlug : generateShortId(6);
+    const baseInsert = { id, payload, expires_at: expiresAt };
+    const insertRow = verifiedUserId ? Object.assign({}, baseInsert, { user_id: verifiedUserId }) : baseInsert;
     try {
-      const resp = await fetch(`${url}/rest/v1/bouquets`, {
+      let resp = await fetch(`${url}/rest/v1/bouquets`, {
         method: "POST",
         headers: {
           apikey: key,
@@ -488,8 +605,32 @@ module.exports = async function handler(req, res) {
           "Content-Type": "application/json",
           Prefer: "return=minimal",
         },
-        body: JSON.stringify({ id, payload, expires_at: expiresAt }),
+        body: JSON.stringify(insertRow),
       });
+      if (!resp.ok && verifiedUserId) {
+        const retryDetail = await resp.text().catch(() => "");
+        if (isMissingUserIdColumnError(resp.status, retryDetail)) {
+          resp = await fetch(`${url}/rest/v1/bouquets`, {
+            method: "POST",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify(baseInsert),
+          });
+        } else if (resp.status !== 409) {
+          console.error("[api/bouquet] Supabase POST error:", resp.status, retryDetail.slice(0, 200));
+          return sendJson(res, 502, {
+            ok: false,
+            fallback: true,
+            error: "Upstream write error",
+            status: resp.status,
+            detail: retryDetail.slice(0, 200),
+          });
+        }
+      }
       if (resp.status === 409) {
         if (useCustomSlug) {
           return sendJson(res, 409, { ok: false, error: "Custom slug already exists" });

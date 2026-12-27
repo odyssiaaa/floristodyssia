@@ -34,7 +34,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261246" />
+  <link rel="stylesheet" href="style.css?v=20261247" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -113,6 +113,43 @@
         </div>
         <input id="headerVolumeSlider" class="vol-slider audio-pop-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master" title="Volume Master (0%–100%)" />
         <button id="btnAmbientToggle" type="button" class="btn-outline btn-compact audio-ambient-btn" aria-pressed="false">🌌 Suara Alam: Off</button>
+      </div>
+    </div>
+
+    <!-- Optional Google Login / Account Dropdown -->
+    <div id="authHeaderWrap" class="header-popover-wrap auth-header-wrap hide-gift">
+      <button id="btnGoogleLogin" type="button" class="icon-pill auth-login-pill" title="Masuk opsional dengan Google untuk sinkronisasi Koleksiku" aria-label="Masuk dengan Google">
+        <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#EA4335" d="M12 5.04c1.66 0 3.15.57 4.32 1.69l3.24-3.24C17.6 1.66 15.04.6 12 .6 7.36.6 3.36 3.26 1.41 7.14l3.77 2.93C6.07 7.21 8.79 5.04 12 5.04z"/>
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45c-.28 1.49-1.12 2.75-2.38 3.6l3.66 2.84c2.14-1.97 3.76-4.88 3.76-8.47z"/>
+          <path fill="#FBBC05" d="M5.18 14.07A7.12 7.12 0 0 1 4.8 12c0-.72.13-1.42.38-2.07L1.41 7.01A11.4 11.4 0 0 0 .6 12c0 1.84.44 3.58 1.22 5.12l3.36-3.05z"/>
+          <path fill="#34A853" d="M12 23.4c3.04 0 5.59-1.01 7.45-2.73l-3.66-2.84c-1.01.68-2.3 1.09-3.79 1.09-3.21 0-5.93-2.17-6.82-5.03l-3.36 3.05C3.78 20.82 7.56 23.4 12 23.4z"/>
+        </svg>
+        <span class="auth-login-label">Masuk Google</span>
+      </button>
+      <button id="btnAuthProfile" type="button" class="icon-pill auth-profile-pill hidden" hidden aria-expanded="false" aria-controls="authMenuPopover" aria-label="Menu Akun">
+        <span class="auth-avatar-wrap">
+          <img id="authAvatarImg" class="auth-avatar-img hidden" alt="" width="28" height="28" referrerpolicy="no-referrer" />
+          <span id="authAvatarFallback" class="auth-avatar-fallback" aria-hidden="true">F</span>
+        </span>
+        <span id="authUserName" class="auth-user-name">Tamu</span>
+      </button>
+      <div id="authMenuPopover" class="header-popover auth-popover hidden" hidden role="menu" aria-label="Menu Akun Google">
+        <div class="auth-pop-head">
+          <strong id="authMenuName" class="auth-menu-name"></strong>
+          <span id="authMenuEmail" class="auth-menu-email"></span>
+          <span class="auth-sync-tag">Tersinkron Cloud</span>
+        </div>
+        <button id="btnAuthConservatory" type="button" class="menu-pop-item" role="menuitem">
+          <span>Koleksiku (Tersinkron)</span>
+        </button>
+        <button id="btnAuthGardens" type="button" class="menu-pop-item" role="menuitem">
+          <span>Taman Berduaku</span>
+        </button>
+        <div class="auth-pop-sep" aria-hidden="true"></div>
+        <button id="btnAuthSignOut" type="button" class="menu-pop-item auth-signout-item" role="menuitem">
+          <span>Keluar</span>
+        </button>
       </div>
     </div>
 
@@ -1332,9 +1369,10 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261246"></script>
-  <script src="qr.js?v=20261246"></script>
-  <script src="audio.js?v=20261246"></script>
-  <script src="app.js?v=20261246"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script src="flowers.js?v=20261247"></script>
+  <script src="qr.js?v=20261247"></script>
+  <script src="audio.js?v=20261247"></script>
+  <script src="app.js?v=20261247"></script>
 </body>
 </html>

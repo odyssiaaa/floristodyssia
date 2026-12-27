@@ -573,6 +573,23 @@
   const btnGardenJoin = document.getElementById("btnGardenJoin");
   const conservatoryGardensWrap = document.getElementById("conservatoryGardensWrap");
   const conservatoryGardenList = document.getElementById("conservatoryGardenList");
+  const authHeaderWrap = document.getElementById("authHeaderWrap");
+  const btnGoogleLogin = document.getElementById("btnGoogleLogin");
+  const btnAuthProfile = document.getElementById("btnAuthProfile");
+  const authAvatarImg = document.getElementById("authAvatarImg");
+  const authAvatarFallback = document.getElementById("authAvatarFallback");
+  const authUserName = document.getElementById("authUserName");
+  const authMenuPopover = document.getElementById("authMenuPopover");
+  const authMenuName = document.getElementById("authMenuName");
+  const authMenuEmail = document.getElementById("authMenuEmail");
+  const btnAuthConservatory = document.getElementById("btnAuthConservatory");
+  const btnAuthGardens = document.getElementById("btnAuthGardens");
+  const btnAuthSignOut = document.getElementById("btnAuthSignOut");
+
+  let supabaseClient = null;
+  let currentAuthSession = null;
+  let currentAuthUser = null;
+  let cloudSyncInFlight = false;
 
   const GARDEN_ARCHIVE_KEY = "odyssia_couple_gardens";
   let landingMode = false;
@@ -3370,7 +3387,7 @@
       try {
         const res = await fetch("/api/bouquet", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
           body: JSON.stringify({ payload }),
           signal: ctrl ? ctrl.signal : undefined,
         });
@@ -7041,8 +7058,10 @@
   function closeHeaderPopovers() {
     if (audioPopover) setModalOpen(audioPopover, false);
     if (headerMenuPopover) setModalOpen(headerMenuPopover, false);
+    if (authMenuPopover) setModalOpen(authMenuPopover, false);
     if (btnAudioPopover) btnAudioPopover.setAttribute("aria-expanded", "false");
     if (btnHeaderMenu) btnHeaderMenu.setAttribute("aria-expanded", "false");
+    if (btnAuthProfile) btnAuthProfile.setAttribute("aria-expanded", "false");
   }
   if (btnAudioPopover && audioPopover) {
     btnAudioPopover.addEventListener("click", (e) => {
@@ -7385,14 +7404,22 @@
       const href = activeGiftShortId ? `${CANONICAL_ORIGIN}/g/${activeGiftShortId}` : window.location.href;
       const list = loadConservatory().filter((item) => item && item.url !== href);
       const fm = getFlowerMeta(state.flower);
-      list.unshift({
+      const entry = {
         id: activeGiftShortId || "",
         title: fm.short || fm.name,
         sender: state.sender.trim() || "Pengirim Rahasia",
         date: new Date().toISOString().slice(0, 10),
         url: href,
-      });
+      };
+      list.unshift(entry);
       localStorage.setItem(CONSERVATORY_KEY, JSON.stringify(list.slice(0, 30)));
+      upsertCloudConservatoryItem("bouquet", entry.id || entry.url, {
+        title: entry.title,
+        sender: entry.sender,
+        saved_date: entry.date,
+        url: entry.url,
+        meta: { id: entry.id },
+      });
     } catch (_) {}
   }
   function renderConservatoryModal() {
@@ -7471,6 +7498,7 @@
       del.addEventListener("click", () => {
         const next = loadConservatory().filter((_, i) => i !== idx);
         try { localStorage.setItem(CONSERVATORY_KEY, JSON.stringify(next)); } catch (_) {}
+        deleteCloudConservatoryItem("bouquet", item.id || item.url);
         renderConservatoryModal();
         updateLandingConservatoryBadge();
       });
@@ -7615,6 +7643,13 @@
       localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify(list.slice(0, 20)));
     } catch (_) {}
     updateLandingConservatoryBadge();
+    upsertCloudConservatoryItem("garden", g.id, {
+      title: `${g.partner_a || "Pasangan A"} & ${g.partner_b || "Pasangan B"}`,
+      sender: `Streak ${Math.max(1, Number(g.streak_count) || 1)} hari`,
+      saved_date: g.last_watered_a || g.last_watered_b || getClientWibDateStr(),
+      url: `${CANONICAL_ORIGIN}/?garden=${encodeURIComponent(g.id)}`,
+      meta: g,
+    });
   }
 
   function removeGardenFromArchive(id) {
@@ -7622,6 +7657,7 @@
       const list = loadGardenArchive().filter((x) => x && x.id !== id);
       localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify(list));
     } catch (_) {}
+    deleteCloudConservatoryItem("garden", id);
   }
 
   function updateLandingConservatoryBadge() {
@@ -7931,7 +7967,7 @@
     try {
       const res = await fetch("/api/bouquet", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
         body: JSON.stringify({
           type: "garden",
           partner_a: partnerA,
@@ -7995,7 +8031,7 @@
       try {
         const res = await fetch("/api/bouquet", {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
           body: JSON.stringify({
             type: "garden",
             id: activeGarden.id,
@@ -8068,6 +8104,318 @@
       showToast(shareUrl);
     }
   });
+
+  // =========================================================================
+  // 8. Optional Google Login (Supabase OAuth) & Cloud Sync
+  // =========================================================================
+  function getAuthHeaders() {
+    if (currentAuthSession && typeof currentAuthSession.access_token === "string" && currentAuthSession.access_token.length > 20) {
+      return { Authorization: `Bearer ${currentAuthSession.access_token}` };
+    }
+    return {};
+  }
+
+  function renderAuthUI(user) {
+    if (!btnGoogleLogin || !btnAuthProfile) return;
+    if (!user) {
+      btnGoogleLogin.hidden = false;
+      btnGoogleLogin.classList.remove("hidden");
+      btnAuthProfile.hidden = true;
+      btnAuthProfile.classList.add("hidden");
+      btnAuthProfile.setAttribute("aria-expanded", "false");
+      if (authMenuPopover) setModalOpen(authMenuPopover, false);
+      return;
+    }
+    const meta = user.user_metadata || {};
+    const fullName = clampText(meta.full_name || meta.name || (user.email ? user.email.split("@")[0] : "Tamu"), 48) || "Tamu";
+    const firstName = fullName.split(/\s+/)[0] || fullName;
+    const initial = (firstName[0] || "F").toUpperCase();
+    const avatarUrl = typeof meta.avatar_url === "string" && /^https:\/\//i.test(meta.avatar_url)
+      ? meta.avatar_url
+      : (typeof meta.picture === "string" && /^https:\/\//i.test(meta.picture) ? meta.picture : "");
+
+    if (authUserName) authUserName.textContent = firstName;
+    if (authMenuName) authMenuName.textContent = fullName;
+    if (authMenuEmail) authMenuEmail.textContent = user.email || "";
+    if (authAvatarFallback) authAvatarFallback.textContent = initial;
+
+    if (authAvatarImg && authAvatarFallback) {
+      if (avatarUrl) {
+        authAvatarImg.onload = () => {
+          authAvatarImg.classList.remove("hidden");
+          authAvatarFallback.classList.add("hidden");
+        };
+        authAvatarImg.onerror = () => {
+          authAvatarImg.classList.add("hidden");
+          authAvatarFallback.classList.remove("hidden");
+        };
+        if (authAvatarImg.getAttribute("src") !== avatarUrl) authAvatarImg.src = avatarUrl;
+      } else {
+        authAvatarImg.classList.add("hidden");
+        authAvatarFallback.classList.remove("hidden");
+      }
+    }
+
+    btnGoogleLogin.hidden = true;
+    btnGoogleLogin.classList.add("hidden");
+    btnAuthProfile.hidden = false;
+    btnAuthProfile.classList.remove("hidden");
+  }
+
+  async function upsertCloudConservatoryItem(itemType, itemKey, fields) {
+    if (!supabaseClient || !currentAuthUser || !itemKey) return;
+    try {
+      const safeKey = String(itemKey).slice(0, 240);
+      const safeUrl = /^https:\/\//i.test(String(fields.url || "")) ? String(fields.url).slice(0, 512) : `${CANONICAL_ORIGIN}/`;
+      await supabaseClient.from("user_conservatory").upsert({
+        user_id: currentAuthUser.id,
+        item_type: itemType === "garden" ? "garden" : "bouquet",
+        item_key: safeKey,
+        title: String(fields.title || "").slice(0, 120),
+        sender: String(fields.sender || "").slice(0, 80),
+        saved_date: String(fields.saved_date || "").slice(0, 32),
+        url: safeUrl,
+        meta: fields.meta && typeof fields.meta === "object" ? fields.meta : {},
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,item_type,item_key" });
+    } catch (_) {}
+  }
+
+  async function deleteCloudConservatoryItem(itemType, itemKey) {
+    if (!supabaseClient || !currentAuthUser || !itemKey) return;
+    try {
+      await supabaseClient
+        .from("user_conservatory")
+        .delete()
+        .eq("user_id", currentAuthUser.id)
+        .eq("item_type", itemType === "garden" ? "garden" : "bouquet")
+        .eq("item_key", String(itemKey).slice(0, 240));
+    } catch (_) {}
+  }
+
+  async function syncCloudConservatoryAndGardens() {
+    if (!supabaseClient || !currentAuthUser || cloudSyncInFlight) return;
+    cloudSyncInFlight = true;
+    try {
+      const uid = currentAuthUser.id;
+      const localBouquets = loadConservatory();
+      const localGardens = loadGardenArchive();
+      const batch = [];
+      localBouquets.forEach((b) => {
+        if (!b || !b.url) return;
+        const safeUrl = /^https:\/\//i.test(String(b.url)) ? String(b.url).slice(0, 512) : "";
+        if (!safeUrl) return;
+        batch.push({
+          user_id: uid,
+          item_type: "bouquet",
+          item_key: String(b.id || safeUrl).slice(0, 240),
+          title: String(b.title || "Buket 3D").slice(0, 120),
+          sender: String(b.sender || "").slice(0, 80),
+          saved_date: String(b.date || "").slice(0, 32),
+          url: safeUrl,
+          meta: { id: b.id || "" },
+          updated_at: new Date().toISOString(),
+        });
+      });
+      localGardens.forEach((g) => {
+        if (!g || !g.id || g.localOnly) return;
+        batch.push({
+          user_id: uid,
+          item_type: "garden",
+          item_key: String(g.id).slice(0, 240),
+          title: `${g.partner_a || "A"} & ${g.partner_b || "B"}`.slice(0, 120),
+          sender: `Streak ${Math.max(1, Number(g.streak_count) || 1)} hari`,
+          saved_date: String(g.last_watered_a || g.last_watered_b || getClientWibDateStr()).slice(0, 32),
+          url: `${CANONICAL_ORIGIN}/?garden=${encodeURIComponent(g.id)}`,
+          meta: g,
+          updated_at: new Date().toISOString(),
+        });
+      });
+
+      if (batch.length > 0) {
+        await supabaseClient
+          .from("user_conservatory")
+          .upsert(batch, { onConflict: "user_id,item_type,item_key" });
+      }
+
+      const { data: cloudRows, error: cloudErr } = await supabaseClient
+        .from("user_conservatory")
+        .select("item_type,item_key,title,sender,saved_date,url,meta")
+        .eq("user_id", uid)
+        .order("updated_at", { ascending: false })
+        .limit(60);
+
+      if (!cloudErr && Array.isArray(cloudRows)) {
+        const mergedBouquets = new Map();
+        cloudRows.filter((r) => r.item_type === "bouquet").forEach((r) => {
+          const u = /^https:\/\//i.test(String(r.url || "")) ? r.url : "";
+          if (!u) return;
+          mergedBouquets.set(u, {
+            id: (r.meta && r.meta.id) || "",
+            title: r.title || "Buket 3D",
+            sender: r.sender || "Pengirim Rahasia",
+            date: r.saved_date || "",
+            url: u,
+          });
+        });
+        localBouquets.forEach((b) => {
+          if (b && b.url && !mergedBouquets.has(b.url)) mergedBouquets.set(b.url, b);
+        });
+        try {
+          localStorage.setItem(CONSERVATORY_KEY, JSON.stringify([...mergedBouquets.values()].slice(0, 30)));
+        } catch (_) {}
+
+        const mergedGardens = new Map();
+        const mergeGardenRow = (g) => {
+          if (!g || !g.id) return;
+          const prev = mergedGardens.get(g.id);
+          if (!prev || (Number(g.streak_count) || 1) >= (Number(prev.streak_count) || 1)) {
+            mergedGardens.set(g.id, g);
+          }
+        };
+        cloudRows.filter((r) => r.item_type === "garden" && r.meta && r.meta.id).forEach((r) => mergeGardenRow(r.meta));
+        localGardens.forEach(mergeGardenRow);
+
+        try {
+          const { data: linkedGardens, error: lgErr } = await supabaseClient
+            .from("couple_gardens")
+            .select("id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,created_at")
+            .or(`user_id.eq.${uid},partner_b_user_id.eq.${uid}`)
+            .limit(20);
+          if (!lgErr && Array.isArray(linkedGardens)) {
+            linkedGardens.forEach(mergeGardenRow);
+          }
+        } catch (_) {}
+
+        try {
+          localStorage.setItem(GARDEN_ARCHIVE_KEY, JSON.stringify([...mergedGardens.values()].slice(0, 20)));
+        } catch (_) {}
+      }
+
+      updateLandingConservatoryBadge();
+      if (conservatoryModal && !conservatoryModal.classList.contains("hidden")) {
+        renderConservatoryModal();
+      }
+    } catch (_) {
+    } finally {
+      cloudSyncInFlight = false;
+    }
+  }
+
+  async function waitForSupabaseGlobal(maxMs = 4500) {
+    const start = Date.now();
+    while (Date.now() - start < maxMs) {
+      if (window.supabase && typeof window.supabase.createClient === "function") return true;
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    return false;
+  }
+
+  async function initSupabaseAuth() {
+    if (window.location.protocol === "file:") return;
+    try {
+      const res = await fetch("/api/bouquet?config=1", { cache: "no-store" });
+      if (!res.ok) return;
+      const cfg = await res.json();
+      if (!cfg || !cfg.configured || !cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
+      const ready = await waitForSupabaseGlobal();
+      if (!ready) return;
+
+      supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
+      });
+
+      const { data } = await supabaseClient.auth.getSession();
+      currentAuthSession = data && data.session ? data.session : null;
+      currentAuthUser = currentAuthSession && currentAuthSession.user ? currentAuthSession.user : null;
+      renderAuthUI(currentAuthUser);
+      if (currentAuthUser) syncCloudConservatoryAndGardens();
+
+      supabaseClient.auth.onAuthStateChange((event, session) => {
+        currentAuthSession = session || null;
+        currentAuthUser = session && session.user ? session.user : null;
+        renderAuthUI(currentAuthUser);
+        if (event === "SIGNED_IN" && currentAuthUser) {
+          try {
+            const cleanUrl = new URL(window.location.href);
+            if (cleanUrl.searchParams.has("code")) {
+              cleanUrl.searchParams.delete("code");
+              window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+            }
+          } catch (_) {}
+          syncCloudConservatoryAndGardens();
+          const meta = currentAuthUser.user_metadata || {};
+          const nm = clampText(meta.full_name || meta.name || "Tamu", 32).split(/\s+/)[0] || "Tamu";
+          showToast(`Masuk sebagai ${nm} · Koleksi tersinkron`);
+        } else if (event === "SIGNED_OUT") {
+          showToast("Anda telah keluar dari akun Google");
+        }
+      });
+    } catch (_) {}
+  }
+
+  if (btnGoogleLogin) {
+    btnGoogleLogin.addEventListener("click", async () => {
+      if (!supabaseClient) {
+        showToast("Login Google sedang disiapkan — coba sebentar lagi");
+        return;
+      }
+      btnGoogleLogin.disabled = true;
+      try {
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo },
+        });
+        if (error) {
+          console.error("[Auth] Google OAuth error:", error.message || error);
+          showToast("Gagal membuka login Google");
+        }
+      } catch (_) {
+        showToast("Gagal membuka login Google");
+      } finally {
+        btnGoogleLogin.disabled = false;
+      }
+    });
+  }
+  if (btnAuthProfile && authMenuPopover) {
+    btnAuthProfile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = authMenuPopover.classList.contains("hidden");
+      closeHeaderPopovers();
+      if (willOpen) {
+        setModalOpen(authMenuPopover, true);
+        btnAuthProfile.setAttribute("aria-expanded", "true");
+      }
+    });
+  }
+  if (btnAuthConservatory) {
+    btnAuthConservatory.addEventListener("click", () => {
+      closeHeaderPopovers();
+      if (currentAuthUser) syncCloudConservatoryAndGardens();
+      renderConservatoryModal();
+      setModalOpen(conservatoryModal, true);
+    });
+  }
+  if (btnAuthGardens) {
+    btnAuthGardens.addEventListener("click", () => {
+      closeHeaderPopovers();
+      openGardenCreateModal();
+    });
+  }
+  if (btnAuthSignOut) {
+    btnAuthSignOut.addEventListener("click", async () => {
+      closeHeaderPopovers();
+      if (!supabaseClient) return;
+      try { await supabaseClient.auth.signOut(); } catch (_) {}
+    });
+  }
+
+  initSupabaseAuth();
 
   updateLandingConservatoryBadge();
 

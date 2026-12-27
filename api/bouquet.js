@@ -18,15 +18,16 @@ function getSupabaseConfig() {
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
     ""
   ).trim().replace(/\/+$/, "");
+  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
   const key = String(
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    serviceKey ||
     process.env.SUPABASE_ANON_KEY ||
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY ||
     ""
   ).trim();
-  return { url, key };
+  return { url, key, serviceKey };
 }
 
 function isValidAdminToken(token) {
@@ -73,6 +74,32 @@ async function readJsonBody(req) {
     });
     req.on("error", reject);
   });
+}
+
+async function cleanupExpiredBouquets(url, serviceKey) {
+  if (!url || !serviceKey) return;
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 1200) : null;
+  try {
+    const nowIso = encodeURIComponent(new Date().toISOString());
+    const endpoint = `${url}/rest/v1/bouquets?expires_at=not.is.null&expires_at=lt.${nowIso}`;
+    const resp = await fetch(endpoint, {
+      method: "DELETE",
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        Prefer: "return=minimal",
+      },
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    if (!resp.ok) {
+      console.warn("[api/bouquet] Expired cleanup returned status:", resp.status);
+    }
+  } catch (err) {
+    console.warn("[api/bouquet] Expired cleanup skipped:", err && err.message ? err.message : err);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 module.exports = async function handler(req, res) {
@@ -140,7 +167,7 @@ module.exports = async function handler(req, res) {
   }
 
   // POST — store bouquet snapshot in Supabase & return short link (?g=XXXXXX)
-  const { url, key } = getSupabaseConfig();
+  const { url, key, serviceKey } = getSupabaseConfig();
   if (!url || !key) {
     return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
   }
@@ -227,6 +254,7 @@ module.exports = async function handler(req, res) {
     ? null
     : new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
 
+  const cleanupPromise = cleanupExpiredBouquets(url, serviceKey);
   const maxAttempts = useCustomSlug ? 1 : 3;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const id = useCustomSlug ? rawCustomSlug : generateShortId(6);
@@ -258,6 +286,7 @@ module.exports = async function handler(req, res) {
           detail: detail.slice(0, 200),
         });
       }
+      await cleanupPromise;
       const shortUrl = `${CANONICAL_BASE}/g/${id}`;
       return sendJson(res, 201, {
         ok: true,

@@ -4,7 +4,7 @@
  */
 "use strict";
 
-const CACHE_NAME = "fo-atelier-v20261243";
+const CACHE_NAME = "fo-atelier-v20261244";
 const CORE_ASSETS = [
   "/",
   "/index.html",
@@ -56,7 +56,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_vercel/")) return;
 
   event.respondWith(
     fetch(req)

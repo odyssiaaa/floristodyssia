@@ -1642,10 +1642,10 @@
       : '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const rect = canvas.getBoundingClientRect();
-    viewW = Math.max(1, Math.round(rect.width || window.innerWidth));
-    viewH = Math.max(1, Math.round(rect.height || (window.visualViewport ? window.visualViewport.height : window.innerHeight)));
-    canvas.width = Math.floor(viewW * dpr);
-    canvas.height = Math.floor(viewH * dpr);
+    viewW = Math.max(1, Math.round(rect.width || window.innerWidth || document.documentElement.clientWidth || 360));
+    viewH = Math.max(1, Math.round(rect.height || (window.visualViewport ? window.visualViewport.height : 0) || window.innerHeight || document.documentElement.clientHeight || 640));
+    canvas.width = Math.max(1, Math.floor(viewW * dpr));
+    canvas.height = Math.max(1, Math.floor(viewH * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cols = Math.max(40, Math.floor(viewW / liveCellW));
     const rows = Math.max(30, Math.floor(viewH / liveCellH));
@@ -1654,6 +1654,9 @@
   resize();
   window.addEventListener("resize", resize);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", resize);
+  if (typeof ResizeObserver === "function") {
+    try { new ResizeObserver(() => resize()).observe(canvas); } catch (_) {}
+  }
 
   // Camera & Recording State
   let simTime = 0, autoYaw = 0, userYaw = 0, pitch = DEFAULT_PITCH, camDist = DEFAULT_CAM_DIST;
@@ -6251,7 +6254,12 @@
           if (typeof restoreStudioDraft === "function") restoreStudioDraft();
         } catch (_) {}
         const isAdminParam = params.get("admin") === "odyssia";
-        if (!isAdminParam) enterLandingMode();
+        const modeParam = String(params.get("mode") || "").trim().toLowerCase();
+        if (modeParam === "studio") {
+          enterStudioMode();
+        } else if (!isAdminParam) {
+          enterLandingMode();
+        }
         return;
       }
 
@@ -9983,15 +9991,17 @@
   }
 
   function updateCertTriviaDisplay() {
-    if (!certTriviaRow || !certTriviaScore) return;
+    const rowEl = document.getElementById("certTriviaRow");
+    const scoreEl = document.getElementById("certTriviaScore");
+    if (!rowEl || !scoreEl) return;
     if (state.triviaScore && Number.isFinite(state.triviaScore.correct)) {
       const c = state.triviaScore.correct;
       const pct = Math.round((c / 3) * 100);
       const label = c === 3 ? "Jiwa yang Sepaham" : c === 2 ? "Sangat Dekat" : "Kenangan Hangat";
-      certTriviaScore.textContent = `${c}/3 (${pct}%) — ${label}`;
-      certTriviaRow.classList.remove("hidden");
+      scoreEl.textContent = `${c}/3 (${pct}%) — ${label}`;
+      rowEl.classList.remove("hidden");
     } else {
-      certTriviaRow.classList.add("hidden");
+      rowEl.classList.add("hidden");
     }
   }
 
@@ -10477,14 +10487,17 @@
   }
 
   function renderGroupContributorsOnCard() {
-    if (!groupContributorsSection || !groupContribList) return;
+    const secEl = document.getElementById("groupContributorsSection");
+    const listEl = document.getElementById("groupContribList");
+    const headEl = document.getElementById("groupContribHeading");
+    if (!secEl || !listEl) return;
     const gd = state.groupData;
     if (!gd || !Array.isArray(gd.contributions) || gd.contributions.length === 0) {
-      groupContributorsSection.classList.add("hidden");
+      secEl.classList.add("hidden");
       return;
     }
-    if (groupContribHeading) {
-      groupContribHeading.textContent = `${gd.title || "Buket Gabungan"} · ${gd.contributions.length} Sahabat`;
+    if (headEl) {
+      headEl.textContent = `${gd.title || "Buket Gabungan"} · ${gd.contributions.length} Sahabat`;
     }
     const synBox = document.getElementById("groupSynthesisBox");
     const synTitle = document.getElementById("groupSynthesisTitle");
@@ -10496,8 +10509,8 @@
     } else if (synBox) {
       synBox.classList.add("hidden");
     }
-    renderContributorItems(groupContribList, gd.contributions);
-    groupContributorsSection.classList.remove("hidden");
+    renderContributorItems(listEl, gd.contributions);
+    secEl.classList.remove("hidden");
   }
 
   function renderGroupHud(grp) {
@@ -11369,12 +11382,15 @@
   const btnGardenWhisperClose = document.getElementById("btnGardenWhisperClose");
 
   function showGardenWhisper(text) {
-    if (!gardenWhisperBanner || !gardenWhisperText || !text) return;
-    gardenWhisperText.textContent = `“${String(text).trim()}”`;
-    gardenWhisperBanner.classList.remove("hidden");
+    const bannerEl = document.getElementById("gardenWhisperBanner");
+    const textEl = document.getElementById("gardenWhisperText");
+    if (!bannerEl || !textEl || !text) return;
+    textEl.textContent = `“${String(text).trim()}”`;
+    bannerEl.classList.remove("hidden");
     if (gardenWhisperTimer) clearTimeout(gardenWhisperTimer);
     gardenWhisperTimer = setTimeout(() => {
-      if (gardenWhisperBanner) gardenWhisperBanner.classList.add("hidden");
+      const b = document.getElementById("gardenWhisperBanner");
+      if (b) b.classList.add("hidden");
     }, 12000);
   }
   if (btnGardenWhisperClose && gardenWhisperBanner) {
@@ -11456,6 +11472,11 @@
   const wishFlowerMeaning = document.getElementById("wishFlowerMeaning");
 
   function syncFloriographyI18n(lang) {
+    const btnInterpretEl = document.getElementById("btnAiFlorioInterpret");
+    const btnToLetterEl = document.getElementById("btnFlorioToLetter");
+    const inputAskEl = document.getElementById("inputAskBotanist");
+    const btnAskEl = document.getElementById("btnAskBotanist");
+    const btnWhyEl = document.getElementById("btnWhyFlowerChosen");
     const lbl = {
       id: { interpret: "✨ Tafsirkan Racikan Ini (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" },
       en: { interpret: "✨ Interpret This Arrangement (AI)", toLetter: "💌 Use as Letter Opening", askPh: "Ask about color meaning, occasion, or flower lore...", askBtn: "Ask", why: "🔍 Why This Flower?" },
@@ -11463,11 +11484,11 @@
       jp: { interpret: "✨ 花束の意味を読み解く (AI)", toLetter: "💌 手紙の書き出しに使う", askPh: "色や花言葉について質問...", askBtn: "質問", why: "🔍 この花を選んだ理由" },
       ar: { interpret: "✨ تفسير معاني الباقة (AI)", toLetter: "💌 استخدمها كبداية للرسالة", askPh: "اسأل عن معنى اللون أو فلسفة الزهرة...", askBtn: "اسأل", why: "🔍 لماذا اختيرت هذه الزهرة؟" },
     }[lang] || { interpret: "✨ Tafsirkan Racikan Ini (AI)", toLetter: "💌 Jadikan Pembuka Surat", askPh: "Tanya arti warna, kecocokan momen, atau filosofi bunga...", askBtn: "Tanya", why: "🔍 Mengapa Bunga Ini Dipilih?" };
-    if (btnAiFlorioInterpret && !btnAiFlorioInterpret.disabled) btnAiFlorioInterpret.textContent = lbl.interpret;
-    if (btnFlorioToLetter) btnFlorioToLetter.textContent = lbl.toLetter;
-    if (inputAskBotanist) inputAskBotanist.setAttribute("placeholder", lbl.askPh);
-    if (btnAskBotanist && !btnAskBotanist.disabled) btnAskBotanist.textContent = lbl.askBtn;
-    if (btnWhyFlowerChosen) btnWhyFlowerChosen.textContent = lbl.why;
+    if (btnInterpretEl && !btnInterpretEl.disabled) btnInterpretEl.textContent = lbl.interpret;
+    if (btnToLetterEl) btnToLetterEl.textContent = lbl.toLetter;
+    if (inputAskEl) inputAskEl.setAttribute("placeholder", lbl.askPh);
+    if (btnAskEl && !btnAskEl.disabled) btnAskEl.textContent = lbl.askBtn;
+    if (btnWhyEl) btnWhyEl.textContent = lbl.why;
   }
 
   function buildCurrentRecipeFlorioPayload(question = "") {
@@ -11495,17 +11516,21 @@
   }
 
   function renderFlorioAiBox() {
-    if (!florioAiBox) return;
+    const boxEl = document.getElementById("florioAiBox");
+    const ptEl = document.getElementById("florioPoeticTitle");
+    const dmEl = document.getElementById("florioDeepMeaning");
+    const bnEl = document.getElementById("florioBotanicalNote");
+    if (!boxEl) return;
     const m = state.floriographyMeaning;
     if (!m || (!m.poetic_title && !m.deep_meaning)) {
-      florioAiBox.classList.add("hidden");
+      boxEl.classList.add("hidden");
       return;
     }
-    if (florioPoeticTitle) florioPoeticTitle.textContent = m.poetic_title || "";
-    if (florioDeepMeaning) florioDeepMeaning.textContent = m.deep_meaning || "";
-    if (florioBotanicalNote) florioBotanicalNote.textContent = m.botanical_note || "";
+    if (ptEl) ptEl.textContent = m.poetic_title || "";
+    if (dmEl) dmEl.textContent = m.deep_meaning || "";
+    if (bnEl) bnEl.textContent = m.botanical_note || "";
     lastFlorioOpening = m.letter_opening || "";
-    florioAiBox.classList.remove("hidden");
+    boxEl.classList.remove("hidden");
   }
 
   async function runAiFloriographyInterpret() {
@@ -11607,6 +11632,9 @@
   });
 
   async function updateGardenSeedPhilosophy(useAi) {
+    const titleEl = document.getElementById("gardenSeedPhilTitle");
+    const textEl = document.getElementById("gardenSeedPhilText");
+    const btnEl = document.getElementById("btnGardenAiInterpret");
     const fid = gardenFlowerSelect ? gardenFlowerSelect.value : "peony_higanbana";
     const fm = getFlowerMeta(fid);
     const word = String(inputGardenWord ? inputGardenWord.value : "FOREVER").trim().toUpperCase() || "FOREVER";
@@ -11616,11 +11644,11 @@
         poetic_title: `${fm.short || fm.name} · ${word}`,
         deep_meaning: `${fm.philosophy || fm.meaning || ""} (${tintObj ? tintObj.name : "Velvet"})`.trim(),
       };
-      if (gardenSeedPhilTitle) gardenSeedPhilTitle.textContent = pendingGardenPhilosophy.poetic_title;
-      if (gardenSeedPhilText) gardenSeedPhilText.textContent = pendingGardenPhilosophy.deep_meaning;
+      if (titleEl) titleEl.textContent = pendingGardenPhilosophy.poetic_title;
+      if (textEl) textEl.textContent = pendingGardenPhilosophy.deep_meaning;
       return;
     }
-    if (btnGardenAiInterpret) { btnGardenAiInterpret.disabled = true; btnGardenAiInterpret.textContent = "Menafsirkan..."; }
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = "Menafsirkan..."; }
     const res = await requestAtelierAI({
       mode: "floriography",
       flower: fid,
@@ -11631,11 +11659,11 @@
       themeName: "Couple Sanctuary",
       lang: state.lang,
     }, () => pendingGardenPhilosophy || { poetic_title: fm.name, deep_meaning: fm.philosophy || fm.meaning || "" });
-    if (btnGardenAiInterpret) { btnGardenAiInterpret.disabled = false; btnGardenAiInterpret.textContent = "✨ Tafsirkan Benih"; }
+    if (btnEl) { btnEl.disabled = false; btnEl.textContent = "✨ Tafsirkan Benih"; }
     if (res) {
       pendingGardenPhilosophy = { poetic_title: res.poetic_title, deep_meaning: res.deep_meaning };
-      if (gardenSeedPhilTitle) gardenSeedPhilTitle.textContent = res.poetic_title;
-      if (gardenSeedPhilText) gardenSeedPhilText.textContent = res.deep_meaning;
+      if (titleEl) titleEl.textContent = res.poetic_title;
+      if (textEl) textEl.textContent = res.deep_meaning;
     }
   }
   if (btnGardenAiInterpret) btnGardenAiInterpret.addEventListener("click", () => updateGardenSeedPhilosophy(true));
@@ -11666,6 +11694,7 @@
     if (wishFlowerMeaning) wishFlowerMeaning.textContent = fm.meaning ? `Makna: ${fm.meaning}` : "";
   });
 
+  syncFloriographyI18n(state.lang);
   cleanupOAuthErrorParams();
   initSupabaseAuth();
   initRoutes();

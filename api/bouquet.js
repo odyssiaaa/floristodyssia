@@ -7,7 +7,8 @@ const ID_RE = /^[A-Za-z0-9_-]{5,16}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_WORLDS = ["sky", "land", "underwater"];
 const GARDEN_SELECT_BASE = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,created_at";
-const GARDEN_SELECT_FULL = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,meta,created_at";
+const GARDEN_SELECT_META = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,meta,created_at";
+const GARDEN_SELECT_FULL = "id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,anniversary_date,capsule_7_msg,capsule_30_msg,music_type,music_source,shared_photo,memory_logs,last_pulse_by,last_pulse_at,shield_count,extra_data,meta,owner_a_id,owner_b_id,created_at";
 const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_TRACKS = ["lana_yb", "rain_piano", "music_box", "unethical"];
@@ -58,28 +59,109 @@ function sanitizeGardenMusic(raw) {
 
 function isMissingGardenExtraColumnError(status, detail) {
   if (status !== 400) return false;
-  return /meta|owner_a_id|owner_b_id|user_id|partner_b_user_id|PGRST204/i.test(String(detail || ""));
+  return /anniversary_date|capsule_7_msg|capsule_30_msg|music_type|music_source|shared_photo|memory_logs|last_pulse_by|last_pulse_at|shield_count|extra_data|meta|owner_a_id|owner_b_id|user_id|partner_b_user_id|PGRST204/i.test(String(detail || ""));
+}
+
+function normalizeGardenRow(row) {
+  if (!row || typeof row !== "object") return row;
+  const curMeta = (row.meta && typeof row.meta === "object" && !Array.isArray(row.meta)) ? Object.assign({}, row.meta) : {};
+  const extra = (row.extra_data && typeof row.extra_data === "object" && !Array.isArray(row.extra_data)) ? Object.assign({}, row.extra_data) : {};
+
+  const anniversary = (typeof row.anniversary_date === "string" && row.anniversary_date.trim())
+    ? row.anniversary_date.trim().slice(0, 10)
+    : (typeof curMeta.anniversary === "string" ? curMeta.anniversary : "");
+  const capsule7 = (typeof row.capsule_7_msg === "string" && row.capsule_7_msg.length > 0)
+    ? row.capsule_7_msg
+    : (typeof curMeta.capsule7 === "string" ? curMeta.capsule7 : "");
+  const capsule30 = (typeof row.capsule_30_msg === "string" && row.capsule_30_msg.length > 0)
+    ? row.capsule_30_msg
+    : (typeof curMeta.capsule30 === "string" ? curMeta.capsule30 : "");
+
+  const hasExplicitMusic = (typeof row.music_type === "string" && row.music_type !== "default")
+    || (typeof row.music_source === "string" && row.music_source.length > 0 && row.music_source !== "default");
+  const music = hasExplicitMusic
+    ? {
+        type: row.music_type || "default",
+        source: row.music_source || "default",
+        label: extra.musicLabel || (curMeta.music && curMeta.music.label) || row.music_source || "Lana Del Rey",
+      }
+    : ((curMeta.music && typeof curMeta.music === "object")
+        ? Object.assign({}, curMeta.music)
+        : { type: "default", source: "default", label: extra.musicLabel || "Lana Del Rey" });
+
+  const photo = (typeof row.shared_photo === "string" && row.shared_photo.length > 0)
+    ? row.shared_photo
+    : (typeof curMeta.photo === "string" ? curMeta.photo : "");
+
+  const notes = (Array.isArray(row.memory_logs) && row.memory_logs.length > 0)
+    ? row.memory_logs
+    : (Array.isArray(curMeta.notes) ? curMeta.notes : []);
+
+  const lastLovePulse = row.last_pulse_at
+    ? {
+        by: (curMeta.lastLovePulse && curMeta.lastLovePulse.by) || (row.last_pulse_by === row.partner_b ? "b" : "a"),
+        name: row.last_pulse_by || (curMeta.lastLovePulse && curMeta.lastLovePulse.name) || "",
+        at: row.last_pulse_at,
+      }
+    : (curMeta.lastLovePulse && typeof curMeta.lastLovePulse === "object" ? curMeta.lastLovePulse : null);
+
+  let shields = 1;
+  if (row.shield_count !== undefined && row.shield_count !== null && row.shield_count !== "" && Number.isFinite(Number(row.shield_count))) {
+    shields = Math.max(0, Math.min(3, Number(row.shield_count)));
+  } else if (curMeta.shields !== undefined && curMeta.shields !== null && curMeta.shields !== "" && Number.isFinite(Number(curMeta.shields))) {
+    shields = Math.max(0, Math.min(3, Number(curMeta.shields)));
+  }
+
+  const shieldUsedAt = extra.shieldUsedAt || curMeta.shieldUsedAt || null;
+  if (shieldUsedAt && !extra.shieldUsedAt) extra.shieldUsedAt = shieldUsedAt;
+  if (music && music.label && !extra.musicLabel) extra.musicLabel = music.label;
+
+  const normalizedMeta = Object.assign({}, curMeta, {
+    anniversary,
+    capsule7,
+    capsule30,
+    music,
+    photo,
+    notes,
+    lastLovePulse,
+    shields,
+    shieldUsedAt,
+  });
+
+  return Object.assign({}, row, {
+    anniversary_date: anniversary || null,
+    capsule_7_msg: capsule7,
+    capsule_30_msg: capsule30,
+    music_type: music.type || "default",
+    music_source: music.source || "default",
+    shared_photo: photo,
+    memory_logs: notes,
+    last_pulse_by: lastLovePulse ? (lastLovePulse.name || "") : "",
+    last_pulse_at: lastLovePulse ? (lastLovePulse.at || null) : null,
+    shield_count: shields,
+    extra_data: extra,
+    meta: normalizedMeta,
+  });
 }
 
 async function fetchGardenRow(url, key, id) {
-  const fullUrl = `${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}&select=${GARDEN_SELECT_FULL}&limit=1`;
-  let resp = await fetch(fullUrl, {
-    method: "GET",
-    headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
-  });
-  if (!resp.ok) {
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" };
+  const selects = [GARDEN_SELECT_FULL, GARDEN_SELECT_META, GARDEN_SELECT_BASE];
+  let lastResp = null;
+  let lastDetail = "";
+  for (let i = 0; i < selects.length; i++) {
+    const endpoint = `${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}&select=${selects[i]}&limit=1`;
+    const resp = await fetch(endpoint, { method: "GET", headers });
+    if (resp.ok) return { resp, fallbackDetail: i > 0 ? lastDetail : undefined };
     const detail = await resp.text().catch(() => "");
-    if (isMissingGardenExtraColumnError(resp.status, detail)) {
-      const baseUrl = `${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}&select=${GARDEN_SELECT_BASE}&limit=1`;
-      resp = await fetch(baseUrl, {
-        method: "GET",
-        headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
-      });
-      return { resp, fallbackDetail: detail };
+    lastResp = resp;
+    lastDetail = detail;
+    if (i < selects.length - 1 && isMissingGardenExtraColumnError(resp.status, detail)) {
+      continue;
     }
     return { resp, errDetail: detail };
   }
-  return { resp };
+  return { resp: lastResp, errDetail: lastDetail };
 }
 const MAX_PAYLOAD_BYTES = 60000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -287,8 +369,7 @@ module.exports = async function handler(req, res) {
         if (!Array.isArray(rows) || rows.length === 0) {
           return sendJson(res, 404, { ok: false, error: "Garden not found" });
         }
-        const row = rows[0];
-        if (!row.meta || typeof row.meta !== "object") row.meta = {};
+        const row = normalizeGardenRow(rows[0]);
         return sendJson(res, 200, { ok: true, garden: row, today: getWibDateStr(0) });
       } catch (err) {
         console.error("[api/bouquet] Garden GET network error:", err && err.message ? err.message : err);
@@ -376,45 +457,41 @@ module.exports = async function handler(req, res) {
       if (!Array.isArray(rows) || rows.length === 0) {
         return sendJson(res, 404, { ok: false, error: "Garden not found" });
       }
-      const row = rows[0];
-      const curMeta = (row.meta && typeof row.meta === "object" && !Array.isArray(row.meta)) ? row.meta : {};
+      const row = normalizeGardenRow(rows[0]);
+      const curMeta = Object.assign({}, row.meta);
       const nextMeta = Object.assign({}, curMeta);
+      const nextExtra = (row.extra_data && typeof row.extra_data === "object" && !Array.isArray(row.extra_data)) ? Object.assign({}, row.extra_data) : {};
       const today = getWibDateStr(0);
       const nowIso = new Date().toISOString();
       const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
 
-      const sendGardenPatch = async (patchCore, patchWithExtras) => {
-        let pResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
-            "Content-Type": "application/json",
-            Prefer: "return=minimal",
-          },
-          body: JSON.stringify(patchWithExtras),
-        });
-        if (!pResp.ok) {
+      const sendGardenPatch = async (patchCore, patchMeta, patchFull) => {
+        const headers = {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        };
+        const candidates = [patchFull, patchMeta, patchCore].filter((c) => c && Object.keys(c).length > 0);
+        if (candidates.length === 0) return { ok: true };
+        let lastStatus = 502;
+        let lastDetail = "";
+        for (let i = 0; i < candidates.length; i++) {
+          const pResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify(candidates[i]),
+          });
+          if (pResp.ok) return { ok: true };
           const retryDetail = await pResp.text().catch(() => "");
-          if (isMissingGardenExtraColumnError(pResp.status, retryDetail)) {
-            pResp = await fetch(`${url}/rest/v1/couple_gardens?id=eq.${encodeURIComponent(id)}`, {
-              method: "PATCH",
-              headers: {
-                apikey: key,
-                Authorization: `Bearer ${key}`,
-                "Content-Type": "application/json",
-                Prefer: "return=minimal",
-              },
-              body: JSON.stringify(patchCore),
-            });
-          } else {
-            return { ok: false, status: pResp.status, detail: retryDetail };
+          lastStatus = pResp.status;
+          lastDetail = retryDetail;
+          if (i < candidates.length - 1 && isMissingGardenExtraColumnError(pResp.status, retryDetail)) {
+            continue;
           }
+          return { ok: false, status: pResp.status, detail: retryDetail };
         }
-        if (!pResp.ok) {
-          return { ok: false, status: pResp.status, detail: await pResp.text().catch(() => "") };
-        }
-        return { ok: true };
+        return { ok: false, status: lastStatus, detail: lastDetail };
       };
 
       const attachOwner = (obj) => {
@@ -431,14 +508,24 @@ module.exports = async function handler(req, res) {
           at: nowIso,
         };
         nextMeta.lastLovePulse = pulse;
-        const patchWithExtras = attachOwner({ meta: nextMeta });
-        const pr = await sendGardenPatch({}, patchWithExtras);
+        const patchMeta = { meta: nextMeta };
+        const patchFull = attachOwner({
+          last_pulse_by: pulse.name,
+          last_pulse_at: nowIso,
+          meta: nextMeta,
+        });
+        const pr = await sendGardenPatch({}, patchMeta, patchFull);
         if (!pr.ok) {
           return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pr.status });
         }
+        const updated = normalizeGardenRow(Object.assign({}, row, {
+          last_pulse_by: pulse.name,
+          last_pulse_at: nowIso,
+          meta: nextMeta,
+        }));
         return sendJson(res, 200, {
           ok: true,
-          garden: Object.assign({}, row, { meta: nextMeta }),
+          garden: updated,
           today,
           pulse,
         });
@@ -448,13 +535,22 @@ module.exports = async function handler(req, res) {
         const music = sanitizeGardenMusic(body && body.music);
         if (!music) return sendJson(res, 400, { ok: false, error: "Tautan lagu tidak valid (gunakan YouTube / HTTPS audio)" });
         nextMeta.music = music;
-        const pr = await sendGardenPatch({}, { meta: nextMeta });
+        nextExtra.musicLabel = music.label;
+        const patchMeta = { meta: nextMeta };
+        const patchFull = {
+          music_type: music.type,
+          music_source: music.source,
+          extra_data: nextExtra,
+          meta: nextMeta,
+        };
+        const pr = await sendGardenPatch({}, patchMeta, patchFull);
         if (!pr.ok) {
           return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pr.status });
         }
+        const updated = normalizeGardenRow(Object.assign({}, row, patchFull));
         return sendJson(res, 200, {
           ok: true,
-          garden: Object.assign({}, row, { meta: nextMeta }),
+          garden: updated,
           today,
         });
       }
@@ -466,18 +562,21 @@ module.exports = async function handler(req, res) {
         if (Buffer.byteLength(JSON.stringify(nextMeta), "utf8") >= 55000) {
           return sendJson(res, 413, { ok: false, error: "Ukuran foto melebihi batas penyimpanan taman" });
         }
-        const pr = await sendGardenPatch({}, { meta: nextMeta });
+        const patchMeta = { meta: nextMeta };
+        const patchFull = { shared_photo: cleanPhoto, meta: nextMeta };
+        const pr = await sendGardenPatch({}, patchMeta, patchFull);
         if (!pr.ok) {
           return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pr.status });
         }
+        const updated = normalizeGardenRow(Object.assign({}, row, patchFull));
         return sendJson(res, 200, {
           ok: true,
-          garden: Object.assign({}, row, { meta: nextMeta }),
+          garden: updated,
           today,
         });
       }
 
-      // Default action: "water" (with Dew Shield 1x per 7-day milestone & 10-note journal log)
+      // Default action: "water" (with Dew Shield 1x default +1 per 7-day milestone & 10-note journal log)
       const prevA = row.last_watered_a || null;
       const prevB = row.last_watered_b || null;
       const prevStreak = Math.max(1, Number(row.streak_count) || 1);
@@ -487,7 +586,7 @@ module.exports = async function handler(req, res) {
       const lastMax = [prevA, prevB].filter(Boolean).sort().pop() || null;
       const gap = wibDayDiff(lastMax, today);
 
-      let shields = Math.max(0, Math.min(3, Number(curMeta.shields) || 0));
+      let shields = Math.max(0, Math.min(3, Number(row.shield_count)));
       let shieldUsed = false;
       let shieldEarned = false;
       let nextStreak = prevStreak;
@@ -502,6 +601,7 @@ module.exports = async function handler(req, res) {
           shields -= 1;
           shieldUsed = true;
           nextMeta.shieldUsedAt = today;
+          nextExtra.shieldUsedAt = today;
         } else {
           nextStreak = 1;
         }
@@ -533,15 +633,27 @@ module.exports = async function handler(req, res) {
       };
       if (note) patchCore.daily_note = note;
 
-      const patchWithExtras = attachOwner(Object.assign({}, patchCore, { meta: nextMeta }));
-      const pr = await sendGardenPatch(patchCore, patchWithExtras);
+      const patchMeta = Object.assign({}, patchCore, { meta: nextMeta });
+      const patchFull = attachOwner(Object.assign({}, patchCore, {
+        shield_count: shields,
+        memory_logs: nextMeta.notes,
+        extra_data: nextExtra,
+        meta: nextMeta,
+      }));
+      const pr = await sendGardenPatch(patchCore, patchMeta, patchFull);
       if (!pr.ok) {
         console.error("[api/bouquet] Supabase garden PATCH write error:", pr.status, String(pr.detail || "").slice(0, 200));
         return sendJson(res, 502, { ok: false, fallback: true, error: "Upstream patch error", status: pr.status });
       }
+      const updated = normalizeGardenRow(Object.assign({}, row, patchCore, {
+        shield_count: shields,
+        memory_logs: nextMeta.notes,
+        extra_data: nextExtra,
+        meta: nextMeta,
+      }));
       return sendJson(res, 200, {
         ok: true,
-        garden: Object.assign({}, row, patchCore, { meta: nextMeta }),
+        garden: updated,
         today,
         alreadyWatered,
         bothWateredToday: nextA === today && nextB === today,
@@ -588,16 +700,18 @@ module.exports = async function handler(req, res) {
     const music = sanitizeGardenMusic(body.music) || { type: "default", source: "default", label: "Lana Del Rey" };
     const today = getWibDateStr(0);
     const nowIso = new Date().toISOString();
+    const notes = dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: nowIso }] : [];
+    const extraData = { musicLabel: music.label };
     const meta = {
       anniversary,
       capsule7,
       capsule30,
-      shields: 0,
+      shields: 1,
       shieldUsedAt: null,
       lastLovePulse: null,
       music,
       photo: "",
-      notes: dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: nowIso }] : [],
+      notes,
     };
     const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
 
@@ -616,63 +730,70 @@ module.exports = async function handler(req, res) {
         last_watered_b: null,
         daily_note: dailyNote,
       };
-      const rowWithExtras = Object.assign({}, row, { meta });
+      const rowMeta = Object.assign({}, row, { meta });
+      const rowFull = Object.assign({}, row, {
+        anniversary_date: anniversary || null,
+        capsule_7_msg: capsule7,
+        capsule_30_msg: capsule30,
+        music_type: music.type,
+        music_source: music.source,
+        shared_photo: "",
+        memory_logs: notes,
+        last_pulse_by: "",
+        last_pulse_at: null,
+        shield_count: 1,
+        extra_data: extraData,
+        meta,
+      });
       if (verifiedUserId) {
-        rowWithExtras.user_id = verifiedUserId;
-        rowWithExtras.owner_a_id = verifiedUserId;
+        rowFull.user_id = verifiedUserId;
+        rowFull.owner_a_id = verifiedUserId;
       }
+      const candidates = [rowFull, rowMeta, row];
       try {
-        let resp = await fetch(`${url}/rest/v1/couple_gardens`, {
-          method: "POST",
-          headers: {
-            apikey: key,
-            Authorization: `Bearer ${key}`,
-            "Content-Type": "application/json",
-            Prefer: "return=minimal",
-          },
-          body: JSON.stringify(rowWithExtras),
-        });
-        if (!resp.ok) {
-          const retryDetail = await resp.text().catch(() => "");
-          if (isMissingGardenExtraColumnError(resp.status, retryDetail)) {
-            resp = await fetch(`${url}/rest/v1/couple_gardens`, {
-              method: "POST",
-              headers: {
-                apikey: key,
-                Authorization: `Bearer ${key}`,
-                "Content-Type": "application/json",
-                Prefer: "return=minimal",
-              },
-              body: JSON.stringify(row),
-            });
-          } else if (resp.status !== 409) {
-            console.error("[api/bouquet] Supabase garden POST error:", resp.status, retryDetail.slice(0, 200));
-            return sendJson(res, 502, {
-              ok: false,
-              fallback: true,
-              error: "Upstream write error",
-              status: resp.status,
-              detail: retryDetail.slice(0, 200),
-            });
+        let resp = null;
+        let lastDetail = "";
+        for (let ci = 0; ci < candidates.length; ci++) {
+          resp = await fetch(`${url}/rest/v1/couple_gardens`, {
+            method: "POST",
+            headers: {
+              apikey: key,
+              Authorization: `Bearer ${key}`,
+              "Content-Type": "application/json",
+              Prefer: "return=minimal",
+            },
+            body: JSON.stringify(candidates[ci]),
+          });
+          if (resp.ok || resp.status === 409) break;
+          lastDetail = await resp.text().catch(() => "");
+          if (ci < candidates.length - 1 && isMissingGardenExtraColumnError(resp.status, lastDetail)) {
+            continue;
           }
-        }
-        if (resp.status === 409) continue;
-        if (!resp.ok) {
-          const detail = await resp.text().catch(() => "");
-          console.error("[api/bouquet] Supabase garden POST error:", resp.status, detail.slice(0, 200));
+          console.error("[api/bouquet] Supabase garden POST error:", resp.status, lastDetail.slice(0, 200));
           return sendJson(res, 502, {
             ok: false,
             fallback: true,
             error: "Upstream write error",
             status: resp.status,
-            detail: detail.slice(0, 200),
+            detail: lastDetail.slice(0, 200),
+          });
+        }
+        if (resp.status === 409) continue;
+        if (!resp.ok) {
+          console.error("[api/bouquet] Supabase garden POST error:", resp.status, lastDetail.slice(0, 200));
+          return sendJson(res, 502, {
+            ok: false,
+            fallback: true,
+            error: "Upstream write error",
+            status: resp.status,
+            detail: lastDetail.slice(0, 200),
           });
         }
         const gardenUrl = `${CANONICAL_BASE}/?garden=${id}`;
         return sendJson(res, 201, {
           ok: true,
           id,
-          garden: Object.assign({}, row, { meta, created_at: nowIso }),
+          garden: normalizeGardenRow(Object.assign({}, rowFull, { created_at: nowIso })),
           today,
           shortUrl: gardenUrl,
           gardenUrl,

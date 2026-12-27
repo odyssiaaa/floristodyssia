@@ -97,6 +97,49 @@ ALTER TABLE public.couple_gardens
   ADD COLUMN IF NOT EXISTS meta jsonb NOT NULL DEFAULT '{}'::jsonb
   CHECK (jsonb_typeof(meta) = 'object' AND pg_column_size(meta) < 60000);
 
+-- Explicit first-class columns for Royal Couple Sanctuary (backward-compatible with meta)
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS anniversary_date date;
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS capsule_7_msg text DEFAULT ''
+  CHECK (char_length(coalesce(capsule_7_msg, '')) <= 240);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS capsule_30_msg text DEFAULT ''
+  CHECK (char_length(coalesce(capsule_30_msg, '')) <= 240);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS music_type text NOT NULL DEFAULT 'default'
+  CHECK (music_type IN ('default', 'track', 'youtube', 'url'));
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS music_source text DEFAULT ''
+  CHECK (char_length(coalesce(music_source, '')) <= 512);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS shared_photo text DEFAULT ''
+  CHECK (char_length(coalesce(shared_photo, '')) <= 40000);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS memory_logs jsonb NOT NULL DEFAULT '[]'::jsonb
+  CHECK (jsonb_typeof(memory_logs) = 'array' AND pg_column_size(memory_logs) < 16000);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS last_pulse_by text DEFAULT ''
+  CHECK (char_length(coalesce(last_pulse_by, '')) <= 40);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS last_pulse_at timestamptz;
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS shield_count integer NOT NULL DEFAULT 1
+  CHECK (shield_count >= 0 AND shield_count <= 3);
+
+ALTER TABLE public.couple_gardens
+  ADD COLUMN IF NOT EXISTS extra_data jsonb NOT NULL DEFAULT '{}'::jsonb
+  CHECK (jsonb_typeof(extra_data) = 'object' AND pg_column_size(extra_data) < 16000);
+
 CREATE INDEX IF NOT EXISTS idx_couple_gardens_owner_a_id
   ON public.couple_gardens (owner_a_id)
   WHERE owner_a_id IS NOT NULL;
@@ -105,7 +148,25 @@ CREATE INDEX IF NOT EXISTS idx_couple_gardens_owner_b_id
   ON public.couple_gardens (owner_b_id)
   WHERE owner_b_id IS NOT NULL;
 
-GRANT UPDATE (streak_count, last_watered_a, last_watered_b, daily_note, meta) ON TABLE public.couple_gardens TO anon, authenticated;
+GRANT UPDATE (
+  streak_count,
+  last_watered_a,
+  last_watered_b,
+  daily_note,
+  meta,
+  anniversary_date,
+  capsule_7_msg,
+  capsule_30_msg,
+  music_type,
+  music_source,
+  shared_photo,
+  memory_logs,
+  last_pulse_by,
+  last_pulse_at,
+  shield_count,
+  extra_data
+) ON TABLE public.couple_gardens TO anon, authenticated;
+REVOKE DELETE ON TABLE public.couple_gardens FROM anon, authenticated;
 
 DROP POLICY IF EXISTS "couple_gardens_public_read" ON public.couple_gardens;
 CREATE POLICY "couple_gardens_public_read"
@@ -140,6 +201,12 @@ CREATE POLICY "couple_gardens_public_update"
     streak_count >= 1
     AND streak_count <= 9999
     AND char_length(coalesce(daily_note, '')) <= 180
+    AND shield_count >= 0
+    AND shield_count <= 3
+    AND music_type IN ('default', 'track', 'youtube', 'url')
+    AND char_length(coalesce(shared_photo, '')) <= 40000
+    AND jsonb_typeof(coalesce(memory_logs, '[]'::jsonb)) = 'array'
+    AND jsonb_typeof(coalesce(extra_data, '{}'::jsonb)) = 'object'
     AND jsonb_typeof(coalesce(meta, '{}'::jsonb)) = 'object'
     AND pg_column_size(coalesce(meta, '{}'::jsonb)) < 60000
   );

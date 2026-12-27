@@ -7803,7 +7803,46 @@
   function ensureGardenMeta(g) {
     if (!g) return {};
     if (!g.meta || typeof g.meta !== "object" || Array.isArray(g.meta)) g.meta = {};
-    return g.meta;
+    const m = g.meta;
+    const extra = (g.extra_data && typeof g.extra_data === "object" && !Array.isArray(g.extra_data)) ? g.extra_data : {};
+    if (typeof g.anniversary_date === "string" && g.anniversary_date.trim() && !m.anniversary) {
+      m.anniversary = g.anniversary_date.trim().slice(0, 10);
+    }
+    if (typeof g.capsule_7_msg === "string" && g.capsule_7_msg.length > 0 && !m.capsule7) {
+      m.capsule7 = g.capsule_7_msg;
+    }
+    if (typeof g.capsule_30_msg === "string" && g.capsule_30_msg.length > 0 && !m.capsule30) {
+      m.capsule30 = g.capsule_30_msg;
+    }
+    if (!m.music || typeof m.music !== "object") {
+      if ((typeof g.music_type === "string" && g.music_type !== "default") || (typeof g.music_source === "string" && g.music_source.length > 0)) {
+        m.music = {
+          type: g.music_type || "default",
+          source: g.music_source || "default",
+          label: extra.musicLabel || g.music_source || "Lana Del Rey",
+        };
+      }
+    }
+    if (typeof g.shared_photo === "string" && g.shared_photo.length > 0 && !m.photo) {
+      m.photo = g.shared_photo;
+    }
+    if (Array.isArray(g.memory_logs) && g.memory_logs.length > 0 && (!Array.isArray(m.notes) || m.notes.length === 0)) {
+      m.notes = g.memory_logs;
+    }
+    if (g.last_pulse_at && !m.lastLovePulse) {
+      m.lastLovePulse = {
+        by: g.last_pulse_by === g.partner_b ? "b" : "a",
+        name: g.last_pulse_by || "",
+        at: g.last_pulse_at,
+      };
+    }
+    if (g.shield_count !== undefined && g.shield_count !== null && g.shield_count !== "" && Number.isFinite(Number(g.shield_count))) {
+      m.shields = Math.max(0, Math.min(3, Number(g.shield_count)));
+    } else if (m.shields === undefined || m.shields === null || m.shields === "" || !Number.isFinite(Number(m.shields))) {
+      m.shields = 1;
+    }
+    if (extra.shieldUsedAt && !m.shieldUsedAt) m.shieldUsedAt = extra.shieldUsedAt;
+    return m;
   }
 
   function spawnLovePulseWaves(count = 1) {
@@ -8563,8 +8602,16 @@
         last_watered_a: today,
         last_watered_b: null,
         daily_note: dailyNote,
+        shield_count: 1,
+        anniversary_date: anniversary || null,
+        capsule_7_msg: capsule7,
+        capsule_30_msg: capsule30,
+        music_type: "default",
+        music_source: "default",
+        shared_photo: "",
+        memory_logs: dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: new Date().toISOString() }] : [],
         meta: {
-          anniversary, capsule7, capsule30, shields: 0, shieldUsedAt: null,
+          anniversary, capsule7, capsule30, shields: 1, shieldUsedAt: null,
           lastLovePulse: null, music: { type: "default", source: "default", label: "Lana Del Rey" },
           photo: "", notes: dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: new Date().toISOString() }] : [],
         },
@@ -9020,6 +9067,31 @@
       });
       localGardens.forEach((g) => {
         if (!g || !g.id || g.localOnly) return;
+        const gm = Object.assign({}, ensureGardenMeta(g));
+        delete gm.photo;
+        const gSummary = {
+          id: g.id,
+          partner_a: g.partner_a,
+          partner_b: g.partner_b,
+          flower_type: g.flower_type,
+          flower_words: g.flower_words,
+          world_theme: g.world_theme,
+          tint: g.tint,
+          streak_count: g.streak_count,
+          last_watered_a: g.last_watered_a,
+          last_watered_b: g.last_watered_b,
+          daily_note: g.daily_note,
+          anniversary_date: g.anniversary_date || gm.anniversary || null,
+          capsule_7_msg: g.capsule_7_msg || gm.capsule7 || "",
+          capsule_30_msg: g.capsule_30_msg || gm.capsule30 || "",
+          music_type: g.music_type || (gm.music && gm.music.type) || "default",
+          music_source: g.music_source || (gm.music && gm.music.source) || "default",
+          shield_count: Number.isFinite(Number(gm.shields)) ? Number(gm.shields) : 1,
+          last_pulse_by: g.last_pulse_by || (gm.lastLovePulse && gm.lastLovePulse.name) || "",
+          last_pulse_at: g.last_pulse_at || (gm.lastLovePulse && gm.lastLovePulse.at) || null,
+          created_at: g.created_at || null,
+          meta: gm,
+        };
         batch.push({
           user_id: uid,
           item_type: "garden",
@@ -9028,7 +9100,7 @@
           sender: `Streak ${Math.max(1, Number(g.streak_count) || 1)} hari`,
           saved_date: String(g.last_watered_a || g.last_watered_b || getClientWibDateStr()).slice(0, 32),
           url: `${CANONICAL_ORIGIN}/?garden=${encodeURIComponent(g.id)}`,
-          meta: g,
+          meta: gSummary,
           updated_at: new Date().toISOString(),
         });
       });
@@ -9137,9 +9209,18 @@
         try {
           let { data: linkedGardens, error: lgErr } = await supabaseClient
             .from("couple_gardens")
-            .select("id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,meta,created_at")
+            .select("id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,anniversary_date,capsule_7_msg,capsule_30_msg,music_type,music_source,shared_photo,memory_logs,last_pulse_by,last_pulse_at,shield_count,extra_data,meta,owner_a_id,owner_b_id,created_at")
             .or(`owner_a_id.eq.${uid},owner_b_id.eq.${uid},user_id.eq.${uid},partner_b_user_id.eq.${uid}`)
             .limit(20);
+          if (lgErr) {
+            const fbMeta = await supabaseClient
+              .from("couple_gardens")
+              .select("id,partner_a,partner_b,flower_type,flower_words,world_theme,tint,streak_count,last_watered_a,last_watered_b,daily_note,meta,created_at")
+              .or(`owner_a_id.eq.${uid},owner_b_id.eq.${uid},user_id.eq.${uid},partner_b_user_id.eq.${uid}`)
+              .limit(20);
+            linkedGardens = fbMeta.data;
+            lgErr = fbMeta.error;
+          }
           if (lgErr) {
             const fb = await supabaseClient
               .from("couple_gardens")
@@ -9150,7 +9231,10 @@
             lgErr = fb.error;
           }
           if (!lgErr && Array.isArray(linkedGardens)) {
-            linkedGardens.forEach(mergeGardenRow);
+            linkedGardens.forEach((lg) => {
+              ensureGardenMeta(lg);
+              mergeGardenRow(lg);
+            });
           }
         } catch (_) {}
 

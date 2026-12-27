@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261242" />
+  <link rel="stylesheet" href="style.css?v=20261243" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -60,6 +60,7 @@
           <span id="headerVolumeVal" class="master-vol-val">100%</span>
         </div>
         <input id="headerVolumeSlider" class="vol-slider audio-pop-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master" title="Volume Master (0%–100%)" />
+        <button id="btnAmbientToggle" type="button" class="btn-outline btn-compact audio-ambient-btn" aria-pressed="false">🌌 Suara Alam: Off</button>
       </div>
     </div>
 
@@ -75,6 +76,9 @@
           <button type="button" class="lang-btn" data-lang="jp" aria-label="日本語">JP</button>
           <button type="button" class="lang-btn" data-lang="ar" aria-label="العربية">AR</button>
         </div>
+        <button id="btnOpenConservatory" type="button" class="menu-pop-item" role="menuitem" aria-label="Buka Arsip Koleksiku">
+          <span aria-hidden="true">🏛</span><span>Koleksiku</span>
+        </button>
         <button id="btnInstallApp" type="button" class="menu-pop-item hidden" hidden role="menuitem" title="Install Aplikasi Florist Odyssia" aria-label="Install Aplikasi">
           <span aria-hidden="true">📲</span><span>Install App</span>
         </button>
@@ -168,6 +172,20 @@
           <div class="care-eyebrow">Kartu Perawatan Bunga Digital</div>
           <p class="care-copy">&ldquo;Tidak memerlukan air atau sinar matahari; cukup dibuka kembali kapan pun kamu merindukan pengirimnya.&rdquo;</p>
         </div>
+      </div>
+      <div id="reactionBox" class="reaction-box gift-only">
+        <div class="reaction-title">Kirim Reaksi Rahasia</div>
+        <div class="reaction-pills" role="group" aria-label="Pilih reaksi emosi">
+          <button type="button" class="reaction-pill" data-react="terharu">❤️ Terharu</button>
+          <button type="button" class="reaction-pill" data-react="bahagia">🥹 Bahagia</button>
+          <button type="button" class="reaction-pill" data-react="simpan">✨ Simpan di Hati</button>
+        </div>
+        <div class="reaction-reply-row">
+          <input id="inputGiftReply" type="text" maxlength="120" placeholder="Balasan 1 kalimat (opsional)..." aria-label="Balasan singkat untuk pengirim" />
+          <button id="btnSendReaction" type="button" class="btn-primary btn-compact">Kirim</button>
+        </div>
+        <div id="reactionStatus" class="reaction-status hidden" aria-live="polite"></div>
+        <div id="reactionSavedDisplay" class="reaction-saved hidden" aria-live="polite"></div>
       </div>
       <div class="gift-action-row gift-only">
         <button id="btnGiftLantern" type="button" class="btn-lantern-gift">🏮 Lepas Lentera Harapan</button>
@@ -271,6 +289,15 @@
     <div class="drawer-body">
       <!-- TAB 1: BUNGA, WADAH, & ADD-ON (Compact & Scannable) -->
       <div class="tab-panel active" data-panel="flower" role="tabpanel">
+        <!-- Automatic Seasonal Spotlight -->
+        <div id="seasonalSpotlightCard" class="seasonal-spotlight" role="region" aria-label="Sorotan Edisi Musiman">
+          <div class="seasonal-meta">
+            <span id="seasonalBadge" class="seasonal-badge">✦ Edisi Musiman</span>
+            <strong id="seasonalTitle" class="seasonal-title">Edisi Spesial Tahun Baru 2027</strong>
+            <span id="seasonalDesc" class="seasonal-desc">Kembang api emas lembut &amp; bunga abadi pembuka tahun.</span>
+          </div>
+          <button id="btnTrySeasonal" type="button" class="btn-primary btn-compact seasonal-cta">Coba</button>
+        </div>
         <!-- EXCLUSIVE PAID HAUTE COUTURE (PRE-RENDERED ULTRA-HD VIDEO) -->
         <section class="hc-section" aria-label="Haute Couture Pre-Rendered Ultra-HD">
           <div class="hc-section-head">
@@ -315,7 +342,10 @@
 
         <div class="section-head-row">
           <div class="section-label compact-label no-mt" data-i18n="flowersTitle">Jenis Bunga 3D Klasik (24)</div>
-          <button id="btnAllFlowers" type="button" class="mobile-see-all-btn" data-i18n="seeAllFlowers">Lihat Semua (24) &rsaquo;</button>
+          <div class="head-row-actions">
+            <button id="btnOpenMatchmaker" type="button" class="matchmaker-btn" title="Kuis singkat pilih bunga bermakna">🧭 Bantu Pilih</button>
+            <button id="btnAllFlowers" type="button" class="mobile-see-all-btn" data-i18n="seeAllFlowers">Lihat Semua (24) &rsaquo;</button>
+          </div>
         </div>
         <div id="flowerGrid" class="flower-grid"></div>
         <div id="floriographyCard" class="floriography-card" aria-live="polite">
@@ -1022,6 +1052,61 @@
     </div>
   </div>
 
+  <!-- My Conservatory Archive Modal (localStorage odyssia_conservatory) -->
+  <div id="conservatoryModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="conservatoryTitle">
+    <div class="curtain-card modal-compact conservatory-card">
+      <div class="catalog-modal-head">
+        <div>
+          <div class="curtain-eyebrow no-mb">Arsip Pribadi &middot; My Conservatory</div>
+          <h2 id="conservatoryTitle" class="curtain-title modal-title">Koleksi Buket Diterima</h2>
+        </div>
+        <button id="btnConservatoryClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Koleksiku">&#10005;</button>
+      </div>
+      <div id="conservatoryList" class="conservatory-list"></div>
+      <p id="conservatoryEmpty" class="conservatory-empty">Belum ada buket yang tersimpan. Setiap tautan hadiah yang Anda buka akan otomatis diarsipkan di sini.</p>
+    </div>
+  </div>
+
+  <!-- Floriography Matchmaker 2-Step Quiz Modal -->
+  <div id="matchmakerModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="matchmakerTitle">
+    <div class="curtain-card modal-compact matchmaker-card">
+      <div class="catalog-modal-head">
+        <div>
+          <div class="curtain-eyebrow no-mb">Floriography Matchmaker</div>
+          <h2 id="matchmakerTitle" class="curtain-title modal-title">Temukan Bunga Paling Bermakna</h2>
+        </div>
+        <button id="btnMatchmakerClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Matchmaker">&#10005;</button>
+      </div>
+      <div id="mmStep1" class="mm-step">
+        <div class="mm-q">Langkah 1 / 2 &middot; Untuk siapa buket ini?</div>
+        <div class="mm-grid">
+          <button type="button" class="mm-choice" data-mm-who="partner">❤️ Pasangan</button>
+          <button type="button" class="mm-choice" data-mm-who="friend">🤍 Sahabat</button>
+          <button type="button" class="mm-choice" data-mm-who="family">🌿 Keluarga / Ibu</button>
+          <button type="button" class="mm-choice" data-mm-who="self">✨ Diri Sendiri</button>
+        </div>
+      </div>
+      <div id="mmStep2" class="mm-step hidden">
+        <div class="mm-q">Langkah 2 / 2 &middot; Pesan apa yang ingin disampaikan?</div>
+        <div class="mm-grid">
+          <button type="button" class="mm-choice" data-mm-mood="love">🌹 Cinta &amp; Rindu</button>
+          <button type="button" class="mm-choice" data-mm-mood="thanks">🕊 Terima Kasih</button>
+          <button type="button" class="mm-choice" data-mm-mood="sorry">🌙 Minta Maaf</button>
+          <button type="button" class="mm-choice" data-mm-mood="celebrate">🎆 Perayaan / Sukses</button>
+        </div>
+      </div>
+      <div id="mmResult" class="mm-result-box hidden">
+        <div id="mmResultKicker" class="mm-res-kicker">Rekomendasi Atelier</div>
+        <div id="mmResultFlower" class="mm-res-flower"></div>
+        <p id="mmResultWhy" class="mm-res-why"></p>
+        <div class="modal-actions">
+          <button id="mmResetBtn" type="button" class="btn-outline">Ulang Kuis</button>
+          <button id="mmApplyBtn" type="button" class="btn-primary">✨ Gunakan Rangkaian</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- iOS Safari 2-Step Install Guide Modal -->
   <div id="iosInstallModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
     <div class="curtain-card modal-compact ios-install-card">
@@ -1040,9 +1125,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261242"></script>
-  <script src="qr.js?v=20261242"></script>
-  <script src="audio.js?v=20261242"></script>
-  <script src="app.js?v=20261242"></script>
+  <script src="flowers.js?v=20261243"></script>
+  <script src="qr.js?v=20261243"></script>
+  <script src="audio.js?v=20261243"></script>
+  <script src="app.js?v=20261243"></script>
 </body>
 </html>

@@ -1173,6 +1173,46 @@
   const shootingStars = [];
   const lanterns = [];
   const magicPetals = [];
+  const stardustRipples = [];
+  const skyFireworks = [];
+  let lastRippleMoveAt = 0;
+  let activeGiftShortId = "";
+  let selectedReaction = "";
+  let giftReactions = [];
+
+  function spawnStardustRipple(x, y, burst = false) {
+    const count = burst ? 10 : 3;
+    for (let i = 0; i < count; i++) {
+      if (stardustRipples.length >= 48) stardustRipples.shift();
+      const ang = Math.random() * TAU;
+      const spd = (burst ? 48 : 22) + Math.random() * (burst ? 95 : 46);
+      stardustRipples.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - (burst ? 18 : 6),
+        size: (burst ? 2.6 : 1.7) + Math.random() * 2.0,
+        life: 1.0,
+        gold: (i & 1) === 0,
+      });
+    }
+  }
+
+  function spawnFireworkBurst(x, y) {
+    const fx = x !== undefined ? x : (viewW * (0.24 + Math.random() * 0.52));
+    const fy = y !== undefined ? y : (viewH * (0.16 + Math.random() * 0.24));
+    for (let i = 0; i < 18; i++) {
+      if (skyFireworks.length >= 40) skyFireworks.shift();
+      const ang = (i / 18) * TAU + (Math.random() - 0.5) * 0.16;
+      const spd = 65 + Math.random() * 88;
+      skyFireworks.push({
+        x: fx, y: fy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1.0,
+        gold: i % 2 === 0,
+      });
+    }
+  }
   const shockwaves = [];
   const wishTexts = [];
   let bloomPulse = 0;
@@ -1357,6 +1397,22 @@
       p.z += (p.vz + Math.cos(p.phase) * 0.25) * dt;
       p.life -= dt * 0.30;
       if (p.life <= 0) magicPetals.splice(i, 1);
+    }
+    for (let i = stardustRipples.length - 1; i >= 0; i--) {
+      const sp = stardustRipples[i];
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+      sp.vx *= Math.max(0, 1 - dt * 2.6);
+      sp.vy *= Math.max(0, 1 - dt * 2.6);
+      sp.life -= dt * 1.45;
+      if (sp.life <= 0) stardustRipples.splice(i, 1);
+    }
+    for (let i = skyFireworks.length - 1; i >= 0; i--) {
+      const fw = skyFireworks[i];
+      fw.x += fw.vx * dt; fw.y += fw.vy * dt;
+      fw.vy += 42 * dt;
+      fw.vx *= Math.max(0, 1 - dt * 1.2);
+      fw.life -= dt * 0.72;
+      if (fw.life <= 0) skyFireworks.splice(i, 1);
     }
     for (let i = ripples.length - 1; i >= 0; i--) {
       ripples[i].age += dt;
@@ -2174,6 +2230,23 @@
         tCtx.font = '500 9px "JetBrains Mono", Consolas, monospace';
         tCtx.textAlign = "center";
         tCtx.fillText("KIRIM HARAPAN...", holdX, holdY + 52);
+        tCtx.restore();
+      }
+      if (stardustRipples.length > 0 || skyFireworks.length > 0) {
+        tCtx.save();
+        tCtx.globalCompositeOperation = "screen";
+        for (let i = 0; i < stardustRipples.length; i++) {
+          const sp = stardustRipples[i];
+          tCtx.globalAlpha = clamp(sp.life, 0, 1);
+          tCtx.fillStyle = sp.gold ? "#ffe0a8" : "#ff8da3";
+          tCtx.beginPath(); tCtx.arc(sp.x, sp.y, sp.size * (0.4 + 0.6 * sp.life), 0, TAU); tCtx.fill();
+        }
+        for (let i = 0; i < skyFireworks.length; i++) {
+          const fw = skyFireworks[i];
+          tCtx.globalAlpha = clamp(fw.life, 0, 1);
+          tCtx.fillStyle = fw.gold ? "#f6d89c" : "#ff6b86";
+          tCtx.beginPath(); tCtx.arc(fw.x, fw.y, 2.2 + 1.8 * fw.life, 0, TAU); tCtx.fill();
+        }
         tCtx.restore();
       }
     }
@@ -5054,14 +5127,40 @@
     document.body.classList.remove("royal-letter-open");
     uiHidden = false; document.body.classList.remove("ui-hidden");
     const wasPreview = isPreviewSession;
+    const prevSender = state.sender.trim();
+    const prevRec = state.recipient.trim();
+    const keepWorld = state.world;
+    const keepTheme = state.theme;
     isPreviewSession = false;
     state.giftMode = false; state.permanent = false; state.expiresAt = null;
     pinUnlocked = false;
     applyLanguage(state.lang, false);
     if (!wasPreview && window.history && window.history.replaceState) window.history.replaceState({}, "", window.location.pathname);
-    switchTab(wasPreview ? "share" : "flower");
-    syncActiveUI(); resetScene();
-    showToast(wasPreview ? "✓ Kembali ke Studio" : "Selamat datang di Studio Florist Odyssia — gratis 100%!");
+    if (!wasPreview && prevSender) {
+      state.recipient = prevSender;
+      state.sender = prevRec;
+      state.message = "";
+      state.photoUrl = "";
+      state.voiceUrl = "";
+      state.signature = "";
+      state.pinAnswer = "";
+      state.pinHash = "";
+      state.world = keepWorld;
+      state.theme = keepTheme;
+      if (inputRecipient) inputRecipient.value = state.recipient;
+      if (inputSender) inputSender.value = state.sender;
+      if (inputMessage) inputMessage.value = "";
+      if (inputPinAnswer) inputPinAnswer.value = "";
+      sigStrokes = []; redrawSigPad();
+      syncMediaPreviews();
+      switchTab("flower");
+      syncActiveUI(); updateShareOutputs(); resetScene();
+      showToast(`✨ Membalas untuk ${prevSender} — tema serasi siap!`);
+    } else {
+      switchTab(wasPreview ? "share" : "flower");
+      syncActiveUI(); resetScene();
+      showToast(wasPreview ? "✓ Kembali ke Studio" : "Selamat datang di Studio Florist Odyssia — gratis 100%!");
+    }
   }
 
   function openBouquetFromCurtain() {
@@ -5071,6 +5170,7 @@
     }
     btnWaxSeal.classList.add("breaking");
     if (btnOpenBouquet) btnOpenBouquet.disabled = true;
+    if (audio.playWaxSealSfx) audio.playWaxSealSfx();
     audio.startActiveMusic({ fadeIn: state.musicType === "default" });
     const safeVoice = sanitizeVoiceSource(state.voiceUrl);
     if (safeVoice) {
@@ -5579,6 +5679,7 @@
       holdActive = true; holdElapsed = 0; holdTriggered = false; holdX = e.clientX; holdY = e.clientY;
       pinchDist = null;
       canvas.classList.add("dragging");
+      spawnStardustRipple(e.clientX, e.clientY, true);
     } else if (activePointers.size === 2) {
       dragging = false; holdActive = false;
       const pts = Array.from(activePointers.values());
@@ -5588,6 +5689,11 @@
   canvas.addEventListener("pointermove", (e) => {
     parallaxX = (e.clientX / Math.max(1, viewW) - 0.5) * 2;
     parallaxY = (e.clientY / Math.max(1, viewH) - 0.5) * 2;
+    const nowRip = performance.now();
+    if (nowRip - lastRippleMoveAt > 44 && (dragging || Math.hypot(e.clientX - curCx, e.clientY - curCy) < Math.min(viewW, viewH) * 0.34)) {
+      lastRippleMoveAt = nowRip;
+      spawnStardustRipple(e.clientX, e.clientY, false);
+    }
     if (!activePointers.has(e.pointerId)) return;
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -5644,10 +5750,14 @@
     if (lastAccX !== null) {
       const delta = Math.abs(acc.x - lastAccX) + Math.abs(acc.y - lastAccY) + Math.abs(acc.z - lastAccZ);
       const nowMs = performance.now();
-      if (delta > 18 && nowMs - lastShakeAt > 2500) {
+      if (delta > 16 && nowMs - lastShakeAt > 2400) {
         lastShakeAt = nowMs;
+        spawnFlowerMagic();
+        spawnLanternBurst(curCx, curCy, 5);
         triggerWishShockwave(curCx, curCy);
         spawnMeteorShower(4);
+        if (navigator.vibrate) { try { navigator.vibrate(30); } catch (_) {} }
+        showToast("✨ Kelopak & lentera terlepas!");
       }
     }
     lastAccX = acc.x; lastAccY = acc.y; lastAccZ = acc.z;
@@ -5798,6 +5908,11 @@
     state.giftMode = true;
     state.permanent = Boolean(isPermanent);
     state.expiresAt = Number.isFinite(expNum) && expNum > 0 ? expNum : null;
+    if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+    giftReactions = Array.isArray(cfg.reactions) ? cfg.reactions : [];
+    if (typeof renderGiftReactions === "function") renderGiftReactions();
+    if (typeof updateDynamicOgClientMeta === "function") updateDynamicOgClientMeta();
+    if (typeof saveCurrentGiftToConservatory === "function" && !isPreviewSession) saveCurrentGiftToConservatory();
     syncActiveUI(); updateShareOutputs();
     if (!state.permanent && state.expiresAt && Date.now() > state.expiresAt) {
       if (expiredCurtain) expiredCurtain.hidden = false;
@@ -5849,6 +5964,7 @@
             if (data && data.ok && data.payload && typeof data.payload === "object") {
               const isPerm = !data.expires_at;
               const expMs = data.expires_at ? Date.parse(data.expires_at) : null;
+              activeGiftShortId = shortId;
               applyGiftConfig(data.payload, isPerm, Number.isFinite(expMs) ? expMs : null);
               if (params.get("direct") === "1") {
                 setModalOpen(giftCurtain, false);
@@ -6221,6 +6337,7 @@
   if (worldThemeGrid) worldThemeGrid.querySelectorAll(".world-card").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.world = btn.dataset.world === "land" || btn.dataset.world === "underwater" ? btn.dataset.world : "sky";
+      if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
       syncActiveUI(); updateShareOutputs();
       const labels = { sky: "Langit · Celestial Sky", land: "Darat · Enchanted Garden", underwater: "Underwater · Abyssal Biolume" };
       showToast("Dunia latar: " + labels[state.world]);
@@ -6757,12 +6874,12 @@
     }
 
     frameErrCount = 0;
-    requestAnimationFrame(frame);
+      requestAnimationFrame(frame);
     } catch (err) {
       frameErrCount++;
       if (frameErrCount <= 3) console.error("Render frame error:", err);
       if (frameErrCount <= 10) {
-        requestAnimationFrame(frame);
+          requestAnimationFrame(frame);
       } else {
         showToast("Animasi dijeda karena kendala grafis — muat ulang halaman");
       }
@@ -6976,6 +7093,310 @@
   });
   if (btnIosInstallClose) btnIosInstallClose.addEventListener("click", () => setModalOpen(iosInstallModal, false));
   if (iosInstallModal) iosInstallModal.addEventListener("click", (e) => { if (e.target === iosInstallModal) setModalOpen(iosInstallModal, false); });
+
+  // =========================================================================
+  // 7 Final-Polish Modules: Dynamic OG Client Sync, Reactions, My Conservatory,
+  // Ambient Soundscape Toggle, Seasonal Spotlight, Floriography Matchmaker
+  // =========================================================================
+  const btnAmbientToggle = document.getElementById("btnAmbientToggle");
+  const btnOpenConservatory = document.getElementById("btnOpenConservatory");
+  const conservatoryModal = document.getElementById("conservatoryModal");
+  const btnConservatoryClose = document.getElementById("btnConservatoryClose");
+  const conservatoryList = document.getElementById("conservatoryList");
+  const conservatoryEmpty = document.getElementById("conservatoryEmpty");
+
+  const reactionBox = document.getElementById("reactionBox");
+  const inputGiftReply = document.getElementById("inputGiftReply");
+  const btnSendReaction = document.getElementById("btnSendReaction");
+  const reactionStatus = document.getElementById("reactionStatus");
+  const reactionSavedDisplay = document.getElementById("reactionSavedDisplay");
+
+  const seasonalBadge = document.getElementById("seasonalBadge");
+  const seasonalTitle = document.getElementById("seasonalTitle");
+  const seasonalDesc = document.getElementById("seasonalDesc");
+  const btnTrySeasonal = document.getElementById("btnTrySeasonal");
+
+  const btnOpenMatchmaker = document.getElementById("btnOpenMatchmaker");
+  const matchmakerModal = document.getElementById("matchmakerModal");
+  const btnMatchmakerClose = document.getElementById("btnMatchmakerClose");
+  const mmStep1 = document.getElementById("mmStep1");
+  const mmStep2 = document.getElementById("mmStep2");
+  const mmResult = document.getElementById("mmResult");
+  const mmResultFlower = document.getElementById("mmResultFlower");
+  const mmResultWhy = document.getElementById("mmResultWhy");
+  const mmApplyBtn = document.getElementById("mmApplyBtn");
+  const mmResetBtn = document.getElementById("mmResetBtn");
+
+  // 1. Dynamic OG Metadata Client Sync
+  function updateDynamicOgClientMeta() {
+    const fm = getFlowerMeta(state.flower);
+    const rec = state.recipient.trim() || "Kamu";
+    const title = `Untuk ${rec} — Florist Odyssia`;
+    const desc = state.sender.trim()
+      ? `${state.sender.trim()} mengirimkan ${fm.name} 3D interaktif.`
+      : `Hadiah ${fm.name} 3D interaktif dari Maison de Sang.`;
+    document.title = title;
+    const setMeta = (sel, val) => { const el = document.querySelector(sel); if (el) el.setAttribute("content", val); };
+    setMeta('meta[property="og:title"]', title);
+    setMeta('meta[property="og:description"]', desc);
+    if (activeGiftShortId) setMeta('meta[property="og:image"]', `${CANONICAL_ORIGIN}/api/og?id=${encodeURIComponent(activeGiftShortId)}`);
+  }
+
+  // 2. Ambient Soundscape Toggle (Pop-over Audio)
+  function syncAmbientBtnUI() {
+    if (!btnAmbientToggle) return;
+    const on = Boolean(audio.isAmbientEnabled && audio.isAmbientEnabled());
+    btnAmbientToggle.setAttribute("aria-pressed", String(on));
+    btnAmbientToggle.textContent = on ? "🌌 Suara Alam: Aktif" : "🌌 Suara Alam: Off";
+  }
+  if (btnAmbientToggle) {
+    btnAmbientToggle.addEventListener("click", () => {
+      const next = !(audio.isAmbientEnabled && audio.isAmbientEnabled());
+      if (audio.setAmbientSoundscape) audio.setAmbientSoundscape(next, state.world);
+      syncAmbientBtnUI();
+      showToast(next ? "✓ Suara alam diaktifkan" : "Suara alam dimatikan");
+    });
+  }
+  syncAmbientBtnUI();
+
+  // 3. Secret Reaction & Instant Reply (Supabase POST action=react)
+  const REACT_LABELS = { terharu: "❤️ Terharu", bahagia: "🥹 Bahagia", simpan: "✨ Simpan di Hati" };
+  function renderGiftReactions() {
+    if (!reactionSavedDisplay) return;
+    if (!Array.isArray(giftReactions) || giftReactions.length === 0) {
+      reactionSavedDisplay.classList.add("hidden");
+      reactionSavedDisplay.textContent = "";
+      return;
+    }
+    const lines = giftReactions.slice(-4).map((r) => {
+      const lbl = REACT_LABELS[r.reaction] || "✨ Reaksi";
+      return r.reply ? `${lbl} — "${r.reply}"` : lbl;
+    });
+    reactionSavedDisplay.textContent = `Tersimpan:\n${lines.join("\n")}`;
+    reactionSavedDisplay.classList.remove("hidden");
+  }
+  if (reactionBox) {
+    reactionBox.querySelectorAll(".reaction-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        selectedReaction = pill.dataset.react || "";
+        reactionBox.querySelectorAll(".reaction-pill").forEach((el) => el.classList.toggle("active", el === pill));
+      });
+    });
+  }
+  if (btnSendReaction) {
+    btnSendReaction.addEventListener("click", async () => {
+      if (!selectedReaction) { showToast("Pilih reaksi emosi terlebih dahulu"); return; }
+      const reply = inputGiftReply ? inputGiftReply.value.trim().slice(0, 120) : "";
+      btnSendReaction.disabled = true;
+      btnSendReaction.textContent = "...";
+      try {
+        if (activeGiftShortId) {
+          const res = await fetch("/api/bouquet", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "react", id: activeGiftShortId, reaction: selectedReaction, reply }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data && Array.isArray(data.reactions)) {
+            giftReactions = data.reactions;
+          } else {
+            giftReactions = giftReactions.slice(-9).concat([{ reaction: selectedReaction, reply, at: new Date().toISOString() }]);
+          }
+        } else {
+          giftReactions = giftReactions.slice(-9).concat([{ reaction: selectedReaction, reply, at: new Date().toISOString() }]);
+        }
+        renderGiftReactions();
+        if (inputGiftReply) inputGiftReply.value = "";
+        if (reactionStatus) {
+          reactionStatus.textContent = "✓ Reaksi & balasan tersimpan";
+          reactionStatus.classList.remove("hidden");
+        }
+        showToast("✓ Reaksi tersimpan!");
+      } catch (_) {
+        showToast("Gagal mengirim reaksi — coba lagi");
+      } finally {
+        btnSendReaction.disabled = false;
+        btnSendReaction.textContent = "Kirim";
+      }
+    });
+  }
+
+  // 4. My Conservatory Archive (localStorage: odyssia_conservatory)
+  const CONSERVATORY_KEY = "odyssia_conservatory";
+  function loadConservatory() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(CONSERVATORY_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveCurrentGiftToConservatory() {
+    try {
+      const href = activeGiftShortId ? `${CANONICAL_ORIGIN}/g/${activeGiftShortId}` : window.location.href;
+      const list = loadConservatory().filter((item) => item && item.url !== href);
+      const fm = getFlowerMeta(state.flower);
+      list.unshift({
+        id: activeGiftShortId || "",
+        title: fm.short || fm.name,
+        sender: state.sender.trim() || "Pengirim Rahasia",
+        date: new Date().toISOString().slice(0, 10),
+        url: href,
+      });
+      localStorage.setItem(CONSERVATORY_KEY, JSON.stringify(list.slice(0, 30)));
+    } catch (_) {}
+  }
+  function renderConservatoryModal() {
+    if (!conservatoryList || !conservatoryEmpty) return;
+    conservatoryList.innerHTML = "";
+    const list = loadConservatory();
+    conservatoryEmpty.classList.toggle("hidden", list.length > 0);
+    list.forEach((item, idx) => {
+      const row = document.createElement("div");
+      row.className = "conservatory-item";
+      const meta = document.createElement("div");
+      meta.className = "cons-meta";
+      const t = document.createElement("div");
+      t.className = "cons-title";
+      t.textContent = item.title || "Buket 3D";
+      const s = document.createElement("div");
+      s.className = "cons-sub";
+      s.textContent = `Dari ${item.sender || "Anonim"} · ${item.date || ""}`;
+      meta.appendChild(t); meta.appendChild(s);
+
+      const acts = document.createElement("div");
+      acts.className = "cons-actions";
+      const a = document.createElement("a");
+      a.className = "cons-open";
+      a.textContent = "Buka";
+      const safeHref = /^https:\/\//i.test(String(item.url || "")) ? item.url : "/";
+      a.href = safeHref;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "cons-del";
+      del.textContent = "✕";
+      del.setAttribute("aria-label", "Hapus dari arsip");
+      del.addEventListener("click", () => {
+        const next = loadConservatory().filter((_, i) => i !== idx);
+        try { localStorage.setItem(CONSERVATORY_KEY, JSON.stringify(next)); } catch (_) {}
+        renderConservatoryModal();
+      });
+      acts.appendChild(a); acts.appendChild(del);
+      row.appendChild(meta); row.appendChild(acts);
+      conservatoryList.appendChild(row);
+    });
+  }
+  if (btnOpenConservatory) {
+    btnOpenConservatory.addEventListener("click", () => {
+      if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
+      renderConservatoryModal();
+      setModalOpen(conservatoryModal, true);
+    });
+  }
+  if (btnConservatoryClose) btnConservatoryClose.addEventListener("click", () => setModalOpen(conservatoryModal, false));
+  if (conservatoryModal) conservatoryModal.addEventListener("click", (e) => { if (e.target === conservatoryModal) setModalOpen(conservatoryModal, false); });
+
+  // 5. Automatic Seasonal Spotlight (Calendar-Aware)
+  function getActiveSeasonalEdition() {
+    const now = new Date();
+    const m = now.getMonth() + 1, d = now.getDate();
+    if ((m === 12 && d >= 26) || (m === 1 && d <= 7)) {
+      return { badge: "🎆 Edisi Tahun Baru", title: "Edisi Spesial Tahun Baru 2027", desc: "Kembang api emas lembut & bunga abadi pembuka tahun.", flower: "midnight_tulip", theme: "aurora_night", world: "sky", word: "2027", greeting: "Selamat menyambut tahun baru 2027 — semoga setiap hari dipenuhi cahaya dan ketenangan.", firework: true };
+    }
+    if (m === 2 && d >= 1 && d <= 16) {
+      return { badge: "🌹 Edisi Valentine", title: "Crimson Velvet Valentine", desc: "Mawar merah pekat & rasi bintang untuk orang tersayang.", flower: "velvet_rose", theme: "blood_moon", world: "sky", word: "LOVE", greeting: "Untukmu yang selalu membuat hatiku menemukan rumah.", firework: false };
+    }
+    if (m === 12 && d >= 15 && d <= 25) {
+      return { badge: "🎄 Edisi Natal", title: "Winter Kokina & Gold", desc: "Rangkaian hangat merah-emas malam Natal.", flower: "kokina_bouquet", theme: "candlelight_cathedral", world: "land", word: "NOEL", greeting: "Selamat Natal — damai dan hangat selalu menyertaimu.", firework: false };
+    }
+    if (m === 12 && d >= 1 && d <= 14) {
+      return { badge: "🤍 Edisi Hari Ibu", title: "Grace & Gratitude Peony", desc: "Peony lembut penuh syukur untuk sosok terkasih.", flower: "silk_peonies", theme: "rose_gold_dawn", world: "land", word: "GRACE", greeting: "Terima kasih atas setiap doa dan peluk yang tak pernah pudar.", firework: false };
+    }
+    return { badge: "✦ Kurasi Musiman", title: "Midnight Atelier Edition", desc: "Perpaduan ikonik Crimson Peony & lentera langit malam.", flower: "peony_higanbana", theme: "blood_moon", world: "sky", word: "CRIMSON", greeting: "Sebuah bunga abadi dari cahaya, dirangkai khusus untukmu.", firework: true };
+  }
+  const activeSeasonal = getActiveSeasonalEdition();
+  if (seasonalBadge) seasonalBadge.textContent = activeSeasonal.badge;
+  if (seasonalTitle) seasonalTitle.textContent = activeSeasonal.title;
+  if (seasonalDesc) seasonalDesc.textContent = activeSeasonal.desc;
+  if (btnTrySeasonal) {
+    btnTrySeasonal.addEventListener("click", () => {
+      state.flower = validId(activeSeasonal.flower, FLOWER_META, DEFAULT_STATE.flower);
+      state.theme = validId(activeSeasonal.theme, THEME_META, DEFAULT_STATE.theme);
+      state.world = activeSeasonal.world;
+      state.word = activeSeasonal.word;
+      state.message = activeSeasonal.greeting;
+      if (inputWord) inputWord.value = state.word;
+      if (inputMessage) inputMessage.value = state.message;
+      if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+      rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+      syncActiveUI(); updateShareOutputs();
+      if (activeSeasonal.firework) {
+        spawnFireworkBurst();
+        setTimeout(() => spawnFireworkBurst(), 420);
+      }
+      spawnLanternBurst(curCx, curCy, 5);
+      showToast(`✓ ${activeSeasonal.title} diterapkan`);
+    });
+  }
+
+  // 6. Floriography Matchmaker (2-Step Guided Quiz)
+  let mmWho = "", mmMood = "", mmRec = null;
+  const MM_MAP = {
+    "partner:love": { flower: "velvet_rose", word: "FOREVER", world: "sky", theme: "blood_moon", color: "default", why: "Mawar beludru merah tua melambangkan cinta mendalam yang tak pernah pudar di bawah langit malam." },
+    "partner:sorry": { flower: "sacred_lotus", word: "PEACE", world: "underwater", theme: "aurora_night", color: "default", why: "Teratai suci di lautan bioluminesensi melambangkan ketulusan, penyesalan lembut, dan awal baru." },
+    "friend:thanks": { flower: "sakura", word: "GRACE", world: "land", theme: "sakura_night", color: "blush_pink", why: "Sakura di taman malam memancarkan rasa syukur atas kehadiran sahabat yang selalu hangat." },
+    "friend:celebrate": { flower: "stargazer", word: "SHINE", world: "sky", theme: "rose_gold_dawn", color: "default", why: "Stargazer Lily melambangkan ambisi dan perayaan atas pencapaian luar biasa." },
+    "family:thanks": { flower: "silk_peonies", word: "WARMTH", world: "land", theme: "rose_gold_dawn", color: "blush_pink", why: "Peony sutra adalah simbol kehormatan, kasih keluarga, dan terima kasih yang tulus." },
+    "self:celebrate": { flower: "royal_iris", word: "BLOOM", world: "sky", theme: "violet_dusk", color: "default", why: "Royal Iris mengingatkan kekuatan, keteguhan, dan keindahan bertumbuh dengan caramu sendiri." },
+  };
+  function showMmStep(step) {
+    if (mmStep1) mmStep1.classList.toggle("hidden", step !== 1);
+    if (mmStep2) mmStep2.classList.toggle("hidden", step !== 2);
+    if (mmResult) mmResult.classList.toggle("hidden", step !== 3);
+  }
+  if (btnOpenMatchmaker) {
+    btnOpenMatchmaker.addEventListener("click", () => {
+      mmWho = ""; mmMood = ""; mmRec = null;
+      showMmStep(1);
+      setModalOpen(matchmakerModal, true);
+    });
+  }
+  if (btnMatchmakerClose) btnMatchmakerClose.addEventListener("click", () => setModalOpen(matchmakerModal, false));
+  if (matchmakerModal) matchmakerModal.addEventListener("click", (e) => { if (e.target === matchmakerModal) setModalOpen(matchmakerModal, false); });
+  if (mmStep1) mmStep1.querySelectorAll(".mm-choice").forEach((b) => {
+    b.addEventListener("click", () => { mmWho = b.dataset.mmWho || "partner"; showMmStep(2); });
+  });
+  if (mmStep2) mmStep2.querySelectorAll(".mm-choice").forEach((b) => {
+    b.addEventListener("click", () => {
+      mmMood = b.dataset.mmMood || "love";
+      mmRec = MM_MAP[`${mmWho}:${mmMood}`] || (mmMood === "celebrate" ? MM_MAP["friend:celebrate"] : (mmMood === "sorry" ? MM_MAP["partner:sorry"] : (mmMood === "thanks" ? MM_MAP["family:thanks"] : MM_MAP["partner:love"])));
+      const fm = getFlowerMeta(mmRec.flower);
+      if (mmResultFlower) mmResultFlower.textContent = fm.name;
+      if (mmResultWhy) mmResultWhy.textContent = `${mmRec.why} (Kata kelopak: ${mmRec.word})`;
+      showMmStep(3);
+    });
+  });
+  if (mmResetBtn) mmResetBtn.addEventListener("click", () => showMmStep(1));
+  if (mmApplyBtn) mmApplyBtn.addEventListener("click", () => {
+    if (!mmRec) return;
+    state.flower = validId(mmRec.flower, FLOWER_META, DEFAULT_STATE.flower);
+    state.word = mmRec.word;
+    state.world = mmRec.world;
+    state.theme = validId(mmRec.theme, THEME_META, DEFAULT_STATE.theme);
+    state.color = validId(mmRec.color, COLOR_META, "default");
+    if (inputWord) inputWord.value = state.word;
+    if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+    rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+    syncActiveUI(); updateShareOutputs();
+    setModalOpen(matchmakerModal, false);
+    showToast("✓ Rekomendasi Matchmaker diterapkan");
+  });
+
+  // Escape closes new modals too
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setModalOpen(conservatoryModal, false);
+      setModalOpen(matchmakerModal, false);
+    }
+  });
 
   requestAnimationFrame(frame);
 

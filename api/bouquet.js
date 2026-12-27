@@ -152,6 +152,64 @@ module.exports = async function handler(req, res) {
     return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
   }
 
+  // POST action="react" — save recipient secret reaction & 1-line reply into Supabase bouquets.payload.reactions
+  if (body && body.action === "react") {
+    const id = String(body.id || "").trim();
+    const reaction = String(body.reaction || "").trim().toLowerCase();
+    const reply = String(body.reply || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const ALLOWED_REACTIONS = ["terharu", "bahagia", "simpan"];
+    if (!ID_RE.test(id)) {
+      return sendJson(res, 400, { ok: false, error: "Invalid bouquet id" });
+    }
+    if (!ALLOWED_REACTIONS.includes(reaction)) {
+      return sendJson(res, 400, { ok: false, error: "Invalid reaction value" });
+    }
+    try {
+      const getEndpoint = `${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}&select=payload&limit=1`;
+      const gResp = await fetch(getEndpoint, {
+        method: "GET",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          Accept: "application/json",
+        },
+      });
+      if (!gResp.ok) {
+        return sendJson(res, 502, { ok: false, error: "Upstream read error" });
+      }
+      const rows = await gResp.json();
+      if (!Array.isArray(rows) || !rows.length || typeof rows[0].payload !== "object") {
+        return sendJson(res, 404, { ok: false, error: "Bouquet not found" });
+      }
+      const curPayload = Object.assign({}, rows[0].payload);
+      const existing = Array.isArray(curPayload.reactions) ? curPayload.reactions.slice(-9) : [];
+      existing.push({ reaction, reply, at: new Date().toISOString() });
+      curPayload.reactions = existing;
+      if (Buffer.byteLength(JSON.stringify(curPayload), "utf8") > MAX_PAYLOAD_BYTES) {
+        return sendJson(res, 413, { ok: false, error: "Payload size limit reached" });
+      }
+      const patchResp = await fetch(`${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({ payload: curPayload }),
+      });
+      if (!patchResp.ok) {
+        const detail = await patchResp.text().catch(() => "");
+        console.error("[api/bouquet] Supabase PATCH reaction error:", patchResp.status, detail.slice(0, 200));
+        return sendJson(res, 502, { ok: false, error: "Upstream patch error", status: patchResp.status });
+      }
+      return sendJson(res, 200, { ok: true, id, reactions: existing });
+    } catch (err) {
+      console.error("[api/bouquet] react error:", err && err.message ? err.message : err);
+      return sendJson(res, 502, { ok: false, error: "Network error" });
+    }
+  }
+
   const payload = body && body.payload;
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return sendJson(res, 400, { ok: false, error: "Invalid payload object" });
@@ -200,12 +258,13 @@ module.exports = async function handler(req, res) {
           detail: detail.slice(0, 200),
         });
       }
-      const shortUrl = `${CANONICAL_BASE}/?g=${id}`;
+      const shortUrl = `${CANONICAL_BASE}/g/${id}`;
       return sendJson(res, 201, {
         ok: true,
         id,
         shortUrl,
         url: shortUrl,
+        queryUrl: `${CANONICAL_BASE}/?g=${id}`,
         shortPath: `/g/${id}`,
         expires_at: expiresAt,
         expiresAt,

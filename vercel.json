@@ -5,7 +5,7 @@
   "outputDirectory": ".",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/g/:id", "destination": "/?g=:id" }
+    { "source": "/g/:id", "destination": "/api/share?id=:id" }
   ],
   "headers": [
     {

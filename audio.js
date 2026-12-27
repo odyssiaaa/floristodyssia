@@ -213,6 +213,10 @@
       this._ytActiveVideoId = "";
 
       this.synthStopper = null;
+      this.ambientEnabled = false;
+      try { this.ambientEnabled = localStorage.getItem("fo_ambient_on") === "1"; } catch (_) {}
+      this.ambientWorld = "sky";
+      this._ambientStopper = null;
       this.numBars = 28;
       this.bars = new Float32Array(this.numBars);
       this.beatPulse = 0;
@@ -518,6 +522,7 @@
         this.synthStopper();
         this.synthStopper = null;
       }
+      this._stopAmbient();
     }
 
     getTrackLabel() {
@@ -544,6 +549,7 @@
       this.paused = false;
       this.stopAll();
       const fadeIn = Boolean(opts && opts.fadeIn);
+      if (this.ambientEnabled) this._startAmbient(this.ambientWorld);
 
       if (this.musicType === "youtube" && YT_ID_RE.test(this.musicSource)) {
         this._ensureYouTubePlayer(this.musicSource, this.musicStart, true);
@@ -599,6 +605,7 @@
         this.stopAll();
         this.started = true;
         this.paused = false;
+        if (this.ambientEnabled) this._startAmbient(this.ambientWorld);
         this._ensureYouTubePlayer(this.musicSource, this.musicStart, true);
         return null;
       }
@@ -823,8 +830,10 @@
         this.voiceDucking = false;
         this._applyBgmGain(0.12);
         if (this.musicType === "youtube" && this._ytPlayer && this._ytReady) {
+          if (this.ambientEnabled) this._startAmbient(this.ambientWorld);
           try { this._ytPlayer.playVideo(); } catch (_) {}
         } else if (this.musicType === "url" && this.remoteAudioEl.src) {
+          if (this.ambientEnabled) this._startAmbient(this.ambientWorld);
           const p = this.remoteAudioEl.play();
           if (p && typeof p.catch === "function") p.catch(() => {});
         } else {
@@ -990,6 +999,159 @@
         bp.disconnect();
         rg.disconnect();
       };
+    }
+
+    // ---- Web Audio Procedural Wax Seal SFX & World-Adaptive Ambient Soundscape ----
+    playWaxSealSfx() {
+      this.ensureContext();
+      if (!this.ctx || !this.gain || this.muted) return;
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      try {
+        // 1. Soft paper unfold swoosh (bandpass noise burst ~260ms)
+        const bufLen = Math.floor(ctx.sampleRate * 0.28);
+        const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+        const noise = ctx.createBufferSource();
+        noise.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(900, now);
+        bp.frequency.exponentialRampToValueAtTime(2200, now + 0.22);
+        bp.Q.value = 1.2;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.14, now + 0.04);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        noise.connect(bp); bp.connect(ng); ng.connect(this.gain);
+        noise.start(now); noise.stop(now + 0.28);
+
+        // 2. Warm golden wax-seal chime chord (D5, A5, F#6)
+        [587.33, 880.0, 1479.98].forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const eg = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + 0.05 + idx * 0.045);
+          eg.gain.setValueAtTime(0.0001, now + 0.05 + idx * 0.045);
+          eg.gain.linearRampToValueAtTime(0.07 - idx * 0.015, now + 0.08 + idx * 0.045);
+          eg.gain.exponentialRampToValueAtTime(0.0001, now + 1.15 + idx * 0.12);
+          osc.connect(eg); eg.connect(this.gain);
+          osc.start(now + 0.05 + idx * 0.045);
+          osc.stop(now + 1.35 + idx * 0.12);
+        });
+      } catch (_) {}
+    }
+
+    isAmbientEnabled() {
+      return Boolean(this.ambientEnabled);
+    }
+
+    _stopAmbient() {
+      if (this._ambientStopper) {
+        try { this._ambientStopper(); } catch (_) {}
+        this._ambientStopper = null;
+      }
+    }
+
+    _startAmbient(world) {
+      this._stopAmbient();
+      if (!this.ambientEnabled || this.paused) return;
+      this.ensureContext();
+      if (!this.ctx || !this.gain) return;
+      const ctx = this.ctx;
+      const w = world === "land" || world === "underwater" ? world : "sky";
+      const bufLen = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < bufLen; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.996 * b0 + white * 0.032;
+        b1 = 0.980 * b1 + white * 0.038;
+        b2 = 0.920 * b2 + white * 0.052;
+        data[i] = (b0 + b1 + b2) * 0.45;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      const filter = ctx.createBiquadFilter();
+      const ng = ctx.createGain();
+      if (w === "underwater") {
+        filter.type = "lowpass";
+        filter.frequency.value = 320;
+        filter.Q.value = 2.1;
+        ng.gain.value = 0.16;
+      } else if (w === "land") {
+        filter.type = "bandpass";
+        filter.frequency.value = 760;
+        filter.Q.value = 0.8;
+        ng.gain.value = 0.09;
+      } else {
+        filter.type = "bandpass";
+        filter.frequency.value = 460;
+        filter.Q.value = 0.9;
+        ng.gain.value = 0.10;
+      }
+      noise.connect(filter); filter.connect(ng); ng.connect(this.gain);
+      noise.start();
+
+      const timer = setInterval(() => {
+        if (!this.ctx || this.paused || this.muted || !this.ambientEnabled) return;
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const eg = ctx.createGain();
+        if (w === "underwater") {
+          osc.type = "sine";
+          const f0 = 280 + Math.random() * 260;
+          osc.frequency.setValueAtTime(f0, t);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 2.1, t + 0.24);
+          eg.gain.setValueAtTime(0.0001, t);
+          eg.gain.linearRampToValueAtTime(0.04, t + 0.04);
+          eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+          osc.connect(eg); eg.connect(this.gain);
+          osc.start(t); osc.stop(t + 0.3);
+        } else if (w === "land") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(2200 + Math.random() * 900, t);
+          eg.gain.setValueAtTime(0.0001, t);
+          eg.gain.linearRampToValueAtTime(0.012, t + 0.02);
+          eg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+          osc.connect(eg); eg.connect(this.gain);
+          osc.start(t); osc.stop(t + 0.2);
+        } else {
+          const notes = [1046.5, 1174.66, 1318.5, 1567.98];
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(notes[Math.floor(Math.random() * notes.length)], t);
+          eg.gain.setValueAtTime(0.0001, t);
+          eg.gain.linearRampToValueAtTime(0.026, t + 0.03);
+          eg.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+          osc.connect(eg); eg.connect(this.gain);
+          osc.start(t); osc.stop(t + 1.9);
+        }
+      }, w === "underwater" ? 2100 : (w === "land" ? 1600 : 2800));
+
+      this._ambientStopper = () => {
+        clearInterval(timer);
+        try { noise.stop(); } catch (_) {}
+        try { noise.disconnect(); filter.disconnect(); ng.disconnect(); } catch (_) {}
+      };
+    }
+
+    setAmbientSoundscape(enabled, world) {
+      this.ambientEnabled = Boolean(enabled);
+      if (world) this.ambientWorld = world === "land" || world === "underwater" ? world : "sky";
+      try { localStorage.setItem("fo_ambient_on", this.ambientEnabled ? "1" : "0"); } catch (_) {}
+      if (this.ambientEnabled && !this.paused) this._startAmbient(this.ambientWorld);
+      else this._stopAmbient();
+      return this.ambientEnabled;
+    }
+
+    setAmbientWorld(world) {
+      const next = world === "land" || world === "underwater" ? world : "sky";
+      if (next === this.ambientWorld && this._ambientStopper) return;
+      this.ambientWorld = next;
+      if (this.ambientEnabled && !this.paused) this._startAmbient(next);
     }
 
     // ---- Built-in Web Audio Synth 3: Dark Cello Ambience ----

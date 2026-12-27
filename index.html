@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>[hidden], .hidden { display: none !important; }</style>
-  <link rel="stylesheet" href="style.css?v=20261241" />
+  <link rel="stylesheet" href="style.css?v=20261242" />
 </head>
 <body>
   <canvas id="scene"></canvas>
@@ -43,74 +43,73 @@
       <div class="brand-text">
         <div class="brand-eyebrow">Maison de Sang</div>
         <h1 class="brand-title">Florist Odyssia</h1>
-        <div id="hudTelemetry" class="brand-telemetry">60 FPS &middot; 0.0s &middot; Orbit 360&deg;</div>
       </div>
     </div>
   </header>
 
-  <!-- Simplified Anti-Collision Header Controls -->
+  <!-- Minimalist 56px Top Header Controls -->
   <div class="top-actions" role="toolbar" aria-label="Header controls">
-    <div id="langSwitcher" class="lang-switcher hide-gift" role="group" aria-label="Language switcher">
-      <button type="button" class="lang-btn active" data-lang="id" aria-label="Bahasa Indonesia">ID</button>
-      <button type="button" class="lang-btn" data-lang="en" aria-label="English">EN</button>
-      <button type="button" class="lang-btn" data-lang="fr" aria-label="Français">FR</button>
-      <button type="button" class="lang-btn" data-lang="jp" aria-label="日本語">JP</button>
-      <button type="button" class="lang-btn" data-lang="ar" aria-label="العربية">AR</button>
-    </div>
-    <div class="header-vol-group gift-keep" role="group" aria-label="Kontrol Audio dan Volume">
-      <button id="btnMute" type="button" class="icon-pill gift-keep" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">
+    <div class="header-popover-wrap gift-keep">
+      <button id="btnAudioPopover" type="button" class="icon-pill gift-keep" title="Audio &amp; Volume" aria-label="Pengaturan Audio dan Volume" aria-expanded="false" aria-controls="audioPopover">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
         <span id="muteLabel" class="hide-xs" data-i18n="audio">Audio</span>
       </button>
-      <input id="headerVolumeSlider" class="vol-slider header-vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master" title="Volume Master (0%–100%)" />
+      <div id="audioPopover" class="header-popover audio-popover hidden" hidden role="dialog" aria-label="Pengaturan Audio">
+        <div class="audio-pop-row">
+          <button id="btnMute" type="button" class="btn-outline btn-compact audio-pop-mute" title="Mute / Unmute (M)" aria-label="Mute atau Unmute Audio">🔊 Aktif</button>
+          <span id="headerVolumeVal" class="master-vol-val">100%</span>
+        </div>
+        <input id="headerVolumeSlider" class="vol-slider audio-pop-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master" title="Volume Master (0%–100%)" />
+      </div>
     </div>
-    <button id="btnInstallApp" type="button" class="icon-pill hide-gift hidden" hidden title="Install Aplikasi Florist Odyssia" aria-label="Install Aplikasi">
-      <span aria-hidden="true">📲</span>
-      <span class="hide-xs">Install App</span>
-    </button>
+
+    <div class="header-popover-wrap hide-gift">
+      <button id="btnHeaderMenu" type="button" class="icon-pill icon-pill-dots hide-gift" title="Menu Lainnya" aria-label="Menu Lainnya" aria-expanded="false" aria-controls="headerMenuPopover">
+        <span aria-hidden="true">&ctdot;</span>
+      </button>
+      <div id="headerMenuPopover" class="header-popover menu-popover hidden" hidden role="menu" aria-label="Menu Atelier">
+        <div id="langSwitcher" class="lang-switcher menu-lang-row" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="id" aria-label="Bahasa Indonesia">ID</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-label="English">EN</button>
+          <button type="button" class="lang-btn" data-lang="fr" aria-label="Français">FR</button>
+          <button type="button" class="lang-btn" data-lang="jp" aria-label="日本語">JP</button>
+          <button type="button" class="lang-btn" data-lang="ar" aria-label="العربية">AR</button>
+        </div>
+        <button id="btnInstallApp" type="button" class="menu-pop-item hidden" hidden role="menuitem" title="Install Aplikasi Florist Odyssia" aria-label="Install Aplikasi">
+          <span aria-hidden="true">📲</span><span>Install App</span>
+        </button>
+        <button id="btnReset" type="button" class="menu-pop-item" role="menuitem" title="Replay Intro (R)" aria-label="Ulang Animasi">
+          <span aria-hidden="true">↻</span><span data-i18n="replay">Ulang Animasi</span>
+        </button>
+        <button id="btnPause" type="button" class="menu-pop-item" role="menuitem" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
+          <span aria-hidden="true">⏸</span><span id="pauseLabel" data-i18n="pause">Pause</span>
+        </button>
+        <button id="btnToggleUI" type="button" class="menu-pop-item" role="menuitem" title="Hide / Show UI (H)" aria-label="Sembunyikan atau Tampilkan UI">
+          <span aria-hidden="true">👁</span><span id="toggleUILabel" data-i18n="hideUi">Hide UI</span>
+        </button>
+      </div>
+    </div>
+
     <button id="btnGiftReplay" type="button" class="icon-pill gift-only gift-keep" title="Putar Ulang Animasi Mekar" aria-label="Putar Ulang Animasi Mekar">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
       <span data-i18n="replayShort">Ulang</span>
     </button>
-    <button id="btnToggleUI" type="button" class="icon-pill hide-gift" title="Hide / Show UI (H)" aria-label="Sembunyikan atau Tampilkan UI">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
-      <span id="toggleUILabel" class="hide-xs" data-i18n="hideUi">Hide UI</span>
-    </button>
     <button id="btnHeaderSend" type="button" class="icon-pill icon-pill-primary hide-gift" title="Kirim Buket" aria-label="Kirim Buket">
       <span aria-hidden="true">✦</span>
-      <span data-i18n="sendBouquet">Kirim Buket</span>
+      <span data-i18n="sendBouquet">Kirim</span>
     </button>
   </div>
 
-  <!-- Floating Bottom Quick-Dock (Secondary Canvas Controls, Anti-Collision) -->
-  <div id="canvasQuickDock" class="canvas-quick-dock" role="toolbar" aria-label="Canvas quick controls">
-    <button id="btnCamMode" type="button" class="qd-pill hide-gift" title="Ganti Mode Kamera 360°" aria-label="Ganti Mode Kamera 360 derajat">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
-      <span id="camModeLabel">Orbit 360&deg;</span>
+  <!-- 3 Translucent 38px Floating Canvas Controls -->
+  <div id="canvasQuickDock" class="canvas-quick-dock hide-gift" role="toolbar" aria-label="Kontrol kanvas 3D">
+    <button id="btnCamMode" type="button" class="canvas-fab" title="Orbit 360° / Putar Bunga" aria-label="Ganti Mode Kamera 360 derajat">
+      <span aria-hidden="true">🔄</span>
     </button>
-    <button id="btnLantern" type="button" class="qd-pill hide-gift" title="Lepas Lentera Harapan &amp; Hujan Kelopak (L)" aria-label="Lepas Lentera Harapan">
+    <button id="btnLantern" type="button" class="canvas-fab" title="Lepas Lentera Harapan (L)" aria-label="Lepas Lentera Harapan">
       <span aria-hidden="true">🏮</span>
-      <span data-i18n="lantern">Lentera</span>
     </button>
-    <button id="btnSave" type="button" class="qd-pill hide-gift" title="Unduh PNG HD (S)" aria-label="Unduh PNG HD">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-      <span>PNG</span>
-    </button>
-    <button id="btnRecord" type="button" class="qd-pill qd-pill-rec hide-gift" title="Rekam Video HD" aria-label="Rekam Video HD">
-      <span class="rec-dot"></span>
-      <span id="recordLabel" data-i18n="record">Rekam</span>
-    </button>
-    <button id="btnPause" type="button" class="qd-pill hide-xs hide-gift" title="Pause / Resume (Space)" aria-label="Pause atau Resume">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
-      <span id="pauseLabel" data-i18n="pause">Pause</span>
-    </button>
-    <button id="btnReset" type="button" class="qd-pill hide-xs hide-gift" title="Replay Intro (R)" aria-label="Replay Intro">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
-      <span data-i18n="replay">Replay</span>
-    </button>
-    <button id="btnToggleStudioMobile" type="button" class="qd-pill qd-pill-studio hide-gift" aria-label="Buka atau Tutup Kustomisasi">
-      <span aria-hidden="true">✨</span>
-      <span data-i18n="customize">Kustomisasi</span>
+    <button id="btnSave" type="button" class="canvas-fab" title="Foto PNG / Video HD (S)" aria-label="Unduh Foto PNG atau Rekam Video HD">
+      <span aria-hidden="true">📸</span>
     </button>
   </div>
 
@@ -332,7 +331,7 @@
           </div>
         </div>
 
-        <details id="vesselAccordion" class="studio-acc acc-spaced" open>
+        <details id="vesselAccordion" class="studio-acc acc-spaced">
           <summary class="acc-head" data-i18n="vesselsTitle">Wadah, Ukuran &amp; Add-On (6)</summary>
           <div class="acc-body">
             <div class="section-label compact-label no-mt" data-i18n="compSizeTitle">Ukuran Rangkaian</div>
@@ -370,7 +369,6 @@
             <div id="ribbonColorGrid" class="color-track ribbon-color-row"></div>
             <div class="section-label mt">Gaya Pita &amp; Tag Gantung</div>
             <div id="ribbonStyleGrid" class="pill-grid"></div>
-            <p class="field-hint mt-sm">Memilih kemasan atau pita otomatis menampilkan mode Velvet Bouquet + hang-tag nama penerima.</p>
           </div>
         </details>
 
@@ -480,7 +478,6 @@
               <div id="themeList" class="h-scroll-track theme-track"></div>
               <button type="button" class="h-arrow h-arrow-right" aria-label="Geser kanan">&rsaquo;</button>
             </div>
-            <p class="field-hint mt-sm">Geser untuk memilih atmosfer langit 3D &amp; rasi bintang.</p>
           </div>
         </details>
 
@@ -556,7 +553,6 @@
                 <button type="button" class="word-chip" data-word="BLOOM">BLOOM</button>
                 <button type="button" class="word-chip" data-word="ETERNAL">ETERNAL</button>
               </div>
-              <span class="field-hint" data-i18n="wordHint">Kelopak bunga 3D terbentuk dari susunan kata ini &amp; ikut tersimpan di link penerima.</span>
             </div>
           </div>
         </details>
@@ -574,7 +570,6 @@
               </div>
               <button id="btnClearSig" type="button" class="btn-outline btn-compact btn-sig-clear">Hapus</button>
             </div>
-            <span class="field-hint">Tanda tangan atau simbol hati muncul dengan animasi goresan tinta di kartu penerima &amp; video.</span>
           </div>
         </details>
 
@@ -593,7 +588,6 @@
                 </div>
                 <button id="btnRemovePhoto" type="button" class="btn-media-remove" title="Hapus foto kenangan">✕ Hapus Foto</button>
               </div>
-              <span class="field-hint">Otomatis dikompresi ringan (&sim;4&ndash;8 KB) agar ikut terbawa di tautan hadiah tanpa hosting.</span>
             </div>
             <div class="field no-mb">
               <label>Voice Note Pengirim (Maks. 6 Detik)</label>
@@ -614,7 +608,6 @@
                   <button id="btnRemoveVoice" type="button" class="btn-media-remove">✕ Hapus Suara</button>
                 </div>
               </div>
-              <span class="field-hint">Otomatis diputar saat segel lilin dibuka (volume BGM dikecilkan sementara agar suara jelas).</span>
             </div>
           </div>
         </details>
@@ -633,7 +626,6 @@
             <div class="field compact-field no-mb">
               <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
               <input id="inputUnlockAt" type="datetime-local" />
-              <span class="field-hint">Jika diisi, segel lilin terkunci dengan hitung mundur hingga jam tersebut.</span>
             </div>
           </div>
         </details>
@@ -690,8 +682,7 @@
             <button id="btnQuickCardQR" type="button" class="btn-outline share-sub-btn">🖼️ Unduh Kartu &amp; QR</button>
           </div>
           <div class="share-sub-links">
-            <button id="btnPreviewGift" type="button" class="share-link-pill">👁 Pratinjau</button>
-            <button id="btnSaveMobile" type="button" class="share-link-pill mobile-only-btn">PNG HD</button>
+            <button id="btnPreviewGift" type="button" class="share-link-pill">👁 Pratinjau Penerima</button>
             <a class="share-link-pill" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Contoh Permanen</a>
           </div>
         </div>
@@ -800,22 +791,13 @@
     </div>
   </section>
 
-  <!-- Mobile Quick-Action Pill (< 768px only) -->
-  <div id="mobileQuickPill" class="mobile-quick-pill" role="group" aria-label="Aksi cepat mobile">
-    <button id="btnMobileCamMode" type="button" class="quick-pill-btn">🔄 <span id="mobileCamModeLabel">Orbit</span></button>
-    <span class="quick-pill-sep" aria-hidden="true"></span>
-    <button id="btnMobileLantern" type="button" class="quick-pill-btn">🏮 <span>Lentera</span></button>
-    <span class="quick-pill-sep" aria-hidden="true"></span>
-    <button id="btnMobileMute" type="button" class="quick-pill-btn">🔊 <span id="mobileMuteLabel">Musik</span></button>
-  </div>
-
   <!-- One-Time Mobile Onboarding Tooltip (< 768px only) -->
   <div id="mobileOnboardTip" class="mobile-onboard-tip hidden" role="status" aria-live="polite">
     <span>Ketuk <strong>🌸 Bunga</strong> untuk mulai merangkai</span>
     <i class="onboard-arrow" aria-hidden="true"></i>
   </div>
 
-  <!-- Mobile Floating Glass Bottom Navbar (< 768px only) -->
+  <!-- 4-Tab Mobile Floating Glass Dock (< 768px only) -->
   <nav id="mobileDock" class="mobile-dock" aria-label="Navigasi utama mobile">
     <button type="button" class="dock-btn" data-dock="flower" aria-label="Tab Bunga">
       <span class="dock-ico" aria-hidden="true">🌸</span><span class="dock-lbl">Bunga</span>
@@ -825,9 +807,6 @@
     </button>
     <button type="button" class="dock-btn" data-dock="message" aria-label="Tab Pesan dan Lagu">
       <span class="dock-ico" aria-hidden="true">💌</span><span class="dock-lbl">Pesan</span>
-    </button>
-    <button type="button" class="dock-btn dock-btn-rec" data-dock="record" aria-label="Rekam Video atau Unduh PNG">
-      <span class="dock-ico" aria-hidden="true">🎬</span><span class="dock-lbl">Rekam</span>
     </button>
     <button type="button" class="dock-btn" data-dock="share" aria-label="Tab Kirim Hadiah">
       <span class="dock-ico" aria-hidden="true">📤</span><span class="dock-lbl">Kirim</span>
@@ -1061,9 +1040,9 @@
 
   <div id="toast" class="toast" aria-live="polite"></div>
 
-  <script src="flowers.js?v=20261241"></script>
-  <script src="qr.js?v=20261241"></script>
-  <script src="audio.js?v=20261241"></script>
-  <script src="app.js?v=20261241"></script>
+  <script src="flowers.js?v=20261242"></script>
+  <script src="qr.js?v=20261242"></script>
+  <script src="audio.js?v=20261242"></script>
+  <script src="app.js?v=20261242"></script>
 </body>
 </html>

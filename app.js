@@ -539,7 +539,6 @@
   const qrCanvas = document.getElementById("qrCanvas");
 
   const brandHud = document.getElementById("brandHud");
-  const hudTelemetry = document.getElementById("hudTelemetry");
   const activeFlowerPill = document.getElementById("activeFlowerPill");
   const studioDrawer = document.getElementById("studioDrawer");
   const drawerHandle = document.getElementById("drawerHandle");
@@ -551,12 +550,14 @@
   const addonSection = document.getElementById("addonSection");
 
   const btnCamMode = document.getElementById("btnCamMode");
-  const camModeLabel = document.getElementById("camModeLabel");
-  const btnRecord = document.getElementById("btnRecord");
-  const recordLabel = document.getElementById("recordLabel");
   const recBanner = document.getElementById("recBanner");
   const recCountdown = document.getElementById("recCountdown");
   const btnStopRec = document.getElementById("btnStopRec");
+  const btnAudioPopover = document.getElementById("btnAudioPopover");
+  const audioPopover = document.getElementById("audioPopover");
+  const headerVolumeVal = document.getElementById("headerVolumeVal");
+  const btnHeaderMenu = document.getElementById("btnHeaderMenu");
+  const headerMenuPopover = document.getElementById("headerMenuPopover");
   const btnMute = document.getElementById("btnMute");
   const muteLabel = document.getElementById("muteLabel");
   const btnMuteDrawer = document.getElementById("btnMuteDrawer");
@@ -565,7 +566,6 @@
   const btnReset = document.getElementById("btnReset");
   const btnResetZero = document.getElementById("btnResetZero");
   const btnSave = document.getElementById("btnSave");
-  const btnSaveMobile = document.getElementById("btnSaveMobile");
   const btnToggleUI = document.getElementById("btnToggleUI");
   const btnShowUI = document.getElementById("btnShowUI");
   const btnGiftReplay = document.getElementById("btnGiftReplay");
@@ -578,7 +578,6 @@
   const btnGiftShare = document.getElementById("btnGiftShare");
   const btnGiftMakeOwnFooter = document.getElementById("btnGiftMakeOwnFooter");
   const btnHeaderSend = document.getElementById("btnHeaderSend");
-  const btnToggleStudioMobile = document.getElementById("btnToggleStudioMobile");
   const langSwitcher = document.getElementById("langSwitcher");
   const hauteCoutureTrack = document.getElementById("hauteCoutureTrack");
   const hauteCoutureModal = document.getElementById("hauteCoutureModal");
@@ -641,10 +640,6 @@
   const catalogModalGrid = document.getElementById("catalogModalGrid");
   const btnCatalogClose = document.getElementById("btnCatalogClose");
   const drawerBodyEl = studioDrawer ? studioDrawer.querySelector(".drawer-body") : null;
-  const btnMobileCamMode = document.getElementById("btnMobileCamMode");
-  const mobileCamModeLabel = document.getElementById("mobileCamModeLabel");
-  const btnMobileMute = document.getElementById("btnMobileMute");
-  const mobileMuteLabel = document.getElementById("mobileMuteLabel");
   const btnExportModeVideo = document.getElementById("btnExportModeVideo");
   const btnExportModePng = document.getElementById("btnExportModePng");
   const customTrackStatus = document.getElementById("customTrackStatus");
@@ -718,7 +713,6 @@
   const qrNote = document.getElementById("qrNote");
   const qrAccordion = document.getElementById("qrAccordion");
   const btnLantern = document.getElementById("btnLantern");
-  const btnMobileLantern = document.getElementById("btnMobileLantern");
   const btnGiftLantern = document.getElementById("btnGiftLantern");
 
   const occasionStrip = document.getElementById("occasionStrip");
@@ -2943,11 +2937,17 @@
     if (inputCoreColor && /^#[0-9a-f]{6}$/i.test(state.coreColor || "")) inputCoreColor.value = state.coreColor;
     if (inputTipColor && /^#[0-9a-f]{6}$/i.test(state.tipColor || "")) inputTipColor.value = state.tipColor;
 
-    camModeLabel.textContent = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
-    if (mobileCamModeLabel) mobileCamModeLabel.textContent = state.camMode === "orbit" ? "Orbit" : "Spin";
-    muteLabel.textContent = audio.muted ? "Muted" : "Audio";
-    if (mobileMuteLabel) mobileMuteLabel.textContent = audio.muted ? "Muted" : "Musik";
-    btnMute.classList.toggle("active", audio.muted);
+    if (btnCamMode) {
+      const isOrbit = state.camMode === "orbit";
+      btnCamMode.classList.toggle("active", !isOrbit);
+      btnCamMode.title = isOrbit ? "Mode: Orbit 360° (ketuk untuk Putar Bunga)" : "Mode: Putar Bunga (ketuk untuk Orbit 360°)";
+      btnCamMode.setAttribute("aria-label", isOrbit ? "Mode Orbit 360 derajat" : "Mode Putar Bunga");
+    }
+    if (muteLabel) muteLabel.textContent = audio.muted ? "Muted" : "Audio";
+    if (btnMute) {
+      btnMute.classList.toggle("active", audio.muted);
+      btnMute.textContent = audio.muted ? "🔇 Muted" : "🔊 Aktif";
+    }
     if (typeof syncVolumeUI === "function") syncVolumeUI();
     btnMuteDrawer.textContent = audio.muted ? "Unmute" : "Mute";
     if (customTrackStatus) {
@@ -3421,6 +3421,7 @@
 
     renderGiftQRCode();
     if (adminAuthed) updateAdminPanel();
+    if (typeof scheduleDraftSave === "function") scheduleDraftSave();
   }
 
   // -------------------------------------------------------------------------
@@ -3905,8 +3906,6 @@
       if (e.target === catalogModal) closeCatalogModal();
     });
   }
-  if (btnMobileCamMode) btnMobileCamMode.addEventListener("click", toggleCamMode);
-  if (btnMobileMute) btnMobileMute.addEventListener("click", toggleMute);
 
   // One-Thumb Touch Swipe + Tap Toggle on Mobile Bottom Sheet Bar
   let handleTouchY = null;
@@ -4487,8 +4486,8 @@
     syncActiveUI();
     updateShareOutputs();
     showToast(parsed.type === "youtube"
-      ? `♪ Lagu YouTube dipasang (${parsed.source}${startSec > 0 ? ` · ${startSec}d` : ""})`
-      : `♪ URL Audio dipasang: ${parsed.label}`);
+      ? `✓ Lagu YouTube terpasang (${parsed.source}${startSec > 0 ? ` · ${startSec}d` : ""})`
+      : `✓ Lagu terpasang: ${parsed.label}`);
   }
 
   function restoreDefaultIdleMusic() {
@@ -4525,7 +4524,7 @@
     const onFirstUserGesture = (e) => {
       if (state.giftMode || audio.started || audio.muted || paused) return;
       const target = e && e.target;
-      if (target && target.closest && target.closest("#btnMute, #btnMuteDrawer, #btnMobileMute, #btnUploadAudio, #btnApplyOnlineMusic, #btnResetDefaultMusic, #trackList")) {
+      if (target && target.closest && target.closest("#btnMute, #btnMuteDrawer, #btnAudioPopover, #audioPopover, #btnUploadAudio, #btnApplyOnlineMusic, #btnResetDefaultMusic, #trackList")) {
         cleanup();
         return;
       }
@@ -4573,7 +4572,7 @@
     btnCopyLink.disabled = false;
     btnCopyLink.textContent = "✓ Tersalin";
     btnCopyLink.classList.add("is-copied");
-    showToast(cachedShortUrl ? "Link pendek disalin!" : "Tautan darurat (#g=) disalin — API sedang offline");
+    showToast(cachedShortUrl ? "✓ Link pendek tersalin" : "Tautan darurat (#g=) disalin — API sedang offline");
     setTimeout(() => { btnCopyLink.textContent = orig; btnCopyLink.classList.remove("is-copied"); }, 2200);
   });
   if (btnNativeShare) {
@@ -4894,12 +4893,14 @@
     await ensureShortShareUrl();
     downloadPrintableGiftCard();
   });
+  let isPreviewSession = false;
   if (btnLantern) btnLantern.addEventListener("click", () => spawnLanternBurst());
-  if (btnMobileLantern) btnMobileLantern.addEventListener("click", () => spawnLanternBurst());
   if (btnGiftLantern) btnGiftLantern.addEventListener("click", () => spawnLanternBurst());
   btnPreviewGift.addEventListener("click", () => {
+    isPreviewSession = true;
     state.giftMode = true; state.permanent = false; state.expiresAt = Date.now() + FREE_LINK_MS;
     pinUnlocked = false;
+    if (btnGiftMakeOwnFooter) btnGiftMakeOwnFooter.textContent = "← Kembali ke Studio";
     openGiftCurtain();
   });
 
@@ -5052,12 +5053,15 @@
     document.body.classList.remove("gift-opened");
     document.body.classList.remove("royal-letter-open");
     uiHidden = false; document.body.classList.remove("ui-hidden");
+    const wasPreview = isPreviewSession;
+    isPreviewSession = false;
     state.giftMode = false; state.permanent = false; state.expiresAt = null;
     pinUnlocked = false;
-    if (window.history && window.history.replaceState) window.history.replaceState({}, "", window.location.pathname);
-    switchTab("flower");
+    applyLanguage(state.lang, false);
+    if (!wasPreview && window.history && window.history.replaceState) window.history.replaceState({}, "", window.location.pathname);
+    switchTab(wasPreview ? "share" : "flower");
     syncActiveUI(); resetScene();
-    showToast("Selamat datang di Studio Florist Odyssia — gratis 100%!");
+    showToast(wasPreview ? "✓ Kembali ke Studio" : "Selamat datang di Studio Florist Odyssia — gratis 100%!");
   }
 
   function openBouquetFromCurtain() {
@@ -5270,8 +5274,9 @@
     scrollTracks.forEach((tr) => { tr.scrollLeft = 0; });
     rebuildGeometry(); rebuildThemeAssets(); resetScene();
     switchTab("flower"); syncActiveUI(); updateShareOutputs();
+    if (typeof clearStudioDraft === "function") clearStudioDraft();
     setModalOpen(resetModal, false);
-    showToast("Studio direset ke awal (0)");
+    showToast("✓ Studio direset ke awal");
   }
 
   btnResetZero.addEventListener("click", () => setModalOpen(resetModal, true));
@@ -5427,8 +5432,7 @@
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
     recBanner.classList.add("hidden");
     hideRenderOverlay();
-    btnRecord.classList.remove("recording");
-    recordLabel.textContent = "Rekam";
+    if (btnSave) btnSave.classList.remove("active");
     if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
   }
 
@@ -5497,8 +5501,7 @@
     showRenderOverlay(`Merekam Video HD (${recTotalDur}s)`, `Sisa ${recRemain}d · ${modeNote}`, 4, true);
     recCountdown.textContent = `REC ${preset.ratio} · ${recRemain}s`;
     recBanner.classList.remove("hidden");
-    btnRecord.classList.add("recording");
-    recordLabel.textContent = "REC...";
+    if (btnSave) btnSave.classList.add("active");
     recTimer = setInterval(() => {
       recRemain--;
       const pct = Math.min(100, ((recTotalDur - recRemain) / Math.max(1, recTotalDur)) * 100);
@@ -5509,8 +5512,6 @@
   }
 
   btnSave.addEventListener("click", () => openExportModal("png"));
-  if (btnSaveMobile) btnSaveMobile.addEventListener("click", () => openExportModal("png"));
-  btnRecord.addEventListener("click", () => openExportModal("video"));
   btnStopRec.addEventListener("click", stopRecording);
   btnRenderCancel.addEventListener("click", stopRecording);
   btnExportCancel.addEventListener("click", () => setModalOpen(exportModal, false));
@@ -5530,7 +5531,7 @@
     else if (e.key === "h" || e.key === "H") toggleUI();
     else if (e.key === "l" || e.key === "L") spawnLanternBurst();
     else if (e.key === "o" || e.key === "O") audioInput.click();
-    else if (e.key === "Escape") { setModalOpen(exportModal, false); setModalOpen(resetModal, false); setModalOpen(iosInstallModal, false); closeAdminAuthModal(); closeCatalogModal(); closeHcModal(); if (state.giftMode) setRoyalLetterOpen(false); }
+    else if (e.key === "Escape") { if (typeof closeHeaderPopovers === "function") closeHeaderPopovers(); setModalOpen(exportModal, false); setModalOpen(resetModal, false); setModalOpen(iosInstallModal, false); closeAdminAuthModal(); closeCatalogModal(); closeHcModal(); if (state.giftMode) setRoyalLetterOpen(false); }
   });
 
   // -------------------------------------------------------------------------
@@ -5888,6 +5889,7 @@
         } else showToast("Tautan hadiah tidak lengkap atau rusak — membuka studio");
         return;
       }
+      if (typeof restoreStudioDraft === "function") restoreStudioDraft();
     } catch (err) {
       console.error("Route init error:", err);
       showToast("Terjadi kendala memuat tautan — membuka studio");
@@ -6210,12 +6212,10 @@
   });
 
   if (btnHeaderSend) btnHeaderSend.addEventListener("click", () => {
+    if (typeof closeHeaderPopovers === "function") closeHeaderPopovers();
     switchTab("share");
     if (isMobile()) setSheetState("half");
     if (drawerBodyEl) drawerBodyEl.scrollTo({ top: 0, behavior: "smooth" });
-  });
-  if (btnToggleStudioMobile) btnToggleStudioMobile.addEventListener("click", () => {
-    setSheetState(sheetState === "minimized" ? "half" : "minimized");
   });
 
   if (worldThemeGrid) worldThemeGrid.querySelectorAll(".world-card").forEach((btn) => {
@@ -6270,7 +6270,7 @@
   // Lightweight Pure-JS 5-Language i18n (ID | EN | FR | JP | AR RTL)
   var I18N = {
     id: {
-      audio: "Audio", hideUi: "Hide UI", sendBouquet: "Kirim Buket",
+      audio: "Audio", hideUi: "Hide UI", sendBouquet: "Kirim",
       lantern: "Lentera", record: "Rekam", pause: "Pause", replay: "Replay", replayShort: "Ulang",
       customize: "Kustomisasi", makeOwnFree: "✨ Balas dengan Bunga (Gratis)", openRoyalLetter: "📜 Buka Surat & Detail", closeLetter: "✕ Lipat Surat",
       studioTitle: "Studio Kustomisasi", studioSub: "✦ 1.400+ bunga 3D telah diracik & dikirim",
@@ -6298,7 +6298,6 @@
       lblSender: "Nama Pengirim (Opsional)", phSender: "Misal: Odyssia / Florist Odyssia / Pengagum Rahasia",
       lblMessage: "Kartu Pesan / Kutipan", phMessage: "Tulis pesan hangat atau puisi singkat...",
       inspireBtn: "✨ Inspirasi Kalimat", lblWord: "Teks / Kata Pembentuk Kelopak 3D",
-      wordHint: "Kelopak bunga 3D terbentuk dari susunan kata ini & ikut tersimpan di link penerima.",
       quotes: [
         "Bunga ini mungkin terbuat dari cahaya, namun rasa syukurku padamu nyata dan abadi.",
         "Untukmu yang selalu menghangatkan hari-hariku tanpa banyak kata.",
@@ -6307,7 +6306,7 @@
       ],
     },
     en: {
-      audio: "Audio", hideUi: "Hide UI", sendBouquet: "Send Gift",
+      audio: "Audio", hideUi: "Hide UI", sendBouquet: "Send",
       lantern: "Lanterns", record: "Record", pause: "Pause", replay: "Replay", replayShort: "Replay",
       customize: "Customize", makeOwnFree: "✨ Reply with Flowers (Free)", openRoyalLetter: "📜 Open Letter & Details", closeLetter: "✕ Close Letter",
       studioTitle: "Bespoke Studio", studioSub: "✦ 1,400+ 3D bouquets crafted & delivered",
@@ -6335,7 +6334,6 @@
       lblSender: "Sender Name (Optional)", phSender: "e.g., Secret Admirer",
       lblMessage: "Card Message / Note", phMessage: "Write a poetic note...",
       inspireBtn: "✨ Inspire Me", lblWord: "Word / Text Woven Into 3D Petals",
-      wordHint: "The 3D petals are formed from this word & saved inside the gift link.",
       quotes: [
         "Like these timeless blossoms of light, may every quiet joy stay close to you.",
         "For the grace you bring into ordinary days — crafted to never fade.",
@@ -6372,7 +6370,6 @@
       lblSender: "Expéditeur (Optionnel)", phSender: "ex., Avec Tendresse",
       lblMessage: "Message Poétique", phMessage: "Écrivez quelques mots...",
       inspireBtn: "✨ Inspiration", lblWord: "Mot Tissé dans les Pétales 3D",
-      wordHint: "Ce mot forme les pétales 3D et est conservé dans le lien cadeau.",
       quotes: [
         "Telles ces fleurs de velours et de lumière, mon affection pour vous ne fanera jamais.",
         "À la douceur que vous semez chaque jour, une création de la Maison de Sang.",
@@ -6408,7 +6405,6 @@
       lblSender: "差出人（任意）", phSender: "例：いつも見守る人",
       lblMessage: "メッセージ", phMessage: "心を込めた言葉を...",
       inspireBtn: "✨ 文例を提案", lblWord: "3Dの花びらを作る言葉",
-      wordHint: "この言葉の連なりで3Dの花びらが構成され、リンクにも保存されます。",
       quotes: [
         "光で編んだこの花束のように、あなたへの想いが永遠に枯れませんように。",
         "何気ない日々にそっと寄り添う優しさへ、心からの感謝を込めて。",
@@ -6444,7 +6440,6 @@
       lblSender: "اسم المرسل (اختياري)", phSender: "مثال: مع كل الود",
       lblMessage: "رسالة البطاقة", phMessage: "اكتب رسالة دافئة...",
       inspireBtn: "✨ إلهام عبارة", lblWord: "الكلمة التي تشكّل البتلات ثلاثية الأبعاد",
-      wordHint: "تتكوّن بتلات الزهرة ثلاثية الأبعاد من هذه الكلمة وتُحفظ داخل رابط الهدية.",
       quotes: [
         "كما لا تذبل هذه الأزهار المضيئة، تبقى محبتنا لك نابضة بالدفء والصفاء.",
         "كل عام وأنت بخير وسعادة، باقة من النور صيغت خصيصاً لقلبك.",
@@ -6686,11 +6681,11 @@
     if (mob) {
       if (!uiHidden && !state.giftMode) {
         if (sheetState === "minimized") {
-          targetCy = viewH * 0.45;
-          mobFovMul = 0.90;
+          targetCy = viewH * 0.46;
+          mobFovMul = 0.92;
         } else if (sheetState === "half") {
-          targetCy = viewH * 0.24;
-          mobFovMul = 0.70;
+          targetCy = viewH * 0.23;
+          mobFovMul = 0.72;
         } else {
           targetCy = viewH * 0.14;
           mobFovMul = 0.56;
@@ -6756,140 +6751,171 @@
     drawVisualizer(drawerVizCtx, drawerViz.width, drawerViz.height, audio.bars);
 
     hudAccum += dt;
-    if (hudAccum >= 0.16) {
+    if (hudAccum >= 0.24) {
       hudAccum = 0;
-      const cm = state.camMode === "orbit" ? "Orbit 360°" : "Putar Bunga";
-      const dprTag = Math.min(window.devicePixelRatio || 1, 2).toFixed(1).replace(/\.0$/, "");
-      const telStr = `${Math.round(fpsSmooth)} FPS · ${dprTag}x HD · ${cm}${paused ? " · PAUSED" : ""}`;
-      hudTelemetry.textContent = telStr;
-      if (brandHud) brandHud.title = `Florist Odyssia — ${telStr}`;
       if (state.giftMode && !state.permanent) updateCountdownBadge();
     }
 
     frameErrCount = 0;
-    // Master Volume Sync (0%–100% + localStorage + Lana Del Rey / YouTube / URL Audio)
-  function syncVolumeUI() {
-    const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
-    if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
-    if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
-    if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
-  }
-  function handleMasterVolumeInput(el) {
-    const pct = clamp(Math.round(Number(el.value) || 0), 0, 100);
-    if (audio.setMasterVolume) audio.setMasterVolume(pct / 100);
-    if (!audio.started && pct > 0) audio.startActiveMusic({ fadeIn: false });
-    syncActiveUI();
-  }
-  if (headerVolumeSlider) headerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(headerVolumeSlider));
-  if (drawerVolumeSlider) drawerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(drawerVolumeSlider));
-  syncVolumeUI();
-
-  // PWA Service Worker (Network-First) & Install App Button + iOS Safari Guide
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
-  let deferredInstallPrompt = null;
-  const isStandaloneApp = Boolean(
-    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-    window.navigator.standalone === true
-  );
-  const isIosSafari = /iPad|iPhone|iPod/.test(navigator.userAgent || "") && !window.MSStream;
-  if (isIosSafari && !isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    if (!isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
-  });
-  if (btnInstallApp) {
-    btnInstallApp.addEventListener("click", async () => {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        try {
-          const choice = await deferredInstallPrompt.userChoice;
-          if (choice && choice.outcome === "accepted") setModalOpen(btnInstallApp, false);
-        } catch (_) {}
-        deferredInstallPrompt = null;
-      } else if (isIosSafari && iosInstallModal) {
-        setModalOpen(iosInstallModal, true);
-      }
-    });
-  }
-  window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
-    if (btnInstallApp) setModalOpen(btnInstallApp, false);
-    showToast("✦ Florist Odyssia berhasil dipasang sebagai Aplikasi!");
-  });
-  if (btnIosInstallClose) btnIosInstallClose.addEventListener("click", () => setModalOpen(iosInstallModal, false));
-  if (iosInstallModal) iosInstallModal.addEventListener("click", (e) => { if (e.target === iosInstallModal) setModalOpen(iosInstallModal, false); });
-
-  requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
     } catch (err) {
       frameErrCount++;
       if (frameErrCount <= 3) console.error("Render frame error:", err);
       if (frameErrCount <= 10) {
-        // Master Volume Sync (0%–100% + localStorage + Lana Del Rey / YouTube / URL Audio)
-  function syncVolumeUI() {
-    const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
-    if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
-    if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
-    if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
-  }
-  function handleMasterVolumeInput(el) {
-    const pct = clamp(Math.round(Number(el.value) || 0), 0, 100);
-    if (audio.setMasterVolume) audio.setMasterVolume(pct / 100);
-    if (!audio.started && pct > 0) audio.startActiveMusic({ fadeIn: false });
-    syncActiveUI();
-  }
-  if (headerVolumeSlider) headerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(headerVolumeSlider));
-  if (drawerVolumeSlider) drawerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(drawerVolumeSlider));
-  syncVolumeUI();
-
-  // PWA Service Worker (Network-First) & Install App Button + iOS Safari Guide
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
-  }
-  let deferredInstallPrompt = null;
-  const isStandaloneApp = Boolean(
-    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-    window.navigator.standalone === true
-  );
-  const isIosSafari = /iPad|iPhone|iPod/.test(navigator.userAgent || "") && !window.MSStream;
-  if (isIosSafari && !isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    if (!isStandaloneApp && btnInstallApp) setModalOpen(btnInstallApp, true);
-  });
-  if (btnInstallApp) {
-    btnInstallApp.addEventListener("click", async () => {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        try {
-          const choice = await deferredInstallPrompt.userChoice;
-          if (choice && choice.outcome === "accepted") setModalOpen(btnInstallApp, false);
-        } catch (_) {}
-        deferredInstallPrompt = null;
-      } else if (isIosSafari && iosInstallModal) {
-        setModalOpen(iosInstallModal, true);
-      }
-    });
-  }
-  window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
-    if (btnInstallApp) setModalOpen(btnInstallApp, false);
-    showToast("✦ Florist Odyssia berhasil dipasang sebagai Aplikasi!");
-  });
-  if (btnIosInstallClose) btnIosInstallClose.addEventListener("click", () => setModalOpen(iosInstallModal, false));
-  if (iosInstallModal) iosInstallModal.addEventListener("click", (e) => { if (e.target === iosInstallModal) setModalOpen(iosInstallModal, false); });
-
-  requestAnimationFrame(frame);
+        requestAnimationFrame(frame);
       } else {
         showToast("Animasi dijeda karena kendala grafis — muat ulang halaman");
       }
+    }
+  }
+
+  // Header Pop-overs (Audio Volume & Menu ⋯)
+  function closeHeaderPopovers() {
+    if (audioPopover) setModalOpen(audioPopover, false);
+    if (headerMenuPopover) setModalOpen(headerMenuPopover, false);
+    if (btnAudioPopover) btnAudioPopover.setAttribute("aria-expanded", "false");
+    if (btnHeaderMenu) btnHeaderMenu.setAttribute("aria-expanded", "false");
+  }
+  if (btnAudioPopover && audioPopover) {
+    btnAudioPopover.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = audioPopover.classList.contains("hidden");
+      closeHeaderPopovers();
+      if (willOpen) {
+        setModalOpen(audioPopover, true);
+        btnAudioPopover.setAttribute("aria-expanded", "true");
+      }
+    });
+  }
+  if (btnHeaderMenu && headerMenuPopover) {
+    btnHeaderMenu.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = headerMenuPopover.classList.contains("hidden");
+      closeHeaderPopovers();
+      if (willOpen) {
+        setModalOpen(headerMenuPopover, true);
+        btnHeaderMenu.setAttribute("aria-expanded", "true");
+      }
+    });
+  }
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest(".header-popover-wrap")) closeHeaderPopovers();
+  });
+  [btnReset, btnPause, btnToggleUI, btnInstallApp].forEach((el) => {
+    if (el) el.addEventListener("click", () => closeHeaderPopovers());
+  });
+
+  // Silent Local Draft Auto-Save (localStorage, never stores plaintext PIN!)
+  const DRAFT_KEY = "fo_studio_draft_v1";
+  let draftTimer = null;
+  function clearStudioDraft() {
+    if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
+    try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+  }
+  function saveStudioDraftNow() {
+    if (state.giftMode) return;
+    try {
+      const safePh = sanitizePhotoSource(state.photoUrl);
+      const draft = {
+        flower: state.flower, arrangement: state.arrangement, addon: state.addon,
+        stemCount: state.stemCount, secondaryFlower: state.secondaryFlower, filler: state.filler,
+        wrapPaper: state.wrapPaper, ribbonColor: state.ribbonColor, ribbonStyle: state.ribbonStyle,
+        dnaOpen: state.dnaOpen, dnaDroop: state.dnaDroop, dnaDensity: state.dnaDensity, dnaScale: state.dnaScale,
+        dualTone: state.dualTone, coreColor: state.coreColor, tipColor: state.tipColor,
+        theme: state.theme, color: state.color, effect: state.effect, camMode: state.camMode,
+        world: state.world, lang: state.lang, cardFont: state.cardFont, cardPaper: state.cardPaper,
+        compSize: state.compSize, bloomGain: state.bloomGain, orbitSpeed: state.orbitSpeed,
+        recipient: state.recipient, sender: state.sender, message: state.message, word: state.word,
+        signature: state.signature, pinQuestion: state.pinQuestion, unlockAt: state.unlockAt,
+        musicType: state.musicType, musicSource: state.musicSource, musicStart: state.musicStart,
+        audio: state.audio === "custom" ? DEFAULT_STATE.audio : state.audio,
+        photoUrl: safePh && safePh.length <= 24576 ? safePh : "",
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch (_) {}
+  }
+  function scheduleDraftSave() {
+    if (state.giftMode) return;
+    if (draftTimer) clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveStudioDraftNow, 500);
+  }
+  function restoreStudioDraft() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object") return false;
+      state.flower = validId(d.flower, FLOWER_META, DEFAULT_STATE.flower);
+      state.arrangement = validId(d.arrangement, ARRANGEMENT_META, DEFAULT_STATE.arrangement);
+      state.addon = validId(d.addon, ADDON_META, DEFAULT_STATE.addon);
+      state.theme = validId(d.theme, THEME_META, DEFAULT_STATE.theme);
+      state.color = validId(d.color, COLOR_META, DEFAULT_STATE.color);
+      state.effect = validId(d.effect, EFFECT_META, DEFAULT_STATE.effect);
+      state.camMode = d.camMode === "spin" ? "spin" : "orbit";
+      state.world = d.world === "land" || d.world === "underwater" ? d.world : "sky";
+      state.lang = ["id", "en", "fr", "jp", "ar"].includes(d.lang) ? d.lang : "id";
+      state.cardFont = ["serif", "italic", "clean"].includes(d.cardFont) ? d.cardFont : "serif";
+      state.cardPaper = ["ivory", "blush", "velvet", "gold"].includes(d.cardPaper) ? d.cardPaper : "ivory";
+      state.compSize = ["petite", "signature", "grand"].includes(d.compSize) ? d.compSize : "signature";
+      state.bloomGain = Number.isFinite(d.bloomGain) ? clamp(d.bloomGain, 0.5, 1.6) : 1.0;
+      state.orbitSpeed = Number.isFinite(d.orbitSpeed) ? clamp(d.orbitSpeed, 0.0, 2.0) : 1.0;
+      state.stemCount = [1, 3, 7, 12].includes(Number(d.stemCount)) ? Number(d.stemCount) : 1;
+      state.secondaryFlower = d.secondaryFlower === "none" ? "none" : validId(d.secondaryFlower, FLOWER_META, "none");
+      state.filler = validId(d.filler, FILLER_META, "none");
+      state.wrapPaper = validId(d.wrapPaper, WRAP_META, "velvet_maroon");
+      state.ribbonColor = validId(d.ribbonColor, RIBBON_COLOR_META, "gold");
+      state.ribbonStyle = validId(d.ribbonStyle, RIBBON_STYLE_META, "classic_bow");
+      state.dnaOpen = Number.isFinite(d.dnaOpen) ? clamp(d.dnaOpen, 0.2, 1.0) : 1.0;
+      state.dnaDroop = Number.isFinite(d.dnaDroop) ? clamp(d.dnaDroop, 0.0, 1.0) : 0.5;
+      state.dnaDensity = Number.isFinite(d.dnaDensity) ? clamp(d.dnaDensity, 0.5, 1.5) : 1.0;
+      state.dnaScale = Number.isFinite(d.dnaScale) ? clamp(d.dnaScale, 0.65, 1.35) : 1.0;
+      state.dualTone = Boolean(d.dualTone);
+      state.coreColor = typeof d.coreColor === "string" && /^#[0-9a-f]{6}$/i.test(d.coreColor) ? d.coreColor : "#1E0308";
+      state.tipColor = typeof d.tipColor === "string" && /^#[0-9a-f]{6}$/i.test(d.tipColor) ? d.tipColor : "#FF2A55";
+      state.recipient = clampText(d.recipient, 48);
+      state.sender = clampText(d.sender, 40);
+      state.message = clampText(d.message, 220);
+      state.word = clampText(d.word, 16).toUpperCase() || "CRIMSON";
+      state.signature = clampText(d.signature, 240);
+      state.pinQuestion = clampText(d.pinQuestion, 80);
+      state.unlockAt = Number.isFinite(Number(d.unlockAt)) && Number(d.unlockAt) > 0 ? Number(d.unlockAt) : null;
+      state.photoUrl = sanitizePhotoSource(d.photoUrl || "");
+
+      if (d.musicType === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(String(d.musicSource || ""))) {
+        state.musicType = "youtube"; state.musicSource = String(d.musicSource);
+        state.musicStart = clamp(Math.floor(Number(d.musicStart) || 0), 0, 3600); state.audio = "youtube";
+        audio.setOnlineMusic("youtube", state.musicSource, state.musicStart, { autoPlay: false });
+      } else if (d.musicType === "url" && /^https:\/\//i.test(String(d.musicSource || ""))) {
+        state.musicType = "url"; state.musicSource = String(d.musicSource);
+        state.musicStart = clamp(Math.floor(Number(d.musicStart) || 0), 0, 3600); state.audio = "url";
+        audio.setOnlineMusic("url", state.musicSource, state.musicStart, { autoPlay: false });
+      } else {
+        state.audio = validId(d.audio, window.AudioStudio.TRACKS, DEFAULT_STATE.audio);
+        state.musicType = state.audio === DEFAULT_STATE.audio ? "default" : "preset";
+        state.musicSource = state.audio === DEFAULT_STATE.audio ? "default" : state.audio;
+        state.musicStart = 0;
+        audio.selectTrack(state.audio, false);
+      }
+
+      if (inputRecipient) inputRecipient.value = state.recipient;
+      if (inputSender) inputSender.value = state.sender;
+      if (inputMessage) inputMessage.value = state.message;
+      if (inputWord) inputWord.value = state.word;
+      if (inputPinQuestion) inputPinQuestion.value = state.pinQuestion;
+      if (inputMusicUrl) inputMusicUrl.value = state.musicType === "youtube" ? `https://youtu.be/${state.musicSource}` : (state.musicType === "url" ? state.musicSource : "");
+      if (inputMusicStart) inputMusicStart.value = String(state.musicStart || 0);
+      if (inputUnlockAt) inputUnlockAt.value = state.unlockAt ? new Date(state.unlockAt - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
+      applyLanguage(state.lang, false);
+      loadSigPadFromState();
+      syncMediaPreviews();
+      rebuildGeometry(); rebuildThemeAssets(); resetEffects();
+      syncActiveUI(); updateShareOutputs();
+      showToast("✓ Racikan terakhir dipulihkan");
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -6897,6 +6923,7 @@
   function syncVolumeUI() {
     const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
     if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
+    if (headerVolumeVal) headerVolumeVal.textContent = `${pct}%`;
     if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
     if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
   }

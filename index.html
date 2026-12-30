@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261263" />
+  <link rel="stylesheet" href="style.css?v=20261264" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -136,7 +136,7 @@
       </button>
       <button id="btnAuthProfile" type="button" class="icon-pill auth-profile-pill hidden" hidden aria-expanded="false" aria-controls="authMenuPopover" aria-label="Menu Akun">
         <span class="auth-avatar-wrap">
-          <img id="authAvatarImg" class="auth-avatar-img hidden" alt="" width="28" height="28" referrerpolicy="no-referrer" />
+          <img id="authAvatarImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="auth-avatar-img hidden" alt="" width="28" height="28" referrerpolicy="no-referrer" />
           <span id="authAvatarFallback" class="auth-avatar-fallback" aria-hidden="true">F</span>
         </span>
         <span id="authUserName" class="auth-user-name">Tamu</span>
@@ -174,6 +174,11 @@
           <button type="button" class="lang-btn" data-lang="fr" aria-label="Français">FR</button>
           <button type="button" class="lang-btn" data-lang="jp" aria-label="日本語">JP</button>
           <button type="button" class="lang-btn" data-lang="ar" aria-label="العربية">AR</button>
+        </div>
+        <div class="mobile-menu-vol-row">
+          <span class="mobile-menu-vol-lbl">🔊 Volume</span>
+          <input id="menuVolumeSlider" class="vol-slider" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Master Mobile" />
+          <span id="menuVolumeVal" class="master-vol-val">100%</span>
         </div>
         <button id="btnOpenConservatory" type="button" class="menu-pop-item" role="menuitem" aria-label="Buka Arsip Koleksiku">
           <span aria-hidden="true">🏛</span><span>Koleksiku</span>
@@ -329,7 +334,7 @@
           <div class="garden-dpanel active" data-gdpanel="journal">
             <div class="garden-polaroid-card">
               <div id="gardenPolaroidWrap" class="garden-polaroid-wrap hidden">
-                <img id="gardenPolaroidImg" alt="Foto kenangan berdua" loading="lazy" />
+                <img id="gardenPolaroidImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto kenangan berdua" loading="lazy" />
               </div>
               <div id="gardenPolaroidEmpty" class="garden-polaroid-empty">Belum ada foto Polaroid berdua.</div>
               <div class="garden-polaroid-actions">
@@ -562,7 +567,7 @@
       </div>
       <div id="dedicationBody" class="dedication-body">
       <figure id="polaroidFrame" class="polaroid-frame hidden">
-        <img id="polaroidImg" alt="Foto kenangan" loading="lazy" />
+        <img id="polaroidImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto kenangan" loading="lazy" />
         <figcaption id="polaroidCaption" class="polaroid-caption"></figcaption>
       </figure>
       <div id="dedicationName" class="dedication-name"></div>
@@ -1121,7 +1126,7 @@
               <input id="photoFileInput" type="file" accept="image/*" hidden />
               <button id="btnPickPhoto" type="button" class="btn-outline btn-media-upload">📷 Pilih Foto Kenangan (Dari Galeri)</button>
               <div id="photoPreviewWrap" class="media-preview-card hidden">
-                <img id="photoPreviewThumb" class="media-thumb" alt="Pratinjau foto kenangan" />
+                <img id="photoPreviewThumb" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" class="media-thumb" alt="Pratinjau foto kenangan" />
                 <div class="media-preview-meta">
                   <div class="media-preview-title">Foto Polaroid Siap</div>
                   <div id="photoPreviewInfo" class="media-preview-sub">0 KB</div>
@@ -1736,7 +1741,7 @@
         <div id="oracleArcanaBadge" class="curtain-eyebrow">Takdir Hari Ini</div>
         <div id="oraclePreviewFrame" class="oracle-preview-frame" aria-label="Pratinjau 3D bunga takdir">
           <div id="oraclePreviewAura" class="oracle-preview-aura" aria-hidden="true"></div>
-          <canvas id="oraclePreviewCanvas" width="216" height="216"></canvas>
+          <canvas id="oraclePreviewCanvas" width="360" height="360"></canvas>
         </div>
         <h2 id="oracleFlowerName" class="curtain-title oracle-flower-name">Crimson Peony</h2>
         <div id="oracleFlowerLatin" class="oracle-latin">Paeonia suffruticosa</div>
@@ -2225,9 +2230,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261263"></script>
-  <script src="qr.js?v=20261263"></script>
-  <script src="audio.js?v=20261263"></script>
-  <script src="app.js?v=20261263"></script>
+  <script src="flowers.js?v=20261264"></script>
+  <script src="qr.js?v=20261264"></script>
+  <script src="audio.js?v=20261264"></script>
+  <script src="app.js?v=20261264"></script>
 </body>
 </html>

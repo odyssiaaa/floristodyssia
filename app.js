@@ -86,10 +86,32 @@
   const FREE_LINK_MS = FREE_LINK_DAYS * 24 * 60 * 60 * 1000;
   const ASCII_RAMP = ".,:;+*#%@";
   const RAMP_LEN = ASCII_RAMP.length;
+  const EMPTY_IMG_DATA_URI = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  const HEAVY_MODAL_IDS = new Set([
+    "oracleModal", "devSuiteModal", "conservatoryModal",
+    "gardenCreateModal", "gardenInviteModal", "gardenWaterModal",
+    "groupCreateModal", "groupContribModal", "groupDeliveredModal",
+    "hauteCoutureModal", "matchmakerModal", "wishComposeModal",
+    "catalogModal", "exportModal",
+  ]);
+  let heavyModalOpen = false;
+  let lastThrottledRenderMs = 0;
+  function refreshHeavyModalState() {
+    let anyOpen = false;
+    HEAVY_MODAL_IDS.forEach((id) => {
+      const m = document.getElementById(id);
+      if (m && !m.classList.contains("hidden") && !m.hidden) anyOpen = true;
+    });
+    if (heavyModalOpen && !anyOpen) {
+      lastThrottledRenderMs = 0;
+    }
+    heavyModalOpen = anyOpen;
+  }
   function setModalOpen(el, open) {
     if (!el) return;
     el.hidden = !open;
     el.classList.toggle("hidden", !open);
+    refreshHeavyModalState();
   }
   const TAU = Math.PI * 2.0;
 
@@ -1733,7 +1755,7 @@
     liveFontSpec = mob
       ? '5.2px "JetBrains Mono", Consolas, "Courier New", monospace'
       : '7.5px "JetBrains Mono", Consolas, "Courier New", monospace';
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 2);
     const rect = canvas.getBoundingClientRect();
     viewW = Math.max(1, Math.round(rect.width || window.innerWidth || document.documentElement.clientWidth || 360));
     viewH = Math.max(1, Math.round(rect.height || (window.visualViewport ? window.visualViewport.height : 0) || window.innerHeight || document.documentElement.clientHeight || 640));
@@ -1787,10 +1809,12 @@
 
   function plotPointToBuf(zb, cam, wx, wy, wz, nx, ny, nz, m, r, a, ovCh, spark) {
     const rm = cam.rotM;
-    const sy = wy - CAM_TARGET_Y;
-    const rx = rm[0] * wx + rm[1] * sy + rm[2] * wz;
-    const ry = rm[3] * wx + rm[4] * sy + rm[5] * wz;
-    const rz = rm[6] * wx + rm[7] * sy + rm[8] * wz;
+    const sx = wx - (cam.targetX ?? 0);
+    const sy = wy - (cam.targetY ?? CAM_TARGET_Y);
+    const sz = wz - (cam.targetZ ?? 0);
+    const rx = rm[0] * sx + rm[1] * sy + rm[2] * sz;
+    const ry = rm[3] * sx + rm[4] * sy + rm[5] * sz;
+    const rz = rm[6] * sx + rm[7] * sy + rm[8] * sz;
     const zCam = cam.camDist + rz;
     if (zCam <= 0.55) return;
     const invZ = 1.0 / zCam, sc = cam.fov * invZ;
@@ -4558,7 +4582,7 @@
         photoPreviewWrap.classList.remove("hidden");
       } else {
         photoPreviewWrap.classList.add("hidden");
-        photoPreviewThumb.removeAttribute("src");
+        photoPreviewThumb.src = EMPTY_IMG_DATA_URI;
       }
     }
 
@@ -7613,7 +7637,17 @@
     const ambMax = mob ? 28 : ambient.length;
     const starCap = mob ? 160 : skyStars.length;
 
-    if (!paused) {
+    if (heavyModalOpen && !(typeof mediaRecorder !== "undefined" && mediaRecorder && mediaRecorder.state === "recording")) {
+      audio.update(dt);
+      if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) toastEl.classList.remove("visible"); }
+      if (now - lastThrottledRenderMs < 95) {
+        requestAnimationFrame(frame);
+        return;
+      }
+      lastThrottledRenderMs = now;
+    }
+
+    if (!paused && !heavyModalOpen) {
       simTime += dt;
       if (!dragging) {
         autoYaw += AUTO_YAW_SPEED * (Number.isFinite(state.orbitSpeed) ? state.orbitSpeed : 1.0) * dt;
@@ -7820,6 +7854,11 @@
   if (btnAudioPopover && audioPopover) {
     btnAudioPopover.addEventListener("click", (e) => {
       e.stopPropagation();
+      if (window.innerWidth <= 640) {
+        closeHeaderPopovers();
+        toggleMute();
+        return;
+      }
       const willOpen = audioPopover.classList.contains("hidden");
       closeHeaderPopovers();
       if (willOpen) {
@@ -7960,12 +7999,17 @@
   }
 
   // Master Volume Sync (0%–100% + localStorage + Lana Del Rey / YouTube / URL Audio)
+  const menuVolumeSlider = document.getElementById("menuVolumeSlider");
+  const menuVolumeVal = document.getElementById("menuVolumeVal");
   function syncVolumeUI() {
     const pct = audio.muted ? 0 : Math.round((audio.getMasterVolume ? audio.getMasterVolume() : 1) * 100);
     if (headerVolumeSlider) headerVolumeSlider.value = String(pct);
     if (headerVolumeVal) headerVolumeVal.textContent = `${pct}%`;
+    if (menuVolumeSlider) menuVolumeSlider.value = String(pct);
+    if (menuVolumeVal) menuVolumeVal.textContent = `${pct}%`;
     if (drawerVolumeSlider) drawerVolumeSlider.value = String(pct);
     if (drawerVolumeVal) drawerVolumeVal.textContent = `${pct}%`;
+    if (btnAudioPopover) btnAudioPopover.classList.toggle("is-muted", Boolean(audio.muted || pct === 0));
   }
   function handleMasterVolumeInput(el) {
     const pct = clamp(Math.round(Number(el.value) || 0), 0, 100);
@@ -7974,6 +8018,7 @@
     syncActiveUI();
   }
   if (headerVolumeSlider) headerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(headerVolumeSlider));
+  if (menuVolumeSlider) menuVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(menuVolumeSlider));
   if (drawerVolumeSlider) drawerVolumeSlider.addEventListener("input", () => handleMasterVolumeInput(drawerVolumeSlider));
   syncVolumeUI();
 
@@ -11652,40 +11697,84 @@
     oraclePreviewState = null;
   }
 
+  function computeFlowerBounds(flObj, fSt) {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    const expand = (arr, count) => {
+      if (!arr || !count) return;
+      for (let i = 0; i < count; i++) {
+        const k = i * 3;
+        const x = arr[k], y = arr[k + 1], z = arr[k + 2];
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+    };
+    if (flObj && flObj.foliage) expand(flObj.foliage.pts, flObj.foliage.count);
+    if (fSt && fSt.hasPetals && flObj && flObj.petalPool) expand(flObj.petalPool.pPts, flObj.petalPool.pCount);
+    if (fSt && fSt.hasFil && flObj && flObj.fDynPts) expand(flObj.fDynPts, flObj.fCount);
+    if (fSt && fSt.hasTip && flObj && flObj.tDynPts) expand(flObj.tDynPts, flObj.tCount);
+    if (!Number.isFinite(minX)) {
+      return { centerX: 0, centerY: -0.25, centerZ: 0, maxRadius: 1.8 };
+    }
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    const dx = (maxX - minX) * 0.5;
+    const dy = (maxY - minY) * 0.5;
+    const dz = (maxZ - minZ) * 0.5;
+    const maxRadius = Math.max(0.7, Math.hypot(dx, dy, dz) * 0.88, Math.max(dx, dy, dz));
+    return { centerX: cx, centerY: cy, centerZ: cz, maxRadius };
+  }
+
   function startOraclePreview(o) {
     stopOraclePreview();
     if (!o) return;
     const canvasEl = document.getElementById("oraclePreviewCanvas");
     const auraEl = document.getElementById("oraclePreviewAura");
-    if (auraEl && o.luckyHex) {
-      auraEl.style.background = `radial-gradient(circle, ${o.luckyHex}99 0%, rgba(243, 201, 139, 0.22) 48%, transparent 72%)`;
+    const accentHex = /^#[0-9a-f]{6}$/i.test(String(o.luckyHex || "")) ? o.luckyHex : "#ff4d6d";
+    if (auraEl) {
+      auraEl.style.background = `radial-gradient(circle, ${accentHex}bb 0%, rgba(243, 201, 139, 0.30) 46%, transparent 72%)`;
     }
     if (!canvasEl || typeof canvasEl.getContext !== "function") return;
     const pCtx = canvasEl.getContext("2d");
     if (!pCtx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = 192, cssH = 192;
-    canvasEl.width = Math.round(cssW * dpr);
-    canvasEl.height = Math.round(cssH * dpr);
-    pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const mob = isMobile();
+    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 2);
+    const cssW = Math.max(180, Math.round(canvasEl.clientWidth || 216));
+    const pxSize = Math.max(360, Math.round(cssW * dpr));
+    canvasEl.width = pxSize;
+    canvasEl.height = pxSize;
+    const drawScale = pxSize / cssW;
+    pCtx.setTransform(drawScale, 0, 0, drawScale, 0, 0);
 
     const oFlowerId = validId(o.flowerId, FLOWER_META, "peony_higanbana");
     const oColorId = validId(o.luckyColorId, COLOR_META, "default");
-    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.06 } });
+    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.04 } });
     const oPalBuilt = buildPalettes(oFlowerId, oColorId, "blood_moon", "single", "ring");
     const oPals = oPalBuilt.palettes || oPalBuilt;
     const oPalMax = oPalBuilt.palMax || oPals.map((arr) => (arr ? arr.length - 1 : 0));
     const fSt = oFlower.update(5.4);
     const pp = oFlower.petalPool;
-    const cw = 4.6, ch = 6.2;
-    const cols = Math.floor(cssW / cw), rows = Math.floor(cssH / ch);
+    const bounds = computeFlowerBounds(oFlower, fSt);
+    const safeR = clamp(bounds.maxRadius, 0.7, 5.5);
+    const autoCamDist = Math.max(4.4, safeR * 3.0);
+    const autoFov = (cssW * 0.35 * autoCamDist) / safeR;
+
+    const cw = 4.4, ch = 5.9;
+    const cols = Math.max(24, Math.floor(cssW / cw));
+    const rows = Math.max(24, Math.floor(cssW / ch));
     const zb = createZBuffer(cols, rows);
     const gridOx = Math.floor((cssW - cols * cw) * 0.5);
-    const gridOy = Math.floor((cssH - rows * ch) * 0.5);
+    const gridOy = Math.floor((cssW - rows * ch) * 0.5);
     const rMat = new Float32Array(9);
     const wordStr = String(o.energyWord || "BLOOM").trim().toUpperCase() || "BLOOM";
     const wordLen = wordStr.length;
     const dlx = -0.35, dly = 0.65, dlz = -0.66;
+    const petalStride = (mob && pp && pp.pCount > 6000) ? 2 : 1;
     oraclePreviewState = { yaw: 0.35 };
 
     function tickPreview() {
@@ -11695,23 +11784,36 @@
         stopOraclePreview();
         return;
       }
-      oraclePreviewState.yaw += 0.014;
-      buildRotMatrix(-0.22, oraclePreviewState.yaw, 0, rMat);
+      oraclePreviewState.yaw += 0.015;
+      buildRotMatrix(-0.18, oraclePreviewState.yaw, 0, rMat);
       beginZBufferFrame(zb);
-      const cam = { rotM: rMat, fov: 225, cx: cssW * 0.5, cy: cssH * 0.52, gridOx, gridOy, cellW: cw, cellH: ch, camDist: 6.4 };
+      const cam = {
+        rotM: rMat,
+        fov: autoFov,
+        cx: cssW * 0.5,
+        cy: cssW * 0.5,
+        targetX: bounds.centerX,
+        targetY: bounds.centerY,
+        targetZ: bounds.centerZ,
+        gridOx,
+        gridOy,
+        cellW: cw,
+        cellH: ch,
+        camDist: autoCamDist,
+      };
       const fol = oFlower.foliage;
-      for (let i = 0; i < fol.count; i += 2) {
+      for (let i = 0; i < fol.count; i++) {
         const k = i * 3;
         plotPointToBuf(zb, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
       }
-      if (fSt.hasPetals) {
-        for (let i = 0; i < pp.pCount; i += 2) {
+      if (fSt.hasPetals && pp) {
+        for (let i = 0; i < pp.pCount; i += petalStride) {
           const k = i * 3;
           plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
         }
       }
       if (fSt.hasFil) {
-        for (let i = 0; i < oFlower.fCount; i += 2) {
+        for (let i = 0; i < oFlower.fCount; i++) {
           const k = i * 3;
           plotPointToBuf(zb, cam, oFlower.fDynPts[k], oFlower.fDynPts[k + 1], oFlower.fDynPts[k + 2], oFlower.fRestNrm[k], oFlower.fRestNrm[k + 1], oFlower.fRestNrm[k + 2], MAT_FILAMENT, oFlower.fRim[i], 1.0, null, false);
         }
@@ -11722,8 +11824,17 @@
           plotPointToBuf(zb, cam, oFlower.tDynPts[k], oFlower.tDynPts[k + 1], oFlower.tDynPts[k + 2], oFlower.tRestNrm[k], oFlower.tRestNrm[k + 1], oFlower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
         }
       }
-      pCtx.clearRect(0, 0, cssW, cssH);
-      pCtx.font = '6.4px "JetBrains Mono", Consolas, monospace';
+
+      pCtx.clearRect(0, 0, cssW, cssW);
+      // Luminous core radial backdrop so every flower pops vividly in the preview circle
+      const coreGlow = pCtx.createRadialGradient(cssW * 0.5, cssW * 0.48, 4, cssW * 0.5, cssW * 0.5, cssW * 0.48);
+      coreGlow.addColorStop(0, "rgba(255, 224, 178, 0.24)");
+      coreGlow.addColorStop(0.45, `${accentHex}38`);
+      coreGlow.addColorStop(1, "rgba(8, 3, 6, 0)");
+      pCtx.fillStyle = coreGlow;
+      pCtx.fillRect(0, 0, cssW, cssW);
+
+      pCtx.font = '6.6px "JetBrains Mono", Consolas, monospace';
       pCtx.textAlign = "center";
       pCtx.textBaseline = "middle";
       let lastCol = "";
@@ -11732,11 +11843,12 @@
         const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
         const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
         const ndotl = nx * dlx + ny * dly + nz * dlz;
-        const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.2);
+        const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.0);
         const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
-        const lum = clamp(isP
-          ? (0.26 + 0.52 * Math.max(Math.max(0, ndotl), Math.max(0, -ndotl) * 0.42) + 0.24 * fresnel) * ao + 0.72 * rim
-          : (0.24 + 0.54 * Math.max(ndotl, 0.18) + 0.30 * rim) * ao, 0, 1);
+        const rawLum = isP
+          ? (0.30 + 0.54 * Math.max(Math.max(0, ndotl), Math.max(0, -ndotl) * 0.45) + 0.26 * fresnel) * ao + 0.72 * rim
+          : (0.28 + 0.56 * Math.max(ndotl, 0.22) + 0.34 * rim) * ao;
+        const lum = clamp(rawLum * 1.18 + 0.08, 0, 1);
         const pal = oPals[mat] || oPals[MAT_PETAL];
         if (!pal || !pal.length) continue;
         const sIdx = clamp(Math.round(lum * (oPalMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
@@ -11745,7 +11857,7 @@
         const gx = idx % cols, gy = (idx / cols) | 0;
         let ch = zb.cellOv[idx];
         if (ch === null) {
-          if (isP && lum >= 0.44) {
+          if (isP && lum >= 0.42) {
             const wp = (gx + gy) % (wordLen + 2);
             ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
           } else {
@@ -11754,6 +11866,17 @@
         }
         pCtx.fillText(ch, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
       }
+
+      // Subtle additive bloom kiss in center
+      pCtx.save();
+      pCtx.globalCompositeOperation = "lighter";
+      const bloom = pCtx.createRadialGradient(cssW * 0.5, cssW * 0.48, 2, cssW * 0.5, cssW * 0.48, cssW * 0.36);
+      bloom.addColorStop(0, "rgba(255, 226, 176, 0.14)");
+      bloom.addColorStop(1, "rgba(0, 0, 0, 0)");
+      pCtx.fillStyle = bloom;
+      pCtx.fillRect(0, 0, cssW, cssW);
+      pCtx.restore();
+
       oraclePreviewRaf = requestAnimationFrame(tickPreview);
     }
     tickPreview();
@@ -11807,34 +11930,140 @@
 
   async function exportOracleStoryPng(o) {
     if (!o) return;
-    const w = 1080, h = 1920, cw = 6, ch = 8;
+    const w = 1080, h = 1920;
     showRenderOverlay("Menyiapkan Kartu Story 9:16", "Melukis takdir bunga & segel Florist Odyssia...", 24, false);
     await nextPaint();
     const expCanvas = document.createElement("canvas");
     expCanvas.width = w; expCanvas.height = h;
     const ectx = expCanvas.getContext("2d", { alpha: false });
-    const expZbuf = createZBuffer(Math.floor(w / cw), Math.floor(h / ch));
-    const fState = flower.update(Math.max(simTime, 4.6));
-    const expCam = computeExportCamera(w, h);
 
-    renderSceneToTarget(ectx, w, h, expZbuf, {
-      t: Math.max(simTime, 4.6), fState,
-      cellW: cw, cellH: ch,
-      fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
-      cx: w * 0.5, cy: h * 0.37, fov: expCam.fov * 0.94, camDistOverride: expCam.camDist * 1.05,
-      curRotM: rotM, curSkyRotM: skyRotM,
-      starCap: skyStars.length, ambMax: ambient.length,
-      stride: 1, bakeWatermark: false, centerWatermark: false, watermarkScale: 1.0,
-      showFullStoryCard: false,
-    });
+    // Rich nocturnal obsidian backdrop with glowing accent aura
+    const bgGrad = ectx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, "#0b0408");
+    bgGrad.addColorStop(0.45, "#14060d");
+    bgGrad.addColorStop(1, "#070204");
+    ectx.fillStyle = bgGrad;
+    ectx.fillRect(0, 0, w, h);
+
+    const accentHex = /^#[0-9a-f]{6}$/i.test(String(o.luckyHex || "")) ? o.luckyHex : "#ff4d6d";
+    const auraGrad = ectx.createRadialGradient(w * 0.5, h * 0.32, 30, w * 0.5, h * 0.32, 460);
+    auraGrad.addColorStop(0, `${accentHex}44`);
+    auraGrad.addColorStop(0.5, "rgba(243, 201, 139, 0.14)");
+    auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ectx.fillStyle = auraGrad;
+    ectx.fillRect(0, 0, w, h * 0.65);
+
+    // Subtle deterministic starfield
+    for (let s = 0; s < 64; s++) {
+      const sx = ((s * 173) % 980) + 50;
+      const sy = ((s * 293) % 1020) + 40;
+      const sr = (s % 3 === 0) ? 2.4 : 1.3;
+      ectx.fillStyle = s % 5 === 0 ? "rgba(243, 214, 164, 0.55)" : "rgba(248, 236, 238, 0.32)";
+      ectx.beginPath(); ectx.arc(sx, sy, sr, 0, TAU); ectx.fill();
+    }
+
+    // Build and auto-frame the EXACT Oracle flower (including Winter Kokina / branching stems)
+    const oFlowerId = validId(o.flowerId, FLOWER_META, "peony_higanbana");
+    const oColorId = validId(o.luckyColorId, COLOR_META, "default");
+    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.04 } });
+    const oPalBuilt = buildPalettes(oFlowerId, oColorId, "blood_moon", "single", "ring");
+    const oPals = oPalBuilt.palettes || oPalBuilt;
+    const oPalMax = oPalBuilt.palMax || oPals.map((arr) => (arr ? arr.length - 1 : 0));
+    const fSt = oFlower.update(5.4);
+    const bounds = computeFlowerBounds(oFlower, fSt);
+    const safeR = clamp(bounds.maxRadius, 0.7, 5.5);
+    const showSize = 760;
+    const autoCamDist = Math.max(4.6, safeR * 3.0);
+    const autoFov = (showSize * 0.44 * autoCamDist) / safeR;
+    const cw = 8, ch = 10.5;
+    const cols = Math.floor(w / cw), rows = Math.floor((h * 0.62) / ch);
+    const expZbuf = createZBuffer(cols, rows);
+    const gridOx = Math.floor((w - cols * cw) * 0.5);
+    const gridOy = Math.floor((h * 0.04));
+    const rMat = new Float32Array(9);
+    buildRotMatrix(-0.18, 0.35, 0, rMat);
+    beginZBufferFrame(expZbuf);
+    const cam = {
+      rotM: rMat,
+      fov: autoFov,
+      cx: w * 0.5,
+      cy: h * 0.32,
+      targetX: bounds.centerX,
+      targetY: bounds.centerY,
+      targetZ: bounds.centerZ,
+      gridOx,
+      gridOy,
+      cellW: cw,
+      cellH: ch,
+      camDist: autoCamDist,
+    };
+    const fol = oFlower.foliage;
+    for (let i = 0; i < fol.count; i++) {
+      const k = i * 3;
+      plotPointToBuf(expZbuf, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
+    }
+    if (fSt.hasPetals && oFlower.petalPool) {
+      const pp = oFlower.petalPool;
+      for (let i = 0; i < pp.pCount; i++) {
+        const k = i * 3;
+        plotPointToBuf(expZbuf, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
+      }
+    }
+    if (fSt.hasFil) {
+      for (let i = 0; i < oFlower.fCount; i++) {
+        const k = i * 3;
+        plotPointToBuf(expZbuf, cam, oFlower.fDynPts[k], oFlower.fDynPts[k + 1], oFlower.fDynPts[k + 2], oFlower.fRestNrm[k], oFlower.fRestNrm[k + 1], oFlower.fRestNrm[k + 2], MAT_FILAMENT, oFlower.fRim[i], 1.0, null, false);
+      }
+    }
+    if (fSt.hasTip) {
+      for (let i = 0; i < oFlower.tCount; i++) {
+        const k = i * 3;
+        plotPointToBuf(expZbuf, cam, oFlower.tDynPts[k], oFlower.tDynPts[k + 1], oFlower.tDynPts[k + 2], oFlower.tRestNrm[k], oFlower.tRestNrm[k + 1], oFlower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
+      }
+    }
+
+    const wordStr = String(o.energyWord || "BLOOM").trim().toUpperCase() || "BLOOM";
+    const wordLen = wordStr.length;
+    const dlx = -0.35, dly = 0.65, dlz = -0.66;
+    ectx.font = '11.5px "JetBrains Mono", Consolas, monospace';
+    ectx.textAlign = "center";
+    ectx.textBaseline = "middle";
+    let lastCol = "";
+    for (let j = 0; j < expZbuf.occCount; j++) {
+      const idx = expZbuf.occList[j];
+      const mat = expZbuf.cellMat[idx], rim = expZbuf.cellRim[idx], ao = expZbuf.cellAo[idx];
+      const nx = expZbuf.cellNx[idx], ny = expZbuf.cellNy[idx], nz = expZbuf.cellNz[idx];
+      const ndotl = nx * dlx + ny * dly + nz * dlz;
+      const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.0);
+      const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
+      const lum = clamp((isP
+        ? (0.30 + 0.54 * Math.max(Math.max(0, ndotl), Math.max(0, -ndotl) * 0.45) + 0.26 * fresnel) * ao + 0.72 * rim
+        : (0.28 + 0.56 * Math.max(ndotl, 0.22) + 0.34 * rim) * ao) * 1.18 + 0.08, 0, 1);
+      const pal = oPals[mat] || oPals[MAT_PETAL];
+      if (!pal || !pal.length) continue;
+      const sIdx = clamp(Math.round(lum * (oPalMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
+      const col = pal[sIdx];
+      if (col !== lastCol) { ectx.fillStyle = col; lastCol = col; }
+      const gx = idx % cols, gy = (idx / cols) | 0;
+      let chGlyph = expZbuf.cellOv[idx];
+      if (chGlyph === null) {
+        if (isP && lum >= 0.42) {
+          const wp = (gx + gy) % (wordLen + 2);
+          chGlyph = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+        } else {
+          chGlyph = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+        }
+      }
+      ectx.fillText(chGlyph, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
+    }
 
     // Subtle dark vignette at bottom for legible editorial typography
-    const vig = ectx.createLinearGradient(0, h * 0.48, 0, h);
+    const vig = ectx.createLinearGradient(0, h * 0.50, 0, h);
     vig.addColorStop(0, "rgba(10,4,7,0)");
-    vig.addColorStop(0.42, "rgba(12,4,8,0.82)");
-    vig.addColorStop(1, "rgba(8,2,5,0.97)");
+    vig.addColorStop(0.42, "rgba(12,4,8,0.84)");
+    vig.addColorStop(1, "rgba(8,2,5,0.98)");
     ectx.fillStyle = vig;
-    ectx.fillRect(0, h * 0.48, w, h * 0.52);
+    ectx.fillRect(0, h * 0.50, w, h * 0.50);
 
     // Double champagne-gold editorial border
     ectx.strokeStyle = "rgba(243,201,139,0.52)";

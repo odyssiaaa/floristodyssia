@@ -8631,3 +8631,269 @@ button.is-loading::before,
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================================
+   12. Unified Z-Index Ladder, Mobile UI Overhaul & GPU Blur Optimization
+   ========================================================================= */
+html, body {
+  overflow-x: hidden;
+}
+#gothicBackdrop { z-index: 0; }
+#scene { z-index: 1; }
+#brandHud,
+.maison-entrance,
+.garden-hud,
+.dedication-card,
+#canvasQuickDock,
+.mobile-dock,
+.mobile-quick-pill {
+  z-index: 20;
+}
+.top-actions { z-index: 25; }
+.header-popover { z-index: 30; }
+#studioDrawer,
+#gardenDrawer,
+.mobile-onboard-tip {
+  z-index: 40 !important;
+}
+.curtain,
+#oracleModal,
+#devSuiteModal,
+#gardenCreateModal,
+#gardenInviteModal,
+#gardenWaterModal,
+#groupCreateModal,
+#groupContribModal,
+#groupDeliveredModal,
+#conservatoryModal,
+#matchmakerModal,
+#hauteCoutureModal,
+#wishComposeModal,
+#catalogModal,
+#giftCurtain,
+#expiredCurtain,
+#exportModal,
+#iosInstallModal {
+  z-index: 100 !important;
+}
+#resetModal,
+#renderOverlay,
+#adminAuthModal {
+  z-index: 150 !important;
+}
+#toast {
+  z-index: 200 !important;
+}
+
+.mobile-menu-vol-row {
+  display: none;
+}
+.icon-pill.is-muted svg {
+  opacity: 0.42;
+}
+.icon-pill.is-muted {
+  color: var(--muted);
+}
+
+/* Oracle preview crisp circular framing */
+.oracle-preview-frame canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* Comprehensive Mobile Layout (<= 640px) — Zero Collision & GPU Smooth */
+@media (max-width: 640px) {
+  /* 56px single-row header */
+  #brandHud {
+    top: env(safe-area-inset-top) !important;
+    left: 10px !important;
+    height: 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    max-width: calc(100vw - 172px) !important;
+  }
+  .brand-logo-wrap {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  .brand-eyebrow,
+  .brand-home-pill {
+    display: none !important;
+  }
+  .brand-title {
+    font-size: 16.5px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    top: calc(env(safe-area-inset-top) + 8px) !important;
+    right: 10px !important;
+    height: 40px !important;
+    padding: 3px !important;
+    gap: 3px !important;
+    max-width: calc(100vw - 120px) !important;
+    flex-wrap: nowrap !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    background: rgba(16, 7, 12, 0.94) !important;
+  }
+  #landingLangSwitcher,
+  #btnHeaderSend,
+  #audioPopover {
+    display: none !important;
+  }
+  .top-actions .icon-pill {
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 8px !important;
+  }
+  .auth-login-label,
+  .auth-user-name,
+  .dev-studio-label,
+  #muteLabel {
+    display: none !important;
+  }
+  .auth-profile-pill {
+    padding: 2px !important;
+  }
+  .auth-avatar-wrap {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .mobile-menu-vol-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 190, 205, 0.14);
+  }
+  .mobile-menu-vol-lbl {
+    font-size: 11px;
+    color: var(--mauve);
+    white-space: nowrap;
+  }
+  .mobile-menu-vol-row .vol-slider {
+    flex: 1 1 auto;
+    min-width: 80px;
+  }
+
+  /* Zero-collision floating controls & entrance */
+  .maison-entrance {
+    padding-top: calc(66px + env(safe-area-inset-top)) !important;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+  .weekly-bloom-badge {
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+    text-align: center;
+  }
+  #canvasQuickDock {
+    bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+    right: 10px !important;
+  }
+  #btnShowUI {
+    bottom: calc(20px + env(safe-area-inset-bottom)) !important;
+  }
+  .mobile-dock,
+  .mobile-quick-pill,
+  .header-popover,
+  .dedication-card {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    background: rgba(16, 7, 12, 0.94) !important;
+  }
+
+  /* Standardized Bottom-Sheet Modals (max-height 88dvh + safe-area + light blur) */
+  .curtain:not(#resetModal):not(#renderOverlay) {
+    align-items: flex-end !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    background: rgba(6, 2, 4, 0.78) !important;
+  }
+  .curtain:not(#resetModal):not(#renderOverlay) .curtain-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 20px 16px calc(24px + env(safe-area-inset-bottom)) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    background: rgba(16, 7, 12, 0.94) !important;
+    margin: 0 !important;
+  }
+  #studioDrawer {
+    max-height: 88dvh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom)) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    background: rgba(16, 7, 12, 0.94) !important;
+  }
+
+  /* Responsive grids & horizontal scrollable tabs (no page overflow) */
+  .entrance-grid {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .dev-tabs,
+  .studio-tabs,
+  .wishes-filter-bar,
+  .dev-status-pills {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .dev-tabs::-webkit-scrollbar,
+  .studio-tabs::-webkit-scrollbar,
+  .wishes-filter-bar::-webkit-scrollbar,
+  .dev-status-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .dev-tabs > *,
+  .studio-tabs > *,
+  .wishes-filter-bar > *,
+  .dev-status-pills > * {
+    flex: 0 0 auto !important;
+  }
+  .dev-tier-grid,
+  .garden-form-grid,
+  .dev-edit-grid,
+  .dev-rev-breakdown {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Comfortable >= 42px mobile touch targets */
+  .curtain-card .btn-primary,
+  .curtain-card .btn-outline,
+  .portal-card,
+  .oracle-actions button,
+  .modal-actions button {
+    min-height: 42px;
+  }
+
+  /* Oracle modal mobile framing */
+  .oracle-preview-frame {
+    width: 184px !important;
+    height: 184px !important;
+  }
+  .oracle-card {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+}

@@ -1290,6 +1290,9 @@ module.exports = async function handler(req, res) {
         is_permanent: true,
         expires_at: null,
         musicUpdated: !parsedMusic.empty,
+        recipient: sanitizeGardenText(curPayload.r || curPayload.recipient || "Kamu", 48),
+        sender: sanitizeGardenText(curPayload.fr || curPayload.sender || "", 40),
+        flower: sanitizeGardenText(curPayload.f || curPayload.flower || "peony_higanbana", 40),
         shortUrl: `${CANONICAL_BASE}/g/${id}`,
       });
     };
@@ -1297,16 +1300,22 @@ module.exports = async function handler(req, res) {
     try {
       if (devAction === "dev_list") {
         let bResp = await fetch(
-          `${url}/rest/v1/bouquets?select=id,payload,expires_at,is_permanent,tier,created_at&order=created_at.desc&limit=20`,
+          `${url}/rest/v1/bouquets?select=id,payload,expires_at,is_permanent,tier,capsule_open_at,capsule_notified,created_at&order=created_at.desc&limit=40`,
           { method: "GET", headers: dbHeaders }
         );
         if (!bResp.ok && bResp.status === 400) {
           const d0 = await bResp.text().catch(() => "");
-          if (/is_permanent|tier|PGRST204/i.test(d0)) {
+          if (/capsule_open_at|capsule_notified|is_permanent|tier|PGRST204/i.test(d0)) {
             bResp = await fetch(
-              `${url}/rest/v1/bouquets?select=id,payload,expires_at,created_at&order=created_at.desc&limit=20`,
+              `${url}/rest/v1/bouquets?select=id,payload,expires_at,is_permanent,tier,created_at&order=created_at.desc&limit=40`,
               { method: "GET", headers: dbHeaders }
             );
+            if (!bResp.ok && bResp.status === 400) {
+              bResp = await fetch(
+                `${url}/rest/v1/bouquets?select=id,payload,expires_at,created_at&order=created_at.desc&limit=40`,
+                { method: "GET", headers: dbHeaders }
+              );
+            }
           }
         }
         const rawBouquets = bResp.ok ? await bResp.json().catch(() => []) : [];
@@ -1317,16 +1326,22 @@ module.exports = async function handler(req, res) {
           const expMs = r.expires_at ? Date.parse(r.expires_at) : null;
           const isExpired = !isPerm && Number.isFinite(expMs) && expMs <= nowMs;
           const status = isPerm ? "permanent" : (isExpired ? "expired" : "active");
+          const capsuleOpenAt = r.capsule_open_at || (Number.isFinite(Number(pl.ul)) && Number(pl.ul) > 0 ? new Date(Number(pl.ul)).toISOString() : null);
           return {
             id: r.id,
             recipient: sanitizeGardenText(pl.r || pl.recipient || "Tanpa Nama", 48),
             sender: sanitizeGardenText(pl.fr || pl.sender || "", 40),
             flower: sanitizeGardenText(pl.f || pl.flower || "peony_higanbana", 40),
+            word: sanitizeGardenText(pl.w || pl.word || "CRIMSON", 16).toUpperCase(),
+            message: String(pl.m || pl.message || "").slice(0, 220),
             created_at: r.created_at || null,
             expires_at: isPerm ? null : (r.expires_at || null),
             is_permanent: isPerm,
             tier: r.tier || pl.tier || (isPerm ? "permanent" : "free"),
             status,
+            capsule_open_at: capsuleOpenAt,
+            capsule_notified: Boolean(r.capsule_notified),
+            is_capsule: Boolean(capsuleOpenAt),
             musicType: String(pl.musicType || pl.mt || "default"),
             musicSource: String(pl.musicSource || pl.ms || ""),
             shortUrl: `${CANONICAL_BASE}/g/${r.id}`,
@@ -1361,12 +1376,12 @@ module.exports = async function handler(req, res) {
         });
 
         let wResp = await fetch(
-          `${url}/rest/v1/public_wishes?select=id,initials,flower_id,wish_text,color_hex,intent_tag,social_handle,created_at&order=created_at.desc&limit=30`,
+          `${url}/rest/v1/public_wishes?select=id,initials,flower_id,wish_text,color_hex,intent_tag,social_handle,replies,created_at&order=created_at.desc&limit=40`,
           { method: "GET", headers: dbHeaders }
         );
         if (!wResp.ok && (wResp.status === 400 || wResp.status === 404)) {
           wResp = await fetch(
-            `${url}/rest/v1/public_wishes?select=${PUBLIC_WISH_SELECT_BASE}&order=created_at.desc&limit=30`,
+            `${url}/rest/v1/public_wishes?select=${PUBLIC_WISH_SELECT_BASE}&order=created_at.desc&limit=40`,
             { method: "GET", headers: dbHeaders }
           );
         }
@@ -1386,6 +1401,84 @@ module.exports = async function handler(req, res) {
           String(body.tier || "perm_basic").trim().toLowerCase(),
           body.musicUrl || ""
         );
+      }
+
+      if (devAction === "dev_edit_bouquet") {
+        const id = extractShortCode(body.code || body.id || body.url);
+        if (!id) {
+          return sendJson(res, 400, { ok: false, error: "Kode buket tidak valid" });
+        }
+        const fetched = await fetchBouquetForDev(id);
+        if (!fetched.ok) return sendJson(res, 502, { ok: false, error: "Gagal membaca buket dari database" });
+        if (fetched.notFound || !fetched.row) return sendJson(res, 404, { ok: false, error: `Kode buket "${id}" tidak ditemukan` });
+
+        const curPayload = fetched.row.payload && typeof fetched.row.payload === "object" && !Array.isArray(fetched.row.payload)
+          ? Object.assign({}, fetched.row.payload)
+          : {};
+
+        if (body.recipient !== undefined) {
+          const cleanRec = sanitizeGardenText(body.recipient, 48);
+          delete curPayload.recipient;
+          if (cleanRec) curPayload.r = cleanRec;
+          else delete curPayload.r;
+        }
+        if (body.sender !== undefined) {
+          const cleanSnd = sanitizeGardenText(body.sender, 40);
+          delete curPayload.sender;
+          if (cleanSnd) curPayload.fr = cleanSnd;
+          else delete curPayload.fr;
+        }
+        if (body.word !== undefined) {
+          const cleanWord = sanitizeGardenText(body.word, 16).toUpperCase();
+          delete curPayload.word;
+          if (cleanWord) curPayload.w = cleanWord;
+        }
+        if (body.message !== undefined) {
+          const cleanMsg = String(body.message || "")
+            .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+            .trim()
+            .slice(0, 220);
+          delete curPayload.message;
+          if (cleanMsg) curPayload.m = cleanMsg;
+          else delete curPayload.m;
+        }
+        if (body.musicUrl !== undefined) {
+          const rawMusic = String(body.musicUrl || "").trim();
+          if (rawMusic) {
+            const parsedMusic = parseDevMusicOverride(rawMusic);
+            if (!parsedMusic.ok) {
+              return sendJson(res, 400, { ok: false, error: parsedMusic.error });
+            }
+            curPayload.a = parsedMusic.audio;
+            curPayload.musicType = parsedMusic.musicType;
+            curPayload.musicSource = parsedMusic.musicSource;
+          } else if (body.clearMusic === true) {
+            curPayload.a = "lana_yb";
+            curPayload.musicType = "default";
+            curPayload.musicSource = "default";
+            curPayload.musicStart = 0;
+          }
+        }
+
+        if (Buffer.byteLength(JSON.stringify(curPayload), "utf8") > MAX_PAYLOAD_BYTES) {
+          return sendJson(res, 413, { ok: false, error: "Ukuran data buket melebihi batas 60KB" });
+        }
+
+        const pr = await patchBouquetForDev(id, { payload: curPayload }, null);
+        if (!pr.ok) {
+          console.error("[api/bouquet] dev_edit_bouquet PATCH error:", pr.status, String(pr.detail || "").slice(0, 200));
+          return sendJson(res, 502, { ok: false, error: "Gagal menyimpan perubahan pesanan di Supabase" });
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          id,
+          recipient: curPayload.r || "",
+          sender: curPayload.fr || "",
+          word: curPayload.w || "",
+          message: curPayload.m || "",
+          musicType: curPayload.musicType || "default",
+          musicSource: curPayload.musicSource || "",
+        });
       }
 
       if (devAction === "dev_update_bouquet") {
@@ -1465,13 +1558,71 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 200, { ok: true, deletedId: id });
       }
 
+      if (devAction === "dev_delete_wish_reply") {
+        const wishId = String(body.wishId || body.id || "").trim();
+        const replyId = String(body.replyId || "").trim();
+        if (!UUID_RE.test(wishId)) {
+          return sendJson(res, 400, { ok: false, error: "ID lentera tidak valid" });
+        }
+        if (!replyId || replyId.length > 32) {
+          return sendJson(res, 400, { ok: false, error: "ID balasan tidak valid" });
+        }
+        const gResp = await fetch(
+          `${url}/rest/v1/public_wishes?id=eq.${encodeURIComponent(wishId)}&select=id,replies&limit=1`,
+          { method: "GET", headers: dbHeaders }
+        );
+        if (!gResp.ok) {
+          return sendJson(res, 502, { ok: false, error: "Gagal membaca balasan lentera" });
+        }
+        const rows = await gResp.json().catch(() => []);
+        if (!Array.isArray(rows) || rows.length === 0) {
+          return sendJson(res, 404, { ok: false, error: "Lentera tidak ditemukan" });
+        }
+        const existing = normalizeWishReplies(rows[0].replies);
+        const nextReplies = existing.filter((item) => item.id !== replyId);
+        const pResp = await fetch(`${url}/rest/v1/public_wishes?id=eq.${encodeURIComponent(wishId)}`, {
+          method: "PATCH",
+          headers: Object.assign({}, dbHeaders, { Prefer: "return=minimal" }),
+          body: JSON.stringify({ replies: nextReplies }),
+        });
+        if (!pResp.ok) {
+          return sendJson(res, 502, { ok: false, error: "Gagal menghapus balasan lentera" });
+        }
+        return sendJson(res, 200, { ok: true, wishId, replyId, replies: nextReplies });
+      }
+
+      if (devAction === "dev_trigger_cron") {
+        const cronHandler = require("./cron-capsules");
+        const cronSecret = String(process.env.CRON_SECRET || "").trim();
+        let capturedStatus = 200;
+        let capturedRaw = "";
+        const mockReq = {
+          method: "POST",
+          headers: cronSecret ? { authorization: `Bearer ${cronSecret}` } : {},
+        };
+        const mockRes = {
+          statusCode: 200,
+          setHeader() {},
+          end(chunk) {
+            capturedStatus = this.statusCode || 200;
+            capturedRaw = String(chunk || "");
+          },
+        };
+        await cronHandler(mockReq, mockRes);
+        let parsed = {};
+        try { parsed = capturedRaw ? JSON.parse(capturedRaw) : {}; } catch (_) {}
+        return sendJson(res, capturedStatus, parsed);
+      }
+
       if (devAction === "dev_stats") {
-        const [totalBouquetsR, totalPermanentR, totalGardensR, totalGroupsR, totalWishesR, settingsR] = await Promise.all([
+        const [totalBouquetsR, totalPermanentR, totalGardensR, totalGroupsR, totalWishesR, permRowsR, capsuleRowsR, settingsR] = await Promise.all([
           fetchExactTableCount(url, dbKey, "bouquets?select=id"),
           fetchExactTableCount(url, dbKey, "bouquets?select=id&or=(expires_at.is.null,is_permanent.eq.true)"),
           fetchExactTableCount(url, dbKey, "couple_gardens?select=id"),
           fetchExactTableCount(url, dbKey, "group_bouquets?select=id"),
           fetchExactTableCount(url, dbKey, "public_wishes?select=id"),
+          fetch(`${url}/rest/v1/bouquets?or=(expires_at.is.null,is_permanent.eq.true)&select=id,tier,payload&limit=500`, { method: "GET", headers: dbHeaders }).catch(() => null),
+          fetch(`${url}/rest/v1/bouquets?capsule_open_at=not.is.null&select=id,payload,capsule_open_at,capsule_notify_email,capsule_notified&order=capsule_open_at.asc&limit=12`, { method: "GET", headers: dbHeaders }).catch(() => null),
           fetch(`${url}/rest/v1/site_settings?key=eq.weekly_bloom_override&select=value,updated_at&limit=1`, { method: "GET", headers: dbHeaders }).catch(() => null),
         ]);
         let permCount = totalPermanentR.ok ? totalPermanentR.count : 0;
@@ -1479,6 +1630,41 @@ module.exports = async function handler(req, res) {
           const fbPerm = await fetchExactTableCount(url, dbKey, "bouquets?select=id&expires_at=is.null");
           permCount = fbPerm.count;
         }
+        let permRows = [];
+        if (permRowsR && permRowsR.ok) {
+          permRows = await permRowsR.json().catch(() => []);
+        } else {
+          const fbRowsR = await fetch(`${url}/rest/v1/bouquets?expires_at=is.null&select=id,payload&limit=500`, { method: "GET", headers: dbHeaders }).catch(() => null);
+          if (fbRowsR && fbRowsR.ok) permRows = await fbRowsR.json().catch(() => []);
+        }
+        let basicCount = 0;
+        let melodiCount = 0;
+        let vipCount = 0;
+        (Array.isArray(permRows) ? permRows : []).forEach((r) => {
+          const pl = r && r.payload && typeof r.payload === "object" ? r.payload : {};
+          const t = String(r.tier || pl.tier || "perm_basic").toLowerCase();
+          if (t === "vip_custom") vipCount++;
+          else if (t === "perm_melodi") melodiCount++;
+          else basicCount++;
+        });
+        const totalRevenue = basicCount * 5000 + melodiCount * 15000 + vipCount * 35000;
+
+        let scheduledCapsules = [];
+        if (capsuleRowsR && capsuleRowsR.ok) {
+          const cRows = await capsuleRowsR.json().catch(() => []);
+          scheduledCapsules = (Array.isArray(cRows) ? cRows : []).map((r) => {
+            const pl = r && r.payload && typeof r.payload === "object" ? r.payload : {};
+            return {
+              id: r.id,
+              recipient: sanitizeGardenText(pl.r || pl.recipient || "Kamu", 48),
+              sender: sanitizeGardenText(pl.fr || pl.sender || "", 40),
+              capsule_open_at: r.capsule_open_at || null,
+              capsule_notified: Boolean(r.capsule_notified),
+              hasEmail: Boolean(r.capsule_notify_email),
+            };
+          });
+        }
+
         let weeklyBloomOverride = null;
         if (settingsR && settingsR.ok) {
           const sRows = await settingsR.json().catch(() => []);
@@ -1496,6 +1682,18 @@ module.exports = async function handler(req, res) {
             totalGroups: totalGroupsR.count,
             totalWishes: totalWishesR.count,
           },
+          health: {
+            dbOk: Boolean(totalBouquetsR.ok),
+            aiConfigured: Boolean(String(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || "").trim()),
+            mailerConfigured: Boolean(String(process.env.RESEND_API_KEY || "").trim()),
+          },
+          revenue: {
+            basicCount,
+            melodiCount,
+            vipCount,
+            totalRevenue,
+          },
+          scheduledCapsules,
           weeklyBloomOverride,
         });
       }

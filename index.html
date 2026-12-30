@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261262" />
+  <link rel="stylesheet" href="style.css?v=20261263" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -2019,16 +2019,26 @@
     </div>
   </div>
 
-  <!-- Maison Developer Suite Modal (strictly for verified odyssiaaa@gmail.com) -->
+  <!-- Maison Developer Suite v2.0 Modal (strictly for verified odyssiaaa@gmail.com) -->
   <div id="devSuiteModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="devSuiteTitle">
     <div class="curtain-card dev-suite-card">
       <div class="dev-suite-head">
         <div class="dev-suite-title-wrap">
-          <div class="curtain-eyebrow">MAISON DE SANG &middot; OWNER CONSOLE</div>
+          <div class="curtain-eyebrow">MAISON DE SANG &middot; OWNER CONSOLE v2.0</div>
           <h2 id="devSuiteTitle" class="curtain-title modal-title">👑 Maison Developer Suite</h2>
           <div class="dev-owner-badge">✓ Verified &middot; odyssiaaa@gmail.com</div>
         </div>
         <button id="btnDevSuiteClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Developer Suite">&#10005;</button>
+      </div>
+
+      <!-- System Health Strip -->
+      <div class="dev-health-strip" aria-label="Status sistem real-time">
+        <div class="dev-health-pills">
+          <span id="devHealthDb" class="dev-health-pill is-ok">🟢 Database Live</span>
+          <span id="devHealthAi" class="dev-health-pill">✨ AI Engine</span>
+          <span id="devHealthMailer" class="dev-health-pill">✉ Time-Capsule Mailer</span>
+        </div>
+        <button id="btnDevTestCron" type="button" class="dev-cron-btn">▶ Tes Kirim Kapsul Jatuh Tempo</button>
       </div>
 
       <div class="dev-tabs" role="tablist" aria-label="Menu Developer Suite">
@@ -2044,6 +2054,7 @@
           <label for="devInputCode">URL Penuh atau Kode Buket (6 huruf)</label>
           <input id="devInputCode" type="text" maxlength="160" placeholder="https://floristodyssia.vercel.app/g/cNSctr atau cNSctr" autocomplete="off" />
           <div id="devParsedCodeBadge" class="dev-parsed-badge hidden"></div>
+          <div id="devCodePreviewCard" class="dev-preview-card hidden"></div>
         </div>
 
         <div class="field">
@@ -2080,11 +2091,62 @@
       <div id="devPanelRadar" class="dev-panel hidden" hidden role="tabpanel">
         <div class="dev-panel-bar">
           <div class="dev-filter-group">
-            <button id="devRadarFilterBouquets" type="button" class="dev-filter-pill active">Buket Terbaru (20)</button>
+            <button id="devRadarFilterBouquets" type="button" class="dev-filter-pill active">Buket Terbaru</button>
             <button id="devRadarFilterGroups" type="button" class="dev-filter-pill">Buket Grup</button>
           </div>
           <button id="btnDevRefreshRadar" type="button" class="btn-outline btn-compact">↻ Muat Ulang</button>
         </div>
+
+        <div id="devRadarControls" class="dev-radar-controls">
+          <input id="devRadarSearch" class="dev-search-input" type="search" maxlength="80" placeholder="🔍 Cari kode 6 huruf, penerima, atau pengirim..." autocomplete="off" />
+          <div id="devRadarStatusFilters" class="dev-status-pills" role="group" aria-label="Filter status buket">
+            <button type="button" class="dev-filter-pill active" data-dev-status="all">Semua</button>
+            <button type="button" class="dev-filter-pill" data-dev-status="permanent">✦ Permanen</button>
+            <button type="button" class="dev-filter-pill" data-dev-status="active">◷ Aktif 7H</button>
+            <button type="button" class="dev-filter-pill" data-dev-status="expired">⌛ Kedaluwarsa</button>
+            <button type="button" class="dev-filter-pill" data-dev-status="capsule">⏳ Time-Capsule</button>
+          </div>
+        </div>
+
+        <!-- Quick Edit Order Drawer -->
+        <div id="devQuickEditBox" class="dev-quick-edit hidden" hidden>
+          <div class="dev-row-top">
+            <div class="dev-row-info">
+              <strong class="dev-quick-edit-title">✎ Edit Cepat Pesanan</strong>
+              <span id="devEditCodeBadge" class="dev-code-pill">------</span>
+            </div>
+            <button id="btnDevEditClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup editor cepat">&#10005;</button>
+          </div>
+          <div class="dev-edit-grid">
+            <div class="field compact-field">
+              <label for="devEditRecipient">Nama Penerima</label>
+              <input id="devEditRecipient" type="text" maxlength="48" placeholder="Nama penerima..." />
+            </div>
+            <div class="field compact-field">
+              <label for="devEditSender">Nama Pengirim</label>
+              <input id="devEditSender" type="text" maxlength="40" placeholder="Nama pengirim..." />
+            </div>
+          </div>
+          <div class="dev-edit-grid">
+            <div class="field compact-field">
+              <label for="devEditWord">Kata Kelopak 3D</label>
+              <input id="devEditWord" type="text" maxlength="16" placeholder="Misal: CRIMSON" />
+            </div>
+            <div class="field compact-field">
+              <label for="devEditMusicUrl">URL Lagu MP3 / YouTube (Opsional)</label>
+              <input id="devEditMusicUrl" type="url" maxlength="512" placeholder="Kosongkan jika tidak diubah" />
+            </div>
+          </div>
+          <div class="field compact-field no-mb">
+            <label for="devEditMessage">Isi Kartu Pesan</label>
+            <textarea id="devEditMessage" rows="2" maxlength="220" placeholder="Pesan ucapan pembeli..."></textarea>
+          </div>
+          <div class="dev-row-actions">
+            <button id="btnDevEditSave" type="button" class="btn-primary btn-compact">✦ Simpan Perubahan</button>
+            <button id="btnDevEditCancel" type="button" class="btn-outline btn-compact">Batal</button>
+          </div>
+        </div>
+
         <div id="devBouquetList" class="dev-radar-list"></div>
         <div id="devGroupList" class="dev-radar-list hidden" hidden></div>
       </div>
@@ -2095,10 +2157,17 @@
           <span id="devWishesCountLabel" class="dev-meta-label">Memuat lentera...</span>
           <button id="btnDevRefreshWishes" type="button" class="btn-outline btn-compact">↻ Muat Ulang</button>
         </div>
+        <div id="devWishFilters" class="dev-status-pills" role="group" aria-label="Filter kategori lentera">
+          <button type="button" class="dev-filter-pill active" data-dev-wfilter="all">Semua Lentera</button>
+          <button type="button" class="dev-filter-pill" data-dev-wfilter="romance">💘 Cari Pasangan</button>
+          <button type="button" class="dev-filter-pill" data-dev-wfilter="friend">🤝 Cari Teman</button>
+          <button type="button" class="dev-filter-pill" data-dev-wfilter="doa">🕊 Doa</button>
+          <button type="button" class="dev-filter-pill" data-dev-wfilter="confess">💌 Ungkapan</button>
+        </div>
         <div id="devWishesList" class="dev-radar-list"></div>
       </div>
 
-      <!-- Tab 4: Statistik & Override Tema Mingguan -->
+      <!-- Tab 4: Statistik, Omzet & Override Tema Mingguan -->
       <div id="devPanelStats" class="dev-panel hidden" hidden role="tabpanel">
         <div class="dev-stats-grid">
           <div class="dev-stat-card">
@@ -2120,6 +2189,23 @@
           </div>
         </div>
 
+        <div class="dev-revenue-box">
+          <div class="dev-rev-head">
+            <span class="dev-rev-eyebrow">ESTIMASI OMZET PAKET PERMANEN</span>
+            <strong id="devRevTotal" class="dev-rev-total">Rp0</strong>
+          </div>
+          <div class="dev-rev-breakdown">
+            <div class="dev-rev-pill"><span>Basic (Rp5k)</span><strong id="devRevBasic">0</strong></div>
+            <div class="dev-rev-pill"><span>Melodi (Rp15k)</span><strong id="devRevMelodi">0</strong></div>
+            <div class="dev-rev-pill"><span>VIP (Rp35k)</span><strong id="devRevVip">0</strong></div>
+          </div>
+        </div>
+
+        <div class="dev-capsules-box">
+          <div class="dev-weekly-title">Kapsul Waktu Terjadwal</div>
+          <div id="devScheduledCapsulesList" class="dev-capsules-list"></div>
+        </div>
+
         <div class="dev-weekly-box">
           <div class="dev-weekly-title">Override Bunga Tema Minggu Ini</div>
           <div id="devWeeklyCurrentStatus" class="dev-weekly-status">Memuat status tema...</div>
@@ -2139,9 +2225,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261262"></script>
-  <script src="qr.js?v=20261262"></script>
-  <script src="audio.js?v=20261262"></script>
-  <script src="app.js?v=20261262"></script>
+  <script src="flowers.js?v=20261263"></script>
+  <script src="qr.js?v=20261263"></script>
+  <script src="audio.js?v=20261263"></script>
+  <script src="app.js?v=20261263"></script>
 </body>
 </html>

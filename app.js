@@ -677,6 +677,30 @@
   const btnShareCapsuleIcs = document.getElementById("btnShareCapsuleIcs");
   const btnShareSelfLoveMode = document.getElementById("btnShareSelfLoveMode");
   const btnCurtainCapsuleIcs = document.getElementById("btnCurtainCapsuleIcs");
+  const devHealthDb = document.getElementById("devHealthDb");
+  const devHealthAi = document.getElementById("devHealthAi");
+  const devHealthMailer = document.getElementById("devHealthMailer");
+  const btnDevTestCron = document.getElementById("btnDevTestCron");
+  const devCodePreviewCard = document.getElementById("devCodePreviewCard");
+  const devRadarControls = document.getElementById("devRadarControls");
+  const devRadarSearch = document.getElementById("devRadarSearch");
+  const devRadarStatusFilters = document.getElementById("devRadarStatusFilters");
+  const devQuickEditBox = document.getElementById("devQuickEditBox");
+  const devEditCodeBadge = document.getElementById("devEditCodeBadge");
+  const btnDevEditClose = document.getElementById("btnDevEditClose");
+  const devEditRecipient = document.getElementById("devEditRecipient");
+  const devEditSender = document.getElementById("devEditSender");
+  const devEditWord = document.getElementById("devEditWord");
+  const devEditMessage = document.getElementById("devEditMessage");
+  const devEditMusicUrl = document.getElementById("devEditMusicUrl");
+  const btnDevEditSave = document.getElementById("btnDevEditSave");
+  const btnDevEditCancel = document.getElementById("btnDevEditCancel");
+  const devWishFilters = document.getElementById("devWishFilters");
+  const devRevTotal = document.getElementById("devRevTotal");
+  const devRevBasic = document.getElementById("devRevBasic");
+  const devRevMelodi = document.getElementById("devRevMelodi");
+  const devRevVip = document.getElementById("devRevVip");
+  const devScheduledCapsulesList = document.getElementById("devScheduledCapsulesList");
 
   let supabaseClient = null;
   let currentAuthSession = null;
@@ -10373,9 +10397,36 @@
   // =========================================================================
   let devSelectedTier = "perm_basic";
   let devRadarMode = "bouquets";
+  let devRadarQuery = "";
+  let devRadarStatus = "all";
+  let devWishFilter = "all";
+  let devEditingBouquetId = "";
+  let devPreviewTimer = null;
+  let devPreviewReqId = 0;
   let devCachedBouquets = [];
   let devCachedGroups = [];
   let devCachedWishes = [];
+
+  function formatIdr(amount) {
+    const n = Math.max(0, Math.round(Number(amount) || 0));
+    return "Rp" + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  }
+
+  function buildWaConfirmationReply({ recipient, shortUrl, tier }) {
+    const rec = String(recipient || "Kak").trim() || "Kak";
+    const pkgLabel = tier === "vip_custom"
+      ? "VIP Bespoke"
+      : (tier === "perm_melodi" ? "Melodi & Kenangan" : "Basic Permanen");
+    return [
+      `Halo Kak, terima kasih banyak sudah memesan di Florist Odyssia — Maison de Sang ✨`,
+      ``,
+      `Buket digital untuk *${rec}* sudah resmi kami aktifkan dengan status *✦ Abadi · Permanen* (Paket ${pkgLabel}).`,
+      `Tautan berikut akan aktif selamanya dan dapat dibuka kapan saja beserta musik & surat kenangannya:`,
+      `${shortUrl}`,
+      ``,
+      `Bila ada salah ketik nama/pesan atau ingin penyesuaian lagu, silakan kabari kami ya. Semoga hadiahnya membawa kehangatan 🌹`,
+    ].join("\n");
+  }
 
   function extractDevCode(raw) {
     const s = String(raw || "").trim();
@@ -10467,17 +10518,61 @@
     }
   }
 
+  function closeDevQuickEdit() {
+    devEditingBouquetId = "";
+    if (devQuickEditBox) {
+      devQuickEditBox.hidden = true;
+      devQuickEditBox.classList.add("hidden");
+    }
+  }
+
+  function openDevQuickEdit(item) {
+    if (!devQuickEditBox || !item) return;
+    devEditingBouquetId = item.id;
+    if (devEditCodeBadge) devEditCodeBadge.textContent = item.id;
+    if (devEditRecipient) devEditRecipient.value = item.recipient === "Tanpa Nama" ? "" : (item.recipient || "");
+    if (devEditSender) devEditSender.value = item.sender || "";
+    if (devEditWord) devEditWord.value = item.word || "";
+    if (devEditMessage) devEditMessage.value = item.message || "";
+    if (devEditMusicUrl) {
+      if (item.musicType === "youtube" && /^[A-Za-z0-9_-]{11}$/.test(String(item.musicSource || ""))) {
+        devEditMusicUrl.value = `https://youtu.be/${item.musicSource}`;
+      } else if (item.musicType === "url" && /^https:\/\//i.test(String(item.musicSource || ""))) {
+        devEditMusicUrl.value = item.musicSource;
+      } else {
+        devEditMusicUrl.value = "";
+      }
+    }
+    devQuickEditBox.hidden = false;
+    devQuickEditBox.classList.remove("hidden");
+    try { devQuickEditBox.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+  }
+
   function renderDevBouquetList() {
     if (!devBouquetList) return;
     devBouquetList.textContent = "";
-    if (!devCachedBouquets.length) {
+    const q = devRadarQuery.trim().toLowerCase();
+    const filtered = devCachedBouquets.filter((item) => {
+      if (devRadarStatus === "permanent" && !item.is_permanent) return false;
+      if (devRadarStatus === "active" && item.status !== "active") return false;
+      if (devRadarStatus === "expired" && item.status !== "expired") return false;
+      if (devRadarStatus === "capsule" && !item.is_capsule) return false;
+      if (q) {
+        const hay = `${item.id || ""} ${item.recipient || ""} ${item.sender || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (!filtered.length) {
       const empty = document.createElement("div");
       empty.className = "dev-empty-state";
-      empty.textContent = "Belum ada buket di database.";
+      empty.textContent = devCachedBouquets.length
+        ? "Tidak ada buket yang cocok dengan pencarian/filter ini."
+        : "Belum ada buket di database.";
       devBouquetList.appendChild(empty);
       return;
     }
-    devCachedBouquets.forEach((item) => {
+    filtered.forEach((item) => {
       const row = document.createElement("div");
       row.className = "dev-radar-row";
 
@@ -10494,6 +10589,12 @@
       codeEl.textContent = item.id;
       info.appendChild(nameEl);
       info.appendChild(codeEl);
+      if (item.is_capsule) {
+        const capTag = document.createElement("span");
+        capTag.className = "dev-capsule-chip";
+        capTag.textContent = item.capsule_notified ? "✉ Kapsul Terkirim" : "⏳ Kapsul";
+        info.appendChild(capTag);
+      }
 
       const badge = document.createElement("span");
       badge.className = "dev-status-badge " + (item.is_permanent ? "is-perm" : (item.status === "expired" ? "is-expired" : "is-active"));
@@ -10514,12 +10615,15 @@
       const parts = [
         item.sender ? `Dari ${item.sender}` : "",
         devTierLabel(item.tier),
+        item.word ? `Word: ${item.word}` : "",
         devFormatDate(item.created_at),
       ].filter(Boolean);
       meta.textContent = parts.join(" · ");
 
       const actions = document.createElement("div");
       actions.className = "dev-row-actions";
+      const btnEdit = makeDevBtn("✎ Edit Cepat", "dev-action-btn is-edit", () => openDevQuickEdit(item));
+      actions.appendChild(btnEdit);
       if (!item.is_permanent) {
         const btnPerm = makeDevBtn("✦ Jadikan Permanen", "dev-action-btn is-gold", async () => {
           btnPerm.classList.add("is-loading");
@@ -10632,17 +10736,20 @@
   function renderDevWishesList() {
     if (!devWishesList) return;
     devWishesList.textContent = "";
+    const filtered = devCachedWishes.filter((w) => devWishFilter === "all" || (w.intent_tag || "doa") === devWishFilter);
     if (devWishesCountLabel) {
-      devWishesCountLabel.textContent = `${devCachedWishes.length} lentera terbaru di public_wishes`;
+      devWishesCountLabel.textContent = devWishFilter === "all"
+        ? `${filtered.length} lentera terbaru di public_wishes`
+        : `${filtered.length} dari ${devCachedWishes.length} lentera (${devWishFilter})`;
     }
-    if (!devCachedWishes.length) {
+    if (!filtered.length) {
       const empty = document.createElement("div");
       empty.className = "dev-empty-state";
-      empty.textContent = "Langit harapan masih kosong.";
+      empty.textContent = devCachedWishes.length ? "Tidak ada lentera pada kategori ini." : "Langit harapan masih kosong.";
       devWishesList.appendChild(empty);
       return;
     }
-    devCachedWishes.forEach((w) => {
+    filtered.forEach((w) => {
       const row = document.createElement("div");
       row.className = "dev-radar-row dev-wish-row";
 
@@ -10693,9 +10800,146 @@
 
       row.appendChild(top);
       row.appendChild(msg);
+
+      const reps = Array.isArray(w.replies) ? w.replies : [];
+      if (reps.length > 0) {
+        const repWrap = document.createElement("div");
+        repWrap.className = "dev-wish-replies";
+        reps.forEach((rep) => {
+          const repRow = document.createElement("div");
+          repRow.className = "dev-wish-reply-item";
+          const repTxt = document.createElement("span");
+          repTxt.className = "dev-wish-reply-text";
+          repTxt.textContent = `${rep.name || "Anonim"}: ${rep.text || ""}`;
+          const btnDelRep = makeDevBtn("✕ Hapus Balasan", "dev-action-btn is-danger is-xs", async () => {
+            btnDelRep.classList.add("is-loading");
+            try {
+              const out = await callDevApi({ action: "dev_delete_wish_reply", wishId: w.id, replyId: rep.id });
+              w.replies = Array.isArray(out.replies) ? out.replies : reps.filter((x) => x.id !== rep.id);
+              renderDevWishesList();
+              showToast("Balasan lentera dihapus");
+            } catch (err) {
+              showToast(err.message || "Gagal menghapus balasan");
+              btnDelRep.classList.remove("is-loading");
+            }
+          });
+          repRow.appendChild(repTxt);
+          repRow.appendChild(btnDelRep);
+          repWrap.appendChild(repRow);
+        });
+        row.appendChild(repWrap);
+      }
+
       row.appendChild(actions);
       devWishesList.appendChild(row);
     });
+  }
+
+  function renderDevScheduledCapsules(list) {
+    if (!devScheduledCapsulesList) return;
+    devScheduledCapsulesList.textContent = "";
+    const items = Array.isArray(list) ? list : [];
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "dev-empty-state";
+      empty.textContent = "Belum ada Kapsul Waktu terjadwal.";
+      devScheduledCapsulesList.appendChild(empty);
+      return;
+    }
+    items.forEach((c) => {
+      const row = document.createElement("div");
+      row.className = "dev-capsule-row";
+      const left = document.createElement("div");
+      left.className = "dev-row-info";
+      const nm = document.createElement("strong");
+      nm.className = "dev-row-title";
+      nm.textContent = c.recipient || "Kamu";
+      const code = document.createElement("span");
+      code.className = "dev-code-pill";
+      code.textContent = c.id;
+      left.appendChild(nm);
+      left.appendChild(code);
+
+      const right = document.createElement("div");
+      right.className = "dev-capsule-right";
+      const dt = document.createElement("span");
+      dt.className = "dev-meta-label";
+      dt.textContent = devFormatDate(c.capsule_open_at);
+      const st = document.createElement("span");
+      st.className = "dev-status-badge " + (c.capsule_notified ? "is-perm" : "is-active");
+      st.textContent = c.capsule_notified ? "✓ Terkirim" : (c.hasEmail ? "✉ Menunggu" : "⏳ Tanpa Email");
+      right.appendChild(dt);
+      right.appendChild(st);
+
+      row.appendChild(left);
+      row.appendChild(right);
+      devScheduledCapsulesList.appendChild(row);
+    });
+  }
+
+  function renderDevCodePreview(code) {
+    if (!devCodePreviewCard) return;
+    if (!code) {
+      devCodePreviewCard.classList.add("hidden");
+      devCodePreviewCard.textContent = "";
+      return;
+    }
+    const reqId = ++devPreviewReqId;
+    devCodePreviewCard.textContent = "";
+    const loading = document.createElement("div");
+    loading.className = "dev-meta-label";
+    loading.textContent = `Memeriksa buket ${code}...`;
+    devCodePreviewCard.appendChild(loading);
+    devCodePreviewCard.classList.remove("hidden");
+
+    fetch(`/api/bouquet?id=${encodeURIComponent(code)}`, { cache: "no-store" })
+      .then((r) => r.json().then((d) => ({ ok: r.ok, status: r.status, data: d })))
+      .then(({ ok, data }) => {
+        if (reqId !== devPreviewReqId) return;
+        devCodePreviewCard.textContent = "";
+        if (!ok || !data || !data.ok || !data.payload) {
+          const err = document.createElement("div");
+          err.className = "dev-meta-label";
+          err.textContent = `✕ Buket "${code}" tidak ditemukan di database.`;
+          devCodePreviewCard.appendChild(err);
+          return;
+        }
+        const pl = data.payload;
+        const isPerm = Boolean(data.is_permanent === true || !data.expires_at || pl.is_permanent === true);
+        const top = document.createElement("div");
+        top.className = "dev-row-top";
+        const info = document.createElement("div");
+        info.className = "dev-row-info";
+        const rec = document.createElement("strong");
+        rec.className = "dev-row-title";
+        rec.textContent = pl.r || pl.recipient || "Tanpa Nama";
+        const cp = document.createElement("span");
+        cp.className = "dev-code-pill";
+        cp.textContent = data.id;
+        info.appendChild(rec);
+        info.appendChild(cp);
+        const b = document.createElement("span");
+        b.className = "dev-status-badge " + (isPerm ? "is-perm" : "is-active");
+        b.textContent = isPerm ? "✦ Abadi · Permanen" : "◷ Aktif 7H";
+        top.appendChild(info);
+        top.appendChild(b);
+
+        const meta = document.createElement("div");
+        meta.className = "dev-row-meta";
+        const fm = getFlowerMeta(pl.f || pl.flower || "peony_higanbana");
+        const parts = [
+          pl.fr || pl.sender ? `Dari ${pl.fr || pl.sender}` : "Pengirim Rahasia",
+          fm.short || fm.name,
+          pl.w || pl.word ? `Word: ${String(pl.w || pl.word).toUpperCase()}` : "",
+        ].filter(Boolean);
+        meta.textContent = parts.join(" · ");
+        devCodePreviewCard.appendChild(top);
+        devCodePreviewCard.appendChild(meta);
+      })
+      .catch(() => {
+        if (reqId !== devPreviewReqId) return;
+        devCodePreviewCard.classList.add("hidden");
+      });
   }
 
   async function loadDevLists() {
@@ -10723,6 +10967,28 @@
       if (devStatGardens) devStatGardens.textContent = String(st.totalGardens ?? 0);
       if (devStatWishes) devStatWishes.textContent = String(st.totalWishes ?? 0);
       if (devStatGroupsNote) devStatGroupsNote.textContent = `Buket Grup: ${st.totalGroups ?? 0}`;
+
+      const h = data.health || {};
+      if (devHealthDb) {
+        devHealthDb.textContent = h.dbOk !== false ? "🟢 Database Live" : "🟠 Database Offline";
+        devHealthDb.className = "dev-health-pill " + (h.dbOk !== false ? "is-ok" : "is-warn");
+      }
+      if (devHealthAi) {
+        devHealthAi.textContent = h.aiConfigured ? "✨ AI Engine Aktif" : "✨ AI Engine Fallback";
+        devHealthAi.className = "dev-health-pill " + (h.aiConfigured ? "is-ok" : "is-warn");
+      }
+      if (devHealthMailer) {
+        devHealthMailer.textContent = h.mailerConfigured ? "✉ Mailer Resend Siap" : "✉ Mailer Belum Set Key";
+        devHealthMailer.className = "dev-health-pill " + (h.mailerConfigured ? "is-ok" : "is-warn");
+      }
+
+      const rev = data.revenue || {};
+      if (devRevTotal) devRevTotal.textContent = formatIdr(rev.totalRevenue || 0);
+      if (devRevBasic) devRevBasic.textContent = String(rev.basicCount ?? 0);
+      if (devRevMelodi) devRevMelodi.textContent = String(rev.melodiCount ?? 0);
+      if (devRevVip) devRevVip.textContent = String(rev.vipCount ?? 0);
+      renderDevScheduledCapsules(data.scheduledCapsules);
+
       remoteWeeklyBloomOverride = data.weeklyBloomOverride || null;
       populateDevWeeklySelect();
       updateWeeklyBloomBadges();
@@ -10780,14 +11046,33 @@
       btn.addEventListener("click", () => switchDevTab(btn.dataset.devTab || "activator"));
     });
   }
+  if (btnDevTestCron) {
+    btnDevTestCron.addEventListener("click", async () => {
+      btnDevTestCron.classList.add("is-loading");
+      btnDevTestCron.disabled = true;
+      try {
+        const res = await callDevApi({ action: "dev_trigger_cron" });
+        showToast(`✉ Cron selesai · Diperiksa: ${res.checked ?? 0}, Terkirim: ${res.sent ?? 0}, Gagal: ${res.failed ?? 0}`);
+        loadDevStats();
+      } catch (err) {
+        showToast(err.message || "Gagal menjalankan cron kapsul");
+      } finally {
+        btnDevTestCron.classList.remove("is-loading");
+        btnDevTestCron.disabled = false;
+      }
+    });
+  }
   if (devInputCode && devParsedCodeBadge) {
     devInputCode.addEventListener("input", () => {
       const parsed = extractDevCode(devInputCode.value);
+      if (devPreviewTimer) clearTimeout(devPreviewTimer);
       if (parsed) {
         devParsedCodeBadge.textContent = `Kode terdeteksi: ${parsed}`;
         devParsedCodeBadge.classList.remove("hidden");
+        devPreviewTimer = setTimeout(() => renderDevCodePreview(parsed), 240);
       } else {
         devParsedCodeBadge.classList.add("hidden");
+        renderDevCodePreview("");
       }
     });
   }
@@ -10834,12 +11119,21 @@
             : res.shortUrl;
           const actRow = document.createElement("div");
           actRow.className = "dev-row-actions";
-          actRow.appendChild(makeDevBtn("⧉ Salin Link", "dev-action-btn is-gold", async () => {
+          actRow.appendChild(makeDevBtn("📋 Salin Link Permanen", "dev-action-btn is-gold", async () => {
             try {
               await navigator.clipboard.writeText(res.shortUrl);
               showToast(`Link disalin: ${res.shortUrl}`);
             } catch (_) {
               showToast(res.shortUrl);
+            }
+          }));
+          actRow.appendChild(makeDevBtn("💬 Salin Balasan Konfirmasi WA", "dev-action-btn is-wa", async () => {
+            const waMsg = buildWaConfirmationReply({ recipient: res.recipient, shortUrl: res.shortUrl, tier: res.tier });
+            try {
+              await navigator.clipboard.writeText(waMsg);
+              showToast("💬 Pesan konfirmasi WA siap ditempel ke chat pembeli!");
+            } catch (_) {
+              showToast("Gagal menyalin pesan WA");
             }
           }));
           actRow.appendChild(makeDevBtn("↗ Buka Buket", "dev-action-btn", () => {
@@ -10866,6 +11160,7 @@
       devRadarMode = "bouquets";
       devRadarFilterBouquets.classList.add("active");
       devRadarFilterGroups.classList.remove("active");
+      if (devRadarControls) { devRadarControls.hidden = false; devRadarControls.classList.remove("hidden"); }
       devBouquetList.hidden = false; devBouquetList.classList.remove("hidden");
       devGroupList.hidden = true; devGroupList.classList.add("hidden");
     });
@@ -10873,8 +11168,63 @@
       devRadarMode = "groups";
       devRadarFilterGroups.classList.add("active");
       devRadarFilterBouquets.classList.remove("active");
+      closeDevQuickEdit();
+      if (devRadarControls) { devRadarControls.hidden = true; devRadarControls.classList.add("hidden"); }
       devGroupList.hidden = false; devGroupList.classList.remove("hidden");
       devBouquetList.hidden = true; devBouquetList.classList.add("hidden");
+    });
+  }
+  if (devRadarSearch) {
+    devRadarSearch.addEventListener("input", () => {
+      devRadarQuery = devRadarSearch.value || "";
+      renderDevBouquetList();
+    });
+  }
+  if (devRadarStatusFilters) {
+    devRadarStatusFilters.querySelectorAll("[data-dev-status]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        devRadarStatus = pill.dataset.devStatus || "all";
+        devRadarStatusFilters.querySelectorAll("[data-dev-status]").forEach((p) => p.classList.toggle("active", p === pill));
+        renderDevBouquetList();
+      });
+    });
+  }
+  if (btnDevEditClose) btnDevEditClose.addEventListener("click", closeDevQuickEdit);
+  if (btnDevEditCancel) btnDevEditCancel.addEventListener("click", closeDevQuickEdit);
+  if (btnDevEditSave) {
+    btnDevEditSave.addEventListener("click", async () => {
+      if (!devEditingBouquetId) return;
+      btnDevEditSave.classList.add("is-loading");
+      btnDevEditSave.disabled = true;
+      try {
+        await callDevApi({
+          action: "dev_edit_bouquet",
+          code: devEditingBouquetId,
+          recipient: devEditRecipient ? devEditRecipient.value : "",
+          sender: devEditSender ? devEditSender.value : "",
+          word: devEditWord ? devEditWord.value : "",
+          message: devEditMessage ? devEditMessage.value : "",
+          musicUrl: devEditMusicUrl && devEditMusicUrl.value.trim() ? devEditMusicUrl.value.trim() : undefined,
+        });
+        const savedId = devEditingBouquetId;
+        closeDevQuickEdit();
+        showToast(`✦ Pesanan ${savedId} berhasil diperbarui!`);
+        await loadDevLists();
+      } catch (err) {
+        showToast(err.message || "Gagal menyimpan perubahan pesanan");
+      } finally {
+        btnDevEditSave.classList.remove("is-loading");
+        btnDevEditSave.disabled = false;
+      }
+    });
+  }
+  if (devWishFilters) {
+    devWishFilters.querySelectorAll("[data-dev-wfilter]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        devWishFilter = pill.dataset.devWfilter || "all";
+        devWishFilters.querySelectorAll("[data-dev-wfilter]").forEach((p) => p.classList.toggle("active", p === pill));
+        renderDevWishesList();
+      });
     });
   }
   if (btnDevRefreshRadar) btnDevRefreshRadar.addEventListener("click", async () => {

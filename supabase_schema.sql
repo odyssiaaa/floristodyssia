@@ -552,3 +552,17 @@ CREATE POLICY "site_settings_public_read"
   FOR SELECT
   TO anon, authenticated
   USING (true);
+
+-- =========================================================================
+-- Time-Capsule Email Notification Columns (Resend + Vercel Cron)
+-- =========================================================================
+ALTER TABLE public.bouquets
+  ADD COLUMN IF NOT EXISTS capsule_open_at timestamptz,
+  ADD COLUMN IF NOT EXISTS capsule_notify_email text,
+  ADD COLUMN IF NOT EXISTS capsule_notified boolean NOT NULL DEFAULT false;
+
+CREATE INDEX IF NOT EXISTS idx_bouquets_capsule_due
+  ON public.bouquets (capsule_open_at)
+  WHERE capsule_open_at IS NOT NULL
+    AND capsule_notify_email IS NOT NULL
+    AND capsule_notified = false;

@@ -195,6 +195,8 @@
     triviaScore: null,
     groupData: null,
     unlockAt: null,
+    capsuleEmail: "",
+    selfLoveMode: false,
     signature: "",
     craftedAt: "",
     floriographyMeaning: null,
@@ -666,6 +668,15 @@
   const devWeeklyThemeSelect = document.getElementById("devWeeklyThemeSelect");
   const btnDevApplyWeeklyTheme = document.getElementById("btnDevApplyWeeklyTheme");
   const btnDevResetWeeklyTheme = document.getElementById("btnDevResetWeeklyTheme");
+  const btnEntranceSelfLove = document.getElementById("btnEntranceSelfLove");
+  const btnSelfLoveToggle = document.getElementById("btnSelfLoveToggle");
+  const selfLovePanel = document.getElementById("selfLovePanel");
+  const btnAiSelfLove = document.getElementById("btnAiSelfLove");
+  const inputCapsuleEmail = document.getElementById("inputCapsuleEmail");
+  const btnUseGoogleEmail = document.getElementById("btnUseGoogleEmail");
+  const btnShareCapsuleIcs = document.getElementById("btnShareCapsuleIcs");
+  const btnShareSelfLoveMode = document.getElementById("btnShareSelfLoveMode");
+  const btnCurtainCapsuleIcs = document.getElementById("btnCurtainCapsuleIcs");
 
   let supabaseClient = null;
   let currentAuthSession = null;
@@ -3506,9 +3517,7 @@
     const shareMusicSource = shareMusicType === "default"
       ? "default"
       : (shareMusicType === "preset" ? shareAudioId : state.musicSource);
-    const shareMusicStart = shareMusicType === "youtube" || shareMusicType === "url"
-      ? clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600)
-      : 0;
+    const shareMusicStart = clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600);
     const payload = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
@@ -3572,6 +3581,9 @@
   function getSharePayloadSignature(payload) {
     const copy = Object.assign({}, payload);
     delete copy.x;
+    if (state.unlockAt && state.capsuleEmail) {
+      copy._cEmail = String(state.capsuleEmail).trim().toLowerCase();
+    }
     return JSON.stringify(copy);
   }
 
@@ -3594,10 +3606,15 @@
       const ctrl = typeof AbortController === "function" ? new AbortController() : null;
       const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
       try {
+        const cleanCapsuleEmail = state.unlockAt && state.capsuleEmail ? String(state.capsuleEmail).trim() : "";
         const res = await fetch("/api/bouquet", {
           method: "POST",
           headers: Object.assign({ "Content-Type": "application/json" }, getAuthHeaders()),
-          body: JSON.stringify({ payload }),
+          body: JSON.stringify({
+            payload,
+            capsule_open_at: state.unlockAt ? new Date(state.unlockAt).toISOString() : null,
+            capsule_notify_email: cleanCapsuleEmail || null,
+          }),
           signal: ctrl ? ctrl.signal : undefined,
         });
         if (res.ok) {
@@ -3609,7 +3626,9 @@
             cachedShortUrl = candidate;
             cachedShortSig = sig;
             if (shareUrlInput) shareUrlInput.value = cachedShortUrl;
-            if (shortLinkBadge) shortLinkBadge.textContent = "Link Pendek · 7 Hari";
+            if (shortLinkBadge) {
+              shortLinkBadge.textContent = state.unlockAt ? "✦ Kapsul Waktu · Tersimpan" : "Link Pendek · 7 Hari";
+            }
             if (typeof saveSentBouquet === "function") {
               const fmSent = getFlowerMeta(state.flower);
               const aiFm = state.floriographyMeaning;
@@ -3622,6 +3641,9 @@
                 date: todayIsoDate(),
                 url: cachedShortUrl,
               });
+            }
+            if (state.selfLoveMode && typeof saveSelfLoveToConservatory === "function") {
+              saveSelfLoveToConservatory(data.id, cachedShortUrl);
             }
             renderGiftQRCode();
             return cachedShortUrl;
@@ -3700,9 +3722,7 @@
     const shareMusicSource = shareMusicType === "default"
       ? "default"
       : (shareMusicType === "preset" ? shareAudioId : state.musicSource);
-    const shareMusicStart = shareMusicType === "youtube" || shareMusicType === "url"
-      ? clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600)
-      : 0;
+    const shareMusicStart = clamp(Math.floor(Number(state.musicStart) || 0), 0, 3600);
     const compact = {
       f: state.flower, ar: state.arrangement, ad: state.addon, t: state.theme,
       c: state.color, e: state.effect, cam: state.camMode,
@@ -3791,6 +3811,10 @@
     }
 
     renderGiftQRCode();
+    if (btnShareCapsuleIcs) {
+      const hasFutureCapsule = Boolean(state.unlockAt && state.unlockAt > Date.now());
+      btnShareCapsuleIcs.classList.toggle("hidden", !hasFutureCapsule);
+    }
     if (adminAuthed) updateAdminPanel();
     if (typeof scheduleDraftSave === "function") scheduleDraftSave();
   }
@@ -4834,6 +4858,96 @@
     }
     updateShareOutputs();
   });
+  if (inputCapsuleEmail) {
+    const syncCapsuleEmail = () => {
+      state.capsuleEmail = inputCapsuleEmail.value.trim();
+      updateShareOutputs();
+    };
+    inputCapsuleEmail.addEventListener("input", syncCapsuleEmail);
+    inputCapsuleEmail.addEventListener("change", syncCapsuleEmail);
+  }
+  if (btnUseGoogleEmail) {
+    btnUseGoogleEmail.addEventListener("click", () => {
+      const em = currentAuthUser && typeof currentAuthUser.email === "string" ? currentAuthUser.email.trim() : "";
+      if (!em) return;
+      state.capsuleEmail = em;
+      if (inputCapsuleEmail) inputCapsuleEmail.value = em;
+      updateShareOutputs();
+      showToast(`Email notifikasi diisi: ${em}`);
+    });
+  }
+
+  function formatIcsUtc(ms) {
+    const d = new Date(ms);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}Z`;
+  }
+  function escapeIcsText(s) {
+    return String(s || "").replace(/\\/g, "\\\\").replace(/[\r\n]+/g, " ").replace(/([,;])/g, "\\$1");
+  }
+  function downloadTimeCapsuleIcs({ unlockAt, url, recipient, sender }) {
+    const ms = Number(unlockAt);
+    if (!Number.isFinite(ms) || ms <= 0) {
+      showToast("Atur jadwal waktu buka Time-Capsule terlebih dahulu");
+      return;
+    }
+    const startUtc = formatIcsUtc(ms);
+    const endUtc = formatIcsUtc(ms + 15 * 60 * 1000);
+    const nowUtc = formatIcsUtc(Date.now());
+    const recName = (recipient || "Kamu").trim() || "Kamu";
+    const sndName = (sender || "Florist Odyssia").trim() || "Florist Odyssia";
+    const summary = escapeIcsText(`Buka Kapsul Waktu Florist Odyssia — Untuk ${recName}`);
+    const desc = escapeIcsText(`Kapsul bunga 3D dari ${sndName} siap dibuka sekarang: ${url}`);
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Florist Odyssia//Time Capsule//ID",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:capsule-${ms}-${Math.random().toString(36).slice(2, 8)}@floristodyssia.vercel.app`,
+      `DTSTAMP:${nowUtc}`,
+      `DTSTART:${startUtc}`,
+      `DTEND:${endUtc}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${desc}`,
+      `URL:${url}`,
+      "BEGIN:VALARM",
+      "TRIGGER:-PT0M",
+      "ACTION:DISPLAY",
+      `DESCRIPTION:${summary}`,
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Florist-Odyssia-Time-Capsule.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    showToast("📅 Pengingat Kalender (.ics) berhasil diunduh!");
+  }
+  if (btnShareCapsuleIcs) {
+    btnShareCapsuleIcs.addEventListener("click", async () => {
+      if (!state.unlockAt) {
+        showToast("Atur tanggal & jam buka Time-Capsule terlebih dahulu");
+        return;
+      }
+      btnShareCapsuleIcs.classList.add("is-loading");
+      try {
+        const url = await ensureShortShareUrl();
+        downloadTimeCapsuleIcs({ unlockAt: state.unlockAt, url, recipient: state.recipient, sender: state.sender });
+      } finally {
+        btnShareCapsuleIcs.classList.remove("is-loading");
+      }
+    });
+  }
+  if (btnCurtainCapsuleIcs) {
+    btnCurtainCapsuleIcs.addEventListener("click", () => {
+      const url = activeGiftShortId ? `${CANONICAL_ORIGIN}/g/${activeGiftShortId}` : window.location.href;
+      downloadTimeCapsuleIcs({ unlockAt: state.unlockAt, url, recipient: state.recipient, sender: state.sender });
+    });
+  }
 
   function applyOnlineMusicFromInputs() {
     if (!inputMusicUrl || !window.AudioStudio.parseOnlineMusicInput) return;
@@ -4891,8 +5005,22 @@
     });
   }
   if (inputMusicStart) {
+    const syncMusicStartInput = (seekNow) => {
+      const val = clamp(Math.floor(Number(inputMusicStart.value) || 0), 0, 3600);
+      state.musicStart = val;
+      if (typeof audio.setMusicStart === "function") {
+        audio.setMusicStart(val, Boolean(seekNow));
+      }
+      updateShareOutputs();
+    };
+    inputMusicStart.addEventListener("input", () => syncMusicStartInput(false));
+    inputMusicStart.addEventListener("change", () => syncMusicStartInput(true));
     inputMusicStart.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); applyOnlineMusicFromInputs(); }
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (inputMusicUrl && inputMusicUrl.value.trim()) applyOnlineMusicFromInputs();
+        else syncMusicStartInput(true);
+      }
     });
   }
 
@@ -4923,19 +5051,20 @@
     const file = e.target.files && e.target.files[0];
     audioInput.value = "";
     if (!file) return;
+    const startSec = clamp(Math.floor(Number(inputMusicStart ? inputMusicStart.value : 0) || 0), 0, 3600);
     state.audio = "custom";
     state.musicType = "default";
     state.musicSource = "default";
-    state.musicStart = 0;
+    state.musicStart = startSec;
     if (inputMusicUrl) inputMusicUrl.value = "";
-    if (inputMusicStart) inputMusicStart.value = "0";
+    if (inputMusicStart) inputMusicStart.value = String(startSec);
     paused = false;
     pauseLabel.textContent = "Pause";
     btnPause.classList.remove("active");
-    audio.loadFile(file, () => showToast("Gagal memutar file audio — coba format MP3/WAV/M4A"));
+    audio.loadFile(file, () => showToast("Gagal memutar file audio — coba format MP3/WAV/M4A"), startSec);
     syncActiveUI();
     updateShareOutputs();
-    showToast(`♪ Memutar: ${file.name}`);
+    showToast(`♪ Memutar: ${file.name}${startSec > 0 ? ` (mulai ${startSec}d)` : ""}`);
   });
 
   btnCopyLink.addEventListener("click", async () => {
@@ -5509,12 +5638,12 @@
       setRoyalLetterOpen(false);
       clearCapsuleTimer();
       resize();
-      resetScene();
+      resetScene(true);
     }, 560);
   }
   btnWaxSeal.addEventListener("click", openBouquetFromCurtain);
   if (btnOpenBouquet) btnOpenBouquet.addEventListener("click", openBouquetFromCurtain);
-  if (btnGiftReplay) btnGiftReplay.addEventListener("click", resetScene);
+  if (btnGiftReplay) btnGiftReplay.addEventListener("click", () => resetScene(false));
   if (btnGiftMakeOwnFooter) btnGiftMakeOwnFooter.addEventListener("click", enterStudioFromGift);
   if (btnGiftPhoto) btnGiftPhoto.addEventListener("click", () => {
     selectedExportPreset = EXPORT_PRESETS[0];
@@ -5735,11 +5864,14 @@
     document.body.classList.toggle("ui-hidden", uiHidden);
     syncGothicBackdropState();
   }
-  function resetScene() {
+  function resetScene(skipAudioSeek = false) {
     simTime = 0; autoYaw = 0; userYaw = 0; pitch = DEFAULT_PITCH; camDist = DEFAULT_CAM_DIST;
     velYaw = 0; velPitch = 0;
     paused = false; pauseLabel.textContent = "Pause"; btnPause.classList.remove("active");
     resetEffects();
+    if (!skipAudioSeek && audio.started && typeof audio.seekToMusicStart === "function") {
+      audio.seekToMusicStart(true);
+    }
   }
 
   btnCamMode.addEventListener("click", toggleCamMode);
@@ -5856,8 +5988,10 @@
 
   let mediaRecorder = null;
   let recCanvas = null, recCtx = null, recZbuf = null, recPreset = null, recChunks = [], recTimer = null, recRemain = 0, recTotalDur = 10, recStartMs = 0, recFps = 60, recLastFrameMs = 0, prevHidden = false;
+  let recWarmingUp = false, recGrowthDur = 5.5;
 
   function stopRecording() {
+    recWarmingUp = false;
     if (recTimer) { clearInterval(recTimer); recTimer = null; }
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
     recBanner.classList.add("hidden");
@@ -5866,7 +6000,7 @@
     if (!prevHidden) { uiHidden = false; document.body.classList.remove("ui-hidden"); }
   }
 
-  function startHdRecording(preset) {
+  async function startHdRecording(preset) {
     if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) {
       showToast("Browser belum mendukung rekam video — otomatis menyimpan Foto HD...");
       exportHdPng(preset);
@@ -5884,10 +6018,68 @@
     recZbuf = createZBuffer(Math.max(40, Math.floor(rw / 7)), Math.max(40, Math.floor(rh / 9)));
     recLastFrameMs = 0;
 
+    recTotalDur = selectedRecDuration;
+    recGrowthDur = recTotalDur >= 30 ? 11.0 : (recTotalDur >= 15 ? 7.5 : 5.5);
+
     prevHidden = uiHidden;
     uiHidden = true; document.body.classList.add("ui-hidden");
+
+    // Reset flower growth to seed/bud & set cinematic opening camera angle
+    simTime = 0;
+    autoYaw = -0.52;
+    userYaw = 0;
+    pitch = DEFAULT_PITCH - 0.06;
+    camDist = DEFAULT_CAM_DIST + 0.25;
+    velYaw = 0; velPitch = 0;
+    paused = false;
+    if (pauseLabel) pauseLabel.textContent = "Pause";
+    if (btnPause) btnPause.classList.remove("active");
+    resetEffects();
+
     if (!audio.started) audio.startActiveMusic({ fadeIn: state.musicType === "default" });
-    simTime = Math.max(simTime, 2.5);
+    else if (typeof audio.seekToMusicStart === "function") audio.seekToMusicStart(true);
+
+    // Warm up render pipeline for ~220ms before starting MediaRecorder so initial frames never stutter
+    const modeNote = `${preset.ratio} · ${rw}×${rh} · ${recFps} FPS`;
+    showRenderOverlay(`Menyiapkan Rekaman HD (${recTotalDur}s)`, "Menyetel ulang tunas bunga & pemanasan kanvas...", 2, true);
+    recWarmingUp = true;
+    const warmStart = performance.now();
+    await new Promise((resolve) => {
+      function warmStep(nowTs) {
+        if (!recWarmingUp || !recCanvas || !recCtx || !recZbuf || !recPreset) {
+          resolve();
+          return;
+        }
+        const fState0 = flower.update(0.0);
+        const hasCaptionData = Boolean(state.recipient.trim() || state.message.trim() || state.signature);
+        const useVideoOverlay = videoShowCaption && hasCaptionData;
+        buildRotMatrix(pitch, autoYaw + userYaw, 0, rotM);
+        if (state.camMode === "orbit") skyRotM.set(rotM);
+        else buildRotMatrix(pitch, 0, 0, skyRotM);
+        renderSceneToTarget(recCtx, recPreset.w, recPreset.h, recZbuf, {
+          t: 0.0, fState: fState0, cellW: 7, cellH: 9,
+          fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
+          cx: recPreset.w * 0.5, cy: useVideoOverlay ? recPreset.h * 0.43 : recPreset.h * 0.50,
+          fov: recPreset.fov,
+          camDistOverride: recPreset.camDist + 0.28,
+          curRotM: rotM, curSkyRotM: skyRotM,
+          starCap: mobileDevice ? 160 : skyStars.length,
+          ambMax: mobileDevice ? 28 : ambient.length,
+          stride: 1,
+          bakeWatermark: true, centerWatermark: true,
+          watermarkScale: clamp(recPreset.h / 800, 1.0, 2.0),
+          showRecipientCaption: !useVideoOverlay,
+          showVideoOverlay: useVideoOverlay,
+          videoOverlayAlpha: 0,
+          videoSigProgress: 0,
+        });
+        if (nowTs - warmStart >= 220) resolve();
+        else requestAnimationFrame(warmStep);
+      }
+      requestAnimationFrame(warmStep);
+    });
+    if (!recWarmingUp) return;
+    recWarmingUp = false;
 
     const stream = recCanvas.captureStream(recFps);
     const aStream = audio.getAudioStream();
@@ -5923,11 +6115,11 @@
       recCanvas = null; recCtx = null; recZbuf = null; recPreset = null;
     };
 
-    mediaRecorder.start();
-    recTotalDur = selectedRecDuration;
+    simTime = 0;
     recRemain = recTotalDur;
     recStartMs = performance.now();
-    const modeNote = `${preset.ratio} · ${rw}×${rh} · ${recFps} FPS`;
+    recLastFrameMs = 0;
+    mediaRecorder.start(250);
     showRenderOverlay(`Merekam Video HD (${recTotalDur}s)`, `Sisa ${recRemain}d · ${modeNote}`, 4, true);
     recCountdown.textContent = `REC ${preset.ratio} · ${recRemain}s`;
     recBanner.classList.remove("hidden");
@@ -6132,7 +6324,7 @@
       state.audio = validId(candidateTrack, window.AudioStudio.TRACKS, DEFAULT_STATE.audio);
       state.musicType = state.audio === DEFAULT_STATE.audio ? "default" : "preset";
       state.musicSource = state.audio === DEFAULT_STATE.audio ? "default" : state.audio;
-      state.musicStart = 0;
+      state.musicStart = rawMst;
     }
     state.photoUrl = sanitizePhotoSource(cfg.photoUrl || cfg.ph || "");
     state.voiceUrl = sanitizeVoiceSource(cfg.voiceUrl || cfg.vn || "");
@@ -6281,6 +6473,7 @@
       });
     } else {
       audio.selectTrack(state.audio, false);
+      if (typeof audio.setMusicStart === "function") audio.setMusicStart(state.musicStart, false);
     }
 
     const expNum = Number(expiresAt);
@@ -7532,21 +7725,27 @@
         recLastFrameMs = now;
         const rw = recPreset.w, rh = recPreset.h;
         const recElapsed = Math.max(0, (now - recStartMs) / 1000);
+        const recSimT = recElapsed <= recGrowthDur
+          ? (recElapsed / Math.max(0.5, recGrowthDur)) * 5.2
+          : 5.2 + (recElapsed - recGrowthDur);
+        const recFState = flower.update(recSimT);
+        const recCamEase = 1 - smoothstep(0, recGrowthDur * 0.85, recElapsed);
+        const recStride = (mob && fpsSmooth < 24) ? 2 : 1;
         const hasCaptionData = Boolean(state.recipient.trim() || state.message.trim() || state.signature);
         const useVideoOverlay = videoShowCaption && hasCaptionData;
         renderSceneToTarget(recCtx, rw, rh, recZbuf, {
-          t, fState, cellW: 7, cellH: 9,
+          t: recSimT, fState: recFState, cellW: 7, cellH: 9,
           fontSpec: '9px "JetBrains Mono", Consolas, "Courier New", monospace',
           cx: rw * 0.5, cy: useVideoOverlay ? rh * 0.43 : rh * 0.50,
           fov: recPreset.fov,
-          camDistOverride: Math.max(MIN_CAM_DIST - 0.15, recPreset.camDist - audio.beatPulse * 0.14),
-          curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: 1,
+          camDistOverride: Math.max(MIN_CAM_DIST - 0.15, recPreset.camDist + 0.28 * recCamEase - audio.beatPulse * 0.12),
+          curRotM: rotM, curSkyRotM: skyRotM, starCap, ambMax, stride: recStride,
           bakeWatermark: true, centerWatermark: true,
           watermarkScale: clamp(rh / 800, 1.0, 2.0),
           showRecipientCaption: !useVideoOverlay,
           showVideoOverlay: useVideoOverlay,
-          videoOverlayAlpha: smoothstep(0.5, 1.7, recElapsed),
-          videoSigProgress: smoothstep(1.2, 2.8, recElapsed),
+          videoOverlayAlpha: smoothstep(recGrowthDur * 0.45, recGrowthDur * 0.9, recElapsed),
+          videoSigProgress: smoothstep(recGrowthDur * 0.65, recGrowthDur * 1.15, recElapsed),
         });
       }
     } else {
@@ -7950,6 +8149,33 @@
     } catch (_) {}
     updateLandingConservatoryBadge();
   }
+  function saveSelfLoveToConservatory(id, url) {
+    try {
+      const href = /^https:\/\//i.test(String(url || "")) ? String(url) : `${CANONICAL_ORIGIN}/g/${id}`;
+      const list = loadConservatory().filter((item) => item && item.url !== href);
+      const fm = getFlowerMeta(state.flower);
+      const entry = {
+        id: id || "",
+        title: `Self-Love · ${fm.short || fm.name}`,
+        poeticTitle: (state.floriographyMeaning && state.floriographyMeaning.poetic_title) || "Surat untuk Diri Sendiri",
+        meaning: (state.floriographyMeaning && state.floriographyMeaning.botanical_note) || fm.meaning || "",
+        sender: state.sender.trim() || "Diriku Sendiri",
+        date: todayIsoDate(),
+        url: href,
+      };
+      list.unshift(entry);
+      localStorage.setItem(CONSERVATORY_KEY, JSON.stringify(list.slice(0, 30)));
+      upsertCloudConservatoryItem("bouquet", entry.id || entry.url, {
+        title: entry.title,
+        sender: entry.sender,
+        saved_date: entry.date,
+        url: entry.url,
+        meta: { id: entry.id, poeticTitle: entry.poeticTitle, meaning: entry.meaning, selfLove: true },
+      });
+      updateLandingConservatoryBadge();
+    } catch (_) {}
+  }
+
   function saveCurrentGiftToConservatory() {
     try {
       const href = activeGiftShortId ? `${CANONICAL_ORIGIN}/g/${activeGiftShortId}` : window.location.href;
@@ -9636,6 +9862,17 @@
 
   function renderAuthUI(user) {
     syncDevAccessUI(user);
+    if (btnUseGoogleEmail) {
+      const hasEmail = Boolean(user && typeof user.email === "string" && user.email.includes("@"));
+      btnUseGoogleEmail.classList.toggle("hidden", !hasEmail);
+      if (hasEmail) {
+        btnUseGoogleEmail.textContent = `Gunakan ${user.email.trim()}`;
+        if (state.selfLoveMode && !state.capsuleEmail) {
+          state.capsuleEmail = user.email.trim();
+          if (inputCapsuleEmail) inputCapsuleEmail.value = state.capsuleEmail;
+        }
+      }
+    }
     if (!btnGoogleLogin || !btnAuthProfile) return;
     if (!user) {
       btnGoogleLogin.hidden = false;
@@ -12587,6 +12824,151 @@
     showToast("✦ Surat & kata kelopak dirangkai");
   }
   if (btnAiLetterGen) btnAiLetterGen.addEventListener("click", runAiLetterWriter);
+
+  // =========================================================================
+  // 9. Self-Love & Future Me Capsule Mode
+  // =========================================================================
+  const SELF_LOVE_WORDS = ["WORTHY", "BLOOM", "HEALING", "ENOUGH"];
+
+  function syncSelfLoveUI() {
+    if (btnSelfLoveToggle) {
+      btnSelfLoveToggle.classList.toggle("active", Boolean(state.selfLoveMode));
+      btnSelfLoveToggle.setAttribute("aria-pressed", state.selfLoveMode ? "true" : "false");
+    }
+    if (selfLovePanel) {
+      selfLovePanel.classList.toggle("hidden", !state.selfLoveMode);
+    }
+  }
+
+  function activateSelfLoveMode(enterStudioFirst = false) {
+    if (enterStudioFirst && typeof enterStudioMode === "function") {
+      enterStudioMode();
+    }
+    state.selfLoveMode = true;
+    syncSelfLoveUI();
+
+    const meta = currentAuthUser && currentAuthUser.user_metadata ? currentAuthUser.user_metadata : {};
+    const googleFirst = clampText(meta.full_name || meta.name || "", 32).split(/\s+/)[0] || "";
+    const recName = googleFirst || "Diriku Sendiri";
+    const sndName = googleFirst ? `${googleFirst} (Masa Kini)` : "Masa Depanku";
+    state.recipient = recName;
+    state.sender = sndName;
+    if (inputRecipient) inputRecipient.value = recName;
+    if (inputSender) inputSender.value = sndName;
+
+    if (!SELF_LOVE_WORDS.includes((state.word || "").toUpperCase())) {
+      state.word = "WORTHY";
+      if (inputWord) { inputWord.value = "WORTHY"; inputWord.dataset.dirty = "1"; }
+    }
+    if (currentAuthUser && currentAuthUser.email && !state.capsuleEmail) {
+      state.capsuleEmail = currentAuthUser.email.trim();
+      if (inputCapsuleEmail) inputCapsuleEmail.value = state.capsuleEmail;
+    }
+
+    switchTab("card");
+    const firstAcc = document.querySelector('.tab-panel[data-panel="card"] .studio-acc');
+    if (firstAcc) firstAcc.open = true;
+    rebuildGeometry();
+    updateLiveCardPreview();
+    updateDedicationCard();
+    updateShareOutputs();
+    showToast("🪞 Mode Untuk Diri Sendiri aktif — tulis pesan untuk masa depanmu!");
+  }
+
+  function setQuickCapsuleOffset(days) {
+    const ms = Date.now() + days * 86400000;
+    state.unlockAt = ms;
+    if (inputUnlockAt) {
+      const localIso = new Date(ms - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      inputUnlockAt.value = localIso;
+      const capAcc = inputUnlockAt.closest("details.studio-acc");
+      if (capAcc) capAcc.open = true;
+    }
+    updateShareOutputs();
+    showToast(`⏳ Time-Capsule dijadwalkan dibuka ${days} hari lagi!`);
+  }
+
+  if (btnEntranceSelfLove) {
+    btnEntranceSelfLove.addEventListener("click", () => activateSelfLoveMode(true));
+  }
+  if (btnShareSelfLoveMode) {
+    btnShareSelfLoveMode.addEventListener("click", () => activateSelfLoveMode(false));
+  }
+  if (btnSelfLoveToggle) {
+    btnSelfLoveToggle.addEventListener("click", () => {
+      if (state.selfLoveMode) {
+        state.selfLoveMode = false;
+        syncSelfLoveUI();
+        showToast("Mode Untuk Diri Sendiri dimatikan");
+      } else {
+        activateSelfLoveMode(false);
+      }
+    });
+  }
+  if (selfLovePanel) {
+    selfLovePanel.querySelectorAll("[data-self-word]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const w = String(chip.dataset.selfWord || "WORTHY").toUpperCase();
+        state.word = w;
+        if (inputWord) { inputWord.value = w; inputWord.dataset.dirty = "1"; }
+        selfLovePanel.querySelectorAll("[data-self-word]").forEach((c) => c.classList.toggle("active", c === chip));
+        rebuildGeometry();
+        updateShareOutputs();
+      });
+    });
+    selfLovePanel.querySelectorAll("[data-self-capsule]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.selfCapsule;
+        if (mode === "7d") setQuickCapsuleOffset(7);
+        else if (mode === "30d") setQuickCapsuleOffset(30);
+        else if (inputUnlockAt) {
+          const capAcc = inputUnlockAt.closest("details.studio-acc");
+          if (capAcc) capAcc.open = true;
+          setTimeout(() => { try { inputUnlockAt.scrollIntoView({ behavior: "smooth", block: "center" }); inputUnlockAt.focus(); } catch (_) {} }, 80);
+        }
+      });
+    });
+  }
+  if (btnAiSelfLove) {
+    btnAiSelfLove.addEventListener("click", async () => {
+      const orig = btnAiSelfLove.textContent;
+      btnAiSelfLove.classList.add("is-loading");
+      btnAiSelfLove.disabled = true;
+      btnAiSelfLove.textContent = "Menulis Surat...";
+      try {
+        const res = await requestAtelierAI({
+          mode: "letter",
+          tone: "selflove",
+          idea: "Surat penguat diri (self-love) hangat untuk diriku sendiri di masa depan",
+          recipient: state.recipient || "Diriku Sendiri",
+          sender: state.sender || "Masa Depanku",
+          flower: getFlowerMeta(state.flower).name,
+          floriographyMeaning: state.floriographyMeaning,
+          lang: state.lang,
+        }, () => ({
+          message: "Terima kasih sudah bertahan sejauh ini, bahkan di hari-hari yang terasa sepi. Kamu layak mendapat istirahat yang tenang, pelukan yang jujur, dan musim mekar terbaikmu sendiri.",
+          word: "WORTHY",
+        }));
+        if (res && res.message) {
+          state.message = String(res.message).slice(0, 220);
+          if (inputMessage) inputMessage.value = state.message;
+          if (res.word && /^[A-Z]{3,14}$/i.test(String(res.word))) {
+            state.word = String(res.word).toUpperCase().slice(0, 14);
+            if (inputWord) { inputWord.value = state.word; inputWord.dataset.dirty = "1"; }
+            rebuildGeometry();
+          }
+          updateLiveCardPreview();
+          updateDedicationCard();
+          updateShareOutputs();
+          showToast("✦ Surat penguat diri selesai dirangkai!");
+        }
+      } finally {
+        btnAiSelfLove.classList.remove("is-loading");
+        btnAiSelfLove.disabled = false;
+        btnAiSelfLove.textContent = orig;
+      }
+    });
+  }
   if (inputAiIdea) {
     inputAiIdea.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); runAiLetterWriter(); }

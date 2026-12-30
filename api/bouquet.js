@@ -286,9 +286,35 @@ async function fetchGardenRow(url, key, id) {
 }
 const MAX_PAYLOAD_BYTES = 60000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_CAPSULE_AHEAD_MS = 366 * 24 * 60 * 60 * 1000;
+const MAX_CAPSULE_EXPIRY_MS = 375 * 24 * 60 * 60 * 1000;
 const CANONICAL_BASE = "https://floristodyssia.vercel.app";
 const DEV_ADMIN_EMAIL = "odyssiaaa@gmail.com";
 const ALLOWED_DEV_TIERS = ["permanent", "perm_basic", "perm_melodi", "vip_custom", "free"];
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function sanitizeNotifyEmail(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s || s.length > 160 || !EMAIL_RE.test(s)) return null;
+  return s;
+}
+
+function parseCapsuleOpenAt(raw, fallbackMs) {
+  let ms = NaN;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    ms = raw;
+  } else if (typeof raw === "string" && raw.trim()) {
+    const parsed = Date.parse(raw.trim());
+    if (Number.isFinite(parsed)) ms = parsed;
+  } else if (Number.isFinite(Number(fallbackMs)) && Number(fallbackMs) > 0) {
+    ms = Number(fallbackMs);
+  }
+  if (!Number.isFinite(ms) || ms <= 0) return null;
+  const now = Date.now();
+  if (ms > now + MAX_CAPSULE_AHEAD_MS) return null;
+  if (ms < now - 60000) return null;
+  return new Date(ms).toISOString();
+}
 const ADMIN_PASS_HASH = String(
   process.env.ADMIN_PASS_HASH ||
   "8a3e0aac0962e3b4c7c015df09e24c9c4afd25f56f1e43d8586c8ecb1e03e9e2"
@@ -1896,9 +1922,19 @@ module.exports = async function handler(req, res) {
   const isAdmin = isValidAdminToken(body && body.adminToken);
   const rawCustomSlug = isAdmin ? String((body && body.customSlug) || "").trim() : "";
   const useCustomSlug = Boolean(rawCustomSlug && ID_RE.test(rawCustomSlug));
-  const expiresAt = isAdmin && body && body.isPermanent === true
-    ? null
-    : new Date(Date.now() + SEVEN_DAYS_MS).toISOString();
+  const capsuleOpenAtIso = parseCapsuleOpenAt(body && body.capsule_open_at, payload && payload.ul);
+  const capsuleNotifyEmail = capsuleOpenAtIso ? sanitizeNotifyEmail(body && body.capsule_notify_email) : null;
+  const nowMs = Date.now();
+  let expiresAt;
+  if (isAdmin && body && body.isPermanent === true) {
+    expiresAt = null;
+  } else if (capsuleOpenAtIso) {
+    const capsuleOpenMs = Date.parse(capsuleOpenAtIso);
+    const minExpMs = Math.max(nowMs + SEVEN_DAYS_MS, capsuleOpenMs + SEVEN_DAYS_MS);
+    expiresAt = new Date(Math.min(minExpMs, nowMs + MAX_CAPSULE_EXPIRY_MS)).toISOString();
+  } else {
+    expiresAt = new Date(nowMs + SEVEN_DAYS_MS).toISOString();
+  }
 
   const cleanupPromise = cleanupExpiredBouquets(url, serviceKey);
   const verifiedUserId = await resolveVerifiedUserId(req, url, anonKey || key);
@@ -1906,7 +1942,14 @@ module.exports = async function handler(req, res) {
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     const id = useCustomSlug ? rawCustomSlug : generateShortId(6);
     const baseInsert = { id, payload, expires_at: expiresAt };
-    const insertRow = verifiedUserId ? Object.assign({}, baseInsert, { user_id: verifiedUserId }) : baseInsert;
+    const insertWithCapsule = capsuleOpenAtIso
+      ? Object.assign({}, baseInsert, {
+          capsule_open_at: capsuleOpenAtIso,
+          capsule_notify_email: capsuleNotifyEmail,
+          capsule_notified: false,
+        })
+      : baseInsert;
+    const insertRow = verifiedUserId ? Object.assign({}, insertWithCapsule, { user_id: verifiedUserId }) : insertWithCapsule;
     try {
       let resp = await fetch(`${url}/rest/v1/bouquets`, {
         method: "POST",
@@ -1918,9 +1961,11 @@ module.exports = async function handler(req, res) {
         },
         body: JSON.stringify(insertRow),
       });
-      if (!resp.ok && verifiedUserId) {
+      if (!resp.ok && (verifiedUserId || capsuleOpenAtIso)) {
         const retryDetail = await resp.text().catch(() => "");
-        if (isMissingUserIdColumnError(resp.status, retryDetail)) {
+        const missingCol = isMissingUserIdColumnError(resp.status, retryDetail) ||
+          (resp.status === 400 && /capsule_open_at|capsule_notify_email|capsule_notified|PGRST204/i.test(String(retryDetail || "")));
+        if (missingCol) {
           resp = await fetch(`${url}/rest/v1/bouquets`, {
             method: "POST",
             headers: {

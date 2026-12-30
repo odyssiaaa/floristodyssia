@@ -8262,3 +8262,138 @@ button.is-loading::before,
   .dev-tier-grid { grid-template-columns: 1fr; }
   .dev-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* =========================================================================
+   11. Self-Love & Future Me Capsule + Time-Capsule Email & Calendar (.ics)
+   ========================================================================= */
+.entrance-quick-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.entrance-selflove-btn {
+  border: 1px solid rgba(243, 214, 164, 0.48);
+  background: linear-gradient(135deg, rgba(64, 14, 28, 0.72), rgba(20, 6, 12, 0.86));
+  color: #f6dfb2;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 0 22px rgba(243, 201, 139, 0.14), 0 6px 18px rgba(0, 0, 0, 0.48);
+  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.entrance-selflove-btn:hover,
+.entrance-selflove-btn:focus-visible {
+  transform: translateY(-1px);
+  border-color: #f6dfb2;
+  background: linear-gradient(135deg, rgba(96, 18, 38, 0.88), rgba(32, 9, 18, 0.94));
+  outline: none;
+}
+
+.self-love-row {
+  display: flex;
+}
+.self-love-toggle-btn {
+  width: 100%;
+  border-color: rgba(243, 214, 164, 0.42);
+  background: rgba(54, 12, 24, 0.56);
+  color: #f6dfb2;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 12px;
+}
+.self-love-toggle-btn.active,
+.self-love-toggle-btn:hover {
+  border-color: #f6dfb2;
+  background: linear-gradient(135deg, rgba(110, 18, 40, 0.74), rgba(36, 9, 18, 0.9));
+}
+
+.self-love-panel {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(243, 214, 164, 0.34);
+  background: linear-gradient(160deg, rgba(46, 12, 22, 0.74), rgba(16, 5, 10, 0.88));
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.self-love-eyebrow {
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(243, 214, 164, 0.82);
+}
+.self-love-chips {
+  margin-top: 0;
+}
+.self-love-ai-btn {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+}
+.self-love-capsule-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.self-love-capsule-btn {
+  border: 1px solid rgba(255, 190, 205, 0.24);
+  background: rgba(18, 6, 12, 0.82);
+  color: var(--ivory);
+  padding: 7px 6px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.self-love-capsule-btn:hover,
+.self-love-capsule-btn:focus-visible {
+  border-color: rgba(243, 214, 164, 0.6);
+  background: rgba(82, 16, 34, 0.64);
+  outline: none;
+}
+
+.capsule-email-hint {
+  font-size: 10px;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-ics-btn {
+  width: 100%;
+  margin-top: 8px;
+  border-color: rgba(243, 214, 164, 0.44);
+  color: #f6dfb2;
+  background: rgba(44, 12, 22, 0.62);
+  font-size: 12px;
+  font-weight: 600;
+}
+.share-ics-btn:hover {
+  border-color: #f6dfb2;
+  background: rgba(88, 18, 36, 0.72);
+}
+.capsule-ics-btn {
+  margin-top: 10px;
+  border-color: rgba(243, 214, 164, 0.48);
+  color: #f6dfb2;
+  background: rgba(44, 12, 22, 0.68);
+  font-size: 11.5px;
+}
+.capsule-ics-btn:hover {
+  border-color: #f6dfb2;
+  background: rgba(92, 18, 36, 0.78);
+}
+
+@media (max-width: 480px) {
+  .self-love-capsule-row {
+    grid-template-columns: 1fr;
+  }
+}

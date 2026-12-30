@@ -161,20 +161,33 @@
 
       // CORS-safe standalone audio element for direct online audio URLs (.mp3/.ogg/.wav/.m4a)
       this.remoteAudioEl = new Audio();
-      this.remoteAudioEl.loop = true;
+      this.remoteAudioEl.loop = false;
       this.remoteAudioEl.preload = "auto";
       this.remoteAudioEl.playsInline = true;
+      this._playSeq = 0;
       this._remotePendingSeek = null;
       this._remoteErrorCb = null;
-      this.remoteAudioEl.addEventListener("loadedmetadata", () => {
-        if (this._remotePendingSeek !== null) {
-          const target = this._remotePendingSeek;
-          this._remotePendingSeek = null;
-          try {
-            if (target > 0 && (!Number.isFinite(this.remoteAudioEl.duration) || target < this.remoteAudioEl.duration)) {
-              this.remoteAudioEl.currentTime = target;
-            }
-          } catch (_) {}
+      this._loopAtStart = (el) => {
+        if (!el || this.paused) return;
+        const target = clampStartSeconds(this.musicStart);
+        try {
+          if (target > 0 && (!Number.isFinite(el.duration) || target < el.duration - 0.5)) {
+            el.currentTime = target;
+          } else {
+            el.currentTime = 0;
+          }
+        } catch (_) {}
+        const p = el.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+      };
+      this.audioEl.addEventListener("ended", () => {
+        if (this.started && !this.paused && this.musicType !== "youtube" && this.musicType !== "url") {
+          this._loopAtStart(this.audioEl);
+        }
+      });
+      this.remoteAudioEl.addEventListener("ended", () => {
+        if (this.started && !this.paused && this.musicType === "url") {
+          this._loopAtStart(this.remoteAudioEl);
         }
       });
       this.remoteAudioEl.addEventListener("error", () => {
@@ -209,6 +222,7 @@
       this._ytReady = false;
       this._ytPlaying = false;
       this._ytPending = null;
+      this._ytNeedsSeekOnPlay = null;
       this._ytErrorCb = null;
       this._ytActiveVideoId = "";
 
@@ -361,9 +375,75 @@
       return host;
     }
 
+    _playAudioElementAtStart(el, startSec, onError, opts = {}) {
+      if (!el) return null;
+      const seq = ++this._playSeq;
+      const target = clampStartSeconds(startSec);
+      el.loop = target === 0;
+      const applySeekAndPlay = () => {
+        if (seq !== this._playSeq) return;
+        try {
+          if (target > 0 && (!Number.isFinite(el.duration) || target < el.duration - 0.5)) {
+            el.currentTime = target;
+          } else if (target === 0 && opts.resetIfZero) {
+            el.currentTime = 0;
+          }
+        } catch (_) {}
+        const p = el.play();
+        if (p && typeof p.catch === "function") {
+          p.catch((err) => { if (typeof onError === "function") onError(err); });
+        }
+      };
+      if (el.readyState >= 1) {
+        applySeekAndPlay();
+      } else {
+        const onReady = () => {
+          el.removeEventListener("loadedmetadata", onReady);
+          el.removeEventListener("canplay", onReady);
+          applySeekAndPlay();
+        };
+        el.addEventListener("loadedmetadata", onReady, { once: true });
+        el.addEventListener("canplay", onReady, { once: true });
+      }
+      return null;
+    }
+
+    setMusicStart(sec, seekIfPlaying = false) {
+      this.musicStart = clampStartSeconds(sec);
+      if (seekIfPlaying && this.started && !this.paused) {
+        this.seekToMusicStart(true);
+      }
+      return this.musicStart;
+    }
+
+    seekToMusicStart(autoPlay = true) {
+      const start = clampStartSeconds(this.musicStart);
+      if (this.musicType === "youtube" && YT_ID_RE.test(this.musicSource)) {
+        this._ytNeedsSeekOnPlay = start > 0 ? start : null;
+        if (this._ytPlayer && this._ytReady) {
+          try {
+            this._ytPlayer.seekTo(start, true);
+            if (autoPlay) this._ytPlayer.playVideo();
+          } catch (_) {}
+        } else if (autoPlay) {
+          this._ensureYouTubePlayer(this.musicSource, start, true);
+        }
+        return;
+      }
+      if (this.musicType === "url" && this.musicSource) {
+        this._playAudioElementAtStart(this.remoteAudioEl, start, this._remoteErrorCb, { resetIfZero: true });
+        return;
+      }
+      const activeTrack = TRACKS.find((t) => t.id === this.currentId);
+      if (this.currentId === "custom" || (activeTrack && activeTrack.type === "file")) {
+        this._playAudioElementAtStart(this.audioEl, start, null, { resetIfZero: true });
+      }
+    }
+
     _applyYouTubeAction(videoId, startSec, autoPlay) {
       if (!this._ytPlayer || !this._ytReady) return false;
       const start = clampStartSeconds(startSec);
+      this._ytNeedsSeekOnPlay = autoPlay && start > 0 ? start : null;
       try {
         const ytVol = Math.round(this.masterVolume * (this.voiceDucking ? 20 : 100));
         if (this.muted || ytVol === 0) {
@@ -442,6 +522,16 @@
               if (window.YT && window.YT.PlayerState) {
                 if (st === window.YT.PlayerState.PLAYING) {
                   this._ytPlaying = true;
+                  if (this._ytNeedsSeekOnPlay !== null) {
+                    const target = this._ytNeedsSeekOnPlay;
+                    this._ytNeedsSeekOnPlay = null;
+                    try {
+                      const cur = typeof this._ytPlayer.getCurrentTime === "function" ? this._ytPlayer.getCurrentTime() : 0;
+                      if (Math.abs(cur - target) > 1.5) {
+                        this._ytPlayer.seekTo(target, true);
+                      }
+                    } catch (_) {}
+                  }
                 } else if (st === window.YT.PlayerState.PAUSED || st === window.YT.PlayerState.CUED || st === window.YT.PlayerState.UNSTARTED) {
                   this._ytPlaying = false;
                 } else if (st === window.YT.PlayerState.ENDED) {
@@ -558,14 +648,10 @@
       if (this.musicType === "url" && this.musicSource) {
         if (this.remoteAudioEl.src !== this.musicSource) {
           this.remoteAudioEl.src = this.musicSource;
-          this._remotePendingSeek = this.musicStart > 0 ? this.musicStart : null;
-        } else if (this.musicStart > 0) {
-          try { this.remoteAudioEl.currentTime = this.musicStart; } catch (_) {}
+          try { this.remoteAudioEl.load(); } catch (_) {}
         }
         this._applyBgmGain(0.05);
-        const p = this.remoteAudioEl.play();
-        if (p && typeof p.catch === "function") p.catch((err) => { if (onError) onError(err); });
-        return p;
+        return this._playAudioElementAtStart(this.remoteAudioEl, this.musicStart, onError, { resetIfZero: true });
       }
 
       const activeTrack = TRACKS.find((t) => t.id === this.currentId);
@@ -582,9 +668,7 @@
           if (fadeIn) this._fadeInLocalBgm(1.4);
           else this._applyBgmGain(0.04);
         }
-        const p = this.audioEl.play();
-        if (p && typeof p.catch === "function") p.catch((err) => { if (onError) onError(err); });
-        return p;
+        return this._playAudioElementAtStart(this.audioEl, this.musicStart, onError, { resetIfZero: false });
       }
       if (this.currentId === "music_box") {
         if (fadeIn) this._fadeInLocalBgm(1.0);
@@ -613,16 +697,13 @@
         this.stopAll();
         this.started = true;
         this.paused = false;
+        if (this.ambientEnabled) this._startAmbient(this.ambientWorld);
         if (this.remoteAudioEl.src !== this.musicSource) {
           this.remoteAudioEl.src = this.musicSource;
-          this._remotePendingSeek = this.musicStart > 0 ? this.musicStart : null;
-        } else if (this.musicStart > 0 && this.remoteAudioEl.readyState >= 1) {
-          try { this.remoteAudioEl.currentTime = this.musicStart; } catch (_) {}
+          try { this.remoteAudioEl.load(); } catch (_) {}
         }
         this._applyBgmGain(0.05);
-        const p = this.remoteAudioEl.play();
-        if (p && typeof p.catch === "function") p.catch((err) => { if (opts.onError) opts.onError(err); });
-        return p;
+        return this._playAudioElementAtStart(this.remoteAudioEl, this.musicStart, opts.onError, { resetIfZero: true });
       }
       return this.startCurrent(opts.onError, { fadeIn: Boolean(opts.fadeIn) });
     }
@@ -660,21 +741,14 @@
         this.currentId = "url";
         this.customName = opts.label || "Audio URL";
         this._remoteErrorCb = typeof opts.onError === "function" ? opts.onError : null;
-        this.remoteAudioEl.loop = true;
         this.remoteAudioEl.src = clean;
-        this._remotePendingSeek = start > 0 ? start : null;
         try { this.remoteAudioEl.load(); } catch (_) {}
         this._applyBgmGain(0.05);
         if (autoPlay) {
           this.ensureContext();
           this.started = true;
           this.paused = false;
-          const p = this.remoteAudioEl.play();
-          if (p && typeof p.catch === "function") {
-            p.catch((err) => {
-              if (typeof opts.onError === "function") opts.onError(err);
-            });
-          }
+          this._playAudioElementAtStart(this.remoteAudioEl, start, opts.onError, { resetIfZero: true });
         }
         return true;
       }
@@ -768,7 +842,7 @@
       }
     }
 
-    loadFile(file, onError) {
+    loadFile(file, onError, startSec = 0) {
       if (!file) return null;
       this.ensureContext();
       this.stopAll();
@@ -786,27 +860,20 @@
       this.currentId = "custom";
       this.musicType = "custom";
       this.musicSource = "custom";
-      this.musicStart = 0;
+      this.musicStart = clampStartSeconds(startSec);
       this.customName = file.name || "Lagu Pilihan";
       this.audioEl.src = url;
       if (prevUrl && prevUrl !== url) {
         try { URL.revokeObjectURL(prevUrl); } catch (_) {}
       }
       try { this.audioEl.load(); } catch (_) {}
-      try { this.audioEl.currentTime = 0; } catch (_) {}
       if (this.mediaSrc) {
         this.audioEl.muted = false;
         this.audioEl.volume = 1.0;
       }
       this._applyBgmGain(0.02);
       this.started = true;
-      const p = this.audioEl.play();
-      if (p && typeof p.catch === "function") {
-        p.catch((err) => {
-          if (typeof onError === "function") onError(err);
-        });
-      }
-      return p;
+      return this._playAudioElementAtStart(this.audioEl, this.musicStart, onError, { resetIfZero: true });
     }
 
     toggleMute() {

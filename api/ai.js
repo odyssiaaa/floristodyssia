@@ -36,7 +36,7 @@ const VALID_COLORS = [
 
 const VALID_WORLDS = ["sky", "land", "underwater"];
 const VALID_LANGS = ["id", "en", "fr", "jp", "ar"];
-const VALID_TONES = ["puitis", "hangat", "singkat", "maaf"];
+const VALID_TONES = ["puitis", "hangat", "singkat", "maaf", "selflove"];
 
 const LANG_LABEL = {
   id: "Bahasa Indonesia",
@@ -51,6 +51,7 @@ const TONE_DESC = {
   hangat: "warm, sincere, intimate, comforting like a close loved one",
   singkat: "brief, understated, elegant (1–2 crisp sentences)",
   maaf: "gentle, humble, remorseful, healing, zero defensiveness",
+  selflove: "warm, deeply affirming, gentle self-love letter written to one's present or future self",
 };
 
 const SYSTEM_INSTRUCTION = [
@@ -367,6 +368,7 @@ function buildLocalFallback(mode, input) {
     const fmTitle = input.floriographyMeaning && cleanText(input.floriographyMeaning.poetic_title, 48);
 
     if (lang === "en") {
+      if (tone === "selflove") return { message: "Thank you for staying gentle with yourself through every quiet season. You are already worthy of rest, kindness, and the softest bloom ahead.", word: "WORTHY" };
       if (isSorry) return { message: "I am quietly sorry for the words I left too sharp. Whenever you are ready, I would be grateful to mend this gently.", word: "GRACE" };
       if (isMom) return { message: "Every calm step I take carries a piece of your quiet prayers. Thank you for always being the warmest light in my life.", word: "GRATEFUL" };
       if (isGrad) return { message: "You turned long nights and quiet perseverance into something radiant. May every door ahead open softly for you.", word: "RADIANCE" };
@@ -388,6 +390,7 @@ function buildLocalFallback(mode, input) {
       return { message: "في زحام الأيام، يبقى ذكرك مساحة دافئة للطمأنينة. أهديك هذه الزهرة تعبيرًا صامتًا عن امتناني.", word: "WARMTH" };
     }
 
+    if (tone === "selflove") return { message: "Terima kasih sudah bertahan sejauh ini, bahkan di hari-hari yang terasa sepi. Kamu layak mendapat istirahat yang tenang, pelukan yang jujur, dan musim mekar terbaikmu sendiri.", word: "WORTHY" };
     if (isSorry) return { message: "Maaf bila kata dan sikapku sempat membuat langkahmu terasa berat. Tak ada yang lebih kuharapkan selain memperbaiki semuanya dengan lembut saat kamu siap.", word: "PEACE" };
     if (isMom) return { message: "Di balik setiap langkahku yang tenang, selalu ada doamu yang diam-diam menjagaku. Terima kasih sudah menjadi rumah paling hangat yang tak pernah meminta balas.", word: "GRATEFUL" };
     if (isGrad) return { message: "Malam-malam panjang yang kamu lalui dengan sabar akhirnya mekar menjadi hari ini. Semoga langkah barumu selalu dipeluk kabar baik dan keberanian.", word: "RADIANCE" };

@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261261" />
+  <link rel="stylesheet" href="style.css?v=20261262" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -229,6 +229,9 @@
         <div id="weeklyBloomBadge" class="weekly-bloom-badge"><span data-i18n="weeklyBloomPrefix">Bunga Tema Minggu Ini:</span> <strong id="weeklyBloomName"></strong></div>
         <h2 class="entrance-title" data-i18n="entranceTitle">Abadikan Perasaan dalam Kelopak Cahaya yang Tak Pernah Layu</h2>
         <p class="entrance-sub" data-i18n="entranceSub">Rangkai buket bunga 3D kata-kata bercahaya dengan melodi, rawat taman harian bersama pasangan, atau pesan edisi Haute Couture.</p>
+        <div class="entrance-quick-actions">
+          <button id="btnEntranceSelfLove" type="button" class="entrance-selflove-btn">🪞 Rangkai untuk Diri Sendiri</button>
+        </div>
       </div>
       <div class="entrance-grid" role="navigation" aria-label="Pilih pengalaman Florist Odyssia">
         <button id="doorStudio" type="button" class="portal-card portal-primary">
@@ -1030,6 +1033,25 @@
               <div id="florioBotanistAnswer" class="florio-botanist-answer hidden" aria-live="polite"></div>
             </div>
 
+            <div class="self-love-row mt-sm">
+              <button id="btnSelfLoveToggle" type="button" class="btn-outline self-love-toggle-btn" aria-pressed="false">🪞 Rangkai untuk Diri Sendiri</button>
+            </div>
+            <div id="selfLovePanel" class="self-love-panel hidden">
+              <div class="self-love-eyebrow">SELF-LOVE &middot; FUTURE ME CAPSULE</div>
+              <div class="word-chips self-love-chips" role="group" aria-label="Kata kelopak self-love">
+                <button type="button" class="word-chip" data-self-word="WORTHY">WORTHY</button>
+                <button type="button" class="word-chip" data-self-word="BLOOM">BLOOM</button>
+                <button type="button" class="word-chip" data-self-word="HEALING">HEALING</button>
+                <button type="button" class="word-chip" data-self-word="ENOUGH">ENOUGH</button>
+              </div>
+              <button id="btnAiSelfLove" type="button" class="btn-primary btn-compact self-love-ai-btn">✨ Tulis Surat Penguat Diri (AI)</button>
+              <div class="self-love-capsule-row" role="group" aria-label="Jadwal cepat Time-Capsule diri sendiri">
+                <button type="button" class="self-love-capsule-btn" data-self-capsule="7d">⏳ Buka 7 Hari Lagi</button>
+                <button type="button" class="self-love-capsule-btn" data-self-capsule="30d">🌙 Buka 30 Hari Lagi</button>
+                <button type="button" class="self-love-capsule-btn" data-self-capsule="custom">🎂 Ulang Tahun / Tanggal Pilihan</button>
+              </div>
+            </div>
+
             <div class="field mt-sm">
               <label for="inputRecipient" data-i18n="lblRecipient">Nama Penerima</label>
               <input id="inputRecipient" type="text" maxlength="48" placeholder="Misal: Untuk Kamu" data-i18n-placeholder="phRecipient" />
@@ -1168,9 +1190,16 @@
                 <input id="inputTriviaA3" type="text" maxlength="40" placeholder="Jawaban 3" />
               </div>
             </div>
-            <div class="field compact-field no-mb">
+            <div class="field compact-field">
               <label for="inputUnlockAt">Time-Capsule (Jadwal Waktu Buka)</label>
               <input id="inputUnlockAt" type="datetime-local" />
+            </div>
+            <div id="capsuleEmailField" class="field compact-field no-mb">
+              <div class="field-label-row">
+                <label for="inputCapsuleEmail">Email Penerima Notifikasi (Opsional)</label>
+                <button id="btnUseGoogleEmail" type="button" class="inspire-btn capsule-email-hint hidden">Gunakan email Google</button>
+              </div>
+              <input id="inputCapsuleEmail" type="email" maxlength="160" autocomplete="email" placeholder="email@contoh.com (notifikasi otomatis saat kapsul terbuka)" />
             </div>
           </div>
         </details>
@@ -1230,7 +1259,9 @@
             <button id="btnShareWA" type="button" class="btn-outline share-sub-btn">💬 WhatsApp</button>
             <button id="btnQuickCardQR" type="button" class="btn-outline share-sub-btn">🖼️ Unduh Kartu &amp; QR</button>
           </div>
+          <button id="btnShareCapsuleIcs" type="button" class="btn-outline share-ics-btn hidden">📅 Pasang Pengingat Kalender (.ics)</button>
           <div class="share-sub-links">
+            <button id="btnShareSelfLoveMode" type="button" class="share-link-pill">🪞 Untuk Diri Sendiri</button>
             <button id="btnPreviewGift" type="button" class="share-link-pill">👁 Pratinjau Penerima</button>
             <a class="share-link-pill" href="?to=demo" target="_blank" rel="noopener noreferrer">&#9673; Contoh Permanen</a>
           </div>
@@ -1435,6 +1466,7 @@
           <div class="capsule-eyebrow">Time-Capsule Terkunci</div>
           <div id="timeCapsuleClock" class="capsule-clock">00:00:00</div>
           <div id="timeCapsuleDate" class="capsule-date"></div>
+          <button id="btnCurtainCapsuleIcs" type="button" class="btn-outline btn-compact capsule-ics-btn">📅 Pasang Pengingat Kalender (.ics)</button>
         </div>
 
         <!-- Secret PIN / Riddle Gate -->
@@ -2107,9 +2139,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261261"></script>
-  <script src="qr.js?v=20261261"></script>
-  <script src="audio.js?v=20261261"></script>
-  <script src="app.js?v=20261261"></script>
+  <script src="flowers.js?v=20261262"></script>
+  <script src="qr.js?v=20261262"></script>
+  <script src="audio.js?v=20261262"></script>
+  <script src="app.js?v=20261262"></script>
 </body>
 </html>

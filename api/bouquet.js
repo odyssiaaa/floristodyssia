@@ -287,10 +287,113 @@ async function fetchGardenRow(url, key, id) {
 const MAX_PAYLOAD_BYTES = 60000;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const CANONICAL_BASE = "https://floristodyssia.vercel.app";
+const DEV_ADMIN_EMAIL = "odyssiaaa@gmail.com";
+const ALLOWED_DEV_TIERS = ["permanent", "perm_basic", "perm_melodi", "vip_custom", "free"];
 const ADMIN_PASS_HASH = String(
   process.env.ADMIN_PASS_HASH ||
   "8a3e0aac0962e3b4c7c015df09e24c9c4afd25f56f1e43d8586c8ecb1e03e9e2"
 ).trim().toLowerCase();
+
+function extractShortCode(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (ID_RE.test(s)) return s;
+  try {
+    const parsed = /^https?:\/\//i.test(s) ? new URL(s) : new URL(s, CANONICAL_BASE);
+    const gParam = String(parsed.searchParams.get("g") || "").trim();
+    if (gParam && ID_RE.test(gParam)) return gParam;
+    const m = String(parsed.pathname || "").match(/\/g\/([A-Za-z0-9_-]{5,16})\/?$/);
+    if (m && ID_RE.test(m[1])) return m[1];
+  } catch (_) {}
+  const fallbackMatch = s.match(/(?:\/g\/|[?&]g=)([A-Za-z0-9_-]{5,16})(?:[/?#&]|$)/);
+  if (fallbackMatch && ID_RE.test(fallbackMatch[1])) return fallbackMatch[1];
+  return "";
+}
+
+function parseDevMusicOverride(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { ok: true, empty: true };
+  if (/\s/.test(s) || s.length > 512) {
+    return { ok: false, error: "URL lagu harus berupa tautan HTTPS audio (.mp3) atau YouTube yang valid" };
+  }
+  const ytMatch = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*?v=|shorts\/|embed\/|live\/)|music\.youtube\.com\/watch\?.*?v=)([A-Za-z0-9_-]{11})/i);
+  if (ytMatch && YT_ID_RE.test(ytMatch[1])) {
+    return { ok: true, empty: false, musicType: "youtube", musicSource: ytMatch[1], audio: "youtube" };
+  }
+  if (/^https:\/\//i.test(s)) {
+    try {
+      const parsed = new URL(s);
+      if (parsed.protocol === "https:") {
+        return { ok: true, empty: false, musicType: "url", musicSource: parsed.toString(), audio: "url" };
+      }
+    } catch (_) {}
+  }
+  return { ok: false, error: "URL lagu harus berupa tautan HTTPS audio (.mp3) atau YouTube yang valid" };
+}
+
+async function resolveVerifiedDeveloper(req, url, authKey) {
+  if (!url || !authKey || !req || !req.headers) {
+    return { ok: false, status: 403, error: "Forbidden: konfigurasi autentikasi tidak tersedia" };
+  }
+  const auth = String(req.headers.authorization || req.headers.Authorization || "").trim();
+  if (!auth.startsWith("Bearer ")) {
+    return { ok: false, status: 403, error: "Forbidden: token autentikasi developer tidak ditemukan" };
+  }
+  const token = auth.slice(7).trim();
+  if (token.length < 20) {
+    return { ok: false, status: 403, error: "Forbidden: token autentikasi developer tidak valid" };
+  }
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+  try {
+    const resp = await fetch(`${url}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: authKey,
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    if (!resp.ok) {
+      return { ok: false, status: 403, error: "Forbidden: sesi login developer tidak valid atau kedaluwarsa" };
+    }
+    const user = await resp.json();
+    const email = user && typeof user.email === "string" ? user.email.trim().toLowerCase() : "";
+    const confirmed = Boolean(user && (user.email_confirmed_at || user.confirmed_at));
+    if (email !== DEV_ADMIN_EMAIL || !confirmed) {
+      return { ok: false, status: 403, error: "Forbidden: akses khusus developer Florist Odyssia" };
+    }
+    return { ok: true, user: { id: user.id, email } };
+  } catch (_) {
+    return { ok: false, status: 403, error: "Forbidden: gagal memverifikasi sesi developer" };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function fetchExactTableCount(url, dbKey, pathWithQuery) {
+  try {
+    const resp = await fetch(`${url}/rest/v1/${pathWithQuery}`, {
+      method: "GET",
+      headers: {
+        apikey: dbKey,
+        Authorization: `Bearer ${dbKey}`,
+        Prefer: "count=exact",
+        Range: "0-0",
+        Accept: "application/json",
+      },
+    });
+    if (!resp.ok) return { ok: false, status: resp.status, count: 0 };
+    const range = String(resp.headers.get("content-range") || "");
+    const m = range.match(/\/(\d+)$/);
+    if (m) return { ok: true, status: resp.status, count: Number(m[1]) || 0 };
+    const rows = await resp.json().catch(() => []);
+    return { ok: true, status: resp.status, count: Array.isArray(rows) ? rows.length : 0 };
+  } catch (_) {
+    return { ok: false, status: 0, count: 0 };
+  }
+}
 
 function getPublicSupabaseConfig() {
   const url = String(
@@ -465,6 +568,34 @@ module.exports = async function handler(req, res) {
     const groupParam = String((req.query && req.query.group) || reqUrl.searchParams.get("group") || "").trim();
     const idParam = String((req.query && req.query.id) || reqUrl.searchParams.get("id") || "").trim();
 
+    if (reqType === "settings") {
+      const { url, key } = getSupabaseConfig();
+      if (!url || !key) {
+        return sendJson(res, 200, { ok: true, weeklyBloomOverride: null, fallback: true });
+      }
+      try {
+        const resp = await fetch(
+          `${url}/rest/v1/site_settings?key=eq.weekly_bloom_override&select=value,updated_at&limit=1`,
+          { method: "GET", headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" } }
+        );
+        if (!resp.ok) {
+          return sendJson(res, 200, { ok: true, weeklyBloomOverride: null });
+        }
+        const rows = await resp.json().catch(() => []);
+        const row = Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+        const val = row && row.value && typeof row.value === "object" && !Array.isArray(row.value) && Object.keys(row.value).length > 0
+          ? row.value
+          : null;
+        return sendJson(res, 200, {
+          ok: true,
+          weeklyBloomOverride: val,
+          updated_at: row ? row.updated_at || null : null,
+        });
+      } catch (_) {
+        return sendJson(res, 200, { ok: true, weeklyBloomOverride: null });
+      }
+    }
+
     if (reqType === "wishes") {
       const { url, key } = getSupabaseConfig();
       if (!url || !key) {
@@ -572,15 +703,33 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 503, { ok: false, fallback: true, error: "Supabase not configured" });
     }
     try {
-      const endpoint = `${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}&select=id,payload,expires_at,created_at&limit=1`;
-      const resp = await fetch(endpoint, {
-        method: "GET",
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-          Accept: "application/json",
-        },
-      });
+      const headers = {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+      };
+      let resp = await fetch(
+        `${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}&select=id,payload,expires_at,is_permanent,tier,created_at&limit=1`,
+        { method: "GET", headers }
+      );
+      if (!resp.ok && resp.status === 400) {
+        const d0 = await resp.text().catch(() => "");
+        if (/is_permanent|tier|PGRST204/i.test(d0)) {
+          resp = await fetch(
+            `${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}&select=id,payload,expires_at,created_at&limit=1`,
+            { method: "GET", headers }
+          );
+        } else {
+          console.error("[api/bouquet] Supabase GET error:", resp.status, d0.slice(0, 200));
+          return sendJson(res, 502, {
+            ok: false,
+            fallback: true,
+            error: "Upstream read error",
+            status: resp.status,
+            detail: d0.slice(0, 200),
+          });
+        }
+      }
       if (!resp.ok) {
         const detail = await resp.text().catch(() => "");
         console.error("[api/bouquet] Supabase GET error:", resp.status, detail.slice(0, 200));
@@ -597,11 +746,19 @@ module.exports = async function handler(req, res) {
         return sendJson(res, 404, { ok: false, error: "Bouquet not found" });
       }
       const row = rows[0];
+      const isPermanent = Boolean(
+        row.is_permanent === true ||
+        !row.expires_at ||
+        (row.payload && (row.payload.is_permanent === true || row.payload.permanent === true))
+      );
+      const tier = row.tier || (row.payload && row.payload.tier) || (isPermanent ? "permanent" : "free");
       return sendJson(res, 200, {
         ok: true,
         id: row.id,
         payload: row.payload,
-        expires_at: row.expires_at,
+        expires_at: isPermanent ? null : row.expires_at,
+        is_permanent: isPermanent,
+        tier,
         created_at: row.created_at,
       });
     } catch (err) {
@@ -1005,6 +1162,374 @@ module.exports = async function handler(req, res) {
     body = await readJsonBody(req);
   } catch (err) {
     return sendJson(res, err.code || 400, { ok: false, error: err.message || "Bad request" });
+  }
+
+  // Developer Suite endpoints — strictly gated to verified odyssiaaa@gmail.com Supabase Auth token
+  if (body && typeof body.action === "string" && body.action.startsWith("dev_")) {
+    const devAction = body.action.trim();
+    const devAuth = await resolveVerifiedDeveloper(req, url, anonKey || key);
+    if (!devAuth.ok) {
+      return sendJson(res, 403, { ok: false, error: devAuth.error });
+    }
+    const dbKey = serviceKey || key;
+    const dbHeaders = {
+      apikey: dbKey,
+      Authorization: `Bearer ${dbKey}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    };
+
+    const fetchBouquetForDev = async (id) => {
+      let resp = await fetch(
+        `${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}&select=id,payload,expires_at,is_permanent,tier,created_at&limit=1`,
+        { method: "GET", headers: dbHeaders }
+      );
+      if (!resp.ok && resp.status === 400) {
+        const d0 = await resp.text().catch(() => "");
+        if (/is_permanent|tier|PGRST204/i.test(d0)) {
+          resp = await fetch(
+            `${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}&select=id,payload,expires_at,created_at&limit=1`,
+            { method: "GET", headers: dbHeaders }
+          );
+        }
+      }
+      if (!resp.ok) return { ok: false, status: resp.status, row: null };
+      const rows = await resp.json().catch(() => []);
+      if (!Array.isArray(rows) || rows.length === 0) return { ok: true, notFound: true, row: null };
+      return { ok: true, row: rows[0] };
+    };
+
+    const patchBouquetForDev = async (id, fullPatch, fallbackPatch) => {
+      let pResp = await fetch(`${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: Object.assign({}, dbHeaders, { Prefer: "return=minimal" }),
+        body: JSON.stringify(fullPatch),
+      });
+      if (!pResp.ok && pResp.status === 400 && fallbackPatch) {
+        const d0 = await pResp.text().catch(() => "");
+        if (/is_permanent|tier|PGRST204/i.test(d0)) {
+          pResp = await fetch(`${url}/rest/v1/bouquets?id=eq.${encodeURIComponent(id)}`, {
+            method: "PATCH",
+            headers: Object.assign({}, dbHeaders, { Prefer: "return=minimal" }),
+            body: JSON.stringify(fallbackPatch),
+          });
+        } else {
+          return { ok: false, status: pResp.status, detail: d0 };
+        }
+      }
+      if (!pResp.ok) {
+        const d1 = await pResp.text().catch(() => "");
+        return { ok: false, status: pResp.status, detail: d1 };
+      }
+      return { ok: true };
+    };
+
+    const applyPermanentActivation = async (id, rawTier, rawMusicUrl) => {
+      const safeTier = ALLOWED_DEV_TIERS.includes(rawTier) && rawTier !== "free" ? rawTier : "perm_basic";
+      const parsedMusic = parseDevMusicOverride(rawMusicUrl);
+      if (!parsedMusic.ok) {
+        return sendJson(res, 400, { ok: false, error: parsedMusic.error });
+      }
+      const fetched = await fetchBouquetForDev(id);
+      if (!fetched.ok) return sendJson(res, 502, { ok: false, error: "Gagal membaca buket dari database" });
+      if (fetched.notFound || !fetched.row) return sendJson(res, 404, { ok: false, error: `Kode buket "${id}" tidak ditemukan` });
+
+      const curPayload = fetched.row.payload && typeof fetched.row.payload === "object" && !Array.isArray(fetched.row.payload)
+        ? Object.assign({}, fetched.row.payload)
+        : {};
+      delete curPayload.x;
+      curPayload.is_permanent = true;
+      curPayload.permanent = true;
+      curPayload.tier = safeTier;
+      if (!parsedMusic.empty) {
+        curPayload.a = parsedMusic.audio;
+        curPayload.musicType = parsedMusic.musicType;
+        curPayload.musicSource = parsedMusic.musicSource;
+        curPayload.musicStart = 0;
+      }
+
+      const pr = await patchBouquetForDev(
+        id,
+        { expires_at: null, is_permanent: true, tier: safeTier, payload: curPayload },
+        { expires_at: null, payload: curPayload }
+      );
+      if (!pr.ok) {
+        console.error("[api/bouquet] dev_make_permanent PATCH error:", pr.status, String(pr.detail || "").slice(0, 200));
+        return sendJson(res, 502, { ok: false, error: "Gagal memperbarui status permanen di Supabase" });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        id,
+        tier: safeTier,
+        is_permanent: true,
+        expires_at: null,
+        musicUpdated: !parsedMusic.empty,
+        shortUrl: `${CANONICAL_BASE}/g/${id}`,
+      });
+    };
+
+    try {
+      if (devAction === "dev_list") {
+        let bResp = await fetch(
+          `${url}/rest/v1/bouquets?select=id,payload,expires_at,is_permanent,tier,created_at&order=created_at.desc&limit=20`,
+          { method: "GET", headers: dbHeaders }
+        );
+        if (!bResp.ok && bResp.status === 400) {
+          const d0 = await bResp.text().catch(() => "");
+          if (/is_permanent|tier|PGRST204/i.test(d0)) {
+            bResp = await fetch(
+              `${url}/rest/v1/bouquets?select=id,payload,expires_at,created_at&order=created_at.desc&limit=20`,
+              { method: "GET", headers: dbHeaders }
+            );
+          }
+        }
+        const rawBouquets = bResp.ok ? await bResp.json().catch(() => []) : [];
+        const nowMs = Date.now();
+        const bouquets = (Array.isArray(rawBouquets) ? rawBouquets : []).map((r) => {
+          const pl = r && r.payload && typeof r.payload === "object" ? r.payload : {};
+          const isPerm = Boolean(r.is_permanent === true || !r.expires_at || pl.is_permanent === true || pl.permanent === true);
+          const expMs = r.expires_at ? Date.parse(r.expires_at) : null;
+          const isExpired = !isPerm && Number.isFinite(expMs) && expMs <= nowMs;
+          const status = isPerm ? "permanent" : (isExpired ? "expired" : "active");
+          return {
+            id: r.id,
+            recipient: sanitizeGardenText(pl.r || pl.recipient || "Tanpa Nama", 48),
+            sender: sanitizeGardenText(pl.fr || pl.sender || "", 40),
+            flower: sanitizeGardenText(pl.f || pl.flower || "peony_higanbana", 40),
+            created_at: r.created_at || null,
+            expires_at: isPerm ? null : (r.expires_at || null),
+            is_permanent: isPerm,
+            tier: r.tier || pl.tier || (isPerm ? "permanent" : "free"),
+            status,
+            musicType: String(pl.musicType || pl.mt || "default"),
+            musicSource: String(pl.musicSource || pl.ms || ""),
+            shortUrl: `${CANONICAL_BASE}/g/${r.id}`,
+          };
+        });
+
+        let gResp = await fetch(
+          `${url}/rest/v1/group_bouquets?select=id,code,recipient_name,creator_name,occasion,theme,stems,finalized,final_short_code,created_at&order=created_at.desc&limit=20`,
+          { method: "GET", headers: dbHeaders }
+        );
+        if (!gResp.ok && gResp.status === 400) {
+          gResp = await fetch(
+            `${url}/rest/v1/group_bouquets?select=${GROUP_SELECT_BASE}&order=created_at.desc&limit=20`,
+            { method: "GET", headers: dbHeaders }
+          );
+        }
+        const rawGroups = gResp.ok ? await gResp.json().catch(() => []) : [];
+        const groups = (Array.isArray(rawGroups) ? rawGroups : []).map((r) => {
+          const stemsArr = Array.isArray(r.stems) ? r.stems : (Array.isArray(r.contributions) ? r.contributions : []);
+          const code = String(r.code || r.id || "").trim();
+          return {
+            id: code,
+            code,
+            recipient: sanitizeGardenText(r.recipient_name || r.recipient || "Sahabat", 48),
+            creator_name: sanitizeGardenText(r.creator_name || "", 40),
+            occasion: sanitizeGardenText(r.occasion || "", 32),
+            stem_count: stemsArr.length,
+            finalized: Boolean(r.finalized || r.is_delivered),
+            final_short_code: String(r.final_short_code || r.delivered_bouquet_id || "").trim(),
+            created_at: r.created_at || null,
+          };
+        });
+
+        let wResp = await fetch(
+          `${url}/rest/v1/public_wishes?select=id,initials,flower_id,wish_text,color_hex,intent_tag,social_handle,created_at&order=created_at.desc&limit=30`,
+          { method: "GET", headers: dbHeaders }
+        );
+        if (!wResp.ok && (wResp.status === 400 || wResp.status === 404)) {
+          wResp = await fetch(
+            `${url}/rest/v1/public_wishes?select=${PUBLIC_WISH_SELECT_BASE}&order=created_at.desc&limit=30`,
+            { method: "GET", headers: dbHeaders }
+          );
+        }
+        const rawWishes = wResp.ok ? await wResp.json().catch(() => []) : [];
+        const wishes = Array.isArray(rawWishes) ? rawWishes.map(normalizeWishRow) : [];
+
+        return sendJson(res, 200, { ok: true, bouquets, groups, wishes });
+      }
+
+      if (devAction === "dev_make_permanent") {
+        const id = extractShortCode(body.code || body.id || body.url);
+        if (!id) {
+          return sendJson(res, 400, { ok: false, error: "Masukkan URL atau kode buket 5–16 karakter yang valid" });
+        }
+        return await applyPermanentActivation(
+          id,
+          String(body.tier || "perm_basic").trim().toLowerCase(),
+          body.musicUrl || ""
+        );
+      }
+
+      if (devAction === "dev_update_bouquet") {
+        const id = extractShortCode(body.code || body.id || body.url);
+        if (!id) {
+          return sendJson(res, 400, { ok: false, error: "Kode buket tidak valid" });
+        }
+        const mode = String(body.mode || "").trim().toLowerCase();
+        if (mode === "make_permanent") {
+          return await applyPermanentActivation(
+            id,
+            String(body.tier || "perm_basic").trim().toLowerCase(),
+            body.musicUrl || ""
+          );
+        }
+        const fetched = await fetchBouquetForDev(id);
+        if (!fetched.ok) return sendJson(res, 502, { ok: false, error: "Gagal membaca buket dari database" });
+        if (fetched.notFound || !fetched.row) return sendJson(res, 404, { ok: false, error: `Kode buket "${id}" tidak ditemukan` });
+
+        const curPayload = fetched.row.payload && typeof fetched.row.payload === "object" && !Array.isArray(fetched.row.payload)
+          ? Object.assign({}, fetched.row.payload)
+          : {};
+
+        if (mode === "extend_7d") {
+          const curExpMs = fetched.row.expires_at ? Date.parse(fetched.row.expires_at) : 0;
+          const baseMs = Math.max(Date.now(), Number.isFinite(curExpMs) ? curExpMs : 0);
+          const nextExpMs = baseMs + SEVEN_DAYS_MS;
+          const nextExpIso = new Date(nextExpMs).toISOString();
+          curPayload.x = nextExpMs;
+          curPayload.is_permanent = false;
+          curPayload.permanent = false;
+          curPayload.tier = "free";
+          const pr = await patchBouquetForDev(
+            id,
+            { expires_at: nextExpIso, is_permanent: false, tier: "free", payload: curPayload },
+            { expires_at: nextExpIso, payload: curPayload }
+          );
+          if (!pr.ok) return sendJson(res, 502, { ok: false, error: "Gagal memperpanjang masa aktif buket" });
+          return sendJson(res, 200, { ok: true, id, expires_at: nextExpIso, is_permanent: false, tier: "free" });
+        }
+
+        if (mode === "update_music") {
+          const parsedMusic = parseDevMusicOverride(body.musicUrl || "");
+          if (!parsedMusic.ok || parsedMusic.empty) {
+            return sendJson(res, 400, { ok: false, error: parsedMusic.error || "URL lagu tidak boleh kosong" });
+          }
+          curPayload.a = parsedMusic.audio;
+          curPayload.musicType = parsedMusic.musicType;
+          curPayload.musicSource = parsedMusic.musicSource;
+          curPayload.musicStart = 0;
+          const pr = await patchBouquetForDev(id, { payload: curPayload }, null);
+          if (!pr.ok) return sendJson(res, 502, { ok: false, error: "Gagal memperbarui lagu buket" });
+          return sendJson(res, 200, { ok: true, id, musicType: parsedMusic.musicType, musicSource: parsedMusic.musicSource });
+        }
+
+        return sendJson(res, 400, { ok: false, error: "Unsupported update mode" });
+      }
+
+      if (devAction === "dev_delete_wish") {
+        const id = String(body.id || "").trim();
+        if (!UUID_RE.test(id)) {
+          return sendJson(res, 400, { ok: false, error: "ID lentera tidak valid" });
+        }
+        const delResp = await fetch(`${url}/rest/v1/public_wishes?id=eq.${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: {
+            apikey: dbKey,
+            Authorization: `Bearer ${dbKey}`,
+            Prefer: "return=minimal",
+          },
+        });
+        if (!delResp.ok) {
+          const detail = await delResp.text().catch(() => "");
+          console.error("[api/bouquet] dev_delete_wish error:", delResp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, error: "Gagal menghapus lentera dari database" });
+        }
+        return sendJson(res, 200, { ok: true, deletedId: id });
+      }
+
+      if (devAction === "dev_stats") {
+        const [totalBouquetsR, totalPermanentR, totalGardensR, totalGroupsR, totalWishesR, settingsR] = await Promise.all([
+          fetchExactTableCount(url, dbKey, "bouquets?select=id"),
+          fetchExactTableCount(url, dbKey, "bouquets?select=id&or=(expires_at.is.null,is_permanent.eq.true)"),
+          fetchExactTableCount(url, dbKey, "couple_gardens?select=id"),
+          fetchExactTableCount(url, dbKey, "group_bouquets?select=id"),
+          fetchExactTableCount(url, dbKey, "public_wishes?select=id"),
+          fetch(`${url}/rest/v1/site_settings?key=eq.weekly_bloom_override&select=value,updated_at&limit=1`, { method: "GET", headers: dbHeaders }).catch(() => null),
+        ]);
+        let permCount = totalPermanentR.ok ? totalPermanentR.count : 0;
+        if (!totalPermanentR.ok) {
+          const fbPerm = await fetchExactTableCount(url, dbKey, "bouquets?select=id&expires_at=is.null");
+          permCount = fbPerm.count;
+        }
+        let weeklyBloomOverride = null;
+        if (settingsR && settingsR.ok) {
+          const sRows = await settingsR.json().catch(() => []);
+          const sVal = Array.isArray(sRows) && sRows[0] && sRows[0].value;
+          if (sVal && typeof sVal === "object" && !Array.isArray(sVal) && Object.keys(sVal).length > 0) {
+            weeklyBloomOverride = sVal;
+          }
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          stats: {
+            totalBouquets: totalBouquetsR.count,
+            totalPermanent: permCount,
+            totalGardens: totalGardensR.count,
+            totalGroups: totalGroupsR.count,
+            totalWishes: totalWishesR.count,
+          },
+          weeklyBloomOverride,
+        });
+      }
+
+      if (devAction === "dev_set_weekly_theme") {
+        const mode = String(body.mode || "").trim().toLowerCase();
+        const ov = body.override;
+        let cleanOverride = {};
+        if (mode !== "auto" && ov && typeof ov === "object" && !Array.isArray(ov)) {
+          const rawIdx = Number(ov.index);
+          if (Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < 8) {
+            cleanOverride = {
+              index: rawIdx,
+              name: sanitizeGardenText(ov.name || "", 60),
+              updatedBy: devAuth.user.email,
+              updatedAt: new Date().toISOString(),
+            };
+          } else {
+            const ovName = sanitizeGardenText(ov.name, 60);
+            const ovFlower = sanitizeGardenText(ov.flower, 40);
+            if (!ovName || !ovFlower) {
+              return sendJson(res, 400, { ok: false, error: "Data tema mingguan tidak lengkap" });
+            }
+            cleanOverride = {
+              name: ovName,
+              flower: ovFlower,
+              color: sanitizeGardenText(ov.color || "default", 32),
+              theme: sanitizeGardenText(ov.theme || "blood_moon", 40),
+              world: ALLOWED_WORLDS.includes(String(ov.world || "").toLowerCase()) ? String(ov.world).toLowerCase() : "sky",
+              word: sanitizeGardenText(ov.word || "BLOOM", 16).toUpperCase(),
+              updatedBy: devAuth.user.email,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+        }
+        const upResp = await fetch(`${url}/rest/v1/site_settings?on_conflict=key`, {
+          method: "POST",
+          headers: Object.assign({}, dbHeaders, { Prefer: "resolution=merge-duplicates,return=minimal" }),
+          body: JSON.stringify({
+            key: "weekly_bloom_override",
+            value: cleanOverride,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        if (!upResp.ok) {
+          const detail = await upResp.text().catch(() => "");
+          console.error("[api/bouquet] dev_set_weekly_theme error:", upResp.status, detail.slice(0, 200));
+          return sendJson(res, 502, { ok: false, error: "Gagal menyimpan override tema mingguan" });
+        }
+        return sendJson(res, 200, {
+          ok: true,
+          weeklyBloomOverride: Object.keys(cleanOverride).length > 0 ? cleanOverride : null,
+        });
+      }
+
+      return sendJson(res, 400, { ok: false, error: "Unknown developer action" });
+    } catch (err) {
+      console.error("[api/bouquet] Developer action error:", devAction, err && err.message ? err.message : err);
+      return sendJson(res, 502, { ok: false, error: "Network error" });
+    }
   }
 
   // POST type="wish" — launch an anonymous wish lantern into public_wishes (fallback wish_lanterns)

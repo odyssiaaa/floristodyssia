@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261260" />
+  <link rel="stylesheet" href="style.css?v=20261261" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -130,6 +130,10 @@
         </svg>
         <span class="auth-login-label" data-i18n="loginGoogle">Masuk Google</span>
       </button>
+      <button id="btnDevStudio" type="button" class="icon-pill dev-studio-pill hidden" hidden title="Maison Developer Suite" aria-label="Buka Maison Developer Suite">
+        <span aria-hidden="true">👑</span>
+        <span class="dev-studio-label">Dev Studio</span>
+      </button>
       <button id="btnAuthProfile" type="button" class="icon-pill auth-profile-pill hidden" hidden aria-expanded="false" aria-controls="authMenuPopover" aria-label="Menu Akun">
         <span class="auth-avatar-wrap">
           <img id="authAvatarImg" class="auth-avatar-img hidden" alt="" width="28" height="28" referrerpolicy="no-referrer" />
@@ -143,6 +147,9 @@
           <span id="authMenuEmail" class="auth-menu-email"></span>
           <span class="auth-sync-tag">Tersinkron Cloud</span>
         </div>
+        <button id="btnAuthDevStudio" type="button" class="menu-pop-item dev-menu-item hidden" hidden role="menuitem">
+          <span>👑 Maison Developer Suite</span>
+        </button>
         <button id="btnAuthConservatory" type="button" class="menu-pop-item" role="menuitem">
           <span>Koleksiku (Tersinkron)</span>
         </button>
@@ -1980,12 +1987,129 @@
     </div>
   </div>
 
+  <!-- Maison Developer Suite Modal (strictly for verified odyssiaaa@gmail.com) -->
+  <div id="devSuiteModal" class="curtain hidden" hidden role="dialog" aria-modal="true" aria-labelledby="devSuiteTitle">
+    <div class="curtain-card dev-suite-card">
+      <div class="dev-suite-head">
+        <div class="dev-suite-title-wrap">
+          <div class="curtain-eyebrow">MAISON DE SANG &middot; OWNER CONSOLE</div>
+          <h2 id="devSuiteTitle" class="curtain-title modal-title">👑 Maison Developer Suite</h2>
+          <div class="dev-owner-badge">✓ Verified &middot; odyssiaaa@gmail.com</div>
+        </div>
+        <button id="btnDevSuiteClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Developer Suite">&#10005;</button>
+      </div>
+
+      <div class="dev-tabs" role="tablist" aria-label="Menu Developer Suite">
+        <button type="button" class="dev-tab-btn active" role="tab" aria-selected="true" data-dev-tab="activator">✦ Aktivator</button>
+        <button type="button" class="dev-tab-btn" role="tab" aria-selected="false" data-dev-tab="radar">📡 Radar Live</button>
+        <button type="button" class="dev-tab-btn" role="tab" aria-selected="false" data-dev-tab="wishes">🏮 Moderasi</button>
+        <button type="button" class="dev-tab-btn" role="tab" aria-selected="false" data-dev-tab="stats">📊 Statistik</button>
+      </div>
+
+      <!-- Tab 1: Aktivator Permanen & VIP -->
+      <div id="devPanelActivator" class="dev-panel" role="tabpanel">
+        <div class="field">
+          <label for="devInputCode">URL Penuh atau Kode Buket (6 huruf)</label>
+          <input id="devInputCode" type="text" maxlength="160" placeholder="https://floristodyssia.vercel.app/g/cNSctr atau cNSctr" autocomplete="off" />
+          <div id="devParsedCodeBadge" class="dev-parsed-badge hidden"></div>
+        </div>
+
+        <div class="field">
+          <span class="field-static-lbl">Pilih Paket / Tier Pembeli</span>
+          <div id="devTierGrid" class="dev-tier-grid" role="radiogroup" aria-label="Pilih tier permanen">
+            <button type="button" class="dev-tier-card active" data-dev-tier="perm_basic" role="radio" aria-checked="true">
+              <strong class="dev-tier-name">Basic Permanen</strong>
+              <span class="dev-tier-price">Rp5k</span>
+              <span class="dev-tier-desc">Tautan aktif selamanya</span>
+            </button>
+            <button type="button" class="dev-tier-card" data-dev-tier="perm_melodi" role="radio" aria-checked="false">
+              <strong class="dev-tier-name">Melodi &amp; Kenangan</strong>
+              <span class="dev-tier-price">Rp15k</span>
+              <span class="dev-tier-desc">Permanen + lagu &amp; foto</span>
+            </button>
+            <button type="button" class="dev-tier-card" data-dev-tier="vip_custom" role="radio" aria-checked="false">
+              <strong class="dev-tier-name">VIP Bespoke</strong>
+              <span class="dev-tier-price">Rp25k–50k</span>
+              <span class="dev-tier-desc">Full custom eksklusif</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="devInputMusicUrl">URL Lagu MP3 Custom / YouTube (Opsional)</label>
+          <input id="devInputMusicUrl" type="url" maxlength="512" placeholder="https://.../lagu.mp3 atau https://youtu.be/..." autocomplete="off" />
+        </div>
+
+        <button id="btnDevActivatePerm" type="button" class="btn-primary dev-activate-cta">✦ Aktifkan Permanen Sekarang</button>
+        <div id="devActivateResult" class="dev-result-box hidden"></div>
+      </div>
+
+      <!-- Tab 2: Radar Buket & Taman Live -->
+      <div id="devPanelRadar" class="dev-panel hidden" hidden role="tabpanel">
+        <div class="dev-panel-bar">
+          <div class="dev-filter-group">
+            <button id="devRadarFilterBouquets" type="button" class="dev-filter-pill active">Buket Terbaru (20)</button>
+            <button id="devRadarFilterGroups" type="button" class="dev-filter-pill">Buket Grup</button>
+          </div>
+          <button id="btnDevRefreshRadar" type="button" class="btn-outline btn-compact">↻ Muat Ulang</button>
+        </div>
+        <div id="devBouquetList" class="dev-radar-list"></div>
+        <div id="devGroupList" class="dev-radar-list hidden" hidden></div>
+      </div>
+
+      <!-- Tab 3: Moderasi Langit Harapan -->
+      <div id="devPanelWishes" class="dev-panel hidden" hidden role="tabpanel">
+        <div class="dev-panel-bar">
+          <span id="devWishesCountLabel" class="dev-meta-label">Memuat lentera...</span>
+          <button id="btnDevRefreshWishes" type="button" class="btn-outline btn-compact">↻ Muat Ulang</button>
+        </div>
+        <div id="devWishesList" class="dev-radar-list"></div>
+      </div>
+
+      <!-- Tab 4: Statistik & Override Tema Mingguan -->
+      <div id="devPanelStats" class="dev-panel hidden" hidden role="tabpanel">
+        <div class="dev-stats-grid">
+          <div class="dev-stat-card">
+            <span class="dev-stat-label">Total Buket</span>
+            <strong id="devStatBouquets" class="dev-stat-val">—</strong>
+          </div>
+          <div class="dev-stat-card is-gold">
+            <span class="dev-stat-label">Total Permanen</span>
+            <strong id="devStatPermanent" class="dev-stat-val">—</strong>
+          </div>
+          <div class="dev-stat-card">
+            <span class="dev-stat-label">Total Taman Berdua</span>
+            <strong id="devStatGardens" class="dev-stat-val">—</strong>
+            <span id="devStatGroupsNote" class="dev-stat-sub">Buket Grup: —</span>
+          </div>
+          <div class="dev-stat-card">
+            <span class="dev-stat-label">Total Lentera</span>
+            <strong id="devStatWishes" class="dev-stat-val">—</strong>
+          </div>
+        </div>
+
+        <div class="dev-weekly-box">
+          <div class="dev-weekly-title">Override Bunga Tema Minggu Ini</div>
+          <div id="devWeeklyCurrentStatus" class="dev-weekly-status">Memuat status tema...</div>
+          <div class="field">
+            <label for="devWeeklyThemeSelect">Pilih Tema Bunga Mingguan</label>
+            <select id="devWeeklyThemeSelect" class="boutique-select"></select>
+          </div>
+          <div class="dev-weekly-actions">
+            <button id="btnDevApplyWeeklyTheme" type="button" class="btn-primary btn-compact">✦ Terapkan Tema Mingguan</button>
+            <button id="btnDevResetWeeklyTheme" type="button" class="btn-outline btn-compact">↺ Rotasi Otomatis</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261260"></script>
-  <script src="qr.js?v=20261260"></script>
-  <script src="audio.js?v=20261260"></script>
-  <script src="app.js?v=20261260"></script>
+  <script src="flowers.js?v=20261261"></script>
+  <script src="qr.js?v=20261261"></script>
+  <script src="audio.js?v=20261261"></script>
+  <script src="app.js?v=20261261"></script>
 </body>
 </html>

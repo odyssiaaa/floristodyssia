@@ -638,6 +638,34 @@
   const btnAuthConservatory = document.getElementById("btnAuthConservatory");
   const btnAuthGardens = document.getElementById("btnAuthGardens");
   const btnAuthSignOut = document.getElementById("btnAuthSignOut");
+  const DEV_ADMIN_EMAIL = "odyssiaaa@gmail.com";
+  const btnDevStudio = document.getElementById("btnDevStudio");
+  const btnAuthDevStudio = document.getElementById("btnAuthDevStudio");
+  const devSuiteModal = document.getElementById("devSuiteModal");
+  const btnDevSuiteClose = document.getElementById("btnDevSuiteClose");
+  const devInputCode = document.getElementById("devInputCode");
+  const devParsedCodeBadge = document.getElementById("devParsedCodeBadge");
+  const devTierGrid = document.getElementById("devTierGrid");
+  const devInputMusicUrl = document.getElementById("devInputMusicUrl");
+  const btnDevActivatePerm = document.getElementById("btnDevActivatePerm");
+  const devActivateResult = document.getElementById("devActivateResult");
+  const devRadarFilterBouquets = document.getElementById("devRadarFilterBouquets");
+  const devRadarFilterGroups = document.getElementById("devRadarFilterGroups");
+  const btnDevRefreshRadar = document.getElementById("btnDevRefreshRadar");
+  const devBouquetList = document.getElementById("devBouquetList");
+  const devGroupList = document.getElementById("devGroupList");
+  const devWishesCountLabel = document.getElementById("devWishesCountLabel");
+  const btnDevRefreshWishes = document.getElementById("btnDevRefreshWishes");
+  const devWishesList = document.getElementById("devWishesList");
+  const devStatBouquets = document.getElementById("devStatBouquets");
+  const devStatPermanent = document.getElementById("devStatPermanent");
+  const devStatGardens = document.getElementById("devStatGardens");
+  const devStatWishes = document.getElementById("devStatWishes");
+  const devStatGroupsNote = document.getElementById("devStatGroupsNote");
+  const devWeeklyCurrentStatus = document.getElementById("devWeeklyCurrentStatus");
+  const devWeeklyThemeSelect = document.getElementById("devWeeklyThemeSelect");
+  const btnDevApplyWeeklyTheme = document.getElementById("btnDevApplyWeeklyTheme");
+  const btnDevResetWeeklyTheme = document.getElementById("btnDevResetWeeklyTheme");
 
   let supabaseClient = null;
   let currentAuthSession = null;
@@ -3446,17 +3474,21 @@
 
   function updateCountdownBadge() {
     if (!state.giftMode) return;
-    if (state.permanent) {
-      giftBadge.textContent = "✦ Tautan Permanen";
-      if (royalStatusBadge) royalStatusBadge.textContent = "✦ Permanen";
+    if (state.permanent || !state.expiresAt) {
+      giftBadge.textContent = "✦ Abadi · Permanen";
+      if (royalStatusBadge) {
+        royalStatusBadge.textContent = "✦ Abadi · Permanen";
+        royalStatusBadge.classList.add("is-permanent");
+      }
       return;
     }
-    if (state.expiresAt) {
-      const rem = state.expiresAt - Date.now();
-      if (rem <= 0) { showExpiredScreen(); return; }
-      const txt = `◷ ${formatRemaining(rem)}`;
-      giftBadge.textContent = txt;
-      if (royalStatusBadge) royalStatusBadge.textContent = txt;
+    const rem = state.expiresAt - Date.now();
+    if (rem <= 0) { showExpiredScreen(); return; }
+    const txt = `◷ ${formatRemaining(rem)}`;
+    giftBadge.textContent = txt;
+    if (royalStatusBadge) {
+      royalStatusBadge.textContent = txt;
+      royalStatusBadge.classList.remove("is-permanent");
     }
   }
 
@@ -5366,7 +5398,7 @@
       giftSenderLine.textContent = sName ? ` · Dari ${sName}` : "";
       giftSenderLine.classList.toggle("hidden", !sName);
     }
-    giftCurtainMeta.textContent = state.permanent ? "✦ Tautan Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
+    giftCurtainMeta.textContent = (state.permanent || !state.expiresAt) ? "✦ Abadi · Permanen — Aktif Selamanya" : `◷ ${formatRemaining(state.expiresAt - Date.now())}`;
     setModalOpen(giftCurtain, true);
     updateDedicationCard();
 
@@ -6252,9 +6284,14 @@
     }
 
     const expNum = Number(expiresAt);
+    const resolvedPerm = Boolean(
+      isPermanent ||
+      !expiresAt ||
+      (cfg && (cfg.is_permanent === true || cfg.permanent === true))
+    );
     state.giftMode = true;
-    state.permanent = Boolean(isPermanent);
-    state.expiresAt = Number.isFinite(expNum) && expNum > 0 ? expNum : null;
+    state.permanent = resolvedPerm;
+    state.expiresAt = resolvedPerm ? null : (Number.isFinite(expNum) && expNum > 0 ? expNum : null);
     if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
     giftReactions = Array.isArray(cfg.reactions) ? cfg.reactions : [];
     if (typeof renderGiftReactions === "function") renderGiftReactions();
@@ -6350,8 +6387,12 @@
           if (res.ok) {
             const data = await res.json();
             if (data && data.ok && data.payload && typeof data.payload === "object") {
-              const isPerm = !data.expires_at;
-              const expMs = data.expires_at ? Date.parse(data.expires_at) : null;
+              const isPerm = Boolean(
+                !data.expires_at ||
+                data.is_permanent === true ||
+                (data.payload && (data.payload.is_permanent === true || data.payload.permanent === true))
+              );
+              const expMs = !isPerm && data.expires_at ? Date.parse(data.expires_at) : null;
               activeGiftShortId = shortId;
               applyGiftConfig(data.payload, isPerm, Number.isFinite(expMs) ? expMs : null);
               if (params.get("direct") === "1") {
@@ -7128,9 +7169,42 @@
     const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
     return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
   }
+  let remoteWeeklyBloomOverride = null;
   function getWeeklySanctuaryBloom() {
     const wk = getISOWeekNumber();
-    return Object.assign({ week: wk }, WEEKLY_SANCTUARY_BLOOMS[(wk - 1) % WEEKLY_SANCTUARY_BLOOMS.length]);
+    if (remoteWeeklyBloomOverride && typeof remoteWeeklyBloomOverride === "object") {
+      const ovIdx = Number(remoteWeeklyBloomOverride.index);
+      if (Number.isInteger(ovIdx) && ovIdx >= 0 && ovIdx < WEEKLY_SANCTUARY_BLOOMS.length) {
+        return Object.assign({ week: wk, isOverride: true, overrideIndex: ovIdx }, WEEKLY_SANCTUARY_BLOOMS[ovIdx]);
+      }
+      if (remoteWeeklyBloomOverride.name && remoteWeeklyBloomOverride.flower) {
+        return Object.assign({ week: wk, isOverride: true, overrideIndex: -1 }, remoteWeeklyBloomOverride);
+      }
+    }
+    return Object.assign({ week: wk, isOverride: false, overrideIndex: -1 }, WEEKLY_SANCTUARY_BLOOMS[(wk - 1) % WEEKLY_SANCTUARY_BLOOMS.length]);
+  }
+  async function loadRemoteSiteSettings() {
+    if (window.location.protocol === "file:") return;
+    try {
+      const res = await fetch("/api/bouquet?type=settings", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.ok && data.weeklyBloomOverride && typeof data.weeklyBloomOverride === "object") {
+        remoteWeeklyBloomOverride = data.weeklyBloomOverride;
+        updateWeeklyBloomBadges();
+        if (landingMode && !state.giftMode && !state.recipient) {
+          const wb = getWeeklySanctuaryBloom();
+          state.flower = validId(wb.flower, FLOWER_META, DEFAULT_STATE.flower);
+          state.color = validId(wb.color, COLOR_META, "default");
+          state.theme = validId(wb.theme, THEME_META, DEFAULT_STATE.theme);
+          state.world = wb.world || "sky";
+          state.word = wb.word || "CRIMSON";
+          if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+          rebuildGeometry();
+          rebuildThemeAssets();
+        }
+      }
+    } catch (_) {}
   }
   function updateWeeklyBloomBadges() {
     const wb = getWeeklySanctuaryBloom();
@@ -9541,7 +9615,27 @@
     return {};
   }
 
+  function isDeveloperUser(user) {
+    return Boolean(user && typeof user.email === "string" && user.email.trim().toLowerCase() === DEV_ADMIN_EMAIL);
+  }
+
+  function syncDevAccessUI(user) {
+    const isDev = isDeveloperUser(user);
+    if (btnDevStudio) {
+      btnDevStudio.hidden = !isDev;
+      btnDevStudio.classList.toggle("hidden", !isDev);
+    }
+    if (btnAuthDevStudio) {
+      btnAuthDevStudio.hidden = !isDev;
+      btnAuthDevStudio.classList.toggle("hidden", !isDev);
+    }
+    if (!isDev && devSuiteModal && !devSuiteModal.classList.contains("hidden")) {
+      setModalOpen(devSuiteModal, false);
+    }
+  }
+
   function renderAuthUI(user) {
+    syncDevAccessUI(user);
     if (!btnGoogleLogin || !btnAuthProfile) return;
     if (!user) {
       btnGoogleLogin.hidden = false;
@@ -10034,6 +10128,578 @@
       closeHeaderPopovers();
       if (!supabaseClient) return;
       try { await supabaseClient.auth.signOut(); } catch (_) {}
+    });
+  }
+
+  // =========================================================================
+  // 8B. Maison Developer Suite (strictly for verified odyssiaaa@gmail.com)
+  // =========================================================================
+  let devSelectedTier = "perm_basic";
+  let devRadarMode = "bouquets";
+  let devCachedBouquets = [];
+  let devCachedGroups = [];
+  let devCachedWishes = [];
+
+  function extractDevCode(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    if (/^[A-Za-z0-9_-]{5,16}$/.test(s)) return s;
+    const m = s.match(/(?:\/g\/|[?&]g=)([A-Za-z0-9_-]{5,16})(?:[/?#&]|$)/);
+    return m ? m[1] : "";
+  }
+
+  async function callDevApi(payload) {
+    if (!isDeveloperUser(currentAuthUser)) {
+      throw new Error("Akses khusus developer Florist Odyssia");
+    }
+    let token = currentAuthSession && typeof currentAuthSession.access_token === "string"
+      ? currentAuthSession.access_token
+      : "";
+    if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.getSession === "function") {
+      try {
+        const sess = await supabaseClient.auth.getSession();
+        if (sess && sess.data && sess.data.session && sess.data.session.access_token) {
+          currentAuthSession = sess.data.session;
+          token = sess.data.session.access_token;
+        }
+      } catch (_) {}
+    }
+    if (!token || token.length < 20) {
+      throw new Error("Sesi login Google kedaluwarsa — silakan login ulang");
+    }
+    const res = await fetch("/api/bouquet", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      const msg = (data && data.error) || (res.status === 403 ? "HTTP 403: Akses developer ditolak" : `Permintaan gagal (${res.status})`);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  function devFormatDate(iso) {
+    if (!iso) return "—";
+    try {
+      return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+    } catch (_) {
+      return String(iso).slice(0, 10);
+    }
+  }
+
+  function devTierLabel(tier) {
+    if (tier === "perm_melodi") return "Melodi 15k";
+    if (tier === "vip_custom") return "VIP Bespoke";
+    if (tier === "perm_basic" || tier === "permanent") return "Basic 5k";
+    return "Gratis 7H";
+  }
+
+  function makeDevBtn(label, className, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = className;
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function populateDevWeeklySelect() {
+    if (!devWeeklyThemeSelect) return;
+    devWeeklyThemeSelect.textContent = "";
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "auto";
+    autoOpt.textContent = "↺ Rotasi Otomatis (Sesuai Minggu ISO)";
+    devWeeklyThemeSelect.appendChild(autoOpt);
+    WEEKLY_SANCTUARY_BLOOMS.forEach((b, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = `${idx + 1}. ${b.name} (${b.world})`;
+      devWeeklyThemeSelect.appendChild(opt);
+    });
+    const wb = getWeeklySanctuaryBloom();
+    devWeeklyThemeSelect.value = wb.isOverride && wb.overrideIndex >= 0 ? String(wb.overrideIndex) : "auto";
+    if (devWeeklyCurrentStatus) {
+      devWeeklyCurrentStatus.textContent = wb.isOverride
+        ? `Manual Override aktif: ${wb.name}`
+        : `Rotasi Otomatis (Minggu ${wb.week}): ${wb.name}`;
+    }
+  }
+
+  function renderDevBouquetList() {
+    if (!devBouquetList) return;
+    devBouquetList.textContent = "";
+    if (!devCachedBouquets.length) {
+      const empty = document.createElement("div");
+      empty.className = "dev-empty-state";
+      empty.textContent = "Belum ada buket di database.";
+      devBouquetList.appendChild(empty);
+      return;
+    }
+    devCachedBouquets.forEach((item) => {
+      const row = document.createElement("div");
+      row.className = "dev-radar-row";
+
+      const top = document.createElement("div");
+      top.className = "dev-row-top";
+
+      const info = document.createElement("div");
+      info.className = "dev-row-info";
+      const nameEl = document.createElement("strong");
+      nameEl.className = "dev-row-title";
+      nameEl.textContent = item.recipient || "Tanpa Nama";
+      const codeEl = document.createElement("span");
+      codeEl.className = "dev-code-pill";
+      codeEl.textContent = item.id;
+      info.appendChild(nameEl);
+      info.appendChild(codeEl);
+
+      const badge = document.createElement("span");
+      badge.className = "dev-status-badge " + (item.is_permanent ? "is-perm" : (item.status === "expired" ? "is-expired" : "is-active"));
+      if (item.is_permanent) {
+        badge.textContent = "✦ Permanen";
+      } else if (item.status === "expired") {
+        badge.textContent = "✕ Kedaluwarsa";
+      } else {
+        const expMs = item.expires_at ? Date.parse(item.expires_at) : 0;
+        const dLeft = expMs ? Math.max(0, Math.ceil((expMs - Date.now()) / 86400000)) : 7;
+        badge.textContent = `◷ Aktif ${dLeft}H`;
+      }
+      top.appendChild(info);
+      top.appendChild(badge);
+
+      const meta = document.createElement("div");
+      meta.className = "dev-row-meta";
+      const parts = [
+        item.sender ? `Dari ${item.sender}` : "",
+        devTierLabel(item.tier),
+        devFormatDate(item.created_at),
+      ].filter(Boolean);
+      meta.textContent = parts.join(" · ");
+
+      const actions = document.createElement("div");
+      actions.className = "dev-row-actions";
+      if (!item.is_permanent) {
+        const btnPerm = makeDevBtn("✦ Jadikan Permanen", "dev-action-btn is-gold", async () => {
+          btnPerm.classList.add("is-loading");
+          try {
+            await callDevApi({ action: "dev_make_permanent", code: item.id, tier: "perm_basic" });
+            showToast(`✦ ${item.id} diaktifkan permanen!`);
+            await Promise.all([loadDevLists(), loadDevStats()]);
+          } catch (err) {
+            showToast(err.message || "Gagal mengaktifkan permanen");
+          } finally {
+            btnPerm.classList.remove("is-loading");
+          }
+        });
+        actions.appendChild(btnPerm);
+      }
+      const btnExt = makeDevBtn("+7 Hari", "dev-action-btn", async () => {
+        btnExt.classList.add("is-loading");
+        try {
+          await callDevApi({ action: "dev_update_bouquet", code: item.id, mode: "extend_7d" });
+          showToast(`◷ ${item.id} diperpanjang +7 hari`);
+          await Promise.all([loadDevLists(), loadDevStats()]);
+        } catch (err) {
+          showToast(err.message || "Gagal memperpanjang");
+        } finally {
+          btnExt.classList.remove("is-loading");
+        }
+      });
+      const btnPrev = makeDevBtn("↗ Pratinjau", "dev-action-btn", () => {
+        window.open(`${CANONICAL_ORIGIN}/g/${encodeURIComponent(item.id)}`, "_blank", "noopener,noreferrer");
+      });
+      const btnCopy = makeDevBtn("⧉ Salin", "dev-action-btn", async () => {
+        const url = `${CANONICAL_ORIGIN}/g/${item.id}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast(`Link disalin: ${url}`);
+        } catch (_) {
+          showToast(url);
+        }
+      });
+      actions.appendChild(btnExt);
+      actions.appendChild(btnPrev);
+      actions.appendChild(btnCopy);
+
+      row.appendChild(top);
+      row.appendChild(meta);
+      row.appendChild(actions);
+      devBouquetList.appendChild(row);
+    });
+  }
+
+  function renderDevGroupList() {
+    if (!devGroupList) return;
+    devGroupList.textContent = "";
+    if (!devCachedGroups.length) {
+      const empty = document.createElement("div");
+      empty.className = "dev-empty-state";
+      empty.textContent = "Belum ada buket grup di database.";
+      devGroupList.appendChild(empty);
+      return;
+    }
+    devCachedGroups.forEach((g) => {
+      const row = document.createElement("div");
+      row.className = "dev-radar-row";
+
+      const top = document.createElement("div");
+      top.className = "dev-row-top";
+      const info = document.createElement("div");
+      info.className = "dev-row-info";
+      const title = document.createElement("strong");
+      title.className = "dev-row-title";
+      title.textContent = g.recipient || "Sahabat";
+      const code = document.createElement("span");
+      code.className = "dev-code-pill";
+      code.textContent = g.code;
+      info.appendChild(title);
+      info.appendChild(code);
+
+      const badge = document.createElement("span");
+      badge.className = "dev-status-badge " + (g.finalized ? "is-perm" : "is-active");
+      badge.textContent = g.finalized ? "✦ Terkirim" : `✿ ${g.stem_count || 0} kuntum`;
+      top.appendChild(info);
+      top.appendChild(badge);
+
+      const meta = document.createElement("div");
+      meta.className = "dev-row-meta";
+      meta.textContent = [g.creator_name ? `Oleh ${g.creator_name}` : "", g.occasion || "", devFormatDate(g.created_at)].filter(Boolean).join(" · ");
+
+      const targetUrl = g.final_short_code
+        ? `${CANONICAL_ORIGIN}/g/${encodeURIComponent(g.final_short_code)}`
+        : `${CANONICAL_ORIGIN}/?group=${encodeURIComponent(g.code)}`;
+      const actions = document.createElement("div");
+      actions.className = "dev-row-actions";
+      actions.appendChild(makeDevBtn("↗ Pratinjau", "dev-action-btn", () => window.open(targetUrl, "_blank", "noopener,noreferrer")));
+      actions.appendChild(makeDevBtn("⧉ Salin Link", "dev-action-btn", async () => {
+        try {
+          await navigator.clipboard.writeText(targetUrl);
+          showToast(`Link disalin: ${targetUrl}`);
+        } catch (_) {
+          showToast(targetUrl);
+        }
+      }));
+
+      row.appendChild(top);
+      row.appendChild(meta);
+      row.appendChild(actions);
+      devGroupList.appendChild(row);
+    });
+  }
+
+  function renderDevWishesList() {
+    if (!devWishesList) return;
+    devWishesList.textContent = "";
+    if (devWishesCountLabel) {
+      devWishesCountLabel.textContent = `${devCachedWishes.length} lentera terbaru di public_wishes`;
+    }
+    if (!devCachedWishes.length) {
+      const empty = document.createElement("div");
+      empty.className = "dev-empty-state";
+      empty.textContent = "Langit harapan masih kosong.";
+      devWishesList.appendChild(empty);
+      return;
+    }
+    devCachedWishes.forEach((w) => {
+      const row = document.createElement("div");
+      row.className = "dev-radar-row dev-wish-row";
+
+      const top = document.createElement("div");
+      top.className = "dev-row-top";
+      const info = document.createElement("div");
+      info.className = "dev-row-info";
+      const author = document.createElement("strong");
+      author.className = "dev-row-title";
+      author.textContent = w.initials || w.alias || "Anonim";
+      const tag = document.createElement("span");
+      tag.className = "dev-code-pill";
+      tag.textContent = w.intent_tag || "doa";
+      info.appendChild(author);
+      info.appendChild(tag);
+      if (w.social_handle) {
+        const handle = document.createElement("span");
+        handle.className = "dev-meta-label";
+        handle.textContent = w.social_handle;
+        info.appendChild(handle);
+      }
+      const dateEl = document.createElement("span");
+      dateEl.className = "dev-meta-label";
+      dateEl.textContent = devFormatDate(w.created_at);
+      top.appendChild(info);
+      top.appendChild(dateEl);
+
+      const msg = document.createElement("p");
+      msg.className = "dev-wish-msg";
+      msg.textContent = w.wish_text || w.message || "";
+
+      const actions = document.createElement("div");
+      actions.className = "dev-row-actions";
+      const btnDel = makeDevBtn("🗑 Hapus Lentera", "dev-action-btn is-danger", async () => {
+        btnDel.classList.add("is-loading");
+        try {
+          await callDevApi({ action: "dev_delete_wish", id: w.id });
+          devCachedWishes = devCachedWishes.filter((x) => x.id !== w.id);
+          renderDevWishesList();
+          showToast("Lentera berhasil dihapus");
+          loadDevStats();
+        } catch (err) {
+          showToast(err.message || "Gagal menghapus lentera");
+          btnDel.classList.remove("is-loading");
+        }
+      });
+      actions.appendChild(btnDel);
+
+      row.appendChild(top);
+      row.appendChild(msg);
+      row.appendChild(actions);
+      devWishesList.appendChild(row);
+    });
+  }
+
+  async function loadDevLists() {
+    if (!devSuiteModal || !isDeveloperUser(currentAuthUser)) return;
+    try {
+      const data = await callDevApi({ action: "dev_list" });
+      devCachedBouquets = Array.isArray(data.bouquets) ? data.bouquets : [];
+      devCachedGroups = Array.isArray(data.groups) ? data.groups : [];
+      devCachedWishes = Array.isArray(data.wishes) ? data.wishes : [];
+      renderDevBouquetList();
+      renderDevGroupList();
+      renderDevWishesList();
+    } catch (err) {
+      showToast(err.message || "Gagal memuat data developer");
+    }
+  }
+
+  async function loadDevStats() {
+    if (!devSuiteModal || !isDeveloperUser(currentAuthUser)) return;
+    try {
+      const data = await callDevApi({ action: "dev_stats" });
+      const st = data.stats || {};
+      if (devStatBouquets) devStatBouquets.textContent = String(st.totalBouquets ?? 0);
+      if (devStatPermanent) devStatPermanent.textContent = String(st.totalPermanent ?? 0);
+      if (devStatGardens) devStatGardens.textContent = String(st.totalGardens ?? 0);
+      if (devStatWishes) devStatWishes.textContent = String(st.totalWishes ?? 0);
+      if (devStatGroupsNote) devStatGroupsNote.textContent = `Buket Grup: ${st.totalGroups ?? 0}`;
+      remoteWeeklyBloomOverride = data.weeklyBloomOverride || null;
+      populateDevWeeklySelect();
+      updateWeeklyBloomBadges();
+    } catch (err) {
+      showToast(err.message || "Gagal memuat statistik");
+    }
+  }
+
+  function switchDevTab(tabName) {
+    if (!devSuiteModal) return;
+    const panels = {
+      activator: document.getElementById("devPanelActivator"),
+      radar: document.getElementById("devPanelRadar"),
+      wishes: document.getElementById("devPanelWishes"),
+      stats: document.getElementById("devPanelStats"),
+    };
+    devSuiteModal.querySelectorAll(".dev-tab-btn").forEach((btn) => {
+      const active = btn.dataset.devTab === tabName;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    Object.keys(panels).forEach((k) => {
+      const el = panels[k];
+      if (!el) return;
+      const show = k === tabName;
+      el.hidden = !show;
+      el.classList.toggle("hidden", !show);
+    });
+    if (tabName === "radar" && !devCachedBouquets.length) loadDevLists();
+    if (tabName === "wishes" && !devCachedWishes.length) loadDevLists();
+    if (tabName === "stats") loadDevStats();
+  }
+
+  function openDevSuiteModal() {
+    if (!isDeveloperUser(currentAuthUser) || !devSuiteModal) {
+      showToast("Akses khusus akun developer Florist Odyssia");
+      return;
+    }
+    closeHeaderPopovers();
+    populateDevWeeklySelect();
+    switchDevTab("activator");
+    setModalOpen(devSuiteModal, true);
+    loadDevLists();
+    loadDevStats();
+  }
+
+  if (btnDevStudio) btnDevStudio.addEventListener("click", openDevSuiteModal);
+  if (btnAuthDevStudio) btnAuthDevStudio.addEventListener("click", openDevSuiteModal);
+  if (btnDevSuiteClose) btnDevSuiteClose.addEventListener("click", () => setModalOpen(devSuiteModal, false));
+  if (devSuiteModal) {
+    devSuiteModal.addEventListener("click", (e) => {
+      if (e.target === devSuiteModal) setModalOpen(devSuiteModal, false);
+    });
+    devSuiteModal.querySelectorAll(".dev-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchDevTab(btn.dataset.devTab || "activator"));
+    });
+  }
+  if (devInputCode && devParsedCodeBadge) {
+    devInputCode.addEventListener("input", () => {
+      const parsed = extractDevCode(devInputCode.value);
+      if (parsed) {
+        devParsedCodeBadge.textContent = `Kode terdeteksi: ${parsed}`;
+        devParsedCodeBadge.classList.remove("hidden");
+      } else {
+        devParsedCodeBadge.classList.add("hidden");
+      }
+    });
+  }
+  if (devTierGrid) {
+    devTierGrid.querySelectorAll(".dev-tier-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        devSelectedTier = card.dataset.devTier || "perm_basic";
+        devTierGrid.querySelectorAll(".dev-tier-card").forEach((c) => {
+          const isAct = c === card;
+          c.classList.toggle("active", isAct);
+          c.setAttribute("aria-checked", isAct ? "true" : "false");
+        });
+      });
+    });
+  }
+  if (btnDevActivatePerm) {
+    btnDevActivatePerm.addEventListener("click", async () => {
+      const rawCode = devInputCode ? devInputCode.value : "";
+      const code = extractDevCode(rawCode);
+      if (!code) {
+        showToast("Masukkan URL penuh atau kode buket 5–16 karakter yang valid");
+        return;
+      }
+      const musicUrl = devInputMusicUrl ? devInputMusicUrl.value.trim() : "";
+      btnDevActivatePerm.classList.add("is-loading");
+      btnDevActivatePerm.disabled = true;
+      if (devActivateResult) devActivateResult.classList.add("hidden");
+      try {
+        const res = await callDevApi({
+          action: "dev_make_permanent",
+          code,
+          tier: devSelectedTier,
+          musicUrl,
+        });
+        if (devActivateResult) {
+          devActivateResult.textContent = "";
+          const head = document.createElement("div");
+          head.className = "dev-result-title";
+          head.textContent = `✦ ${res.id} Aktif Permanen (${devTierLabel(res.tier)})`;
+          const sub = document.createElement("div");
+          sub.className = "dev-result-sub";
+          sub.textContent = res.musicUpdated
+            ? `${res.shortUrl} · Lagu custom diperbarui`
+            : res.shortUrl;
+          const actRow = document.createElement("div");
+          actRow.className = "dev-row-actions";
+          actRow.appendChild(makeDevBtn("⧉ Salin Link", "dev-action-btn is-gold", async () => {
+            try {
+              await navigator.clipboard.writeText(res.shortUrl);
+              showToast(`Link disalin: ${res.shortUrl}`);
+            } catch (_) {
+              showToast(res.shortUrl);
+            }
+          }));
+          actRow.appendChild(makeDevBtn("↗ Buka Buket", "dev-action-btn", () => {
+            window.open(res.shortUrl, "_blank", "noopener,noreferrer");
+          }));
+          devActivateResult.appendChild(head);
+          devActivateResult.appendChild(sub);
+          devActivateResult.appendChild(actRow);
+          devActivateResult.classList.remove("hidden");
+        }
+        showToast(`✦ Kode ${res.id} berhasil diaktifkan permanen!`);
+        if (devInputMusicUrl) devInputMusicUrl.value = "";
+        await Promise.all([loadDevLists(), loadDevStats()]);
+      } catch (err) {
+        showToast(err.message || "Gagal mengaktifkan link permanen");
+      } finally {
+        btnDevActivatePerm.classList.remove("is-loading");
+        btnDevActivatePerm.disabled = false;
+      }
+    });
+  }
+  if (devRadarFilterBouquets && devRadarFilterGroups && devBouquetList && devGroupList) {
+    devRadarFilterBouquets.addEventListener("click", () => {
+      devRadarMode = "bouquets";
+      devRadarFilterBouquets.classList.add("active");
+      devRadarFilterGroups.classList.remove("active");
+      devBouquetList.hidden = false; devBouquetList.classList.remove("hidden");
+      devGroupList.hidden = true; devGroupList.classList.add("hidden");
+    });
+    devRadarFilterGroups.addEventListener("click", () => {
+      devRadarMode = "groups";
+      devRadarFilterGroups.classList.add("active");
+      devRadarFilterBouquets.classList.remove("active");
+      devGroupList.hidden = false; devGroupList.classList.remove("hidden");
+      devBouquetList.hidden = true; devBouquetList.classList.add("hidden");
+    });
+  }
+  if (btnDevRefreshRadar) btnDevRefreshRadar.addEventListener("click", async () => {
+    btnDevRefreshRadar.classList.add("is-loading");
+    await loadDevLists();
+    btnDevRefreshRadar.classList.remove("is-loading");
+  });
+  if (btnDevRefreshWishes) btnDevRefreshWishes.addEventListener("click", async () => {
+    btnDevRefreshWishes.classList.add("is-loading");
+    await loadDevLists();
+    btnDevRefreshWishes.classList.remove("is-loading");
+  });
+  if (btnDevApplyWeeklyTheme && devWeeklyThemeSelect) {
+    btnDevApplyWeeklyTheme.addEventListener("click", async () => {
+      const val = devWeeklyThemeSelect.value;
+      btnDevApplyWeeklyTheme.classList.add("is-loading");
+      try {
+        let payload;
+        if (val === "auto") {
+          payload = { action: "dev_set_weekly_theme", mode: "auto" };
+        } else {
+          const idx = Number(val);
+          const item = WEEKLY_SANCTUARY_BLOOMS[idx];
+          payload = { action: "dev_set_weekly_theme", mode: "override", override: { index: idx, name: item ? item.name : "" } };
+        }
+        const res = await callDevApi(payload);
+        remoteWeeklyBloomOverride = res.weeklyBloomOverride || null;
+        populateDevWeeklySelect();
+        updateWeeklyBloomBadges();
+        const wb = getWeeklySanctuaryBloom();
+        if (landingMode && !state.giftMode && !state.recipient) {
+          state.flower = validId(wb.flower, FLOWER_META, DEFAULT_STATE.flower);
+          state.color = validId(wb.color, COLOR_META, "default");
+          state.theme = validId(wb.theme, THEME_META, DEFAULT_STATE.theme);
+          state.world = wb.world || "sky";
+          state.word = wb.word || "CRIMSON";
+          if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
+          rebuildGeometry();
+          rebuildThemeAssets();
+        }
+        showToast(val === "auto" ? "↺ Kembali ke rotasi otomatis" : `✦ Tema mingguan diubah ke ${wb.name}`);
+      } catch (err) {
+        showToast(err.message || "Gagal memperbarui tema mingguan");
+      } finally {
+        btnDevApplyWeeklyTheme.classList.remove("is-loading");
+      }
+    });
+  }
+  if (btnDevResetWeeklyTheme) {
+    btnDevResetWeeklyTheme.addEventListener("click", async () => {
+      btnDevResetWeeklyTheme.classList.add("is-loading");
+      try {
+        await callDevApi({ action: "dev_set_weekly_theme", mode: "auto" });
+        remoteWeeklyBloomOverride = null;
+        populateDevWeeklySelect();
+        updateWeeklyBloomBadges();
+        showToast("↺ Tema mingguan dikembalikan ke rotasi otomatis");
+      } catch (err) {
+        showToast(err.message || "Gagal mereset tema mingguan");
+      } finally {
+        btnDevResetWeeklyTheme.classList.remove("is-loading");
+      }
     });
   }
 
@@ -12341,6 +13007,7 @@
 
   syncFloriographyI18n(state.lang);
   cleanupOAuthErrorParams();
+  loadRemoteSiteSettings();
   initSupabaseAuth();
   initRoutes();
 
@@ -12362,6 +13029,7 @@
       setModalOpen(groupDeliveredModal, false);
       setModalOpen(wishComposeModal, false);
       setModalOpen(wishReaderCard, false);
+      if (devSuiteModal) setModalOpen(devSuiteModal, false);
     }
   });
 

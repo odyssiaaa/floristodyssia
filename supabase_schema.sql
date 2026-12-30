@@ -523,3 +523,32 @@ CREATE POLICY "public_wishes_public_update"
     jsonb_typeof(coalesce(replies, '[]'::jsonb)) = 'array'
     AND pg_column_size(coalesce(replies, '[]'::jsonb)) < 16000
   );
+
+-- =========================================================================
+-- Permanent Tier Columns & Global Site Settings (Developer Suite)
+-- =========================================================================
+ALTER TABLE public.bouquets
+  ADD COLUMN IF NOT EXISTS is_permanent boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS tier text NOT NULL DEFAULT 'free';
+
+UPDATE public.bouquets
+SET is_permanent = true,
+    tier = CASE WHEN tier = 'free' THEN 'permanent' ELSE tier END
+WHERE expires_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS public.site_settings (
+  key text PRIMARY KEY CHECK (char_length(key) BETWEEN 1 AND 64),
+  value jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON TABLE public.site_settings TO anon, authenticated;
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.site_settings FROM anon, authenticated;
+
+DROP POLICY IF EXISTS "site_settings_public_read" ON public.site_settings;
+CREATE POLICY "site_settings_public_read"
+  ON public.site_settings
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);

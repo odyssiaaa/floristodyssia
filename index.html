@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261264" />
+  <link rel="stylesheet" href="style.css?v=20261265" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -712,6 +712,7 @@
         <span id="sheetOpenFlowerName" class="sheet-open-label">Peony &times; Lily</span>
         <div class="sheet-open-btns">
           <button id="btnSheetCycle" type="button" class="sheet-cycle-btn" aria-label="Perluas atau lipat panel">Penuh &#9652;</button>
+          <button id="btnSheetResetZero" type="button" class="sheet-cycle-btn sheet-reset-btn" title="Reset semua pengaturan ke awal" aria-label="Reset studio">Reset</button>
           <button id="btnSheetCollapse" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup panel">&#10005; Tutup</button>
         </div>
       </div>
@@ -1844,6 +1845,19 @@
       </div>
     </div>
     <div class="garden-bottom-wrap group-bottom-wrap">
+      <div id="groupSpotlightCard" class="group-spotlight-card hidden" hidden role="region" aria-label="Sorotan Ucapan Anggota">
+        <div class="group-spot-head">
+          <span class="group-spot-eyebrow">✦ SOROTAN KUNTUM &middot; <span id="groupSpotCounter">1 / 1</span></span>
+          <div class="group-spot-nav">
+            <button id="btnGroupSpotPrev" type="button" class="group-spot-btn" aria-label="Kuntum sebelumnya">&#9664;</button>
+            <button id="btnGroupSpotNext" type="button" class="group-spot-btn" aria-label="Kuntum berikutnya">&#9654;</button>
+            <button id="btnGroupSpotStop" type="button" class="group-spot-btn" aria-label="Tutup sorotan">&#10005;</button>
+          </div>
+        </div>
+        <div id="groupSpotName" class="group-spot-name">Sahabat</div>
+        <div id="groupSpotMeta" class="group-spot-meta">Velvet Rose &middot; BLOOM</div>
+        <p id="groupSpotMsg" class="group-spot-msg"></p>
+      </div>
       <div id="groupFocusBar" class="group-focus-bar hidden">
         <span id="groupFocusLabel" class="group-focus-label">Menyorot kuntum...</span>
         <button id="btnGroupViewAll" type="button" class="group-view-all-btn">👁 Lihat Semua Kuntum</button>
@@ -1853,8 +1867,9 @@
       </div>
       <div class="garden-dock group-dock">
         <button id="btnGroupAddStem" type="button" class="garden-dock-btn garden-btn-water">＋ Tambah Kuntum</button>
+        <button id="btnGroupSpotlightToggle" type="button" class="garden-dock-btn">✨ Sorot</button>
         <button id="btnGroupShareCollab" type="button" class="garden-dock-btn">Link Grup</button>
-        <button id="btnGroupDeliver" type="button" class="garden-dock-btn group-btn-deliver">✦ Selesaikan &amp; Kirim ke Penerima</button>
+        <button id="btnGroupDeliver" type="button" class="garden-dock-btn group-btn-deliver">✦ Kirim ke Penerima</button>
       </div>
     </div>
   </section>
@@ -1864,6 +1879,17 @@
     <div class="curtain-card modal-compact">
       <div class="curtain-eyebrow">Tambahkan Bunga Pilihanmu</div>
       <h2 id="groupContribTitle" class="curtain-title modal-title">Titipkan 1 Kuntum &amp; Ucapan</h2>
+      <div id="contribPreviewWrap" class="contrib-preview-wrap">
+        <div class="contrib-preview-ring" aria-label="Pratinjau 3D kuntum pilihan">
+          <div id="contribPreviewAura" class="oracle-preview-aura" aria-hidden="true"></div>
+          <canvas id="contribPreviewCanvas" width="240" height="240"></canvas>
+        </div>
+        <div id="contribPreviewCaption" class="contrib-preview-caption">Velvet Rose &middot; BLOOM</div>
+      </div>
+      <div id="contribExistingWrap" class="contrib-existing-wrap hidden">
+        <div class="contrib-existing-label">Kuntum yang Sudah Masuk di Buket Ini</div>
+        <div id="contribExistingBar" class="contrib-existing-bar"></div>
+      </div>
       <div class="garden-form-grid">
         <label class="garden-field">
           <span>Namamu</span>
@@ -2230,9 +2256,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261264"></script>
-  <script src="qr.js?v=20261264"></script>
-  <script src="audio.js?v=20261264"></script>
-  <script src="app.js?v=20261264"></script>
+  <script src="flowers.js?v=20261265"></script>
+  <script src="qr.js?v=20261265"></script>
+  <script src="audio.js?v=20261265"></script>
+  <script src="app.js?v=20261265"></script>
 </body>
 </html>

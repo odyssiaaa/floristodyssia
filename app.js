@@ -1141,19 +1141,22 @@
     "✦": { p: [[2,0],[2.5,2.4],[4,3],[2.5,3.6],[2,6],[1.5,3.6],[0,3],[1.5,2.4]], e: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]] },
   };
 
-  let constellationCache = { text: "", stars: [], edges: [] };
+  let constellationCache = { text: "", portrait: false, stars: [], edges: [] };
   function buildConstellation3D(rawText) {
     const clean = String(rawText || "").trim().toUpperCase().slice(0, 14);
-    if (clean === constellationCache.text) return constellationCache;
+    const isPortrait = window.innerHeight > window.innerWidth;
+    if (clean === constellationCache.text && isPortrait === constellationCache.portrait) return constellationCache;
     if (!clean) {
-      constellationCache = { text: "", stars: [], edges: [] };
+      constellationCache = { text: "", portrait: isPortrait, stars: [], edges: [] };
       return constellationCache;
     }
     const chars = clean.split("");
     const stepX = 5.4;
     const totalW = Math.max(4, chars.length * stepX - 1.4);
-    const scale = clamp(0.72 / Math.max(totalW, 18), 0.012, 0.022);
-    const az0 = -0.34, el0 = 0.27;
+    const baseScale = clamp(0.72 / Math.max(totalW, 18), 0.012, 0.022);
+    const scaleAz = baseScale * (isPortrait ? 0.70 : 1.0);
+    const scaleEl = baseScale * 1.15;
+    const az0 = isPortrait ? -0.18 : -0.34, el0 = isPortrait ? 0.30 : 0.27;
     const stars = [], edges = [];
     const rng = mulberry32(clean.length * 913 + clean.charCodeAt(0));
 
@@ -1163,8 +1166,8 @@
       const baseIdx = stars.length;
       const ox = ci * stepX - totalW * 0.5;
       def.p.forEach(([px, py]) => {
-        const az = az0 + (ox + px) * scale;
-        const el = el0 + (3.0 - py) * scale * 1.15;
+        const az = az0 + (ox + px) * scaleAz;
+        const el = el0 + (3.0 - py) * scaleEl;
         const ce = Math.cos(el);
         stars.push({
           dx: ce * Math.sin(az),
@@ -1176,7 +1179,7 @@
       });
       def.e.forEach(([a, b]) => edges.push([baseIdx + a, baseIdx + b]));
     });
-    constellationCache = { text: clean, stars, edges };
+    constellationCache = { text: clean, portrait: isPortrait, stars, edges };
     return constellationCache;
   }
 
@@ -1382,12 +1385,7 @@
       density: state.dnaDensity,
       scale: state.dnaScale,
     };
-    if (gardenMode && activeGarden && typeof getGardenStage === "function") {
-      const st = getGardenStage(activeGarden.streak_count);
-      dna.stemHeightScale = st.stemHeightScale;
-      dna.seedMound = Boolean(st.seedMound);
-    }
-    return {
+    const out = {
       stemCount: state.stemCount,
       secondaryFlower: state.secondaryFlower,
       filler: state.filler,
@@ -1395,6 +1393,16 @@
       ribbonStyle: state.ribbonStyle,
       dna,
     };
+    if (gardenMode && activeGarden && typeof getGardenStage === "function") {
+      const st = getGardenStage(activeGarden.streak_count);
+      dna.stemHeightScale = st.stemHeightScale;
+      dna.seedMound = Boolean(st.seedMound);
+      out.dualGarden = st;
+    }
+    if (groupMode && activeGroup && Array.isArray(activeGroup.contributions) && activeGroup.contributions.length > 0) {
+      out.groupContributions = activeGroup.contributions;
+    }
+    return out;
   }
   let flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
 
@@ -1608,19 +1616,25 @@
         vz: Math.sin(a) * spd, phase: Math.random() * TAU, life: 1.25 + Math.random() * 0.35, wish: isWish || i % 3 === 0,
       });
     }
-    const phrases = [
+    const isPortrait = viewH > viewW;
+    const allPhrases = [
       "✦ HARAPAN TERKIRIM ✦",
       (state.word || "CRIMSON").trim().toUpperCase(),
-      state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "WISH",
-      "ALWAYS",
+      state.recipient.trim() ? `Untuk ${state.recipient.trim()}` : "ALWAYS",
       "ETERNAL",
     ];
+    const phrases = allPhrases.slice(0, isPortrait ? 3 : 4);
+    const padX = Math.min(110, viewW * 0.28);
+    const yStep = isPortrait ? 46 : 28;
     for (let i = 0; i < phrases.length; i++) {
+      const xOff = isPortrait
+        ? (i === 0 ? 0 : (i % 2 === 1 ? -1 : 1) * Math.min(34, viewW * 0.08))
+        : (i - 1.5) * 66;
       wishTexts.push({
         text: phrases[i],
-        x: clamp(sx + (i - 2) * 58 + (Math.random() - 0.5) * 28, 70, viewW - 70),
-        y: clamp(sy - i * 16, 120, viewH - 90),
-        vy: 38 + Math.random() * 26,
+        x: clamp(sx + xOff, padX, Math.max(padX, viewW - padX)),
+        y: clamp(sy - i * yStep, 118, viewH - 120),
+        vy: 34 + i * 4,
         phase: Math.random() * TAU,
         life: 1.0,
         main: i === 0,
@@ -2475,7 +2489,8 @@
         tCtx.beginPath(); tCtx.arc(gx + Math.sin(ln.phase * 2.4) * 5 * s, gy + lh * 0.85, 1.8 * s, 0, TAU); tCtx.fill();
         tCtx.restore();
       }
-      // Floating glowing wish text
+      // Floating glowing wish text (portrait-aware sizing & anti-overlap)
+      const wtPortrait = h > w;
       for (let i = 0; i < wishTexts.length; i++) {
         const wt = wishTexts[i];
         tCtx.save();
@@ -2484,8 +2499,8 @@
         tCtx.fillStyle = wt.main ? "#ffd4dc" : "#f8ecee";
         tCtx.shadowColor = "rgba(255,77,109,0.75)"; tCtx.shadowBlur = 14;
         tCtx.font = wt.main
-          ? '600 13px "JetBrains Mono", Consolas, monospace'
-          : 'italic 500 20px "Cormorant Garamond", Georgia, serif';
+          ? `600 ${wtPortrait ? 11.5 : 13}px "JetBrains Mono", Consolas, monospace`
+          : `italic 500 ${wtPortrait ? 17 : 20}px "Cormorant Garamond", Georgia, serif`;
         tCtx.fillText(wt.text, wt.x, wt.y);
         tCtx.restore();
       }
@@ -2523,7 +2538,35 @@
         tCtx.restore();
       }
       if (gardenMode && activeGarden && typeof drawGardenAtmosphereFX === "function") {
-        drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t);
+        drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t, curRotM, fov, effCamDist);
+      }
+      if (groupMode && activeGroup && activeGroupFocusIdx >= 0 && flower && Array.isArray(flower.groupAnchors)) {
+        const ga = flower.groupAnchors[activeGroupFocusIdx];
+        if (ga) {
+          const sy = ga.y - CAM_TARGET_Y;
+          const rx = curRotM[0] * ga.x + curRotM[1] * sy + curRotM[2] * ga.z;
+          const ry = curRotM[3] * ga.x + curRotM[4] * sy + curRotM[5] * ga.z;
+          const rz = curRotM[6] * ga.x + curRotM[7] * sy + curRotM[8] * ga.z;
+          const zCam = effCamDist + rz;
+          if (zCam > 0.8) {
+            const sc = fov / zCam;
+            const hx = cx + rx * sc;
+            const hy = cy - ry * sc;
+            const hRad = clamp(44 * (sc / 115), 26, 78) * (1 + 0.08 * Math.sin(t * 3.8));
+            tCtx.save();
+            tCtx.globalCompositeOperation = "screen";
+            const hg = tCtx.createRadialGradient(hx, hy, 4, hx, hy, hRad * 1.45);
+            hg.addColorStop(0.0, "rgba(255, 232, 178, 0.72)");
+            hg.addColorStop(0.45, "rgba(255, 114, 146, 0.34)");
+            hg.addColorStop(1.0, "rgba(255, 77, 109, 0)");
+            tCtx.fillStyle = hg;
+            tCtx.beginPath(); tCtx.arc(hx, hy, hRad * 1.45, 0, TAU); tCtx.fill();
+            tCtx.strokeStyle = "rgba(246, 223, 178, 0.82)";
+            tCtx.lineWidth = 1.8;
+            tCtx.beginPath(); tCtx.arc(hx, hy, hRad * 0.72, 0, TAU); tCtx.stroke();
+            tCtx.restore();
+          }
+        }
       }
       if (wishesMode && typeof drawWishLanterns3D === "function") {
         drawWishLanterns3D(tCtx, w, h, t);
@@ -5886,6 +5929,8 @@
   }
 
   btnResetZero.addEventListener("click", () => setModalOpen(resetModal, true));
+  const btnSheetResetZero = document.getElementById("btnSheetResetZero");
+  if (btnSheetResetZero) btnSheetResetZero.addEventListener("click", () => setModalOpen(resetModal, true));
   btnResetCancel.addEventListener("click", () => setModalOpen(resetModal, false));
   btnResetConfirm.addEventListener("click", resetStudioFromZero);
 
@@ -7771,6 +7816,13 @@
     curCx = viewW * curCxFrac;
     curCy += (targetCy - curCy) * Math.min(1, dt * 8);
 
+    // Smoothly steer camera yaw toward focused group contributor bloom when spotlighting
+    if (groupMode && activeGroupFocusIdx >= 0 && typeof targetGroupYaw === "number") {
+      const diff = Math.atan2(Math.sin(targetGroupYaw - autoYaw), Math.cos(targetGroupYaw - autoYaw));
+      autoYaw += diff * Math.min(1, dt * 3.6);
+      userYaw *= Math.exp(-3.2 * dt);
+    }
+
     const totalYaw = autoYaw + userYaw;
     const roll = Math.sin(t * 1.1) * 0.032 * smoothstep(1.1, 3.0, t);
     buildRotMatrix(pitch, totalYaw, roll, rotM);
@@ -8686,7 +8738,7 @@
     if (audio.playWaxSealSfx) audio.playWaxSealSfx();
   }
 
-  function drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t) {
+  function drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t, rm, fovVal, effDist) {
     const g = activeGarden;
     if (!g) return;
     const today = activeGardenToday || getClientWibDateStr();
@@ -8697,13 +8749,71 @@
     const minDim = Math.min(w, h);
     const baseR = minDim * 0.26;
 
+    // Project dual-bloom anchors (Pasangan A left, Pasangan B right)
+    const projectPt = (pt, fbX, fbY) => {
+      if (pt && rm && fovVal && effDist) {
+        const sy = pt[1] - CAM_TARGET_Y;
+        const rx = rm[0] * pt[0] + rm[1] * sy + rm[2] * pt[2];
+        const ry = rm[3] * pt[0] + rm[4] * sy + rm[5] * pt[2];
+        const rz = rm[6] * pt[0] + rm[7] * sy + rm[8] * pt[2];
+        const zCam = effDist + rz;
+        if (zCam > 0.8) {
+          const sc = fovVal / zCam;
+          return { x: cx + rx * sc, y: cy - ry * sc };
+        }
+      }
+      return { x: fbX, y: fbY };
+    };
+    const anchors = flower && flower.dualAnchors;
+    const pA = projectPt(anchors ? anchors.a : null, cx - minDim * 0.19, cy - minDim * 0.02);
+    const pB = projectPt(anchors ? anchors.b : null, cx + minDim * 0.19, cy - minDim * 0.02);
+
     tCtx.save();
     tCtx.globalCompositeOperation = "screen";
+
+    // Soulmate Bridge: glowing love-particle arc connecting Pasangan A and Pasangan B
+    const midX = (pA.x + pB.x) * 0.5;
+    const midY = Math.min(pA.y, pB.y) - minDim * (st.stage >= 3 ? 0.10 : 0.06);
+    const bridgeAlpha = (doneA && doneB) ? 0.68 : ((doneA || doneB) ? 0.44 : 0.28);
+    const bridgeGrad = tCtx.createLinearGradient(pA.x, pA.y, pB.x, pB.y);
+    bridgeGrad.addColorStop(0, `rgba(255, 132, 162, ${bridgeAlpha.toFixed(2)})`);
+    bridgeGrad.addColorStop(0.5, `rgba(255, 226, 168, ${Math.min(0.9, bridgeAlpha + 0.18).toFixed(2)})`);
+    bridgeGrad.addColorStop(1, `rgba(243, 201, 139, ${bridgeAlpha.toFixed(2)})`);
+    tCtx.strokeStyle = bridgeGrad;
+    tCtx.lineWidth = (doneA && doneB) ? 2.2 : 1.4;
+    tCtx.setLineDash([4, 6]);
+    tCtx.lineDashOffset = -t * 22;
+    tCtx.beginPath();
+    tCtx.moveTo(pA.x, pA.y);
+    tCtx.quadraticCurveTo(midX, midY, pB.x, pB.y);
+    tCtx.stroke();
+    tCtx.setLineDash([]);
+
+    const bridgeParticles = st.stage >= 6 ? 12 : (st.stage >= 3 ? 8 : 5);
+    for (let i = 0; i < bridgeParticles; i++) {
+      const u = ((t * 0.28 + i / bridgeParticles) % 1);
+      const dirU = i % 2 === 0 ? u : (1 - u);
+      const inv = 1 - dirU;
+      const bx = inv * inv * pA.x + 2 * inv * dirU * midX + dirU * dirU * pB.x;
+      const by = inv * inv * pA.y + 2 * inv * dirU * midY + dirU * dirU * pB.y;
+      tCtx.fillStyle = i % 2 === 0 ? "rgba(255, 226, 174, 0.85)" : "rgba(255, 148, 178, 0.78)";
+      tCtx.beginPath(); tCtx.arc(bx, by, 1.8 + Math.sin(u * Math.PI) * 1.6, 0, TAU); tCtx.fill();
+    }
+
+    // Subtle glowing twin-bloom aura halos behind A and B
+    [pA, pB].forEach((pt, idx) => {
+      const haloR = minDim * (st.stage >= 6 ? 0.14 : st.stage >= 3 ? 0.11 : 0.08);
+      const hg = tCtx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, haloR);
+      hg.addColorStop(0, idx === 0 ? "rgba(255, 118, 152, 0.24)" : "rgba(243, 201, 139, 0.24)");
+      hg.addColorStop(1, "rgba(0,0,0,0)");
+      tCtx.fillStyle = hg;
+      tCtx.beginPath(); tCtx.arc(pt.x, pt.y, haloR, 0, TAU); tCtx.fill();
+    });
 
     // Dual-Aura Synchronization Ring (half-circle waiting vs full harmony)
     if (doneA || doneB) {
       const both = doneA && doneB;
-      const ringR = baseR * (1.02 + 0.03 * Math.sin(t * 2.0));
+      const ringR = baseR * (1.06 + 0.03 * Math.sin(t * 2.0));
       const startA = both ? 0 : (t * 0.45);
       const endA = both ? TAU : (startA + Math.PI);
       const grad = tCtx.createLinearGradient(cx - ringR, cy - ringR, cx + ringR, cy + ringR);
@@ -8714,74 +8824,16 @@
       tCtx.beginPath();
       tCtx.arc(cx, cy - minDim * 0.02, ringR, startA, endA);
       tCtx.stroke();
-      if (both) {
-        const aura = tCtx.createRadialGradient(cx, cy - minDim * 0.02, ringR * 0.2, cx, cy - minDim * 0.02, ringR * 1.15);
-        aura.addColorStop(0, "rgba(243, 201, 139, 0.14)");
-        aura.addColorStop(1, "rgba(255, 77, 109, 0)");
-        tCtx.fillStyle = aura;
-        tCtx.beginPath(); tCtx.arc(cx, cy - minDim * 0.02, ringR * 1.15, 0, TAU); tCtx.fill();
-      }
     }
 
-    // Stage 1–3: Glowing soil/moss mound halo & gently rising seedling life-motes
-    if (st.stage <= 3) {
-      const ry = cy + minDim * 0.20;
-      const moundR = minDim * (st.stage === 1 ? 0.14 : st.stage === 2 ? 0.12 : 0.10);
-      const pulse = 0.72 + 0.28 * Math.sin(t * 2.2);
-      const mg = tCtx.createRadialGradient(cx, ry, 2, cx, ry, moundR);
-      mg.addColorStop(0, st.stage === 1 ? `rgba(255, 224, 152, ${(0.42 * pulse).toFixed(2)})` : `rgba(148, 218, 162, ${(0.24 * pulse).toFixed(2)})`);
-      mg.addColorStop(0.5, st.stage === 1 ? `rgba(116, 198, 146, ${(0.24 * pulse).toFixed(2)})` : `rgba(116, 188, 138, ${(0.12 * pulse).toFixed(2)})`);
-      mg.addColorStop(1, "rgba(64, 128, 92, 0)");
-      tCtx.save();
-      tCtx.translate(cx, ry);
-      tCtx.scale(1.55, 0.48);
-      tCtx.fillStyle = mg;
-      tCtx.beginPath(); tCtx.arc(0, 0, moundR, 0, TAU); tCtx.fill();
-      tCtx.restore();
-
-      const moteCnt = st.stage === 1 ? 14 : 9;
-      for (let i = 0; i < moteCnt; i++) {
-        const life = ((t * (0.28 + (i % 4) * 0.05) + i * 0.19) % 1);
-        const mx = cx + Math.sin(i * 2.3 + t * 0.9) * (moundR * (0.35 + life * 0.55));
-        const my = ry - life * minDim * (st.stage === 1 ? 0.16 : 0.22);
-        const ma = Math.sin(life * Math.PI) * (st.stage === 1 ? 0.78 : 0.55);
-        tCtx.fillStyle = i % 2 === 0
-          ? `rgba(255, 228, 164, ${ma.toFixed(2)})`
-          : `rgba(154, 232, 178, ${(ma * 0.85).toFixed(2)})`;
-        tCtx.beginPath(); tCtx.arc(mx, my, 1.3 + (1 - life) * 1.4, 0, TAU); tCtx.fill();
-      }
-    }
-
-    // Stage 1: Swirling stardust vortex at root
-    if (st.stage === 1) {
-      const ry = cy + minDim * 0.19;
-      for (let i = 0; i < 16; i++) {
-        const a = t * 1.5 + (i / 16) * TAU;
-        const rx = Math.cos(a) * (minDim * 0.08 + (i % 3) * 6);
-        const py = ry + Math.sin(a) * (minDim * 0.02);
-        tCtx.fillStyle = i % 2 === 0 ? "rgba(255, 224, 162, 0.74)" : "rgba(255, 142, 172, 0.58)";
-        tCtx.beginPath(); tCtx.arc(cx + rx, py, 1.5 + (i % 2) * 0.9, 0, TAU); tCtx.fill();
-      }
-    }
-
-    // Stage 2+: Warm golden fireflies
-    if (st.stage >= 2) {
-      for (let i = 0; i < 10; i++) {
-        const fx = cx + Math.sin(t * (0.45 + i * 0.07) + i * 1.7) * (baseR * (0.62 + (i % 3) * 0.2));
-        const fy = cy + Math.cos(t * (0.55 + i * 0.05) + i * 2.1) * (baseR * 0.52);
-        const tw = 0.35 + 0.65 * Math.sin(t * 2.4 + i * 1.3);
-        tCtx.fillStyle = `rgba(255, 222, 148, ${(tw * 0.65).toFixed(2)})`;
-        tCtx.beginPath(); tCtx.arc(fx, fy, 1.6 + tw * 1.3, 0, TAU); tCtx.fill();
-      }
-    }
-
-    // Stage 3+: Soft golden ambient halo behind petals
-    if (st.stage >= 3) {
-      const hg = tCtx.createRadialGradient(cx, cy - minDim * 0.04, 10, cx, cy - minDim * 0.04, baseR * 0.95);
-      hg.addColorStop(0, "rgba(255, 214, 138, 0.16)");
-      hg.addColorStop(1, "rgba(255, 214, 138, 0)");
-      tCtx.fillStyle = hg;
-      tCtx.beginPath(); tCtx.arc(cx, cy - minDim * 0.04, baseR * 0.95, 0, TAU); tCtx.fill();
+    // Streak-scaled golden fireflies (Day 1: 8, Day 3+: 12, Day 7+: 18, Day 30+: 28)
+    const fireflyCount = st.stage >= 6 ? 28 : st.stage >= 3 ? 18 : st.stage >= 2 ? 12 : 8;
+    for (let i = 0; i < fireflyCount; i++) {
+      const fx = cx + Math.sin(t * (0.42 + (i % 5) * 0.06) + i * 1.7) * (baseR * (0.58 + (i % 4) * 0.2));
+      const fy = cy + Math.cos(t * (0.52 + (i % 4) * 0.05) + i * 2.1) * (baseR * 0.56);
+      const tw = 0.35 + 0.65 * Math.sin(t * 2.4 + i * 1.3);
+      tCtx.fillStyle = `rgba(255, 222, 148, ${(tw * 0.68).toFixed(2)})`;
+      tCtx.beginPath(); tCtx.arc(fx, fy, 1.5 + tw * 1.4, 0, TAU); tCtx.fill();
     }
 
     // Stage 5+: Twin Flame Halo (two tilted counter-orbiting rings)
@@ -8793,18 +8845,18 @@
         tCtx.strokeStyle = k === 0 ? "rgba(255, 216, 138, 0.55)" : "rgba(255, 118, 152, 0.52)";
         tCtx.lineWidth = 1.6;
         tCtx.beginPath();
-        tCtx.ellipse(0, 0, baseR * 1.08, baseR * 0.34, 0, 0, TAU);
+        tCtx.ellipse(0, 0, baseR * 1.12, baseR * 0.36, 0, 0, TAU);
         tCtx.stroke();
         const orbA = (k === 0 ? 1 : -1) * t * 1.3;
         tCtx.fillStyle = k === 0 ? "#fff0c2" : "#ffc2d2";
         tCtx.beginPath();
-        tCtx.arc(Math.cos(orbA) * baseR * 1.08, Math.sin(orbA) * baseR * 0.34, 3.4, 0, TAU);
+        tCtx.arc(Math.cos(orbA) * baseR * 1.12, Math.sin(orbA) * baseR * 0.36, 3.4, 0, TAU);
         tCtx.fill();
         tCtx.restore();
       }
     }
 
-    // Stage 6 (30+): Royal Eternal Crown floating gently above flower
+    // Stage 6 (30+): Royal Eternal Crown floating gently above twin garden
     if (st.stage >= 6) {
       const crownY = cy - baseR * 0.92 + Math.sin(t * 1.4) * 5;
       const cw = minDim * 0.088;
@@ -8841,7 +8893,21 @@
       tCtx.lineWidth = Math.max(0.8, 2.2 * fade);
       tCtx.beginPath(); tCtx.arc(pw.x, pw.y, rad * 0.76, 0, TAU); tCtx.stroke();
     }
+    tCtx.restore();
 
+    // Subtle partner name labels beneath each bloom
+    tCtx.save();
+    tCtx.font = `500 ${w <= 640 ? 10 : 11.5}px "Plus Jakarta Sans", sans-serif`;
+    tCtx.textAlign = "center";
+    const lblYOff = minDim * 0.14;
+    if (g.partner_a) {
+      tCtx.fillStyle = "rgba(255, 214, 224, 0.84)";
+      tCtx.fillText(String(g.partner_a).slice(0, 16), pA.x, Math.min(h - 140, pA.y + lblYOff));
+    }
+    if (g.partner_b) {
+      tCtx.fillStyle = "rgba(246, 223, 178, 0.86)";
+      tCtx.fillText(String(g.partner_b).slice(0, 16), pB.x, Math.min(h - 140, pB.y + lblYOff));
+    }
     tCtx.restore();
   }
 
@@ -12279,6 +12345,192 @@
     }
   }
 
+  let targetGroupYaw = null;
+  let groupSpotlightTimer = null;
+  let contribPreviewRaf = 0;
+  let contribPreviewState = null;
+
+  function stopContribPreview() {
+    if (contribPreviewRaf) {
+      cancelAnimationFrame(contribPreviewRaf);
+      contribPreviewRaf = 0;
+    }
+    contribPreviewState = null;
+  }
+
+  function startContribPreview() {
+    stopContribPreview();
+    const canvasEl = document.getElementById("contribPreviewCanvas");
+    const auraEl = document.getElementById("contribPreviewAura");
+    const capEl = document.getElementById("contribPreviewCaption");
+    if (!canvasEl || typeof canvasEl.getContext !== "function") return;
+    const pCtx = canvasEl.getContext("2d");
+    if (!pCtx) return;
+
+    const fid = validId(contribFlowerSelect ? contribFlowerSelect.value : "velvet_rose", FLOWER_META, "velvet_rose");
+    const cid = validId(contribColorSelect ? contribColorSelect.value : "default", COLOR_META, "default");
+    const wordStr = String(inputContribWord && inputContribWord.value ? inputContribWord.value : "BLOOM").trim().toUpperCase().slice(0, 14) || "BLOOM";
+    const fm = getFlowerMeta(fid);
+    const cm = getColorMeta(cid);
+    const accentHex = (cm && cm.swatch) || "#ff4d6d";
+    if (auraEl) {
+      auraEl.style.background = `radial-gradient(circle, ${accentHex}aa 0%, rgba(243, 201, 139, 0.24) 48%, transparent 72%)`;
+    }
+    if (capEl) capEl.textContent = `${fm.short || fm.name} · ${wordStr}`;
+
+    const mob = isMobile();
+    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 2);
+    const cssW = Math.max(140, Math.round(canvasEl.clientWidth || 168));
+    const pxSize = Math.max(240, Math.round(cssW * dpr));
+    canvasEl.width = pxSize;
+    canvasEl.height = pxSize;
+    const drawScale = pxSize / cssW;
+    pCtx.setTransform(drawScale, 0, 0, drawScale, 0, 0);
+
+    const cFlower = buildSceneGeometry(fid, "single", "ring", { dna: { open: 1.0, scale: 1.0 } });
+    const cPalBuilt = buildPalettes(fid, cid, "blood_moon", "single", "ring");
+    const cPals = cPalBuilt.palettes || cPalBuilt;
+    const cPalMax = cPalBuilt.palMax || cPals.map((arr) => (arr ? arr.length - 1 : 0));
+    const fSt = cFlower.update(5.4);
+    const bounds = computeFlowerBounds(cFlower, fSt);
+    const safeR = clamp(bounds.maxRadius, 0.7, 5.5);
+    const autoCamDist = Math.max(4.4, safeR * 3.0);
+    const autoFov = (cssW * 0.35 * autoCamDist) / safeR;
+    const cw = 4.6, ch = 6.2;
+    const cols = Math.max(20, Math.floor(cssW / cw));
+    const rows = Math.max(20, Math.floor(cssW / ch));
+    const zb = createZBuffer(cols, rows);
+    const gridOx = Math.floor((cssW - cols * cw) * 0.5);
+    const gridOy = Math.floor((cssW - rows * ch) * 0.5);
+    const rMat = new Float32Array(9);
+    const wordLen = wordStr.length;
+    const dlx = -0.35, dly = 0.65, dlz = -0.66;
+    const pp = cFlower.petalPool;
+    const petalStride = (mob && pp && pp.pCount > 5000) ? 2 : 1;
+    contribPreviewState = { yaw: 0.3 };
+
+    function tickContrib() {
+      if (!contribPreviewState) return;
+      if (groupContribModal && groupContribModal.classList.contains("hidden")) {
+        stopContribPreview();
+        return;
+      }
+      contribPreviewState.yaw += 0.018;
+      buildRotMatrix(-0.18, contribPreviewState.yaw, 0, rMat);
+      beginZBufferFrame(zb);
+      const cam = {
+        rotM: rMat, fov: autoFov, cx: cssW * 0.5, cy: cssW * 0.5,
+        targetX: bounds.centerX, targetY: bounds.centerY, targetZ: bounds.centerZ,
+        gridOx, gridOy, cellW: cw, cellH: ch, camDist: autoCamDist,
+      };
+      const fol = cFlower.foliage;
+      for (let i = 0; i < fol.count; i++) {
+        const k = i * 3;
+        plotPointToBuf(zb, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
+      }
+      if (fSt.hasPetals && pp) {
+        for (let i = 0; i < pp.pCount; i += petalStride) {
+          const k = i * 3;
+          plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
+        }
+      }
+      if (fSt.hasTip) {
+        for (let i = 0; i < cFlower.tCount; i++) {
+          const k = i * 3;
+          plotPointToBuf(zb, cam, cFlower.tDynPts[k], cFlower.tDynPts[k + 1], cFlower.tDynPts[k + 2], cFlower.tRestNrm[k], cFlower.tRestNrm[k + 1], cFlower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
+        }
+      }
+      pCtx.clearRect(0, 0, cssW, cssW);
+      pCtx.font = '6.4px "JetBrains Mono", Consolas, monospace';
+      pCtx.textAlign = "center";
+      pCtx.textBaseline = "middle";
+      let lastCol = "";
+      for (let j = 0; j < zb.occCount; j++) {
+        const idx = zb.occList[j];
+        const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
+        const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
+        const ndotl = nx * dlx + ny * dly + nz * dlz;
+        const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
+        const lum = clamp((isP ? (0.30 + 0.54 * Math.max(Math.abs(ndotl) * 0.5, ndotl)) * ao + 0.72 * rim : (0.28 + 0.56 * Math.max(ndotl, 0.22) + 0.34 * rim) * ao) * 1.15 + 0.08, 0, 1);
+        const pal = cPals[mat] || cPals[MAT_PETAL];
+        if (!pal || !pal.length) continue;
+        const sIdx = clamp(Math.round(lum * (cPalMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
+        const col = pal[sIdx];
+        if (col !== lastCol) { pCtx.fillStyle = col; lastCol = col; }
+        const gx = idx % cols, gy = (idx / cols) | 0;
+        let ch = zb.cellOv[idx];
+        if (ch === null) {
+          if (isP && lum >= 0.44) {
+            const wp = (gx + gy) % (wordLen + 2);
+            ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+          } else {
+            ch = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+          }
+        }
+        pCtx.fillText(ch, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
+      }
+      contribPreviewRaf = requestAnimationFrame(tickContrib);
+    }
+    tickContrib();
+  }
+
+  function renderContribExistingBar(grp) {
+    const wrap = document.getElementById("contribExistingWrap");
+    const bar = document.getElementById("contribExistingBar");
+    if (!wrap || !bar) return;
+    bar.textContent = "";
+    const contribs = grp && Array.isArray(grp.contributions) ? grp.contributions : [];
+    if (!contribs.length) {
+      wrap.classList.add("hidden");
+      return;
+    }
+    contribs.forEach((c) => {
+      const chip = document.createElement("span");
+      chip.className = "contrib-existing-chip";
+      const dot = document.createElement("i");
+      dot.className = "contrib-existing-dot";
+      const cm = getColorMeta(c.color || "default");
+      dot.style.background = (cm && cm.swatch) || "#ff4d6d";
+      const fm = getFlowerMeta(c.flower || "velvet_rose");
+      const txt = document.createElement("span");
+      txt.textContent = `${c.name || "Sahabat"} · ${fm.short || fm.name}`;
+      chip.appendChild(dot);
+      chip.appendChild(txt);
+      bar.appendChild(chip);
+    });
+    wrap.classList.remove("hidden");
+  }
+
+  function stopGroupSpotlightTour() {
+    if (groupSpotlightTimer) {
+      clearInterval(groupSpotlightTimer);
+      groupSpotlightTimer = null;
+    }
+  }
+
+  function updateSpotlightCard(idx) {
+    const card = document.getElementById("groupSpotlightCard");
+    if (!card || !activeGroup) return;
+    const contribs = Array.isArray(activeGroup.contributions) ? activeGroup.contributions : [];
+    if (idx < 0 || idx >= contribs.length) {
+      card.hidden = true;
+      card.classList.add("hidden");
+      return;
+    }
+    const c = contribs[idx];
+    const fm = getFlowerMeta(c.flower || "velvet_rose");
+    const cntEl = document.getElementById("groupSpotCounter");
+    const nmEl = document.getElementById("groupSpotName");
+    const metaEl = document.getElementById("groupSpotMeta");
+    const msgEl = document.getElementById("groupSpotMsg");
+    if (cntEl) cntEl.textContent = `${idx + 1} / ${contribs.length}`;
+    if (nmEl) nmEl.textContent = String(c.name || "Sahabat");
+    if (metaEl) metaEl.textContent = `${fm.short || fm.name} · ${String(c.word || "BLOOM").toUpperCase()}`;
+    if (msgEl) msgEl.textContent = String(c.message || "");
+    card.hidden = false;
+    card.classList.remove("hidden");
+  }
+
   function applyGroupBouquetVisuals(grp) {
     if (!grp) return;
     const contribs = Array.isArray(grp.contributions) ? grp.contributions : [];
@@ -12286,11 +12538,11 @@
     state.arrangement = "bouquet";
     state.wrapPaper = validId(grp.wrap_paper, WRAP_META, "velvet_maroon");
     state.world = grp.world_theme === "land" || grp.world_theme === "underwater" ? grp.world_theme : "sky";
-    state.stemCount = n >= 8 ? 12 : n >= 4 ? 7 : n >= 2 ? 3 : 1;
+    state.stemCount = Math.max(1, n);
     state.flower = n > 0 ? validId(contribs[0].flower, FLOWER_META, "velvet_rose") : "velvet_rose";
     state.secondaryFlower = n > 1 ? validId(contribs[1].flower, FLOWER_META, "none") : "none";
     state.filler = n > 0 ? "babys_breath" : "none";
-    state.color = n > 0 ? validId(contribs[n - 1].color, COLOR_META, "default") : "default";
+    state.color = n > 0 ? validId(contribs[0].color, COLOR_META, "default") : "default";
     state.word = "TOGETHER";
     state.dnaOpen = 1.0;
     state.dnaScale = 1.0;
@@ -12301,39 +12553,49 @@
     simTime = Math.max(simTime, 4.6);
   }
 
-  function focusGroupContributor(idx) {
+  function focusGroupContributor(idx, opts = {}) {
     if (!activeGroup) return;
     const contribs = Array.isArray(activeGroup.contributions) ? activeGroup.contributions : [];
     const focusBar = document.getElementById("groupFocusBar");
     const focusLbl = document.getElementById("groupFocusLabel");
-    if (idx < 0 || idx >= contribs.length || idx === activeGroupFocusIdx) {
+    if (idx < 0 || idx >= contribs.length || (!opts.keepOpen && idx === activeGroupFocusIdx)) {
+      stopGroupSpotlightTour();
       activeGroupFocusIdx = -1;
+      targetGroupYaw = null;
       if (focusBar) focusBar.classList.add("hidden");
-      applyGroupBouquetVisuals(activeGroup);
+      updateSpotlightCard(-1);
       renderGroupHud(activeGroup);
       return;
     }
     activeGroupFocusIdx = idx;
     const c = contribs[idx];
     const fm = getFlowerMeta(c.flower || "velvet_rose");
-    state.arrangement = "single";
-    state.stemCount = 1;
-    state.flower = validId(c.flower, FLOWER_META, "velvet_rose");
-    state.secondaryFlower = "none";
-    state.filler = "none";
-    state.color = validId(c.color, COLOR_META, "default");
-    state.word = clampText(c.word || c.name || "BLOOM", 16).toUpperCase() || "BLOOM";
-    state.dnaOpen = 1.0;
-    state.dnaScale = 1.0;
-    userYaw = 0;
-    rebuildGeometry();
-    rebuildThemeAssets();
-    resetEffects();
-    simTime = Math.max(simTime, 4.6);
+    // Keep the FULL phyllotaxis bouquet visible & smoothly rotate camera to the spotlighted bloom
+    const anchor = flower && Array.isArray(flower.groupAnchors) ? flower.groupAnchors[idx] : null;
+    targetGroupYaw = anchor ? -anchor.angle : 0;
     if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
     if (focusLbl) focusLbl.textContent = `Menyorot: ${String(c.name || "Sahabat")} · ${fm.short || fm.name}`;
     if (focusBar) focusBar.classList.remove("hidden");
+    updateSpotlightCard(idx);
     renderGroupHud(activeGroup);
+  }
+
+  function startGroupSpotlightTour() {
+    if (!activeGroup) return;
+    const contribs = Array.isArray(activeGroup.contributions) ? activeGroup.contributions : [];
+    if (!contribs.length) {
+      showToast("Tambahkan kuntum bunga dulu untuk memulai sorotan");
+      return;
+    }
+    stopGroupSpotlightTour();
+    const startIdx = activeGroupFocusIdx >= 0 ? (activeGroupFocusIdx + 1) % contribs.length : 0;
+    focusGroupContributor(startIdx, { keepOpen: true });
+    groupSpotlightTimer = setInterval(() => {
+      if (!groupMode || !activeGroup) { stopGroupSpotlightTour(); return; }
+      const list = Array.isArray(activeGroup.contributions) ? activeGroup.contributions : [];
+      if (!list.length) { stopGroupSpotlightTour(); return; }
+      focusGroupContributor((activeGroupFocusIdx + 1) % list.length, { keepOpen: true });
+    }, 4200);
   }
 
   function renderContributorItems(targetEl, contribs, interactive = false) {
@@ -12417,6 +12679,30 @@
 
   const btnGroupViewAllEl = document.getElementById("btnGroupViewAll");
   if (btnGroupViewAllEl) btnGroupViewAllEl.addEventListener("click", () => focusGroupContributor(-1));
+  const btnGroupSpotlightToggle = document.getElementById("btnGroupSpotlightToggle");
+  if (btnGroupSpotlightToggle) btnGroupSpotlightToggle.addEventListener("click", () => {
+    if (groupSpotlightTimer) {
+      focusGroupContributor(-1);
+    } else {
+      startGroupSpotlightTour();
+    }
+  });
+  const btnGroupSpotPrev = document.getElementById("btnGroupSpotPrev");
+  const btnGroupSpotNext = document.getElementById("btnGroupSpotNext");
+  const btnGroupSpotStop = document.getElementById("btnGroupSpotStop");
+  if (btnGroupSpotPrev) btnGroupSpotPrev.addEventListener("click", () => {
+    if (!activeGroup || !Array.isArray(activeGroup.contributions) || !activeGroup.contributions.length) return;
+    stopGroupSpotlightTour();
+    const len = activeGroup.contributions.length;
+    focusGroupContributor((activeGroupFocusIdx - 1 + len) % len, { keepOpen: true });
+  });
+  if (btnGroupSpotNext) btnGroupSpotNext.addEventListener("click", () => {
+    if (!activeGroup || !Array.isArray(activeGroup.contributions) || !activeGroup.contributions.length) return;
+    stopGroupSpotlightTour();
+    const len = activeGroup.contributions.length;
+    focusGroupContributor((activeGroupFocusIdx + 1) % len, { keepOpen: true });
+  });
+  if (btnGroupSpotStop) btnGroupSpotStop.addEventListener("click", () => focusGroupContributor(-1));
 
   function enterGroupMode(grp) {
     if (!grp) return;
@@ -12581,16 +12867,27 @@
     }
   });
 
-  if (btnGroupHome) btnGroupHome.addEventListener("click", enterLandingMode);
+  if (btnGroupHome) btnGroupHome.addEventListener("click", () => { stopGroupSpotlightTour(); stopContribPreview(); enterLandingMode(); });
   if (btnGroupAddStem) btnGroupAddStem.addEventListener("click", () => {
     if (!activeGroup) return;
     populateGroupSelects();
     if (inputContribMsg) inputContribMsg.value = "";
     if (typeof updateContribFlowerMeaning === "function") updateContribFlowerMeaning();
+    renderContribExistingBar(activeGroup);
     setModalOpen(groupContribModal, true);
+    startContribPreview();
   });
-  if (btnContribCancel) btnContribCancel.addEventListener("click", () => setModalOpen(groupContribModal, false));
-  if (groupContribModal) groupContribModal.addEventListener("click", (e) => { if (e.target === groupContribModal) setModalOpen(groupContribModal, false); });
+  if (contribFlowerSelect) contribFlowerSelect.addEventListener("change", () => {
+    if (groupContribModal && !groupContribModal.classList.contains("hidden")) startContribPreview();
+  });
+  if (contribColorSelect) contribColorSelect.addEventListener("change", () => {
+    if (groupContribModal && !groupContribModal.classList.contains("hidden")) startContribPreview();
+  });
+  if (inputContribWord) inputContribWord.addEventListener("input", () => {
+    if (groupContribModal && !groupContribModal.classList.contains("hidden")) startContribPreview();
+  });
+  if (btnContribCancel) btnContribCancel.addEventListener("click", () => { stopContribPreview(); setModalOpen(groupContribModal, false); });
+  if (groupContribModal) groupContribModal.addEventListener("click", (e) => { if (e.target === groupContribModal) { stopContribPreview(); setModalOpen(groupContribModal, false); } });
 
   if (btnContribSubmit) btnContribSubmit.addEventListener("click", async () => {
     if (!activeGroup) return;
@@ -12636,6 +12933,7 @@
     saveLocalGroup(updated);
     applyGroupBouquetVisuals(updated);
     renderGroupHud(updated);
+    stopContribPreview();
     setModalOpen(groupContribModal, false);
     setBtnLoading(btnContribSubmit, false);
     if (typeof spawnLanternBurst === "function") spawnLanternBurst(curCx, curCy, 6);
@@ -13986,6 +14284,7 @@
       stopOraclePreview();
       setModalOpen(oracleModal, false);
       setModalOpen(groupCreateModal, false);
+      stopContribPreview();
       setModalOpen(groupContribModal, false);
       setModalOpen(groupDeliveredModal, false);
       setModalOpen(wishComposeModal, false);

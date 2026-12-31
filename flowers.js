@@ -1145,10 +1145,12 @@
     }
   }
 
-  // Multi-Flower Companion Blooms & Filler Sprigs for Modular Bouquet Builder (1/3/7/12 stems)
-  function addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, crownRest, startY) {
+  // Multi-Flower Companion Blooms & Filler Sprigs for Modular Bouquet Builder (1/3/7/12 stems) + Group Phyllotaxis
+  function addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, crownRest, startY, opts = {}) {
     const cx = crownRest[0], cy = crownRest[1], cz = crownRest[2];
     const hasSec = Boolean(secondaryFlower && secondaryFlower !== "none");
+    const groupContributions = Array.isArray(opts.groupContributions) ? opts.groupContributions : null;
+    const groupAnchors = [];
 
     // Helper: sculpted layered mini-bloom oriented outward along hemisphere normal
     const pushMiniBloom = (bx, by, bz, nx, ny, nz, sc, mat, layers = 2, petalsPerLayer = 6) => {
@@ -1190,7 +1192,27 @@
       col.push(bx + fr.n[0] * 0.08 * sc, by + fr.n[1] * 0.08 * sc, bz + fr.n[2] * 0.08 * sc, fr.n[0], fr.n[1], fr.n[2], MAT_TIP, 0.98, 1.0, 0.65, bx, by, bz, 2.4, 3.4, "*");
     };
 
-    if (stemCount >= 3) {
+    if (groupContributions && groupContributions.length > 0) {
+      const n = groupContributions.length;
+      groupAnchors.push({ idx: 0, x: cx, y: cy, z: cz, angle: 0 });
+      const spreadStep = n > 12 ? 0.36 : 0.42;
+      const bloomSc = n > 12 ? 0.78 : (n > 6 ? 0.88 : 0.96);
+      const layers = n > 12 ? 2 : 2;
+      const ppl = n > 12 ? 5 : 6;
+      for (let k = 1; k < n; k++) {
+        const a = k * GOLDEN_ANGLE;
+        const r = Math.min(1.88, spreadStep * Math.sqrt(k));
+        const domeY = -0.05 - 0.18 * Math.sqrt(k);
+        const tiltOut = Math.min(0.95, 0.28 + 0.15 * Math.sqrt(k));
+        const bx = cx + Math.cos(a) * r;
+        const by = cy + domeY;
+        const bz = cz + Math.sin(a) * r;
+        const [nx, ny, nz] = norm3(Math.cos(a) * tiltOut, 0.92, Math.sin(a) * tiltOut);
+        const mat = k % 3 === 1 ? MAT_PETAL_ALT : (k % 3 === 2 ? MAT_GOLD : MAT_PETAL);
+        pushMiniBloom(bx, by, bz, nx, ny, nz, bloomSc, mat, layers, ppl);
+        groupAnchors.push({ idx: k, x: bx, y: by, z: bz, angle: a });
+      }
+    } else if (stemCount >= 3) {
       const totalExtra = stemCount - 1;
       const ringSpecs = stemCount === 3
         ? [{ n: 2, r: 0.78, dy: -0.14, sc: 1.05, tilt: 0.56 }]
@@ -1258,6 +1280,72 @@
         }
       }
     }
+    return groupAnchors;
+  }
+
+  // Dual-Bloom Sanctuary Partner Plant (Pasangan B on right side of Taman Berdua)
+  function addDualGardenPartnerPlant(col, stageInfo, stemStartY, tipY) {
+    const ox = 0.78, oz = 0.04;
+    const hScale = clamp(Number.isFinite(stageInfo.stemHeightScale) ? stageInfo.stemHeightScale : 1.0, 0.25, 1.15);
+    const dnaScale = clamp(Number.isFinite(stageInfo.dnaScale) ? stageInfo.dnaScale : 0.9, 0.36, 1.18);
+    const dnaOpen = clamp(Number.isFinite(stageInfo.dnaOpen) ? stageInfo.dnaOpen : 0.8, 0.15, 1.0);
+    const stageNum = Math.max(1, Number(stageInfo.stage) || 1);
+
+    const leaves = stageNum <= 2
+      ? [[0.58, 0.4, 0.36, 0.14, 0.15, 0.10], [0.68, 3.2, 0.34, 0.13, 0.14, 0.10]]
+      : [[0.42, 0.2, 0.86, 0.26, 0.24, 0.30], [0.66, 2.8, 0.78, 0.23, 0.22, 0.28]];
+    const pTip = addCurvedStem(col, {
+      ox, oz, startY: stemStartY, tipY,
+      curveX: -0.10 * hScale, curveZ: 0.03 * hScale,
+      baseRad: 0.048, swell: 0.06,
+      leaves,
+    });
+    if (stageInfo.seedMound) {
+      addSeedSoilMound(col, ox, stemStartY, oz, hScale <= 0.35 ? 0.96 : 0.84);
+    }
+
+    const pushMiniBloomAt = (bx, by, bz, sc, openVal, matMain, layers, ppl) => {
+      for (let l = 0; l < layers; l++) {
+        const tiltBase = 0.22 + (0.68 * openVal) + l * 0.24;
+        const rMax = (l === 0 ? 0.32 : 0.48) * sc;
+        const cnt = ppl + l * 2;
+        for (let k = 0; k < cnt; k++) {
+          const a = (TAU * k) / cnt + l * 0.54;
+          for (let iu = 0; iu < 5; iu++) {
+            const u = (iu + 1) / 5;
+            const wSpread = Math.sin(u * Math.PI * 0.86) * (l === 0 ? 0.14 : 0.18) * sc;
+            for (const v of [-0.7, 0, 0.7]) {
+              const lr = 0.04 * sc + u * rMax * Math.sin(tiltBase);
+              const ly = u * rMax * Math.cos(tiltBase) - u * u * 0.08 * sc * openVal;
+              const lw = v * wSpread;
+              const px = bx + Math.cos(a) * lr - Math.sin(a) * lw;
+              const py = by + ly;
+              const pz = bz + Math.sin(a) * lr + Math.cos(a) * lw;
+              col.push(px, py, pz, Math.cos(a) * 0.7, 0.72, Math.sin(a) * 0.7, matMain, u > 0.76 ? 0.95 : 0.46 + 0.34 * u, 0.7 + 0.3 * u, 0.75, bx, by - 0.1, bz, 2.2, 3.6, u > 0.82 ? "*" : "o");
+            }
+          }
+        }
+      }
+      col.push(bx, by + 0.12 * sc, bz, 0, 1, 0, MAT_TIP, 0.98, 1.0, 0.75, bx, by, bz, 2.4, 3.8, "*");
+    };
+
+    pushMiniBloomAt(pTip[0], pTip[1], pTip[2], dnaScale * 1.12, dnaOpen, MAT_PETAL_ALT, stageNum >= 3 ? 3 : 2, stageNum >= 3 ? 7 : 5);
+
+    // Day 7+ (Stage 3+): Companion buds around both Partner A & Partner B
+    if (stageNum >= 3) {
+      const buds = stageNum >= 6
+        ? [[-1.32, tipY - 0.42, 0.25, 0.56], [1.34, tipY - 0.40, -0.22, 0.56], [-1.06, tipY - 0.65, -0.34, 0.48], [1.08, tipY - 0.62, 0.32, 0.48]]
+        : [[-1.24, tipY - 0.52, 0.22, 0.46], [1.26, tipY - 0.48, -0.20, 0.46]];
+      for (const [bx, by, bz, sc] of buds) {
+        const rootX = bx < 0 ? -0.78 : ox;
+        for (let s = 0; s < 8; s++) {
+          const u = s / 7;
+          col.push(rootX + (bx - rootX) * u, stemStartY + (by - stemStartY) * u, bz * u, 0, 0.8, 0.2, MAT_STEM, 0.24, 0.9, 0.35 + u * 0.4, rootX, stemStartY, 0, 1.0, 2.4);
+        }
+        pushMiniBloomAt(bx, by, bz, sc, Math.min(1.0, dnaOpen + 0.1), bx < 0 ? MAT_PETAL : MAT_PETAL_ALT, 2, 5);
+      }
+    }
+    return pTip;
   }
 
   // -------------------------------------------------------------------------
@@ -1267,6 +1355,8 @@
     const wrapPaper = opts.wrapPaper || "velvet_maroon";
     const ribbonStyle = opts.ribbonStyle || "classic_bow";
     const stemCount = opts.stemCount || 1;
+    const groupCount = Math.max(0, Number(opts.groupCount) || 0);
+    const wrapWidthScale = groupCount > 1 ? (1.0 + Math.min(0.62, (groupCount - 1) * 0.045)) : 1.0;
     if (arrangementId === "bouquet") {
       const rings = 28, segs = 36;
       const isFrosted = wrapPaper === "frosted";
@@ -1282,7 +1372,7 @@
           const a = (TAU * j) / segs;
           const backLift = Math.max(0, Math.sin(a)) * 0.46 * Math.pow(s, 1.35);
           const y = -2.18 + s * 2.46 + backLift;
-          const baseR = bouquetOuterRadius(-2.18 + s * 2.46);
+          const baseR = bouquetOuterRadius(-2.18 + s * 2.46) * wrapWidthScale;
           const pleat = Math.sin(a * (isTulle ? 12.0 : 9.0)) * 0.048 * Math.pow(s, 1.1);
           const r = baseR + pleat + backLift * 0.22;
           const isTrim = s > 0.90;
@@ -1305,7 +1395,7 @@
       }
       // Exact-calibrated Silk Ribbon waist band at y = -1.25
       const waistY = -1.25;
-      const waistR = bouquetOuterRadius(waistY) + 0.048;
+      const waistR = bouquetOuterRadius(waistY) * wrapWidthScale + 0.048;
       const bandRows = ribbonStyle === "wax_strap" ? [-1, 0, 1] : [-0.8, 0, 0.8];
       for (const row of bandRows) {
         const ry = waistY + row * 0.055;
@@ -1766,6 +1856,10 @@
     const filler = opts.filler || "none";
     const wrapPaper = opts.wrapPaper || "velvet_maroon";
     const ribbonStyle = opts.ribbonStyle || "classic_bow";
+    const groupContributions = Array.isArray(opts.groupContributions) && opts.groupContributions.length > 0
+      ? opts.groupContributions
+      : null;
+    const dualGarden = opts.dualGarden && typeof opts.dualGarden === "object" ? opts.dualGarden : null;
     const dna = opts.dna || {};
     const stemHeightScale = clamp(Number.isFinite(dna.stemHeightScale) ? dna.stemHeightScale : 1.0, 0.22, 1.15);
     const seedMound = Boolean(dna.seedMound);
@@ -1786,8 +1880,10 @@
     const isEnvelope = arrangementId === "envelope_bouquet";
     const isDome = arrangementId === "lantern_dome";
 
-    const multiScale = stemCount === 12 ? 0.58 : stemCount === 7 ? 0.68 : stemCount === 3 ? 0.80 : 1.0;
-    const stemOx = isBox ? -0.44 : 0;
+    const multiScale = groupContributions
+      ? (groupContributions.length >= 14 ? 0.62 : groupContributions.length >= 7 ? 0.72 : groupContributions.length >= 3 ? 0.82 : 0.96)
+      : (stemCount === 12 ? 0.58 : stemCount === 7 ? 0.68 : stemCount === 3 ? 0.80 : 1.0);
+    const stemOx = dualGarden ? -0.78 : (isBox ? -0.44 : 0);
     const stemOz = isBox ? -0.16 : 0;
     const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.08 : isEnvelope ? -1.96 : POOL_Y;
     const baseStemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
@@ -1795,7 +1891,7 @@
       ? baseStemTipY
       : stemStartY + (baseStemTipY - stemStartY) * stemHeightScale;
     const curveScale = stemHeightScale < 1.0 ? stemHeightScale : 1.0;
-    const stemCurveX = (isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04) * curveScale;
+    const stemCurveX = (dualGarden ? 0.08 : isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04) * curveScale;
     const stemCurveZ = (isSingle ? 0.09 : isBouquet ? 0.0 : 0.02) * curveScale;
     const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
     const swayMult = (isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0) * curveScale;
@@ -2558,9 +2654,20 @@
     if (seedMound) {
       addSeedSoilMound(col, stemOx, stemStartY, stemOz, stemHeightScale <= 0.35 ? 1.05 : stemHeightScale <= 0.70 ? 0.95 : 0.82);
     }
-    addVesselAndAddon(col, lidCol, arrangementId, addonId, stemTip, { wrapPaper, ribbonStyle, stemCount });
-    if (stemCount > 1 || filler !== "none") {
-      addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, stemTip, stemStartY);
+    let dualAnchors = null;
+    if (dualGarden) {
+      const partnerTip = addDualGardenPartnerPlant(col, dualGarden, stemStartY, stemTipY);
+      dualAnchors = { a: [stemTip[0], stemTip[1], stemTip[2]], b: [partnerTip[0], partnerTip[1], partnerTip[2]] };
+    }
+    addVesselAndAddon(col, lidCol, arrangementId, addonId, stemTip, {
+      wrapPaper,
+      ribbonStyle,
+      stemCount,
+      groupCount: groupContributions ? groupContributions.length : 0,
+    });
+    let groupAnchors = [];
+    if (groupContributions || stemCount > 1 || filler !== "none") {
+      groupAnchors = addMixBouquetBloomsAndFillers(col, stemCount, secondaryFlower, filler, stemTip, stemStartY, { groupContributions }) || [];
     }
 
     const foliage = col.finalize(stemTip);
@@ -2572,10 +2679,13 @@
     const dripWorld = [0, 0, 0], crown = [stemOx, stemStartY, stemOz];
     let cachedFull = false;
 
-    const camScale = (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0) * (stemCount >= 7 ? 0.94 : 1.0);
+    const grpScaleMul = groupContributions
+      ? (groupContributions.length >= 14 ? 0.76 : groupContributions.length >= 8 ? 0.82 : groupContributions.length >= 4 ? 0.88 : 0.92)
+      : 1.0;
+    const camScale = (dualGarden ? 0.82 : (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0)) * (stemCount >= 7 ? 0.94 : 1.0) * grpScaleMul;
 
     return {
-      foliage, lid, petalPool, camScale,
+      foliage, lid, petalPool, camScale, groupAnchors, dualAnchors,
       fCount, fDynPts, fRestNrm, fRim, fLens: stData.filLens,
       tCount, tDynPts, tRestNrm,
       dripWorld, crown,

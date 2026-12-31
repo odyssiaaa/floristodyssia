@@ -8897,3 +8897,243 @@ html, body {
     padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* =========================================================================
+   13. Group Bouquet Live 3D Preview, Spotlight Card & Mobile HUD Cleanup
+   ========================================================================= */
+.contrib-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.contrib-preview-ring {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 201, 139, 0.36);
+  background: radial-gradient(circle at 50% 44%, rgba(44, 14, 24, 0.9), rgba(10, 4, 8, 0.96) 72%);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), inset 0 0 22px rgba(243, 201, 139, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.contrib-preview-ring canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.contrib-preview-caption {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #f6dfb2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.contrib-existing-wrap {
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 190, 205, 0.16);
+  background: rgba(14, 4, 9, 0.72);
+}
+.contrib-existing-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mauve);
+  margin-bottom: 6px;
+}
+.contrib-existing-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.contrib-existing-bar::-webkit-scrollbar { display: none; }
+.contrib-existing-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--ivory);
+  border: 1px solid rgba(243, 214, 164, 0.24);
+  background: rgba(34, 9, 17, 0.78);
+  white-space: nowrap;
+}
+.contrib-existing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.group-spotlight-card {
+  width: min(420px, calc(100vw - 24px));
+  margin: 0 auto 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(243, 214, 164, 0.44);
+  background: linear-gradient(155deg, rgba(32, 8, 16, 0.92), rgba(12, 4, 9, 0.96));
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62), 0 0 24px rgba(243, 201, 139, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.group-spot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.group-spot-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: #f6dfb2;
+}
+.group-spot-nav {
+  display: inline-flex;
+  gap: 4px;
+}
+.group-spot-btn {
+  appearance: none;
+  border: 1px solid rgba(243, 214, 164, 0.28);
+  background: rgba(54, 14, 26, 0.62);
+  color: var(--ivory);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.group-spot-btn:hover {
+  border-color: #f6dfb2;
+  background: rgba(96, 20, 38, 0.8);
+}
+.group-spot-name {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ivory);
+  line-height: 1.15;
+}
+.group-spot-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(243, 214, 164, 0.86);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.group-spot-msg {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: rgba(248, 236, 238, 0.92);
+  margin: 2px 0 0;
+}
+
+.sheet-reset-btn {
+  color: #ff9eb5;
+  border-color: rgba(255, 77, 109, 0.34);
+}
+
+@media (max-width: 640px) {
+  /* Move 3 floating action buttons (Ulang, Lentera, Foto) out of middle screen to sleek bar above bottom dock */
+  #canvasQuickDock {
+    left: 50% !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%) !important;
+    flex-direction: row !important;
+    gap: 6px !important;
+    padding: 3px 6px !important;
+    border-radius: 999px !important;
+    border: 1px solid rgba(243, 201, 139, 0.24) !important;
+    background: rgba(16, 7, 12, 0.88) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52) !important;
+  }
+  #canvasQuickDock .canvas-fab {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 15px !important;
+  }
+  body.mobile-sheet-open #canvasQuickDock,
+  body.landing-mode #canvasQuickDock,
+  body.garden-mode #canvasQuickDock,
+  body.group-mode #canvasQuickDock,
+  body.wishes-mode #canvasQuickDock,
+  body.gift-mode #canvasQuickDock,
+  body.ui-hidden #canvasQuickDock {
+    display: none !important;
+  }
+
+  /* Unify mobile Studio sheet header: hide redundant drawer-head to reclaim ~35% space */
+  #studioDrawer:not(.sheet-minimized) .drawer-head {
+    display: none !important;
+  }
+  #studioDrawer .sheet-open-row {
+    padding: 4px 10px 6px !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+  #studioDrawer .sheet-open-btns {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    flex-shrink: 0;
+  }
+
+  /* Tidy Ruang Kenangan Berdua drawer tabs in one clean 4-col row (zero horizontal overflow) */
+  #gardenDrawer {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    border-radius: 20px 20px 0 0 !important;
+  }
+  #gardenDrawer .garden-drawer-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  #gardenDrawer .garden-dtab {
+    padding: 7px 4px !important;
+    font-size: 11px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #gardenDrawer .garden-drawer-body {
+    max-height: 46dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Group dock wraps cleanly on small phones */
+  .group-dock {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .group-dock .garden-dock-btn {
+    min-height: 40px;
+    font-size: 11.5px;
+    padding: 7px 8px;
+  }
+}

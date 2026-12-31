@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261266" />
+  <link rel="stylesheet" href="style.css?v=20261267" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -235,7 +235,8 @@
         <h2 class="entrance-title" data-i18n="entranceTitle">Abadikan Perasaan dalam Kelopak Cahaya yang Tak Pernah Layu</h2>
         <p class="entrance-sub" data-i18n="entranceSub">Rangkai buket bunga 3D kata-kata bercahaya dengan melodi, rawat taman harian bersama pasangan, atau pesan edisi Haute Couture.</p>
         <div class="entrance-quick-actions">
-          <button id="btnEntranceSelfLove" type="button" class="entrance-selflove-btn">🪞 Rangkai untuk Diri Sendiri</button>
+          <button id="btnEntranceHeroStudio" type="button" class="entrance-cta-primary" data-i18n="heroCtaPrimary">🌸 Rangkai &amp; Kirim Buket</button>
+          <button id="btnEntranceSelfLove" type="button" class="entrance-selflove-btn">🪞 Untuk Diri Sendiri</button>
         </div>
       </div>
       <div class="entrance-grid" role="navigation" aria-label="Pilih pengalaman Florist Odyssia">
@@ -509,6 +510,10 @@
                   <option value="underwater">Laut (Abyssal Biolume)</option>
                 </select>
               </label>
+              <div class="garden-field garden-field-full">
+                <span class="split-mini-label">Template Janji Cepat</span>
+                <div class="split-template-chips" id="gardenTemplateChips" role="group" aria-label="Template janji taman berdua"></div>
+              </div>
               <label class="garden-field garden-field-full">
                 <span>Janji / Pesan Hari Pertama (Opsional)</span>
                 <input id="inputGardenInitNote" type="text" maxlength="140" placeholder="Rawat bunga ini bersama setiap hari..." />
@@ -1846,6 +1851,7 @@
                   <option value="wisuda">Wisuda</option>
                   <option value="ulang_tahun">Ulang Tahun</option>
                   <option value="perpisahan">Perpisahan</option>
+                  <option value="anniversary">Anniversary</option>
                   <option value="lainnya">Momen Spesial Lainnya</option>
                 </select>
               </label>
@@ -2332,9 +2338,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261266"></script>
-  <script src="qr.js?v=20261266"></script>
-  <script src="audio.js?v=20261266"></script>
-  <script src="app.js?v=20261266"></script>
+  <script src="flowers.js?v=20261267"></script>
+  <script src="qr.js?v=20261267"></script>
+  <script src="audio.js?v=20261267"></script>
+  <script src="app.js?v=20261267"></script>
 </body>
 </html>

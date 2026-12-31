@@ -9609,3 +9609,440 @@ html, body {
     z-index: 5;
   }
 }
+
+/* ==========================================================================
+   Section 15 — 100% Luxury Mobile Overhaul (<= 768px & <= 480px)
+   Covers Landing Page, Header, Studio Bottom Sheet, Quick Dock & Split-Studio
+   ========================================================================== */
+
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body.modal-open #canvasQuickDock,
+body.landing-mode #btnEntranceSkip {
+  display: none !important;
+}
+
+/* Hero Dual CTA buttons (Desktop + Mobile base styling) */
+.entrance-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.entrance-cta-primary {
+  appearance: none;
+  border: 1px solid rgba(246, 212, 152, 0.58);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #9d1735 0%, #c8254a 58%, #9b1a38 100%);
+  color: #fff6ee;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  padding: 11px 22px;
+  min-height: 44px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(180, 28, 60, 0.42), inset 0 1px 0 rgba(255, 236, 206, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.entrance-cta-primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 30px rgba(200, 36, 74, 0.50), inset 0 1px 0 rgba(255, 240, 214, 0.36);
+}
+
+.entrance-selflove-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+/* Unified Luxury Mobile Experience (<= 768px) */
+@media (max-width: 768px) {
+  /* 1. Single-Row Precision Mobile Header (56px + safe-area-inset-top) */
+  #brandHud {
+    top: env(safe-area-inset-top) !important;
+    left: 12px !important;
+    height: 56px !important;
+    display: flex !important;
+    align-items: center !important;
+    max-width: calc(100vw - 170px) !important;
+    z-index: 30 !important;
+  }
+  .brand-logo-wrap {
+    width: 30px !important;
+    height: 30px !important;
+    flex-shrink: 0;
+  }
+  .brand-eyebrow,
+  .brand-home-pill {
+    display: none !important;
+  }
+  .brand-title {
+    font-size: 16px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .top-actions {
+    top: calc(env(safe-area-inset-top) + 8px) !important;
+    right: 10px !important;
+    height: 40px !important;
+    padding: 3px 4px !important;
+    gap: 4px !important;
+    max-width: calc(100vw - 126px) !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    border-radius: 999px !important;
+    background: rgba(14, 6, 10, 0.92) !important;
+    border: 1px solid rgba(232, 196, 136, 0.22) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+  #landingLangSwitcher,
+  #btnHeaderSend,
+  #audioPopover,
+  .auth-login-label,
+  .auth-user-name,
+  .dev-studio-label,
+  #muteLabel {
+    display: none !important;
+  }
+  .top-actions .icon-pill {
+    min-width: 34px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 8px !important;
+  }
+
+  /* 2. Landing Page Hero — Proportional & Above-the-Fold */
+  #maisonEntrance,
+  .maison-entrance {
+    padding: calc(64px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .entrance-shell {
+    width: 100% !important;
+    max-width: 560px !important;
+    margin: 0 auto !important;
+  }
+  .entrance-hero {
+    gap: 7px !important;
+    margin-bottom: 14px !important;
+    padding: 0 2px !important;
+  }
+  .entrance-logo-ring,
+  .entrance-logo-img {
+    width: 64px !important;
+    height: 64px !important;
+  }
+  .entrance-eyebrow {
+    font-size: 9.5px !important;
+    letter-spacing: 0.16em !important;
+    margin: 0 !important;
+  }
+  .weekly-bloom-badge {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    max-width: calc(100vw - 32px) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    padding: 5px 12px !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    border-radius: 999px !important;
+    margin: 0 auto !important;
+  }
+  .entrance-title {
+    font-size: clamp(1.45rem, 6vw, 2.2rem) !important;
+    line-height: 1.16 !important;
+    margin: 2px 0 !important;
+    text-wrap: balance;
+  }
+  .entrance-sub {
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    font-size: 12.5px !important;
+    line-height: 1.42 !important;
+    max-width: 46ch !important;
+    margin: 0 auto 2px !important;
+  }
+  .entrance-quick-actions {
+    display: grid !important;
+    grid-template-columns: 1.28fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 440px !important;
+    margin: 6px auto 0 !important;
+  }
+  .entrance-cta-primary,
+  .entrance-selflove-btn {
+    width: 100% !important;
+    min-height: 44px !important;
+    padding: 10px 10px !important;
+    font-size: 12.2px !important;
+    border-radius: 999px !important;
+    margin: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 3. Modern Uniform 6 Mode Cards (I - VI) */
+  .entrance-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+    max-width: 520px !important;
+    margin: 0 auto !important;
+  }
+  .portal-card {
+    width: 100% !important;
+    border-radius: 16px !important;
+    padding: 14px 16px !important;
+    background: linear-gradient(145deg, rgba(28, 11, 19, 0.92), rgba(13, 5, 9, 0.96)) !important;
+    border: 1px solid rgba(232, 196, 136, 0.22) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42) !important;
+  }
+  .portal-card.portal-primary {
+    border-color: rgba(243, 206, 145, 0.46) !important;
+    background: linear-gradient(145deg, rgba(84, 16, 36, 0.88), rgba(24, 7, 14, 0.96)) !important;
+  }
+  .portal-card:not(.portal-combo) {
+    display: grid !important;
+    grid-template-columns: 40px minmax(0, 1fr) 16px !important;
+    grid-template-rows: auto auto !important;
+    column-gap: 12px !important;
+    row-gap: 2px !important;
+    align-items: center !important;
+    min-height: 70px !important;
+    text-align: left !important;
+  }
+  .portal-card:not(.portal-combo) .portal-head {
+    grid-column: 1 !important;
+    grid-row: 1 / 3 !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .portal-card:not(.portal-combo) .portal-badge {
+    display: none !important;
+  }
+  .portal-card .portal-icon {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    background: rgba(184, 29, 58, 0.26) !important;
+    border: 1px solid rgba(243, 206, 145, 0.40) !important;
+    color: #f8dfb2 !important;
+    flex-shrink: 0 !important;
+  }
+  .portal-card:not(.portal-combo) .portal-title {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    font-size: 14.5px !important;
+    line-height: 1.24 !important;
+    margin: 0 !important;
+    color: #fbf0e8 !important;
+  }
+  .portal-card:not(.portal-combo) .portal-desc {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 1 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    color: rgba(243, 224, 214, 0.72) !important;
+  }
+  .portal-card:not(.portal-combo)::after {
+    content: "\203A";
+    grid-column: 3;
+    grid-row: 1 / 3;
+    font-size: 22px;
+    line-height: 1;
+    color: rgba(243, 206, 145, 0.74);
+    text-align: right;
+  }
+  .portal-card.portal-combo {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    text-align: left !important;
+  }
+  .portal-card.portal-combo .portal-head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    margin: 0 !important;
+  }
+  .portal-card.portal-combo .portal-desc {
+    margin: 0 !important;
+    font-size: 11.5px !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 1 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+  .portal-card.portal-combo .portal-combo-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-top: 2px !important;
+  }
+  .portal-card.portal-combo .portal-combo-btn {
+    min-height: 42px !important;
+    font-size: 12.5px !important;
+  }
+
+  /* 4. Contained Horizontal Scroll Bars (Zero Page Shift) */
+  #langSwitcher,
+  .menu-lang-row,
+  .cons-tabs,
+  .wishes-filter-bar,
+  .dev-tabs,
+  .studio-tabs,
+  .occasion-strip,
+  .recipe-summary-bar,
+  .segmented-tabs,
+  .dev-status-pills {
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    max-width: 100% !important;
+  }
+  #langSwitcher::-webkit-scrollbar,
+  .menu-lang-row::-webkit-scrollbar,
+  .cons-tabs::-webkit-scrollbar,
+  .wishes-filter-bar::-webkit-scrollbar,
+  .dev-tabs::-webkit-scrollbar,
+  .studio-tabs::-webkit-scrollbar,
+  .occasion-strip::-webkit-scrollbar,
+  .recipe-summary-bar::-webkit-scrollbar,
+  .segmented-tabs::-webkit-scrollbar,
+  .dev-status-pills::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  /* 5. Studio Kustomisasi Bottom Sheet (52dvh Half / 86dvh Expanded) */
+  #studioDrawer.sheet-half,
+  .studio-drawer.sheet-half {
+    height: 52dvh !important;
+    max-height: 52dvh !important;
+  }
+  #studioDrawer.sheet-expanded,
+  .studio-drawer.sheet-expanded {
+    height: 86dvh !important;
+    max-height: 86dvh !important;
+  }
+  #studioDrawer:not(.sheet-minimized) .drawer-head {
+    display: none !important;
+  }
+  #studioDrawer .sheet-open-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 6px 12px 8px !important;
+    gap: 8px !important;
+  }
+  #studioDrawer .sheet-open-label {
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    color: #fbf0e8 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #studioDrawer .sheet-cycle-btn {
+    min-height: 34px !important;
+    padding: 5px 10px !important;
+    font-size: 11.5px !important;
+    color: #f6e7dc !important;
+  }
+  #flowerGrid .flower-card,
+  #themeList .theme-card,
+  .holiday-strip .holiday-card,
+  .preset-strip .preset-card,
+  .hc-track .hc-card {
+    min-width: 132px !important;
+    min-height: 42px !important;
+  }
+  #studioDrawer .seg-tab,
+  #studioDrawer .choice-pill,
+  #studioDrawer .btn-primary,
+  #studioDrawer .btn-outline,
+  #studioDrawer .world-card {
+    min-height: 42px !important;
+  }
+
+  /* 6. Split-Studio Mobile 210px Preview & Generous Safe-Area Bottom */
+  .curtain .curtain-card.split-studio-card {
+    padding-bottom: calc(28px + env(safe-area-inset-bottom)) !important;
+  }
+  .split-preview-col {
+    height: 210px !important;
+    min-height: 210px !important;
+    max-height: 210px !important;
+    padding: 8px 10px !important;
+  }
+  .split-canvas-wrap {
+    height: 142px !important;
+  }
+  .split-canvas-wrap canvas {
+    max-height: 142px !important;
+  }
+}
+
+/* Extra-Compact Phone Tuning (<= 480px) */
+@media (max-width: 480px) {
+  .entrance-quick-actions {
+    gap: 6px !important;
+  }
+  .entrance-cta-primary,
+  .entrance-selflove-btn {
+    font-size: 11.5px !important;
+    padding: 9px 8px !important;
+  }
+  .portal-card:not(.portal-combo) {
+    padding: 12px 14px !important;
+    min-height: 64px !important;
+  }
+  .portal-card .portal-icon {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 12px !important;
+  }
+  .portal-card:not(.portal-combo) .portal-title {
+    font-size: 13.8px !important;
+  }
+}

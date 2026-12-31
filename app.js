@@ -106,6 +106,7 @@
       lastThrottledRenderMs = 0;
     }
     heavyModalOpen = anyOpen;
+    document.body.classList.toggle("modal-open", anyOpen);
   }
   function setModalOpen(el, open) {
     if (!el) return;
@@ -9787,6 +9788,32 @@
     if (gardenStudioPreview) gardenStudioPreview.refresh();
   });
 
+  const GARDEN_VOW_TEMPLATES = [
+    { label: "💍 Anniversary", word: "FOREVER", note: "Selamat anniversary, sayang. Terima kasih sudah selalu tumbuh bersamaku." },
+    { label: "🌙 LDR Rindu", word: "ALWAYS", note: "Walau jarak memisahkan kota kita, setiap siraman cahaya ini adalah rinduku." },
+    { label: "🌱 Janji Harian", word: "HOME", note: "Mari rawat cinta kecil kita setiap hari agar selalu hangat dan mekar abadi." },
+  ];
+
+  function renderGardenTemplateChips() {
+    const wrap = document.getElementById("gardenTemplateChips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    GARDEN_VOW_TEMPLATES.forEach((tpl) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "split-template-chip";
+      btn.textContent = tpl.label;
+      btn.addEventListener("click", () => {
+        if (inputGardenWord) inputGardenWord.value = tpl.word;
+        if (inputGardenInitNote) inputGardenInitNote.value = tpl.note;
+        wrap.querySelectorAll(".split-template-chip").forEach((c) => c.classList.toggle("active", c === btn));
+        updateGardenLiveSummary();
+        if (gardenStudioPreview) gardenStudioPreview.refresh();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
   function openGardenCreateModal() {
     if (inputGardenPartnerA && !inputGardenPartnerA.value.trim() && currentAuthUser) {
       const meta = currentAuthUser.user_metadata || {};
@@ -9871,6 +9898,7 @@
       });
     }
     switchGardenTab("1");
+    renderGardenTemplateChips();
     updateGardenLiveSummary();
     if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
     setModalOpen(gardenCreateModal, true);
@@ -13262,6 +13290,11 @@
       { label: "🚀 Sukses di Tempat Baru", title: "Sukses Selalu, {r}!", msg: "Selamat terbang lebih tinggi di tempat baru. Kami selalu mendukungmu dari jauh!" },
       { label: "💌 Jangan Lupa Kami", title: "Sampai Jumpa Lagi, {r}", msg: "Ini bukan akhir, hanya jeda menuju pertemuan berikutnya. Kabari kami selalu ya!" },
     ],
+    anniversary: [
+      { label: "💍 Happy Anniversary", title: "Happy Anniversary, {r}!", msg: "Terima kasih telah berjalan sejauh ini bersama. Semoga cinta dan doa baik selalu mekar." },
+      { label: "🌹 Terima Kasih Bertahan", title: "Untuk {r} di Hari Spesial", msg: "Setiap momen bersamamu adalah hadiah terindah. Semoga makin hangat di tahun-tahun depan." },
+      { label: "✨ Selamanya Bersama", title: "Rayakan Cinta {r}", msg: "Dari hari pertama hingga hari ini, terima kasih selalu menjadi rumah yang menenangkan." },
+    ],
     lainnya: [
       { label: "💐 Terima Kasih", title: "Terima Kasih, {r}", msg: "Sebuket rasa terima kasih dari kami semua atas kebaikan dan ketulusanmu selama ini." },
       { label: "🤍 Semangat Selalu", title: "Peluk Hangat untuk {r}", msg: "Apapun yang sedang kamu hadapi, ingat bahwa kamu tidak sendirian. Semangat terus ya!" },
@@ -14367,6 +14400,10 @@
     showToast(`⏳ Time-Capsule dijadwalkan dibuka ${days} hari lagi!`);
   }
 
+  const btnEntranceHeroStudio = document.getElementById("btnEntranceHeroStudio");
+  if (btnEntranceHeroStudio) {
+    btnEntranceHeroStudio.addEventListener("click", () => enterStudioMode());
+  }
   if (btnEntranceSelfLove) {
     btnEntranceSelfLove.addEventListener("click", () => activateSelfLoveMode(true));
   }

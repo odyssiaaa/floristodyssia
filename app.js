@@ -9374,6 +9374,7 @@
     document.body.classList.remove("landing-mode");
     document.body.classList.add("garden-mode");
     setModalOpen(maisonEntrance, false);
+    if (typeof stopGardenStudioPreview === "function") stopGardenStudioPreview();
     setModalOpen(gardenCreateModal, false);
     setModalOpen(gardenHud, true);
 
@@ -9423,6 +9424,369 @@
     return false;
   }
 
+  // --- Split-Studio Interactive 3D Preview Engine (shared by Taman Berdua & Buket Rame-Rame) ---
+  let gardenStudioPreview = null;
+  let groupStudioPreview = null;
+  function stopGardenStudioPreview() {
+    if (gardenStudioPreview) gardenStudioPreview.stop();
+  }
+  function stopGroupStudioPreview() {
+    if (groupStudioPreview) groupStudioPreview.stop();
+  }
+
+  const SPLIT_WORLD_LABELS = {
+    sky: "Langit Senja",
+    land: "Taman Darat",
+    underwater: "Laut Biolume",
+  };
+
+  function getWorldBackdropStops(worldId) {
+    if (worldId === "land") return ["rgba(104, 168, 112, 0.24)", "rgba(232, 188, 108, 0.14)", "rgba(8, 10, 6, 0)"];
+    if (worldId === "underwater") return ["rgba(48, 178, 224, 0.28)", "rgba(112, 232, 240, 0.14)", "rgba(4, 12, 22, 0)"];
+    return ["rgba(224, 94, 128, 0.24)", "rgba(243, 201, 139, 0.16)", "rgba(10, 4, 8, 0)"];
+  }
+
+  function createInteractiveStudioPreview(opts) {
+    const { canvasEl, modalEl, auraEl, getConfig, onOverlayDraw } = opts;
+    let rafId = 0;
+    let running = false;
+    let yaw = 0.34;
+    let pitch = -0.18;
+    let dragging = false;
+    let lastPx = 0;
+    let lastPy = 0;
+    let sceneCache = null;
+    let startTime = 0;
+    const rMat = new Float32Array(9);
+
+    function bindDrag() {
+      if (!canvasEl || canvasEl.dataset.splitDragBound === "1") return;
+      canvasEl.dataset.splitDragBound = "1";
+      canvasEl.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        lastPx = e.clientX;
+        lastPy = e.clientY;
+        try { canvasEl.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      canvasEl.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastPx;
+        const dy = e.clientY - lastPy;
+        lastPx = e.clientX;
+        lastPy = e.clientY;
+        yaw += dx * 0.011;
+        pitch = clamp(pitch + dy * 0.008, -0.65, 0.45);
+      });
+      const endDrag = () => { dragging = false; };
+      canvasEl.addEventListener("pointerup", endDrag);
+      canvasEl.addEventListener("pointercancel", endDrag);
+    }
+
+    function buildScene() {
+      const cfg = getConfig();
+      const flId = validId(cfg.flowerId, FLOWER_META, "peony_higanbana");
+      const clId = validId(cfg.colorId || "default", COLOR_META, "default");
+      const arrId = cfg.arrangementId || "single";
+      const wrapPaper = cfg.wrapPaper || "velvet_maroon";
+      const worldId = cfg.worldId || "sky";
+      const wordStr = String(cfg.word || "BLOOM").trim().toUpperCase().slice(0, 16) || "BLOOM";
+      const flObj = buildSceneGeometry(flId, arrId, "none", {
+        wrapPaper,
+        ribbonColor: cfg.ribbonColor || "gold",
+        ribbonStyle: cfg.ribbonStyle || "classic",
+        stemCount: cfg.stemCount || 1,
+        secondaryFlower: cfg.secondaryFlower || "none",
+        filler: cfg.filler || "none",
+        dna: cfg.dna || { open: 1.0, scale: 1.0 },
+        dualGarden: cfg.dualGarden || null,
+      });
+      const palBuilt = buildPalettes(flId, clId, "blood_moon", arrId, "none", {
+        wrapPaper,
+        ribbonColor: cfg.ribbonColor || "gold",
+        secondaryFlower: cfg.secondaryFlower || "none",
+      });
+      const pals = palBuilt.palettes || palBuilt;
+      const palMax = palBuilt.palMax || pals.map((arr) => (arr ? arr.length - 1 : 0));
+      const fSt = flObj.update(5.4);
+      const bounds = computeFlowerBounds(flObj, fSt);
+      const cm = getColorMeta(clId);
+      const accentHex = (cfg.accentHex) || (cm && cm.swatch) || "#e87896";
+      if (auraEl) {
+        const wStops = getWorldBackdropStops(worldId);
+        auraEl.style.background = `radial-gradient(circle, ${accentHex}90 0%, ${wStops[1]} 48%, transparent 74%)`;
+      }
+      sceneCache = { flObj, fSt, pals, palMax, bounds, worldId, wordStr, accentHex };
+    }
+
+    function stop() {
+      running = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function start() {
+      if (!canvasEl || typeof canvasEl.getContext !== "function") return;
+      const pCtx = canvasEl.getContext("2d");
+      if (!pCtx) return;
+      bindDrag();
+      buildScene();
+      if (running) return;
+      running = true;
+      startTime = performance.now();
+
+      const mob = isMobile();
+      const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 2);
+      const baseW = mob ? 300 : 420;
+      const pxSize = Math.max(300, Math.round(baseW * dpr));
+      canvasEl.width = pxSize;
+      canvasEl.height = pxSize;
+      const drawScale = pxSize / baseW;
+
+      const cw = mob ? 5.2 : 4.8;
+      const ch = mob ? 6.8 : 6.4;
+      const cols = Math.max(24, Math.floor(baseW / cw));
+      const rows = Math.max(24, Math.floor(baseW / ch));
+      const zb = createZBuffer(cols, rows);
+      const gridOx = Math.floor((baseW - cols * cw) * 0.5);
+      const gridOy = Math.floor((baseW - rows * ch) * 0.5);
+      const dlx = -0.35, dly = 0.65, dlz = -0.66;
+
+      function tick(now) {
+        if (!running) return;
+        if (modalEl && modalEl.classList.contains("hidden")) {
+          stop();
+          return;
+        }
+        if (!sceneCache) buildScene();
+        const { flObj, fSt, pals, palMax, bounds, worldId, wordStr } = sceneCache;
+        const tSec = (now - startTime) * 0.001;
+        if (!dragging) yaw += 0.011;
+
+        pCtx.setTransform(drawScale, 0, 0, drawScale, 0, 0);
+        pCtx.clearRect(0, 0, baseW, baseW);
+
+        // Soft world-tinted radial backdrop
+        const wStops = getWorldBackdropStops(worldId);
+        const bgGrad = pCtx.createRadialGradient(baseW * 0.5, baseW * 0.48, 8, baseW * 0.5, baseW * 0.5, baseW * 0.49);
+        bgGrad.addColorStop(0, wStops[0]);
+        bgGrad.addColorStop(0.55, wStops[1]);
+        bgGrad.addColorStop(1, wStops[2]);
+        pCtx.fillStyle = bgGrad;
+        pCtx.fillRect(0, 0, baseW, baseW);
+
+        buildRotMatrix(pitch, yaw, 0, rMat);
+        const safeR = clamp(bounds.maxRadius, 0.8, 5.8);
+        const autoCamDist = Math.max(4.6, safeR * 3.05);
+        const autoFov = (baseW * 0.36 * autoCamDist) / safeR;
+
+        beginZBufferFrame(zb);
+        const cam = {
+          rotM: rMat,
+          fov: autoFov,
+          cx: baseW * 0.5,
+          cy: baseW * 0.5,
+          targetX: bounds.centerX,
+          targetY: bounds.centerY,
+          targetZ: bounds.centerZ,
+          gridOx,
+          gridOy,
+          cellW: cw,
+          cellH: ch,
+          camDist: autoCamDist,
+        };
+
+        const fol = flObj.foliage;
+        const folStride = (mob && fol.count > 5500) ? 2 : 1;
+        for (let i = 0; i < fol.count; i += folStride) {
+          const k = i * 3;
+          plotPointToBuf(zb, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
+        }
+        const pp = flObj.petalPool;
+        if (fSt.hasPetals && pp) {
+          const pStride = (mob && pp.pCount > 4500) ? 2 : 1;
+          for (let i = 0; i < pp.pCount; i += pStride) {
+            const k = i * 3;
+            plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
+          }
+        }
+        if (fSt.hasFil) {
+          for (let i = 0; i < flObj.fCount; i++) {
+            const k = i * 3;
+            plotPointToBuf(zb, cam, flObj.fDynPts[k], flObj.fDynPts[k + 1], flObj.fDynPts[k + 2], flObj.fRestNrm[k], flObj.fRestNrm[k + 1], flObj.fRestNrm[k + 2], MAT_FILAMENT, flObj.fRim[i], 1.0, null, false);
+          }
+        }
+        if (fSt.hasTip) {
+          for (let i = 0; i < flObj.tCount; i++) {
+            const k = i * 3;
+            plotPointToBuf(zb, cam, flObj.tDynPts[k], flObj.tDynPts[k + 1], flObj.tDynPts[k + 2], flObj.tRestNrm[k], flObj.tRestNrm[k + 1], flObj.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
+          }
+        }
+
+        const wordLen = wordStr.length;
+        pCtx.font = `${mob ? 6.6 : 6.4}px "JetBrains Mono", Consolas, monospace`;
+        pCtx.textAlign = "center";
+        pCtx.textBaseline = "middle";
+        let lastCol = "";
+        for (let j = 0; j < zb.occCount; j++) {
+          const idx = zb.occList[j];
+          const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
+          const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
+          const ndotl = nx * dlx + ny * dly + nz * dlz;
+          const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
+          const lum = clamp((isP
+            ? (0.30 + 0.56 * Math.max(Math.abs(ndotl) * 0.45, ndotl)) * ao + 0.72 * rim
+            : (0.28 + 0.56 * Math.max(ndotl, 0.22) + 0.34 * rim) * ao) * 1.18 + 0.08, 0, 1);
+          const pal = pals[mat] || pals[MAT_PETAL];
+          if (!pal || !pal.length) continue;
+          const sIdx = clamp(Math.round(lum * (palMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
+          const col = pal[sIdx];
+          if (col !== lastCol) { pCtx.fillStyle = col; lastCol = col; }
+          const gx = idx % cols, gy = (idx / cols) | 0;
+          let chGlyph = zb.cellOv[idx];
+          if (chGlyph === null) {
+            if (isP && lum >= 0.46) {
+              const wp = (gx + gy) % (wordLen + 2);
+              chGlyph = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+            } else {
+              chGlyph = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
+            }
+          }
+          pCtx.fillText(chGlyph, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
+        }
+
+        if (typeof onOverlayDraw === "function") {
+          onOverlayDraw(pCtx, baseW, flObj, cam, tSec, sceneCache);
+        }
+
+        rafId = requestAnimationFrame(tick);
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    return {
+      start,
+      stop,
+      refresh() {
+        buildScene();
+        if (!running && modalEl && !modalEl.classList.contains("hidden")) start();
+      },
+    };
+  }
+
+  function switchGardenTab(step) {
+    const target = String(step) === "2" ? "2" : "1";
+    document.querySelectorAll("[data-garden-tab]").forEach((b) => {
+      const act = b.dataset.gardenTab === target;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", act ? "true" : "false");
+    });
+    const p1 = document.getElementById("gardenTabPanel1");
+    const p2 = document.getElementById("gardenTabPanel2");
+    if (p1) { p1.classList.toggle("hidden", target !== "1"); p1.classList.toggle("active", target === "1"); }
+    if (p2) { p2.classList.toggle("hidden", target !== "2"); p2.classList.toggle("active", target === "2"); }
+  }
+
+  function updateGardenLiveSummary() {
+    const pA = clampText(inputGardenPartnerA ? inputGardenPartnerA.value : "", 24) || "Kamu";
+    const pB = clampText(inputGardenPartnerB ? inputGardenPartnerB.value : "", 24) || "Pasangan";
+    const fid = validId(gardenFlowerSelect ? gardenFlowerSelect.value : "peony_higanbana", FLOWER_META, "peony_higanbana");
+    const fm = getFlowerMeta(fid);
+    const tn = GARDEN_TINTS.find((x) => x.id === selectedGardenTint) || GARDEN_TINTS[0];
+    const wd = gardenWorldSelect ? gardenWorldSelect.value : "sky";
+    const word = clampText(inputGardenWord ? inputGardenWord.value : "FOREVER", 18).toUpperCase() || "FOREVER";
+
+    const pairEl = document.getElementById("gardenSumPair");
+    const wordEl = document.getElementById("gardenSumWord");
+    const flEl = document.getElementById("gardenSumFlower");
+    const wdEl = document.getElementById("gardenSumWorld");
+    const stageEl = document.getElementById("gardenPreviewStage");
+    if (pairEl) pairEl.textContent = `${pA} & ${pB}`;
+    if (wordEl) wordEl.textContent = word;
+    if (flEl) flEl.textContent = `${fm.short || fm.name} · ${tn ? tn.name : "Velvet"}`;
+    if (wdEl) wdEl.textContent = SPLIT_WORLD_LABELS[wd] || "Langit Senja";
+    if (stageEl) stageEl.setAttribute("data-world", wd);
+  }
+
+  function ensureGardenStudioPreview() {
+    if (gardenStudioPreview) return gardenStudioPreview;
+    const canvasEl = document.getElementById("gardenStudioCanvas");
+    const auraEl = document.getElementById("gardenStudioAura");
+    gardenStudioPreview = createInteractiveStudioPreview({
+      canvasEl,
+      modalEl: gardenCreateModal,
+      auraEl,
+      getConfig: () => ({
+        flowerId: gardenFlowerSelect ? gardenFlowerSelect.value : "peony_higanbana",
+        colorId: selectedGardenTint || "default",
+        worldId: gardenWorldSelect ? gardenWorldSelect.value : "sky",
+        word: inputGardenWord ? inputGardenWord.value : "FOREVER",
+        arrangementId: "single",
+        dna: { open: 1.0, scale: 1.0 },
+        dualGarden: { stage: 4, stemHeightScale: 1.0, dnaScale: 0.96, dnaOpen: 0.94, seedMound: false },
+      }),
+      onOverlayDraw: (ctx, baseW, flObj, cam, tSec) => {
+        if (!flObj || !flObj.dualAnchors) return;
+        const proj = (pt) => {
+          const sx = pt[0] - cam.targetX;
+          const sy = pt[1] - cam.targetY;
+          const sz = pt[2] - cam.targetZ;
+          const rm = cam.rotM;
+          const rx = rm[0] * sx + rm[1] * sy + rm[2] * sz;
+          const ry = rm[3] * sx + rm[4] * sy + rm[5] * sz;
+          const rz = rm[6] * sx + rm[7] * sy + rm[8] * sz;
+          const zCam = cam.camDist + rz;
+          if (zCam <= 0.5) return null;
+          const sc = cam.fov / zCam;
+          return [cam.cx + rx * sc, cam.cy - ry * sc];
+        };
+        const pA = proj(flObj.dualAnchors.a);
+        const pB = proj(flObj.dualAnchors.b);
+        if (!pA || !pB) return;
+        const mx = (pA[0] + pB[0]) * 0.5;
+        const my = (pA[1] + pB[1]) * 0.5 - 32;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = "rgba(248, 210, 152, 0.28)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pA[0], pA[1]);
+        ctx.quadraticCurveTo(mx, my, pB[0], pB[1]);
+        ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+          const u = ((tSec * 0.34) + i / 8) % 1;
+          const inv = 1 - u;
+          const bx = inv * inv * pA[0] + 2 * inv * u * mx + u * u * pB[0];
+          const by = inv * inv * pA[1] + 2 * inv * u * my + u * u * pB[1];
+          const r = 1.8 + Math.sin(tSec * 4 + i * 1.7) * 0.8;
+          ctx.fillStyle = i % 2 === 0 ? "rgba(255, 214, 158, 0.86)" : "rgba(255, 138, 174, 0.82)";
+          ctx.beginPath();
+          ctx.arc(bx, by, r, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      },
+    });
+    return gardenStudioPreview;
+  }
+
+  document.querySelectorAll("[data-garden-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchGardenTab(btn.dataset.gardenTab));
+  });
+  const btnGardenTabNext = document.getElementById("btnGardenTabNext");
+  if (btnGardenTabNext) btnGardenTabNext.addEventListener("click", () => switchGardenTab("2"));
+  if (gardenWorldSelect) gardenWorldSelect.addEventListener("change", () => {
+    updateGardenLiveSummary();
+    if (gardenStudioPreview) gardenStudioPreview.refresh();
+  });
+  if (inputGardenPartnerA) inputGardenPartnerA.addEventListener("input", updateGardenLiveSummary);
+  if (inputGardenPartnerB) inputGardenPartnerB.addEventListener("input", updateGardenLiveSummary);
+  if (inputGardenWord) inputGardenWord.addEventListener("input", () => {
+    updateGardenLiveSummary();
+    if (gardenStudioPreview) gardenStudioPreview.refresh();
+  });
+
   function openGardenCreateModal() {
     if (inputGardenPartnerA && !inputGardenPartnerA.value.trim() && currentAuthUser) {
       const meta = currentAuthUser.user_metadata || {};
@@ -9448,6 +9812,8 @@
           if (gardenFlowerSelect) gardenFlowerSelect.value = fid;
           gardenSeedGrid.querySelectorAll(".garden-seed-card").forEach((c) => c.classList.toggle("active", c === btn));
           if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
+          updateGardenLiveSummary();
+          if (gardenStudioPreview) gardenStudioPreview.refresh();
         });
         gardenSeedGrid.appendChild(btn);
       });
@@ -9465,6 +9831,8 @@
           selectedGardenTint = tn.id;
           gardenTintGrid.querySelectorAll(".garden-tint-dot").forEach((c) => c.classList.toggle("active", c === dot));
           if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
+          updateGardenLiveSummary();
+          if (gardenStudioPreview) gardenStudioPreview.refresh();
         });
         gardenTintGrid.appendChild(dot);
       });
@@ -9502,18 +9870,23 @@
         gardenExistingList.appendChild(row);
       });
     }
+    switchGardenTab("1");
+    updateGardenLiveSummary();
     if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
     setModalOpen(gardenCreateModal, true);
+    ensureGardenStudioPreview().start();
   }
   document.querySelectorAll("[data-gword]").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (inputGardenWord) inputGardenWord.value = btn.dataset.gword || "FOREVER";
       if (typeof updateGardenSeedPhilosophy === "function") updateGardenSeedPhilosophy(false);
+      updateGardenLiveSummary();
+      if (gardenStudioPreview) gardenStudioPreview.refresh();
     });
   });
 
-  if (btnGardenModalClose) btnGardenModalClose.addEventListener("click", () => setModalOpen(gardenCreateModal, false));
-  if (gardenCreateModal) gardenCreateModal.addEventListener("click", (e) => { if (e.target === gardenCreateModal) setModalOpen(gardenCreateModal, false); });
+  if (btnGardenModalClose) btnGardenModalClose.addEventListener("click", () => { stopGardenStudioPreview(); setModalOpen(gardenCreateModal, false); });
+  if (gardenCreateModal) gardenCreateModal.addEventListener("click", (e) => { if (e.target === gardenCreateModal) { stopGardenStudioPreview(); setModalOpen(gardenCreateModal, false); } });
 
   if (doorStudio) doorStudio.addEventListener("click", enterStudioMode);
   if (doorGarden) doorGarden.addEventListener("click", openGardenCreateModal);
@@ -11795,6 +12168,300 @@
     return { centerX: cx, centerY: cy, centerZ: cz, maxRadius };
   }
 
+  const oracleGlowSpriteCache = new Map();
+  function getOracleGlowSprite(rgbStr) {
+    let sp = oracleGlowSpriteCache.get(rgbStr);
+    if (sp) return sp;
+    sp = document.createElement("canvas");
+    sp.width = 48;
+    sp.height = 48;
+    const sctx = sp.getContext("2d");
+    const g = sctx.createRadialGradient(24, 24, 1, 24, 24, 23);
+    g.addColorStop(0, `rgba(${rgbStr}, 1.0)`);
+    g.addColorStop(0.28, `rgba(${rgbStr}, 0.72)`);
+    g.addColorStop(0.62, `rgba(${rgbStr}, 0.20)`);
+    g.addColorStop(1, `rgba(${rgbStr}, 0.0)`);
+    sctx.fillStyle = g;
+    sctx.fillRect(0, 0, 48, 48);
+    if (oracleGlowSpriteCache.size > 64) oracleGlowSpriteCache.clear();
+    oracleGlowSpriteCache.set(rgbStr, sp);
+    return sp;
+  }
+
+  function hexToRgbTriplet(hexStr, fallback) {
+    const s = String(hexStr || "").trim();
+    if (s.startsWith("#") && s.length === 7) {
+      const r = parseInt(s.slice(1, 3), 16);
+      const g = parseInt(s.slice(3, 5), 16);
+      const b = parseInt(s.slice(5, 7), 16);
+      if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
+    }
+    const m = s.match(/rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+    if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+    return fallback || [240, 128, 152];
+  }
+
+  function buildNormalizedOracleModel(o) {
+    const oFlowerId = validId(o.flowerId, FLOWER_META, "peony_higanbana");
+    const oColorId = validId(o.luckyColorId, COLOR_META, "default");
+    const accentHex = /^#[0-9a-f]{6}$/i.test(String(o.luckyHex || "")) ? o.luckyHex : "#ff4d6d";
+    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.05 } });
+    const oPalBuilt = buildPalettes(oFlowerId, oColorId, "blood_moon", "single", "ring");
+    const oPals = oPalBuilt.palettes || oPalBuilt;
+    const oPalMax = oPalBuilt.palMax || oPals.map((arr) => (arr ? arr.length - 1 : 0));
+    const fSt = oFlower.update(5.4);
+    const fol = oFlower.foliage;
+    const pp = fSt.hasPetals ? oFlower.petalPool : null;
+
+    // Collect true bounds across ALL generated geometry points (stem, leaves, petals, berries, filaments, tips)
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    const scanBounds = (arr, cnt) => {
+      if (!arr || !cnt) return;
+      for (let i = 0; i < cnt; i++) {
+        const k = i * 3;
+        const x = arr[k], y = arr[k + 1], z = arr[k + 2];
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+      }
+    };
+    scanBounds(fol && fol.pts, fol ? fol.count : 0);
+    scanBounds(pp && pp.pPts, pp ? pp.pCount : 0);
+    scanBounds(fSt.hasFil ? oFlower.fDynPts : null, fSt.hasFil ? oFlower.fCount : 0);
+    scanBounds(fSt.hasTip ? oFlower.tDynPts : null, fSt.hasTip ? oFlower.tCount : 0);
+
+    if (!Number.isFinite(minX)) {
+      minX = -1; maxX = 1; minY = -1; maxY = 1; minZ = -1; maxZ = 1;
+    }
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+
+    // Subsample gently if huge so mobile stays 60fps
+    const folStride = (fol && fol.count > 4200) ? Math.ceil(fol.count / 3600) : 1;
+    const pStride = (pp && pp.pCount > 4500) ? Math.ceil(pp.pCount / 4000) : 1;
+    const filStride = (fSt.hasFil && oFlower.fCount > 900) ? 2 : 1;
+    const tipStride = 1;
+
+    const pxArr = [], pyArr = [], pzArr = [], nxArr = [], nyArr = [], nzArr = [], matArr = [], rimArr = [], aoArr = [];
+    const pushArr = (pts, nrm, mat, rim, ao, cnt, stride, fixedMat, fixedRim, fixedAo) => {
+      if (!pts || !cnt) return;
+      for (let i = 0; i < cnt; i += stride) {
+        const k = i * 3;
+        const x = pts[k], y = pts[k + 1], z = pts[k + 2];
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+        pxArr.push(x - cx); pyArr.push(y - cy); pzArr.push(z - cz);
+        nxArr.push(nrm ? nrm[k] : 0); nyArr.push(nrm ? nrm[k + 1] : 1); nzArr.push(nrm ? nrm[k + 2] : 0);
+        matArr.push(fixedMat !== null ? fixedMat : mat[i]);
+        rimArr.push(fixedRim !== null ? fixedRim : rim[i]);
+        aoArr.push(fixedAo !== null ? fixedAo : ao[i]);
+      }
+    };
+    if (fol) pushArr(fol.pts, fol.nrm, fol.mat, fol.rim, fol.ao, fol.count, folStride, null, null, null);
+    if (pp) pushArr(pp.pPts, pp.pNrm, pp.pMat, pp.pRim, pp.pAo, pp.pCount, pStride, null, null, null);
+    if (fSt.hasFil) pushArr(oFlower.fDynPts, oFlower.fRestNrm, null, oFlower.fRim, null, oFlower.fCount, filStride, MAT_FILAMENT, null, 1.0);
+    if (fSt.hasTip) pushArr(oFlower.tDynPts, oFlower.tRestNrm, null, null, null, oFlower.tCount, tipStride, MAT_TIP, 1.0, 1.0);
+
+    // Exact maximum Euclidean radius so EVERY point normalizes inside r <= 1.0
+    let maxRadius = 0.42;
+    for (let i = 0; i < pxArr.length; i++) {
+      const r = Math.hypot(pxArr[i], pyArr[i], pzArr[i]);
+      if (r > maxRadius) maxRadius = r;
+    }
+    const invR = 1.0 / maxRadius;
+    const count = pxArr.length;
+    const px = new Float32Array(count);
+    const py = new Float32Array(count);
+    const pz = new Float32Array(count);
+    const nx = new Float32Array(count);
+    const ny = new Float32Array(count);
+    const nz = new Float32Array(count);
+    const mat = new Uint8Array(count);
+    const rim = new Float32Array(count);
+    const ao = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      px[i] = pxArr[i] * invR;
+      py[i] = pyArr[i] * invR;
+      pz[i] = pzArr[i] * invR;
+      nx[i] = nxArr[i];
+      ny[i] = nyArr[i];
+      nz[i] = nzArr[i];
+      mat[i] = matArr[i];
+      rim[i] = rimArr[i];
+      ao[i] = aoArr[i];
+    }
+
+    // Pre-parse palette RGB strings for ultra-fast bright sprite rendering
+    const palRgb = oPals.map((arr) =>
+      Array.isArray(arr) ? arr.map((hex) => hexToRgbTriplet(hex, [255, 198, 210])) : [[255, 198, 210]]
+    );
+    const isKokina = oFlowerId === "kokina_bouquet";
+    return { count, px, py, pz, nx, ny, nz, mat, rim, ao, pals: oPals, palRgb, palMax: oPalMax, accentHex, isKokina, flowerId: oFlowerId };
+  }
+
+  function renderNormalizedOracleFlower(ctx, size, model, yaw, opts = {}) {
+    if (!ctx || !model) return;
+    const transparentBg = Boolean(opts.transparentBg);
+    const half = size * 0.5;
+    const scaleRatio = size / 360;
+    const targetRadius = 125 * scaleRatio;
+    const accentHex = model.accentHex || "#ff4d6d";
+    const pitch = -0.20;
+    const rMat = new Float32Array(9);
+    buildRotMatrix(pitch, yaw, 0, rMat);
+
+    ctx.clearRect(0, 0, size, size);
+
+    // 1. Deep backdrop & soft golden aura ring behind the flower
+    if (!transparentBg) {
+      const bg = ctx.createRadialGradient(half, half, 4 * scaleRatio, half, half, half * 0.98);
+      bg.addColorStop(0, "rgba(44, 18, 28, 0.90)");
+      bg.addColorStop(0.54, "rgba(18, 7, 13, 0.96)");
+      bg.addColorStop(1, "rgba(8, 3, 6, 0.0)");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(half, half, half * 0.98, 0, TAU);
+      ctx.fill();
+    }
+
+    // Soft glowing colored aura behind petals
+    const aura = ctx.createRadialGradient(half, half * 0.94, 6 * scaleRatio, half, half, targetRadius * 1.24);
+    aura.addColorStop(0, "rgba(255, 224, 172, 0.30)");
+    aura.addColorStop(0.38, `${accentHex}52`);
+    aura.addColorStop(0.75, "rgba(243, 201, 139, 0.10)");
+    aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(half, half, targetRadius * 1.24, 0, TAU);
+    ctx.fill();
+
+    // Champagne-gold halo rings
+    ctx.save();
+    ctx.strokeStyle = "rgba(243, 206, 145, 0.38)";
+    ctx.lineWidth = Math.max(1.2, 1.5 * scaleRatio);
+    ctx.beginPath();
+    ctx.arc(half, half, targetRadius * 1.12, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(243, 206, 145, 0.16)";
+    ctx.lineWidth = Math.max(1, 1.0 * scaleRatio);
+    ctx.beginPath();
+    ctx.arc(half, half, targetRadius * 0.96, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Project & bucket into 24 depth slices for O(N) back-to-front draw
+    const NUM_BINS = 24;
+    const bins = Array.from({ length: NUM_BINS }, () => []);
+    const { count, px, py, pz, nx, ny, nz, mat, rim, ao, palRgb, palMax, isKokina } = model;
+    const dlx = -0.35, dly = 0.68, dlz = -0.64;
+
+    const sxArr = new Float32Array(count);
+    const syArr = new Float32Array(count);
+    const lumArr = new Float32Array(count);
+    const szArr = new Float32Array(count);
+    const perspArr = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const x = px[i], y = py[i], z = pz[i];
+      const rx = rMat[0] * x + rMat[1] * y + rMat[2] * z;
+      const ry = rMat[3] * x + rMat[4] * y + rMat[5] * z;
+      const rz = rMat[6] * x + rMat[7] * y + rMat[8] * z;
+      const persp = 1.0 / (1.0 - rz * 0.22);
+      sxArr[i] = half + rx * targetRadius * persp;
+      syArr[i] = half - ry * targetRadius * persp; // Y-up: stem bottom, bloom top
+      perspArr[i] = persp;
+      szArr[i] = rz;
+
+      const rnx = rMat[0] * nx[i] + rMat[1] * ny[i] + rMat[2] * nz[i];
+      const rny = rMat[3] * nx[i] + rMat[4] * ny[i] + rMat[5] * nz[i];
+      const rnz = rMat[6] * nx[i] + rMat[7] * ny[i] + rMat[8] * nz[i];
+      const ndotl = rnx * dlx + rny * dly + rnz * dlz;
+      const m = mat[i];
+      const isPetal = m === MAT_PETAL || m === MAT_PETAL_ALT || m === MAT_TIP || m === MAT_GOLD;
+      const rawLum = isPetal
+        ? (0.42 + 0.56 * Math.max(Math.abs(ndotl) * 0.55, ndotl)) * ao[i] + 0.52 * rim[i]
+        : (0.34 + 0.54 * Math.max(ndotl, 0.26) + 0.36 * rim[i]) * ao[i];
+      lumArr[i] = clamp(rawLum * (isKokina && isPetal ? 1.32 : 1.18) + 0.10, 0, 1);
+
+      const bi = clamp(Math.floor(((rz + 1.05) / 2.10) * NUM_BINS), 0, NUM_BINS - 1);
+      bins[bi].push(i);
+    }
+
+    // 3. Pass A — Rich foliage, stem, and solid base dots back-to-front
+    for (let b = 0; b < NUM_BINS; b++) {
+      const bucket = bins[b];
+      for (let j = 0; j < bucket.length; j++) {
+        const i = bucket[j];
+        const m = mat[i];
+        const rgbList = palRgb[m] || palRgb[MAT_PETAL];
+        if (!rgbList || !rgbList.length) continue;
+        const pMax = palMax[m] ?? (rgbList.length - 1);
+        const lum = lumArr[i];
+        const sIdx = clamp(Math.round(lum * pMax), 0, rgbList.length - 1);
+        const c = rgbList[sIdx];
+        const isBrightPetal = m === MAT_PETAL || m === MAT_PETAL_ALT;
+        const isStemOrLeaf = m === MAT_STEM || m === MAT_LEAF;
+        const pScale = perspArr[i];
+        let rad = (isStemOrLeaf ? 2.5 : isBrightPetal ? (isKokina ? 3.6 : 2.9) : 2.2) * scaleRatio * pScale;
+        let r = c[0], g = c[1], bl = c[2];
+        if (isStemOrLeaf) {
+          // Lift emerald slightly so dark ruscus/leaves stay crisp against dark obsidian
+          r = Math.min(255, Math.round(r * 1.18 + 18));
+          g = Math.min(255, Math.round(g * 1.32 + 34));
+          bl = Math.min(255, Math.round(bl * 1.18 + 20));
+        } else if (isBrightPetal && isKokina) {
+          // Luminous crimson-scarlet winter kokina berries / petals
+          r = Math.min(255, Math.round(r * 1.25 + 48));
+          g = Math.min(255, Math.round(g * 1.05 + 22));
+          bl = Math.min(255, Math.round(bl * 1.08 + 28));
+        }
+        ctx.fillStyle = `rgb(${r},${g},${bl})`;
+        ctx.beginPath();
+        ctx.arc(sxArr[i], syArr[i], rad, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // 4. Pass B — Additive luminous radial gradients for petals, berries, gold & glowing stamen tips
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const glowStride = count > 3600 ? 3 : 2;
+    for (let i = 0; i < count; i++) {
+      const m = mat[i];
+      const isTip = m === MAT_TIP || m === MAT_GOLD;
+      const isPetal = m === MAT_PETAL || m === MAT_PETAL_ALT;
+      if (!isTip && (!isPetal || (i % glowStride !== 0))) continue;
+      const lum = lumArr[i];
+      if (!isTip && lum < 0.44) continue;
+      const rgbList = palRgb[m] || palRgb[MAT_PETAL];
+      const pMax = palMax[m] ?? (rgbList.length - 1);
+      const c = rgbList[clamp(Math.round(lum * pMax), 0, rgbList.length - 1)];
+      // Quantize RGB slightly so cached radial sprites maximize reuse & speed
+      const qr = Math.min(255, (Math.round(c[0] * 1.15) >> 4) << 4);
+      const qg = Math.min(255, (Math.round(c[1] * 1.15) >> 4) << 4);
+      const qb = Math.min(255, (Math.round(c[2] * 1.15) >> 4) << 4);
+      const sprite = getOracleGlowSprite(`${qr},${qg},${qb}`);
+      const gs = (isTip ? 11.5 : isKokina ? 14.5 : 10.5) * scaleRatio * perspArr[i];
+      ctx.globalAlpha = isTip ? 0.82 : (isKokina ? 0.28 : 0.18) * lum;
+      ctx.drawImage(sprite, sxArr[i] - gs, syArr[i] - gs, gs * 2, gs * 2);
+    }
+
+    // Subtle golden sparkle core kiss in upper-center of the bloom
+    const core = ctx.createRadialGradient(half, half * 0.90, 2, half, half * 0.90, targetRadius * 0.62);
+    core.addColorStop(0, "rgba(255, 234, 188, 0.22)");
+    core.addColorStop(0.55, `${accentHex}1c`);
+    core.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(half, half * 0.90, targetRadius * 0.62, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function startOraclePreview(o) {
     stopOraclePreview();
     if (!o) return;
@@ -11802,45 +12469,19 @@
     const auraEl = document.getElementById("oraclePreviewAura");
     const accentHex = /^#[0-9a-f]{6}$/i.test(String(o.luckyHex || "")) ? o.luckyHex : "#ff4d6d";
     if (auraEl) {
-      auraEl.style.background = `radial-gradient(circle, ${accentHex}bb 0%, rgba(243, 201, 139, 0.30) 46%, transparent 72%)`;
+      auraEl.style.background = `radial-gradient(circle, ${accentHex}cc 0%, rgba(243, 201, 139, 0.34) 46%, transparent 72%)`;
     }
     if (!canvasEl || typeof canvasEl.getContext !== "function") return;
     const pCtx = canvasEl.getContext("2d");
     if (!pCtx) return;
 
-    const mob = isMobile();
-    const dpr = Math.min(window.devicePixelRatio || 1, mob ? 1.5 : 2);
-    const cssW = Math.max(180, Math.round(canvasEl.clientWidth || 216));
-    const pxSize = Math.max(360, Math.round(cssW * dpr));
-    canvasEl.width = pxSize;
-    canvasEl.height = pxSize;
-    const drawScale = pxSize / cssW;
-    pCtx.setTransform(drawScale, 0, 0, drawScale, 0, 0);
+    // Force crisp 360x360 canvas with zero dependence on uncomputed clientWidth
+    const size = 360;
+    canvasEl.width = size;
+    canvasEl.height = size;
+    pCtx.setTransform(1, 0, 0, 1, 0, 0);
 
-    const oFlowerId = validId(o.flowerId, FLOWER_META, "peony_higanbana");
-    const oColorId = validId(o.luckyColorId, COLOR_META, "default");
-    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.04 } });
-    const oPalBuilt = buildPalettes(oFlowerId, oColorId, "blood_moon", "single", "ring");
-    const oPals = oPalBuilt.palettes || oPalBuilt;
-    const oPalMax = oPalBuilt.palMax || oPals.map((arr) => (arr ? arr.length - 1 : 0));
-    const fSt = oFlower.update(5.4);
-    const pp = oFlower.petalPool;
-    const bounds = computeFlowerBounds(oFlower, fSt);
-    const safeR = clamp(bounds.maxRadius, 0.7, 5.5);
-    const autoCamDist = Math.max(4.4, safeR * 3.0);
-    const autoFov = (cssW * 0.35 * autoCamDist) / safeR;
-
-    const cw = 4.4, ch = 5.9;
-    const cols = Math.max(24, Math.floor(cssW / cw));
-    const rows = Math.max(24, Math.floor(cssW / ch));
-    const zb = createZBuffer(cols, rows);
-    const gridOx = Math.floor((cssW - cols * cw) * 0.5);
-    const gridOy = Math.floor((cssW - rows * ch) * 0.5);
-    const rMat = new Float32Array(9);
-    const wordStr = String(o.energyWord || "BLOOM").trim().toUpperCase() || "BLOOM";
-    const wordLen = wordStr.length;
-    const dlx = -0.35, dly = 0.65, dlz = -0.66;
-    const petalStride = (mob && pp && pp.pCount > 6000) ? 2 : 1;
+    const model = buildNormalizedOracleModel(o);
     oraclePreviewState = { yaw: 0.35 };
 
     function tickPreview() {
@@ -11851,98 +12492,8 @@
         return;
       }
       oraclePreviewState.yaw += 0.015;
-      buildRotMatrix(-0.18, oraclePreviewState.yaw, 0, rMat);
-      beginZBufferFrame(zb);
-      const cam = {
-        rotM: rMat,
-        fov: autoFov,
-        cx: cssW * 0.5,
-        cy: cssW * 0.5,
-        targetX: bounds.centerX,
-        targetY: bounds.centerY,
-        targetZ: bounds.centerZ,
-        gridOx,
-        gridOy,
-        cellW: cw,
-        cellH: ch,
-        camDist: autoCamDist,
-      };
-      const fol = oFlower.foliage;
-      for (let i = 0; i < fol.count; i++) {
-        const k = i * 3;
-        plotPointToBuf(zb, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
-      }
-      if (fSt.hasPetals && pp) {
-        for (let i = 0; i < pp.pCount; i += petalStride) {
-          const k = i * 3;
-          plotPointToBuf(zb, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
-        }
-      }
-      if (fSt.hasFil) {
-        for (let i = 0; i < oFlower.fCount; i++) {
-          const k = i * 3;
-          plotPointToBuf(zb, cam, oFlower.fDynPts[k], oFlower.fDynPts[k + 1], oFlower.fDynPts[k + 2], oFlower.fRestNrm[k], oFlower.fRestNrm[k + 1], oFlower.fRestNrm[k + 2], MAT_FILAMENT, oFlower.fRim[i], 1.0, null, false);
-        }
-      }
-      if (fSt.hasTip) {
-        for (let i = 0; i < oFlower.tCount; i++) {
-          const k = i * 3;
-          plotPointToBuf(zb, cam, oFlower.tDynPts[k], oFlower.tDynPts[k + 1], oFlower.tDynPts[k + 2], oFlower.tRestNrm[k], oFlower.tRestNrm[k + 1], oFlower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
-        }
-      }
-
-      pCtx.clearRect(0, 0, cssW, cssW);
-      // Luminous core radial backdrop so every flower pops vividly in the preview circle
-      const coreGlow = pCtx.createRadialGradient(cssW * 0.5, cssW * 0.48, 4, cssW * 0.5, cssW * 0.5, cssW * 0.48);
-      coreGlow.addColorStop(0, "rgba(255, 224, 178, 0.24)");
-      coreGlow.addColorStop(0.45, `${accentHex}38`);
-      coreGlow.addColorStop(1, "rgba(8, 3, 6, 0)");
-      pCtx.fillStyle = coreGlow;
-      pCtx.fillRect(0, 0, cssW, cssW);
-
-      pCtx.font = '6.6px "JetBrains Mono", Consolas, monospace';
-      pCtx.textAlign = "center";
-      pCtx.textBaseline = "middle";
-      let lastCol = "";
-      for (let j = 0; j < zb.occCount; j++) {
-        const idx = zb.occList[j];
-        const mat = zb.cellMat[idx], rim = zb.cellRim[idx], ao = zb.cellAo[idx];
-        const nx = zb.cellNx[idx], ny = zb.cellNy[idx], nz = zb.cellNz[idx];
-        const ndotl = nx * dlx + ny * dly + nz * dlz;
-        const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.0);
-        const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
-        const rawLum = isP
-          ? (0.30 + 0.54 * Math.max(Math.max(0, ndotl), Math.max(0, -ndotl) * 0.45) + 0.26 * fresnel) * ao + 0.72 * rim
-          : (0.28 + 0.56 * Math.max(ndotl, 0.22) + 0.34 * rim) * ao;
-        const lum = clamp(rawLum * 1.18 + 0.08, 0, 1);
-        const pal = oPals[mat] || oPals[MAT_PETAL];
-        if (!pal || !pal.length) continue;
-        const sIdx = clamp(Math.round(lum * (oPalMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
-        const col = pal[sIdx];
-        if (col !== lastCol) { pCtx.fillStyle = col; lastCol = col; }
-        const gx = idx % cols, gy = (idx / cols) | 0;
-        let ch = zb.cellOv[idx];
-        if (ch === null) {
-          if (isP && lum >= 0.42) {
-            const wp = (gx + gy) % (wordLen + 2);
-            ch = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-          } else {
-            ch = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-          }
-        }
-        pCtx.fillText(ch, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
-      }
-
-      // Subtle additive bloom kiss in center
-      pCtx.save();
-      pCtx.globalCompositeOperation = "lighter";
-      const bloom = pCtx.createRadialGradient(cssW * 0.5, cssW * 0.48, 2, cssW * 0.5, cssW * 0.48, cssW * 0.36);
-      bloom.addColorStop(0, "rgba(255, 226, 176, 0.14)");
-      bloom.addColorStop(1, "rgba(0, 0, 0, 0)");
-      pCtx.fillStyle = bloom;
-      pCtx.fillRect(0, 0, cssW, cssW);
-      pCtx.restore();
-
+      pCtx.setTransform(1, 0, 0, 1, 0, 0);
+      renderNormalizedOracleFlower(pCtx, size, model, oraclePreviewState.yaw, { transparentBg: false });
       oraclePreviewRaf = requestAnimationFrame(tickPreview);
     }
     tickPreview();
@@ -11982,6 +12533,7 @@
     const today = getClientWibDateStr();
     if (oracleDateEyebrow) oracleDateEyebrow.textContent = `Oracle Harian · ${today}`;
     const saved = loadSavedOracleToday();
+    setModalOpen(oracleModal, true);
     if (saved) {
       renderOracleResult(saved);
     } else {
@@ -11991,7 +12543,6 @@
       if (oracleResultStage) oracleResultStage.classList.add("hidden");
       if (btnOracleDraw) btnOracleDraw.classList.remove("breaking");
     }
-    setModalOpen(oracleModal, true);
   }
 
   async function exportOracleStoryPng(o) {
@@ -12028,100 +12579,15 @@
       ectx.beginPath(); ectx.arc(sx, sy, sr, 0, TAU); ectx.fill();
     }
 
-    // Build and auto-frame the EXACT Oracle flower (including Winter Kokina / branching stems)
-    const oFlowerId = validId(o.flowerId, FLOWER_META, "peony_higanbana");
-    const oColorId = validId(o.luckyColorId, COLOR_META, "default");
-    const oFlower = buildSceneGeometry(oFlowerId, "single", "ring", { dna: { open: 1.0, scale: 1.04 } });
-    const oPalBuilt = buildPalettes(oFlowerId, oColorId, "blood_moon", "single", "ring");
-    const oPals = oPalBuilt.palettes || oPalBuilt;
-    const oPalMax = oPalBuilt.palMax || oPals.map((arr) => (arr ? arr.length - 1 : 0));
-    const fSt = oFlower.update(5.4);
-    const bounds = computeFlowerBounds(oFlower, fSt);
-    const safeR = clamp(bounds.maxRadius, 0.7, 5.5);
-    const showSize = 760;
-    const autoCamDist = Math.max(4.6, safeR * 3.0);
-    const autoFov = (showSize * 0.44 * autoCamDist) / safeR;
-    const cw = 8, ch = 10.5;
-    const cols = Math.floor(w / cw), rows = Math.floor((h * 0.62) / ch);
-    const expZbuf = createZBuffer(cols, rows);
-    const gridOx = Math.floor((w - cols * cw) * 0.5);
-    const gridOy = Math.floor((h * 0.04));
-    const rMat = new Float32Array(9);
-    buildRotMatrix(-0.18, 0.35, 0, rMat);
-    beginZBufferFrame(expZbuf);
-    const cam = {
-      rotM: rMat,
-      fov: autoFov,
-      cx: w * 0.5,
-      cy: h * 0.32,
-      targetX: bounds.centerX,
-      targetY: bounds.centerY,
-      targetZ: bounds.centerZ,
-      gridOx,
-      gridOy,
-      cellW: cw,
-      cellH: ch,
-      camDist: autoCamDist,
-    };
-    const fol = oFlower.foliage;
-    for (let i = 0; i < fol.count; i++) {
-      const k = i * 3;
-      plotPointToBuf(expZbuf, cam, fol.pts[k], fol.pts[k + 1], fol.pts[k + 2], fol.nrm[k], fol.nrm[k + 1], fol.nrm[k + 2], fol.mat[i], fol.rim[i], fol.ao[i], fol.ov[i], fol.mat[i] === MAT_GOLD);
-    }
-    if (fSt.hasPetals && oFlower.petalPool) {
-      const pp = oFlower.petalPool;
-      for (let i = 0; i < pp.pCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(expZbuf, cam, pp.pPts[k], pp.pPts[k + 1], pp.pPts[k + 2], pp.pNrm[k], pp.pNrm[k + 1], pp.pNrm[k + 2], pp.pMat[i], pp.pRim[i], pp.pAo[i], null, false);
-      }
-    }
-    if (fSt.hasFil) {
-      for (let i = 0; i < oFlower.fCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(expZbuf, cam, oFlower.fDynPts[k], oFlower.fDynPts[k + 1], oFlower.fDynPts[k + 2], oFlower.fRestNrm[k], oFlower.fRestNrm[k + 1], oFlower.fRestNrm[k + 2], MAT_FILAMENT, oFlower.fRim[i], 1.0, null, false);
-      }
-    }
-    if (fSt.hasTip) {
-      for (let i = 0; i < oFlower.tCount; i++) {
-        const k = i * 3;
-        plotPointToBuf(expZbuf, cam, oFlower.tDynPts[k], oFlower.tDynPts[k + 1], oFlower.tDynPts[k + 2], oFlower.tRestNrm[k], oFlower.tRestNrm[k + 1], oFlower.tRestNrm[k + 2], MAT_TIP, 1.0, 1.0, "*", true);
-      }
-    }
-
-    const wordStr = String(o.energyWord || "BLOOM").trim().toUpperCase() || "BLOOM";
-    const wordLen = wordStr.length;
-    const dlx = -0.35, dly = 0.65, dlz = -0.66;
-    ectx.font = '11.5px "JetBrains Mono", Consolas, monospace';
-    ectx.textAlign = "center";
-    ectx.textBaseline = "middle";
-    let lastCol = "";
-    for (let j = 0; j < expZbuf.occCount; j++) {
-      const idx = expZbuf.occList[j];
-      const mat = expZbuf.cellMat[idx], rim = expZbuf.cellRim[idx], ao = expZbuf.cellAo[idx];
-      const nx = expZbuf.cellNx[idx], ny = expZbuf.cellNy[idx], nz = expZbuf.cellNz[idx];
-      const ndotl = nx * dlx + ny * dly + nz * dlz;
-      const fresnel = Math.pow(clamp(1.0 - Math.abs(nz), 0, 1), 2.0);
-      const isP = mat === MAT_PETAL || mat === MAT_PETAL_ALT;
-      const lum = clamp((isP
-        ? (0.30 + 0.54 * Math.max(Math.max(0, ndotl), Math.max(0, -ndotl) * 0.45) + 0.26 * fresnel) * ao + 0.72 * rim
-        : (0.28 + 0.56 * Math.max(ndotl, 0.22) + 0.34 * rim) * ao) * 1.18 + 0.08, 0, 1);
-      const pal = oPals[mat] || oPals[MAT_PETAL];
-      if (!pal || !pal.length) continue;
-      const sIdx = clamp(Math.round(lum * (oPalMax[mat] ?? (pal.length - 1))), 0, pal.length - 1);
-      const col = pal[sIdx];
-      if (col !== lastCol) { ectx.fillStyle = col; lastCol = col; }
-      const gx = idx % cols, gy = (idx / cols) | 0;
-      let chGlyph = expZbuf.cellOv[idx];
-      if (chGlyph === null) {
-        if (isP && lum >= 0.42) {
-          const wp = (gx + gy) % (wordLen + 2);
-          chGlyph = wp < wordLen ? wordStr[wp] : ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-        } else {
-          chGlyph = ASCII_RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 0, RAMP_LEN - 1)];
-        }
-      }
-      ectx.fillText(chGlyph, gridOx + gx * cw + cw * 0.5, gridOy + gy * ch + ch * 0.5);
-    }
+    // Build and render the exact same normalized glowing 3D flower (including Winter Kokina)
+    const flowerSize = 720;
+    const flowerCanvas = document.createElement("canvas");
+    flowerCanvas.width = flowerSize;
+    flowerCanvas.height = flowerSize;
+    const flowerCtx = flowerCanvas.getContext("2d");
+    const oracleModel = buildNormalizedOracleModel(o);
+    renderNormalizedOracleFlower(flowerCtx, flowerSize, oracleModel, 0.38, { transparentBg: true });
+    ectx.drawImage(flowerCanvas, (w - flowerSize) * 0.5, h * 0.31 - flowerSize * 0.5, flowerSize, flowerSize);
 
     // Subtle dark vignette at bottom for legible editorial typography
     const vig = ectx.createLinearGradient(0, h * 0.50, 0, h);
@@ -12722,6 +13188,7 @@
     document.body.classList.remove("landing-mode", "garden-mode", "wishes-mode");
     document.body.classList.add("group-mode");
     setModalOpen(maisonEntrance, false);
+    if (typeof stopGroupStudioPreview === "function") stopGroupStudioPreview();
     setModalOpen(groupCreateModal, false);
     setModalOpen(gardenHud, false);
     const wHud = document.getElementById("wishesHud");
@@ -12778,16 +13245,151 @@
     setModalOpen(groupDeliveredModal, true);
   }
 
+  // --- Buket Rame-Rame Split-Studio Interactive 3D Preview & Quick Templates ---
+  const GROUP_OCCASION_TEMPLATES = {
+    wisuda: [
+      { label: "🎓 Selamat Wisuda", title: "Buket Wisuda untuk {r}", msg: "Selamat atas gelarmu! Semoga langkah selanjutnya selalu penuh cahaya dan keberkahan." },
+      { label: "✨ Bangga Padamu", title: "Bangga Sekali untuk {r}", msg: "Semua begadang dan perjuanganmu akhirnya terbayar indah. Terus bersinar ya!" },
+      { label: "🌿 Babak Baru", title: "Babak Baru {r}", msg: "Selamat menempuh perjalanan baru! Doa terbaik dari kami selalu menyertaimu." },
+    ],
+    ulang_tahun: [
+      { label: "🎂 Selamat Ultah", title: "Happy Birthday {r}!", msg: "Selamat ulang tahun! Semoga panjang umur, sehat selalu, dan dikelilingi kebahagiaan." },
+      { label: "🥂 Doa Terbaik", title: "Doa Terbaik untuk {r}", msg: "Semoga tahun baru usiamu dipenuhi tawa, cinta, dan semua mimpi yang tercapai." },
+      { label: "🌸 Mekar di Usia Baru", title: "Mekar Bahagia, {r}", msg: "Terima kasih sudah hadir dan menghangatkan hari-hari kami. Tetap jadi dirimu yang hebat!" },
+    ],
+    perpisahan: [
+      { label: "🕊 Kenangan Indah", title: "Untuk Kenangan Bersama {r}", msg: "Terima kasih untuk setiap tawa dan cerita. Jarak tak akan menghapus kenangan kita." },
+      { label: "🚀 Sukses di Tempat Baru", title: "Sukses Selalu, {r}!", msg: "Selamat terbang lebih tinggi di tempat baru. Kami selalu mendukungmu dari jauh!" },
+      { label: "💌 Jangan Lupa Kami", title: "Sampai Jumpa Lagi, {r}", msg: "Ini bukan akhir, hanya jeda menuju pertemuan berikutnya. Kabari kami selalu ya!" },
+    ],
+    lainnya: [
+      { label: "💐 Terima Kasih", title: "Terima Kasih, {r}", msg: "Sebuket rasa terima kasih dari kami semua atas kebaikan dan ketulusanmu selama ini." },
+      { label: "🤍 Semangat Selalu", title: "Peluk Hangat untuk {r}", msg: "Apapun yang sedang kamu hadapi, ingat bahwa kamu tidak sendirian. Semangat terus ya!" },
+      { label: "✨ Persahabatan", title: "Buket Persahabatan {r}", msg: "Semoga ikatan persahabatan kita selalu mekar hangat seperti buket ini." },
+    ],
+  };
+
+  function switchGroupTab(step) {
+    const target = String(step) === "2" ? "2" : "1";
+    document.querySelectorAll("[data-group-tab]").forEach((b) => {
+      const act = b.dataset.groupTab === target;
+      b.classList.toggle("active", act);
+      b.setAttribute("aria-selected", act ? "true" : "false");
+    });
+    const p1 = document.getElementById("groupTabPanel1");
+    const p2 = document.getElementById("groupTabPanel2");
+    if (p1) { p1.classList.toggle("hidden", target !== "1"); p1.classList.toggle("active", target === "1"); }
+    if (p2) { p2.classList.toggle("hidden", target !== "2"); p2.classList.toggle("active", target === "2"); }
+  }
+
+  function renderGroupTemplateChips() {
+    const wrap = document.getElementById("groupTemplateChips");
+    if (!wrap) return;
+    wrap.innerHTML = "";
+    const occ = groupOccasionSelect ? groupOccasionSelect.value : "wisuda";
+    const list = GROUP_OCCASION_TEMPLATES[occ] || GROUP_OCCASION_TEMPLATES.lainnya;
+    list.forEach((tpl) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "split-template-chip";
+      btn.textContent = tpl.label;
+      btn.addEventListener("click", () => {
+        const recName = clampText(inputGroupRecipient ? inputGroupRecipient.value : "", 32) || "Sahabat";
+        if (inputGroupTitle) inputGroupTitle.value = tpl.title.replace("{r}", recName);
+        if (inputGroupInitMsg) inputGroupInitMsg.value = tpl.msg;
+        wrap.querySelectorAll(".split-template-chip").forEach((c) => c.classList.toggle("active", c === btn));
+        updateGroupLiveSummary();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function updateGroupLiveSummary() {
+    const rec = clampText(inputGroupRecipient ? inputGroupRecipient.value : "", 36) || "Penerima";
+    const ttl = clampText(inputGroupTitle ? inputGroupTitle.value : "", 56) || "Buket Kenangan Bersama";
+    const fid = validId(groupInitFlowerSelect ? groupInitFlowerSelect.value : "velvet_rose", FLOWER_META, "velvet_rose");
+    const fm = getFlowerMeta(fid);
+    const wpId = validId(groupWrapSelect ? groupWrapSelect.value : "velvet_maroon", WRAP_META, "velvet_maroon");
+    const wm = getWrapMeta(wpId);
+    const wd = groupWorldSelect ? groupWorldSelect.value : "sky";
+
+    const rEl = document.getElementById("groupSumRecipient");
+    const tEl = document.getElementById("groupSumTitle");
+    const fEl = document.getElementById("groupSumFlower");
+    const wpEl = document.getElementById("groupSumWrap");
+    const wdEl = document.getElementById("groupSumWorld");
+    const stageEl = document.getElementById("groupPreviewStage");
+    if (rEl) rEl.textContent = `Untuk ${rec}`;
+    if (tEl) tEl.textContent = ttl;
+    if (fEl) fEl.textContent = fm.short || fm.name;
+    if (wpEl) wpEl.textContent = wm.name || wpId;
+    if (wdEl) wdEl.textContent = SPLIT_WORLD_LABELS[wd] || "Langit Senja";
+    if (stageEl) stageEl.setAttribute("data-world", wd);
+  }
+
+  function ensureGroupStudioPreview() {
+    if (groupStudioPreview) return groupStudioPreview;
+    const canvasEl = document.getElementById("groupStudioCanvas");
+    const auraEl = document.getElementById("groupStudioAura");
+    groupStudioPreview = createInteractiveStudioPreview({
+      canvasEl,
+      modalEl: groupCreateModal,
+      auraEl,
+      getConfig: () => ({
+        flowerId: groupInitFlowerSelect ? groupInitFlowerSelect.value : "velvet_rose",
+        colorId: "default",
+        arrangementId: "bouquet",
+        wrapPaper: groupWrapSelect ? groupWrapSelect.value : "velvet_maroon",
+        ribbonColor: "gold",
+        ribbonStyle: "classic",
+        stemCount: 3,
+        filler: "babys_breath",
+        worldId: groupWorldSelect ? groupWorldSelect.value : "sky",
+        word: "TOGETHER",
+        dna: { open: 1.0, scale: 1.0 },
+      }),
+    });
+    return groupStudioPreview;
+  }
+
+  document.querySelectorAll("[data-group-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => switchGroupTab(btn.dataset.groupTab));
+  });
+  const btnGroupTabNext = document.getElementById("btnGroupTabNext");
+  if (btnGroupTabNext) btnGroupTabNext.addEventListener("click", () => switchGroupTab("2"));
+  if (groupOccasionSelect) groupOccasionSelect.addEventListener("change", () => {
+    renderGroupTemplateChips();
+    updateGroupLiveSummary();
+  });
+  if (inputGroupRecipient) inputGroupRecipient.addEventListener("input", updateGroupLiveSummary);
+  if (inputGroupTitle) inputGroupTitle.addEventListener("input", updateGroupLiveSummary);
+  if (groupInitFlowerSelect) groupInitFlowerSelect.addEventListener("change", () => {
+    updateGroupLiveSummary();
+    if (groupStudioPreview) groupStudioPreview.refresh();
+  });
+  if (groupWrapSelect) groupWrapSelect.addEventListener("change", () => {
+    updateGroupLiveSummary();
+    if (groupStudioPreview) groupStudioPreview.refresh();
+  });
+  if (groupWorldSelect) groupWorldSelect.addEventListener("change", () => {
+    updateGroupLiveSummary();
+    if (groupStudioPreview) groupStudioPreview.refresh();
+  });
+
   if (doorGroup) doorGroup.addEventListener("click", () => {
     populateGroupSelects();
     if (currentAuthUser && inputGroupCreator && !inputGroupCreator.value.trim()) {
       const meta = currentAuthUser.user_metadata || {};
       inputGroupCreator.value = String(meta.full_name || meta.name || "").split(/\s+/)[0].slice(0, 40);
     }
+    switchGroupTab("1");
+    renderGroupTemplateChips();
+    updateGroupLiveSummary();
     setModalOpen(groupCreateModal, true);
+    ensureGroupStudioPreview().start();
   });
-  if (btnGroupCreateClose) btnGroupCreateClose.addEventListener("click", () => setModalOpen(groupCreateModal, false));
-  if (groupCreateModal) groupCreateModal.addEventListener("click", (e) => { if (e.target === groupCreateModal) setModalOpen(groupCreateModal, false); });
+  if (btnGroupCreateClose) btnGroupCreateClose.addEventListener("click", () => { stopGroupStudioPreview(); setModalOpen(groupCreateModal, false); });
+  if (groupCreateModal) groupCreateModal.addEventListener("click", (e) => { if (e.target === groupCreateModal) { stopGroupStudioPreview(); setModalOpen(groupCreateModal, false); } });
 
   if (btnGroupCreateSubmit) {
     btnGroupCreateSubmit.addEventListener("click", async () => {
@@ -14277,12 +14879,14 @@
     if (e.key === "Escape") {
       setModalOpen(conservatoryModal, false);
       setModalOpen(matchmakerModal, false);
+      stopGardenStudioPreview();
       setModalOpen(gardenCreateModal, false);
       setModalOpen(gardenWaterModal, false);
       setModalOpen(gardenInviteModal, false);
       setModalOpen(gardenDrawer, false);
       stopOraclePreview();
       setModalOpen(oracleModal, false);
+      stopGroupStudioPreview();
       setModalOpen(groupCreateModal, false);
       stopContribPreview();
       setModalOpen(groupContribModal, false);

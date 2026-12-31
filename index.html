@@ -36,7 +36,7 @@
   <style>[hidden], .hidden { display: none !important; }</style>
   <link rel="preload" as="image" href="./BACKGROUND%20DESK%20Gothic%20Moonlit%20Rose%20Romance.png" media="(min-width: 769px)" />
   <link rel="preload" as="image" href="./BACKGROUND%20MOBILE%20Moonlit%20Gothic%20Rose%20Romance.png" media="(max-width: 768px)" />
-  <link rel="stylesheet" href="style.css?v=20261265" />
+  <link rel="stylesheet" href="style.css?v=20261266" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -415,93 +415,129 @@
     </div>
   </section>
 
-  <!-- Couple Garden Create / Join Modal -->
+  <!-- Couple Garden Create / Join Modal (Interactive Split-Studio) -->
   <div id="gardenCreateModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="gardenModalTitle">
-    <div class="curtain-card modal-compact garden-modal-card">
-      <div class="catalog-modal-head">
+    <div class="curtain-card split-studio-card garden-split-card">
+      <div class="catalog-modal-head split-studio-header">
         <div>
-          <div class="curtain-eyebrow no-mb">Couple Botanical Streak</div>
-          <h2 id="gardenModalTitle" class="curtain-title modal-title" data-i18n="gardenModalTitle">Taman Berdua</h2>
+          <div class="curtain-eyebrow no-mb">Taman Berdua &middot; Dual-Bloom Studio</div>
+          <h2 id="gardenModalTitle" class="curtain-title modal-title" data-i18n="gardenModalTitle">Tanam Taman Berdua</h2>
+          <p class="curtain-sub modal-sub split-header-sub">Tanam sepasang bunga 3D bersama pasangan &amp; siram cahaya setiap hari hingga mekar abadi.</p>
         </div>
         <button id="btnGardenModalClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup Taman Berdua">&#10005;</button>
       </div>
-      <p class="curtain-sub modal-sub">Tanam benih bunga 3D bersama pasangan dan siram cahaya setiap hari hingga mekar abadi.</p>
-      <div id="gardenExistingList" class="garden-existing-list hidden"></div>
-      <div class="garden-form-grid">
-        <label class="garden-field">
-          <span>Nama Kamu</span>
-          <input id="inputGardenPartnerA" type="text" maxlength="40" placeholder="Misal: Odyssia" />
-        </label>
-        <label class="garden-field">
-          <span>Nama Pasangan</span>
-          <input id="inputGardenPartnerB" type="text" maxlength="40" placeholder="Misal: Alya" />
-        </label>
-        <div class="garden-field garden-field-full">
-          <span>Kurasi Benih Bunga &amp; Filosofi Cinta</span>
-          <div id="gardenSeedGrid" class="garden-seed-grid" role="group" aria-label="Pilih benih bunga"></div>
-          <select id="gardenFlowerSelect" class="hidden" aria-hidden="true">
-            <option value="peony_higanbana">Crimson Peony &times; Higanbana</option>
-            <option value="velvet_rose">Velvet Heritage Rose</option>
-            <option value="sakura">Moonlit Sakura Blossoms</option>
-            <option value="midnight_tulip">Opal Midnight Tulip</option>
-            <option value="sacred_lotus">Midnight Sacred Lotus</option>
-            <option value="royal_iris">Royal Violet &amp; Iris</option>
-          </select>
-        </div>
-        <div class="garden-field garden-field-full">
-          <span>Warna Kelopak</span>
-          <div id="gardenTintGrid" class="garden-tint-row" role="group" aria-label="Pilih warna kelopak"></div>
-        </div>
-        <div class="garden-field garden-field-full">
-          <span>Kata Kelopak 3D</span>
-          <input id="inputGardenWord" type="text" maxlength="24" value="FOREVER" placeholder="FOREVER, SOULMATE, ALWAYS" />
-          <div class="word-chips garden-word-chips" role="group" aria-label="Pilihan kata kelopak">
-            <button type="button" class="word-chip" data-gword="FOREVER">FOREVER</button>
-            <button type="button" class="word-chip" data-gword="SOULMATE">SOULMATE</button>
-            <button type="button" class="word-chip" data-gword="ALWAYS">ALWAYS</button>
+      <div class="split-studio-body">
+        <div class="split-preview-col" data-world="sky" id="gardenPreviewStage">
+          <div class="split-canvas-wrap">
+            <div class="split-preview-aura" id="gardenStudioAura" aria-hidden="true"></div>
+            <canvas id="gardenStudioCanvas" width="480" height="480" aria-label="Pratinjau 3D Taman Berdua"></canvas>
+            <span class="split-drag-hint">&#8635; Geser Putar 3D</span>
           </div>
-          <div id="gardenSeedAiBox" class="garden-seed-ai-box">
-            <div class="garden-seed-ai-head">
-              <strong id="gardenSeedPhilTitle">Filosofi Benih Cinta</strong>
-              <button id="btnGardenAiInterpret" type="button" class="inspire-btn" data-i18n="gardenAiBtn">✨ Tafsirkan Benih</button>
+          <div class="split-live-summary" id="gardenLiveSummary">
+            <div class="split-sum-head">
+              <strong id="gardenSumPair">Kamu &amp; Pasangan</strong>
+              <span class="split-sum-chip split-sum-word" id="gardenSumWord">FOREVER</span>
             </div>
-            <p id="gardenSeedPhilText" class="garden-seed-phil-text">Pilih benih &amp; warna untuk melihat makna cinta kalian.</p>
+            <div class="split-sum-chips">
+              <span class="split-sum-chip" id="gardenSumFlower">Peony &middot; Merah Velvet</span>
+              <span class="split-sum-chip" id="gardenSumWorld">Langit Senja</span>
+            </div>
           </div>
         </div>
-        <label class="garden-field">
-          <span>Tanggal Spesial / Anniversary</span>
-          <input id="inputGardenAnniversary" type="date" />
-        </label>
-        <label class="garden-field">
-          <span>Tema Dunia Latar</span>
-          <select id="gardenWorldSelect">
-            <option value="sky">Langit (Celestial Sky)</option>
-            <option value="land">Darat (Enchanted Garden)</option>
-            <option value="underwater">Laut (Abyssal Biolume)</option>
-          </select>
-        </label>
-        <label class="garden-field garden-field-full">
-          <span>Janji / Pesan Hari Pertama (Opsional)</span>
-          <input id="inputGardenInitNote" type="text" maxlength="140" placeholder="Rawat bunga ini bersama setiap hari..." />
-        </label>
-        <details class="studio-acc garden-capsule-acc garden-field-full">
-          <summary class="acc-head">Kapsul Waktu Streak (Hari ke-7 &amp; Hari ke-30)</summary>
-          <div class="acc-body">
-            <label class="garden-field">
-              <span>Pesan Rahasia Hari ke-7 (Terkunci Segel Emas)</span>
-              <textarea id="inputGardenCapsule7" rows="2" maxlength="240" placeholder="Terbuka otomatis saat streak mencapai 7 hari..."></textarea>
-            </label>
-            <label class="garden-field">
-              <span>Pesan Rahasia Hari ke-30 (Terkunci Segel Emas)</span>
-              <textarea id="inputGardenCapsule30" rows="2" maxlength="240" placeholder="Terbuka otomatis saat streak mencapai 30 hari..."></textarea>
-            </label>
+        <div class="split-form-col">
+          <div class="split-tab-bar" role="tablist" aria-label="Langkah pembuatan Taman Berdua">
+            <button type="button" class="split-tab-btn active" role="tab" aria-selected="true" data-garden-tab="1">1. Pasangan &amp; Benih</button>
+            <button type="button" class="split-tab-btn" role="tab" aria-selected="false" data-garden-tab="2">2. Suasana &amp; Kapsul</button>
           </div>
-        </details>
-      </div>
-      <button id="btnGardenPlant" type="button" class="btn-primary garden-plant-btn" data-i18n="gardenPlantBtn">Tanam Benih Berdua</button>
-      <div class="garden-join-row">
-        <input id="inputGardenJoinCode" type="text" maxlength="16" placeholder="Sudah punya kode? (mis. ab12cd)" aria-label="Masukkan kode taman" />
-        <button id="btnGardenJoin" type="button" class="btn-outline btn-compact">Buka</button>
+          <div class="split-tab-panel active" id="gardenTabPanel1" role="tabpanel">
+            <div class="garden-form-grid">
+              <label class="garden-field">
+                <span>Nama Kamu</span>
+                <input id="inputGardenPartnerA" type="text" maxlength="40" placeholder="Misal: Odyssia" />
+              </label>
+              <label class="garden-field">
+                <span>Nama Pasangan</span>
+                <input id="inputGardenPartnerB" type="text" maxlength="40" placeholder="Misal: Alya" />
+              </label>
+              <div class="garden-field garden-field-full">
+                <span>Kurasi Benih Bunga &amp; Filosofi Cinta</span>
+                <div id="gardenSeedGrid" class="garden-seed-grid" role="group" aria-label="Pilih benih bunga"></div>
+                <select id="gardenFlowerSelect" class="hidden" aria-hidden="true">
+                  <option value="peony_higanbana">Crimson Peony &times; Higanbana</option>
+                  <option value="velvet_rose">Velvet Heritage Rose</option>
+                  <option value="sakura">Moonlit Sakura Blossoms</option>
+                  <option value="midnight_tulip">Opal Midnight Tulip</option>
+                  <option value="sacred_lotus">Midnight Sacred Lotus</option>
+                  <option value="royal_iris">Royal Violet &amp; Iris</option>
+                </select>
+              </div>
+              <div class="garden-field garden-field-full">
+                <span>Warna Kelopak</span>
+                <div id="gardenTintGrid" class="garden-tint-row" role="group" aria-label="Pilih warna kelopak"></div>
+              </div>
+              <div class="garden-field garden-field-full">
+                <span>Kata Kelopak 3D</span>
+                <input id="inputGardenWord" type="text" maxlength="24" value="FOREVER" placeholder="FOREVER, SOULMATE, ALWAYS" />
+                <div class="word-chips garden-word-chips" role="group" aria-label="Pilihan kata kelopak">
+                  <button type="button" class="word-chip" data-gword="FOREVER">FOREVER</button>
+                  <button type="button" class="word-chip" data-gword="SOULMATE">SOULMATE</button>
+                  <button type="button" class="word-chip" data-gword="ALWAYS">ALWAYS</button>
+                  <button type="button" class="word-chip" data-gword="HOME">HOME</button>
+                </div>
+                <div id="gardenSeedAiBox" class="garden-seed-ai-box">
+                  <div class="garden-seed-ai-head">
+                    <strong id="gardenSeedPhilTitle">Filosofi Benih Cinta</strong>
+                    <button id="btnGardenAiInterpret" type="button" class="inspire-btn" data-i18n="gardenAiBtn">&#10024; Tafsirkan Benih</button>
+                  </div>
+                  <p id="gardenSeedPhilText" class="garden-seed-phil-text">Pilih benih &amp; warna untuk melihat makna cinta kalian.</p>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn-outline split-next-btn" id="btnGardenTabNext">Lanjut ke Suasana &amp; Kapsul &rarr;</button>
+          </div>
+          <div class="split-tab-panel hidden" id="gardenTabPanel2" role="tabpanel">
+            <div class="garden-form-grid">
+              <label class="garden-field">
+                <span>Tanggal Spesial / Anniversary</span>
+                <input id="inputGardenAnniversary" type="date" />
+              </label>
+              <label class="garden-field">
+                <span>Tema Dunia Latar</span>
+                <select id="gardenWorldSelect">
+                  <option value="sky">Langit (Celestial Sky)</option>
+                  <option value="land">Darat (Enchanted Garden)</option>
+                  <option value="underwater">Laut (Abyssal Biolume)</option>
+                </select>
+              </label>
+              <label class="garden-field garden-field-full">
+                <span>Janji / Pesan Hari Pertama (Opsional)</span>
+                <input id="inputGardenInitNote" type="text" maxlength="140" placeholder="Rawat bunga ini bersama setiap hari..." />
+              </label>
+              <details class="studio-acc garden-capsule-acc garden-field-full" open>
+                <summary class="acc-head">Kapsul Waktu Streak (Hari ke-7 &amp; Hari ke-30)</summary>
+                <div class="acc-body">
+                  <label class="garden-field">
+                    <span>Pesan Rahasia Hari ke-7 (Terkunci Segel Emas)</span>
+                    <textarea id="inputGardenCapsule7" rows="2" maxlength="240" placeholder="Terbuka otomatis saat streak mencapai 7 hari..."></textarea>
+                  </label>
+                  <label class="garden-field">
+                    <span>Pesan Rahasia Hari ke-30 (Terkunci Segel Emas)</span>
+                    <textarea id="inputGardenCapsule30" rows="2" maxlength="240" placeholder="Terbuka otomatis saat streak mencapai 30 hari..."></textarea>
+                  </label>
+                </div>
+              </details>
+            </div>
+            <div class="split-join-divider"><span>atau buka taman yang sudah ada</span></div>
+            <div class="garden-join-row">
+              <input id="inputGardenJoinCode" type="text" maxlength="16" placeholder="Sudah punya kode? (mis. ab12cd)" aria-label="Masukkan kode taman" />
+              <button id="btnGardenJoin" type="button" class="btn-outline btn-compact">Buka</button>
+            </div>
+            <div id="gardenExistingList" class="garden-existing-list hidden"></div>
+          </div>
+          <div class="split-form-footer">
+            <button id="btnGardenPlant" type="button" class="btn-primary garden-plant-btn" data-i18n="gardenPlantBtn">Tanam Benih Berdua</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -1763,71 +1799,111 @@
     </div>
   </div>
 
-  <!-- Circle / Group Bouquet Create Modal ("Buket Rame-Rame") -->
+  <!-- Circle / Group Bouquet Create Modal ("Buket Rame-Rame" Split-Studio) -->
   <div id="groupCreateModal" class="curtain curtain-gothic hidden" hidden role="dialog" aria-modal="true" aria-labelledby="groupCreateTitle">
-    <div class="curtain-card modal-compact garden-modal-card">
-      <div class="catalog-modal-head">
+    <div class="curtain-card split-studio-card group-split-card">
+      <div class="catalog-modal-head split-studio-header">
         <div>
-          <div class="curtain-eyebrow no-mb">Kolaborasi Grup &middot; Florist Odyssia</div>
+          <div class="curtain-eyebrow no-mb">Buket Rame-Rame &middot; Split-Studio</div>
           <h2 id="groupCreateTitle" class="curtain-title modal-title" data-i18n="groupCreateTitle">Buat Buket Rame-Rame</h2>
+          <p class="curtain-sub modal-sub split-header-sub">Bagikan 1 tautan ke grup WhatsApp agar setiap sahabat bisa menambahkan 1 kuntum bunga &amp; ucapan pribadi.</p>
         </div>
         <button id="btnGroupCreateClose" type="button" class="sheet-cycle-btn sheet-close-btn" aria-label="Tutup modal buket grup">&#10005;</button>
       </div>
-      <p class="curtain-sub modal-sub">Bagikan 1 tautan ke grup WhatsApp agar setiap sahabat bisa menambahkan 1 kuntum bunga &amp; ucapan pribadi.</p>
-      <div class="garden-form-grid">
-        <label class="garden-field">
-          <span>Nama Penerima</span>
-          <input id="inputGroupRecipient" type="text" maxlength="48" placeholder="Misal: Alya" />
-        </label>
-        <label class="garden-field">
-          <span>Momen</span>
-          <select id="groupOccasionSelect">
-            <option value="wisuda">Wisuda</option>
-            <option value="ulang_tahun">Ulang Tahun</option>
-            <option value="perpisahan">Perpisahan</option>
-            <option value="lainnya">Momen Spesial Lainnya</option>
-          </select>
-        </label>
-        <label class="garden-field garden-field-full">
-          <span>Judul Buket Grup</span>
-          <input id="inputGroupTitle" type="text" maxlength="80" placeholder="Misal: Selamat Wisuda dari Kelas B!" />
-        </label>
-        <label class="garden-field">
-          <span>Namamu (Pembuat)</span>
-          <input id="inputGroupCreator" type="text" maxlength="40" placeholder="Misal: Nadia" />
-        </label>
-        <label class="garden-field">
-          <span>Bungkus Kertas</span>
-          <select id="groupWrapSelect">
-            <option value="velvet_maroon">Velvet Maroon</option>
-            <option value="ivory_silk">Ivory Silk</option>
-            <option value="obsidian_gold">Obsidian Gold</option>
-            <option value="lace_tulle">Lace Tulle</option>
-            <option value="frosted">Frosted Mist</option>
-            <option value="vintage_kraft">Vintage Kraft</option>
-          </select>
-        </label>
-        <label class="garden-field">
-          <span>Bunga Pertamamu</span>
-          <select id="groupInitFlowerSelect"></select>
-        </label>
-        <label class="garden-field">
-          <span>Tema Dunia Latar</span>
-          <select id="groupWorldSelect">
-            <option value="sky">Langit (Celestial Sky)</option>
-            <option value="land">Darat (Enchanted Garden)</option>
-            <option value="underwater">Laut (Abyssal Biolume)</option>
-          </select>
-        </label>
-        <label class="garden-field garden-field-full">
-          <span>Ucapan Pertamamu</span>
-          <input id="inputGroupInitMsg" type="text" maxlength="160" placeholder="Selamat ya! Bangga banget sama kamu..." />
-        </label>
-      </div>
-      <button id="btnGroupCreateSubmit" type="button" class="btn-primary garden-plant-btn" data-i18n="groupCreateBtn">Buat Link Kolaborasi</button>
-      <div class="garden-join-row">
-        <input id="inputGroupJoinCode" type="text" maxlength="64" placeholder="Sudah punya kode/link grup? (mis. ab12cd)" aria-label="Masukkan kode buket grup" />
-        <button id="btnGroupJoinBtn" type="button" class="btn-outline btn-compact">Gabung</button>
+      <div class="split-studio-body">
+        <div class="split-preview-col" data-world="sky" id="groupPreviewStage">
+          <div class="split-canvas-wrap">
+            <div class="split-preview-aura" id="groupStudioAura" aria-hidden="true"></div>
+            <canvas id="groupStudioCanvas" width="480" height="480" aria-label="Pratinjau 3D Buket Rame-Rame"></canvas>
+            <span class="split-drag-hint">&#8635; Geser Putar 3D</span>
+          </div>
+          <div class="split-live-summary" id="groupLiveSummary">
+            <div class="split-sum-head">
+              <strong id="groupSumRecipient">Untuk Penerima</strong>
+            </div>
+            <div class="split-sum-sub" id="groupSumTitle">Buket Kenangan Bersama</div>
+            <div class="split-sum-chips">
+              <span class="split-sum-chip" id="groupSumFlower">Velvet Rose</span>
+              <span class="split-sum-chip" id="groupSumWrap">Velvet Maroon</span>
+              <span class="split-sum-chip" id="groupSumWorld">Langit Senja</span>
+            </div>
+          </div>
+        </div>
+        <div class="split-form-col">
+          <div class="split-tab-bar" role="tablist" aria-label="Langkah pembuatan Buket Rame-Rame">
+            <button type="button" class="split-tab-btn active" role="tab" aria-selected="true" data-group-tab="1">1. Momen &amp; Ucapan</button>
+            <button type="button" class="split-tab-btn" role="tab" aria-selected="false" data-group-tab="2">2. Bunga &amp; Bungkus</button>
+          </div>
+          <div class="split-tab-panel active" id="groupTabPanel1" role="tabpanel">
+            <div class="garden-form-grid">
+              <label class="garden-field">
+                <span>Nama Penerima</span>
+                <input id="inputGroupRecipient" type="text" maxlength="48" placeholder="Misal: Alya" />
+              </label>
+              <label class="garden-field">
+                <span>Momen</span>
+                <select id="groupOccasionSelect">
+                  <option value="wisuda">Wisuda</option>
+                  <option value="ulang_tahun">Ulang Tahun</option>
+                  <option value="perpisahan">Perpisahan</option>
+                  <option value="lainnya">Momen Spesial Lainnya</option>
+                </select>
+              </label>
+              <div class="garden-field garden-field-full">
+                <span class="split-mini-label">Template Judul &amp; Ucapan Cepat</span>
+                <div class="split-template-chips" id="groupTemplateChips" role="group" aria-label="Template cepat buket grup"></div>
+              </div>
+              <label class="garden-field garden-field-full">
+                <span>Judul Buket Grup</span>
+                <input id="inputGroupTitle" type="text" maxlength="80" placeholder="Misal: Selamat Wisuda dari Kelas B!" />
+              </label>
+              <label class="garden-field garden-field-full">
+                <span>Namamu (Pembuat)</span>
+                <input id="inputGroupCreator" type="text" maxlength="40" placeholder="Misal: Nadia" />
+              </label>
+              <label class="garden-field garden-field-full">
+                <span>Ucapan Pertamamu</span>
+                <input id="inputGroupInitMsg" type="text" maxlength="160" placeholder="Selamat ya! Bangga banget sama kamu..." />
+              </label>
+            </div>
+            <button type="button" class="btn-outline split-next-btn" id="btnGroupTabNext">Lanjut Pilih Bunga &amp; Bungkus &rarr;</button>
+          </div>
+          <div class="split-tab-panel hidden" id="groupTabPanel2" role="tabpanel">
+            <div class="garden-form-grid">
+              <label class="garden-field garden-field-full">
+                <span>Bunga Pertamamu</span>
+                <select id="groupInitFlowerSelect"></select>
+              </label>
+              <label class="garden-field">
+                <span>Bungkus Kertas</span>
+                <select id="groupWrapSelect">
+                  <option value="velvet_maroon">Velvet Maroon</option>
+                  <option value="ivory_silk">Ivory Silk</option>
+                  <option value="obsidian_gold">Obsidian Gold</option>
+                  <option value="lace_tulle">Lace Tulle</option>
+                  <option value="frosted">Frosted Mist</option>
+                  <option value="vintage_kraft">Vintage Kraft</option>
+                </select>
+              </label>
+              <label class="garden-field">
+                <span>Tema Dunia Latar</span>
+                <select id="groupWorldSelect">
+                  <option value="sky">Langit (Celestial Sky)</option>
+                  <option value="land">Darat (Enchanted Garden)</option>
+                  <option value="underwater">Laut (Abyssal Biolume)</option>
+                </select>
+              </label>
+            </div>
+            <div class="split-join-divider"><span>atau gabung ke buket yang sudah ada</span></div>
+            <div class="garden-join-row">
+              <input id="inputGroupJoinCode" type="text" maxlength="64" placeholder="Sudah punya kode/link grup? (mis. ab12cd)" aria-label="Masukkan kode buket grup" />
+              <button id="btnGroupJoinBtn" type="button" class="btn-outline btn-compact">Gabung</button>
+            </div>
+          </div>
+          <div class="split-form-footer">
+            <button id="btnGroupCreateSubmit" type="button" class="btn-primary garden-plant-btn" data-i18n="groupCreateBtn">&#10022; Buat Link Kolaborasi Grup</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -2256,9 +2332,9 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-  <script src="flowers.js?v=20261265"></script>
-  <script src="qr.js?v=20261265"></script>
-  <script src="audio.js?v=20261265"></script>
-  <script src="app.js?v=20261265"></script>
+  <script src="flowers.js?v=20261266"></script>
+  <script src="qr.js?v=20261266"></script>
+  <script src="audio.js?v=20261266"></script>
+  <script src="app.js?v=20261266"></script>
 </body>
 </html>

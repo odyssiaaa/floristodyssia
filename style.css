@@ -10046,3 +10046,102 @@ body.landing-mode #btnEntranceSkip {
     font-size: 13.8px !important;
   }
 }
+
+/* ==========================================================================
+   Section 16 — Taman Berdua Single Shared Flower, Health Lifecycle & Aura Ring
+   States: healthy (fresh), wilted (1-2 days), dead (3+ days)
+   ========================================================================== */
+
+.garden-aura-ring {
+  position: fixed;
+  left: 50%;
+  top: var(--garden-cy, 41%);
+  transform: translate(-50%, -50%);
+  width: clamp(220px, 56vmin, 370px);
+  height: clamp(220px, 56vmin, 370px);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;
+  border: 1.5px solid rgba(243, 206, 145, 0.34);
+  background: radial-gradient(circle, rgba(255, 198, 152, 0.10) 0%, rgba(224, 94, 128, 0.06) 52%, transparent 74%);
+  box-shadow: 0 0 48px rgba(243, 201, 139, 0.16), inset 0 0 36px rgba(255, 168, 198, 0.08);
+  transition: border-color 0.4s ease, box-shadow 0.4s ease, background 0.4s ease, opacity 0.4s ease;
+}
+
+.garden-aura-ring.is-wilted {
+  border-color: rgba(196, 142, 76, 0.38);
+  background: radial-gradient(circle, rgba(164, 112, 58, 0.10) 0%, rgba(108, 68, 42, 0.06) 55%, transparent 74%);
+  box-shadow: 0 0 28px rgba(168, 116, 62, 0.14);
+}
+
+.garden-aura-ring.is-dead {
+  border-color: rgba(128, 114, 106, 0.24);
+  background: radial-gradient(circle, rgba(58, 48, 42, 0.16) 0%, transparent 72%);
+  box-shadow: none;
+}
+
+.garden-health-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.garden-health-pill.is-healthy {
+  background: rgba(34, 114, 72, 0.34);
+  border: 1px solid rgba(114, 224, 156, 0.44);
+  color: #ccf7dc;
+}
+
+.garden-health-pill.is-wilted {
+  background: rgba(168, 96, 24, 0.38);
+  border: 1px solid rgba(242, 182, 92, 0.58);
+  color: #ffe3b2;
+}
+
+.garden-health-pill.is-dead {
+  background: rgba(82, 34, 38, 0.52);
+  border: 1px solid rgba(196, 114, 122, 0.46);
+  color: #e6ccd0;
+}
+
+.garden-sync-banner.is-wilted {
+  background: rgba(148, 82, 22, 0.34) !important;
+  border-color: rgba(242, 182, 92, 0.50) !important;
+  color: #ffe6b8 !important;
+}
+
+.garden-sync-banner.is-dead {
+  background: rgba(74, 28, 34, 0.52) !important;
+  border-color: rgba(196, 114, 122, 0.44) !important;
+  color: #ebd0d4 !important;
+}
+
+.garden-act-btn.is-replant {
+  background: linear-gradient(135deg, #5a3826, #8b5632) !important;
+  border-color: rgba(243, 206, 145, 0.58) !important;
+  color: #fff6ec !important;
+}
+
+@media (max-width: 768px) {
+  .garden-meta-pills {
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    gap: 4px !important;
+    max-width: 58% !important;
+  }
+  .garden-health-pill {
+    font-size: 10px !important;
+    padding: 3px 8px !important;
+  }
+  .garden-aura-ring {
+    width: clamp(190px, 60vmin, 290px);
+    height: clamp(190px, 60vmin, 290px);
+  }
+}

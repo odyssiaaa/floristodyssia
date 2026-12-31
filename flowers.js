@@ -804,12 +804,31 @@
   function getRibbonStyleMeta(id) { return RIBBON_STYLE_META.find((r) => r.id === id) || RIBBON_STYLE_META[0]; }
   function getFillerMeta(id) { return FILLER_META.find((f) => f.id === id) || FILLER_META[0]; }
 
+  function tintStopsForHealth(stops, wilt, healthState) {
+    if (!Array.isArray(stops) || (healthState === "healthy" && wilt <= 0.01)) return stops;
+    if (healthState === "dead" || wilt >= 0.95) {
+      return stops.map(([pos, rgb]) => {
+        const lum = (rgb[0] * 0.30 + rgb[1] * 0.59 + rgb[2] * 0.11) / 255;
+        const d = Math.round(28 + lum * 68);
+        return [pos, [Math.min(115, d + 12), Math.min(100, d + 3), Math.min(90, Math.round(d * 0.88))]];
+      });
+    }
+    return stops.map(([pos, rgb]) => {
+      const avg = (rgb[0] + rgb[1] + rgb[2]) / 3;
+      const desat = mixRgb(rgb, [Math.round(avg * 0.95), Math.round(avg * 0.82), Math.round(avg * 0.68)], 0.52 * wilt);
+      const browned = mixRgb(desat, [106, 76, 56], 0.44 * wilt);
+      return [pos, [Math.round(browned[0] * 0.82), Math.round(browned[1] * 0.78), Math.round(browned[2] * 0.74)]];
+    });
+  }
+
   function buildPalettes(flowerId, colorId, themeId, arrangementId, addonId, opts = {}) {
     const fm = getFlowerMeta(flowerId);
     const cm = getColorMeta(colorId);
     const tm = getThemeMeta(themeId);
     const dual = opts.dualTone;
     const secId = opts.secondaryFlower && opts.secondaryFlower !== "none" ? opts.secondaryFlower : "";
+    const wilt = clamp(Number(opts.wilt) || 0, 0, 1);
+    const healthState = opts.healthState || (wilt >= 0.95 ? "dead" : wilt > 0.1 ? "wilted" : "healthy");
 
     let petalStops = cm && cm.stops ? cm.stops : fm.petalStops;
     let altStops = cm && cm.stops ? cm.stops : fm.altStops;
@@ -846,14 +865,17 @@
           : addonId === "butterfly"
             ? [[0.0, [48, 18, 88]], [0.50, [162, 72, 238]], [0.85, [118, 224, 255]], [1.0, [255, 244, 255]]]
             : [[0.0, [118, 24, 40]], [0.5, [222, 176, 76]], [1.0, [255, 244, 210]]];
+    const stemStops = tintStopsForHealth([[0.0, [10, 24, 16]], [0.60, [32, 82, 46]], [1.0, [88, 148, 98]]], wilt, healthState);
+    const thornStops = tintStopsForHealth([[0.0, [44, 10, 14]], [1.0, [165, 32, 44]]], wilt, healthState);
+    const leafStops = tintStopsForHealth([[0.0, [12, 28, 18]], [0.58, [36, 94, 52]], [1.0, [98, 162, 108]]], wilt, healthState);
     return [
-      buildGradient(petalStops, 24),                                                          // MAT_PETAL
-      buildGradient(altStops, 16),                                                            // MAT_PETAL_ALT
-      buildGradient(fm.filStops, 10),                                                         // MAT_FILAMENT
-      buildGradient(fm.tipStops, 10),                                                         // MAT_TIP
-      buildGradient([[0.0, [10, 24, 16]], [0.60, [32, 82, 46]], [1.0, [88, 148, 98]]], 10),   // MAT_STEM
-      buildGradient([[0.0, [44, 10, 14]], [1.0, [165, 32, 44]]], 8),                          // MAT_THORN
-      buildGradient([[0.0, [12, 28, 18]], [0.58, [36, 94, 52]], [1.0, [98, 162, 108]]], 10),  // MAT_LEAF
+      buildGradient(tintStopsForHealth(petalStops, wilt, healthState), 24),                   // MAT_PETAL
+      buildGradient(tintStopsForHealth(altStops, wilt, healthState), 16),                     // MAT_PETAL_ALT
+      buildGradient(tintStopsForHealth(fm.filStops, wilt, healthState), 10),                  // MAT_FILAMENT
+      buildGradient(tintStopsForHealth(fm.tipStops, wilt, healthState), 10),                  // MAT_TIP
+      buildGradient(stemStops, 10),                                                           // MAT_STEM
+      buildGradient(thornStops, 8),                                                           // MAT_THORN
+      buildGradient(leafStops, 10),                                                           // MAT_LEAF
       buildGradient(tm.poolStops, 12),                                                        // MAT_EFFECT
       buildGradient(vesselStops, 14),                                                         // MAT_VESSEL
       buildGradient(addonStops, 12),                                                          // MAT_ADDON
@@ -895,12 +917,15 @@
     const curveX = opts.curveX ?? 0.22, curveZ = opts.curveZ ?? 0.10;
     const baseRad = opts.baseRad ?? 0.056, tipY = opts.tipY ?? STEM_TOP_Y;
     const startY = opts.startY ?? POOL_Y;
+    const wilt = clamp(Number(opts.wilt) || 0, 0, 1);
+    const isDead = Boolean(opts.isDead);
     const center = new Float32Array(steps * 3);
     for (let i = 0; i < steps; i++) {
       const s = i / (steps - 1);
-      center[i * 3] = ox + Math.sin(s * Math.PI * 1.08) * curveX - Math.min(0.07, Math.abs(curveX) * 0.4) * s;
-      center[i * 3 + 1] = startY + (tipY - startY) * s;
-      center[i * 3 + 2] = oz + Math.sin(s * Math.PI * 0.85 + 0.5) * curveZ - Math.min(0.03, Math.abs(curveZ) * 0.35) * s;
+      const wBend = wilt * s * s;
+      center[i * 3] = ox + Math.sin(s * Math.PI * 1.08) * curveX - Math.min(0.07, Math.abs(curveX) * 0.4) * s + wBend * (isDead ? 0.72 : 0.42);
+      center[i * 3 + 1] = startY + (tipY - startY) * s - wBend * (isDead ? 0.95 : 0.46);
+      center[i * 3 + 2] = oz + Math.sin(s * Math.PI * 0.85 + 0.5) * curveZ - Math.min(0.03, Math.abs(curveZ) * 0.35) * s + wBend * (isDead ? 0.24 : 0.14);
     }
     const frames = [];
     for (let i = 0; i < steps; i++) {
@@ -955,7 +980,9 @@
         for (let iu = 0; iu < LU; iu++) {
           const u = iu / (LU - 1);
           const env = Math.pow(Math.max(Math.sin(Math.PI * Math.pow(u, 0.58)), 0), 0.72) * (1 - 0.35 * Math.pow(u, 2.4));
-          const br = 0.06 + u * lLen, archY = (archAmp ?? 0.24) * Math.sin(u * Math.PI * 0.65) - (droopAmp ?? 0.72) * u * u;
+          const effArch = (archAmp ?? 0.24) * (1 - wilt * 0.78);
+          const effDroop = (droopAmp ?? 0.72) + wilt * (isDead ? 1.25 : 0.78);
+          const br = 0.06 + u * lLen, archY = effArch * Math.sin(u * Math.PI * 0.65) - effDroop * u * u;
           for (let iv = 0; iv < LV; iv++) {
             const v = -1 + (2 * iv) / (LV - 1), vf = Math.abs(v) * 0.07 * Math.sin(u * Math.PI), wl = v * lWid * env, k = (iu * LV + iv) * 3;
             lPts[k] = pos[0] + od[0] * (rad * 0.8 + br) + tan[0] * (archY + vf) + sideD[0] * wl;
@@ -1068,6 +1095,8 @@
     function compute(t) {
       const openMul = clamp(activeDna.open ?? 1.0, 0.10, 1.0);
       const droopBias = clamp(activeDna.droop ?? 0.5, 0.0, 1.0) - 0.5;
+      const wilt = clamp(activeDna.wilt ?? 0, 0, 1);
+      const isDead = Boolean(activeDna.isDead);
       const bud = smoothstep(1.90, 2.55, t);
       const midK = ((U >> 1) * V + (V >> 1)) * 3;
       for (let p = 0; p < petals.length; p++) {
@@ -1086,6 +1115,12 @@
               const flare = 1.0 + droopBias * 0.20 * u * bloom;
               onePts[ok] = ox + (onePts[ok] - ox) * flare;
               onePts[ok + 2] = oz + (onePts[ok + 2] - oz) * flare;
+            }
+            if (wilt > 0.01) {
+              onePts[ok + 1] -= wilt * (isDead ? 1.18 : 0.72) * Math.pow(u, 1.35) * Math.max(0.35, bloom);
+              const curl = 1.0 - wilt * (isDead ? 0.42 : 0.18) * (0.4 + 0.6 * u);
+              onePts[ok] = ox + (onePts[ok] - ox) * curl;
+              onePts[ok + 2] = oz + (onePts[ok + 2] - oz) * curl;
             }
           }
         }
@@ -1859,10 +1894,11 @@
     const groupContributions = Array.isArray(opts.groupContributions) && opts.groupContributions.length > 0
       ? opts.groupContributions
       : null;
-    const dualGarden = opts.dualGarden && typeof opts.dualGarden === "object" ? opts.dualGarden : null;
     const dna = opts.dna || {};
     const stemHeightScale = clamp(Number.isFinite(dna.stemHeightScale) ? dna.stemHeightScale : 1.0, 0.22, 1.15);
     const seedMound = Boolean(dna.seedMound);
+    const wilt = clamp(Number.isFinite(dna.wilt) ? dna.wilt : 0, 0, 1);
+    const isDead = dna.healthState === "dead" || wilt >= 0.95;
     activeDna = {
       open: clamp(Number.isFinite(dna.open) ? dna.open : 1.0, 0.10, 1.0),
       droop: clamp(Number.isFinite(dna.droop) ? dna.droop : 0.5, 0.0, 1.0),
@@ -1870,6 +1906,8 @@
       scale: clamp(Number.isFinite(dna.scale) ? dna.scale : 1.0, 0.32, 1.35),
       stemHeightScale,
       seedMound,
+      wilt,
+      isDead,
     };
 
     // Pre-calibrated anchor/clipping constraints per arrangement BEFORE building flower
@@ -1883,7 +1921,7 @@
     const multiScale = groupContributions
       ? (groupContributions.length >= 14 ? 0.62 : groupContributions.length >= 7 ? 0.72 : groupContributions.length >= 3 ? 0.82 : 0.96)
       : (stemCount === 12 ? 0.58 : stemCount === 7 ? 0.68 : stemCount === 3 ? 0.80 : 1.0);
-    const stemOx = dualGarden ? -0.78 : (isBox ? -0.44 : 0);
+    const stemOx = isBox ? -0.44 : 0;
     const stemOz = isBox ? -0.16 : 0;
     const stemStartY = isBox ? -1.22 : isDome ? -2.20 : isVase ? -2.14 : isBouquet ? -2.08 : isEnvelope ? -1.96 : POOL_Y;
     const baseStemTipY = isBox ? 0.16 : isDome ? 0.12 : isBouquet ? 0.36 : isEnvelope ? 0.42 : STEM_TOP_Y;
@@ -1891,10 +1929,10 @@
       ? baseStemTipY
       : stemStartY + (baseStemTipY - stemStartY) * stemHeightScale;
     const curveScale = stemHeightScale < 1.0 ? stemHeightScale : 1.0;
-    const stemCurveX = (dualGarden ? 0.08 : isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04) * curveScale;
+    const stemCurveX = (isSingle ? 0.20 : isBouquet ? 0.0 : isVase ? 0.03 : isDome ? 0.02 : 0.04) * curveScale;
     const stemCurveZ = (isSingle ? 0.09 : isBouquet ? 0.0 : 0.02) * curveScale;
-    const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale;
-    const swayMult = (isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0) * curveScale;
+    const bloomScale = (isBox ? 0.78 : isDome ? 0.72 : isBouquet ? 0.94 : isEnvelope ? 0.90 : 1.0) * multiScale * activeDna.scale * (isDead ? 0.72 : 1.0);
+    const swayMult = (isBox ? 0.15 : isDome ? 0.18 : (isBouquet || isEnvelope) ? 0.22 : isVase ? 0.45 : 1.0) * curveScale * (isDead ? 0.08 : 1.0);
 
     // Restrict leaves/thorns so zero geometry ever clips wrapper, envelope, dome, glass vase, or gift box walls
     const pickLeaves = (defaultLeaves) => {
@@ -1926,6 +1964,7 @@
       curveX: extra.curveX ?? stemCurveX, curveZ: extra.curveZ ?? stemCurveZ,
       baseRad: extra.baseRad ?? 0.056, swell: extra.swell ?? 0.07,
       thorns: pickThorns(extra.thorns), leaves: pickLeaves(extra.leaves),
+      wilt, isDead,
     });
 
     if (flowerId === "velvet_rose") {
@@ -2655,10 +2694,6 @@
       addSeedSoilMound(col, stemOx, stemStartY, stemOz, stemHeightScale <= 0.35 ? 1.05 : stemHeightScale <= 0.70 ? 0.95 : 0.82);
     }
     let dualAnchors = null;
-    if (dualGarden) {
-      const partnerTip = addDualGardenPartnerPlant(col, dualGarden, stemStartY, stemTipY);
-      dualAnchors = { a: [stemTip[0], stemTip[1], stemTip[2]], b: [partnerTip[0], partnerTip[1], partnerTip[2]] };
-    }
     addVesselAndAddon(col, lidCol, arrangementId, addonId, stemTip, {
       wrapPaper,
       ribbonStyle,
@@ -2682,7 +2717,7 @@
     const grpScaleMul = groupContributions
       ? (groupContributions.length >= 14 ? 0.76 : groupContributions.length >= 8 ? 0.82 : groupContributions.length >= 4 ? 0.88 : 0.92)
       : 1.0;
-    const camScale = (dualGarden ? 0.82 : (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0)) * (stemCount >= 7 ? 0.94 : 1.0) * grpScaleMul;
+    const camScale = (isBox ? 0.84 : isDome ? 0.84 : isEnvelope ? 0.88 : isBouquet ? 0.90 : isVase ? 0.94 : 1.0) * (stemCount >= 7 ? 0.94 : 1.0) * grpScaleMul;
 
     return {
       foliage, lid, petalPool, camScale, groupAnchors, dualAnchors,

@@ -1379,6 +1379,7 @@
   let currentTheme = getThemeMeta(state.theme);
   let orbCanvas = null, pulseCanvas = null, mistMoonCanvas = null, mistFloorCanvas = null, sparkCanvas = null, glintCanvas = null;
   let palettes = [], palMax = [];
+  let gardenCenterY = CAM_TARGET_Y;
   function getGeoOpts() {
     const dna = {
       open: state.dnaOpen,
@@ -1396,9 +1397,19 @@
     };
     if (gardenMode && activeGarden && typeof getGardenStage === "function") {
       const st = getGardenStage(activeGarden.streak_count);
+      const hl = typeof computeGardenHealth === "function"
+        ? computeGardenHealth(activeGarden, activeGardenToday)
+        : { state: "healthy", wilt: 0 };
       dna.stemHeightScale = st.stemHeightScale;
       dna.seedMound = Boolean(st.seedMound);
-      out.dualGarden = st;
+      dna.wilt = hl.wilt;
+      dna.healthState = hl.state;
+      if (hl.state === "wilted") {
+        dna.open = Math.max(0.15, st.dnaOpen * 0.86);
+      } else if (hl.state === "dead") {
+        dna.scale = Math.max(0.36, st.dnaScale * 0.76);
+        dna.open = Math.max(0.12, st.dnaOpen * 0.65);
+      }
     }
     if (groupMode && activeGroup && Array.isArray(activeGroup.contributions) && activeGroup.contributions.length > 0) {
       out.groupContributions = activeGroup.contributions;
@@ -1422,11 +1433,16 @@
     // 2x Retina sparks & glints drawn down to logical px
     sparkCanvas = buildSparkCanvas(36, sparkRgb, 0.76);
     glintCanvas = buildSparkCanvas(44, currentTheme.poolStops[2][1], 0.84);
+    const gHealth = (gardenMode && activeGarden && typeof computeGardenHealth === "function")
+      ? computeGardenHealth(activeGarden, activeGardenToday)
+      : { state: "healthy", wilt: 0 };
     palettes = buildPalettes(state.flower, state.color, state.theme, state.arrangement, state.addon, {
       dualTone: { enabled: Boolean(state.dualTone), core: state.coreColor, tip: state.tipColor },
       secondaryFlower: state.secondaryFlower,
       wrapPaper: state.wrapPaper,
       ribbonColor: state.ribbonColor,
+      wilt: gHealth.wilt,
+      healthState: gHealth.state,
     });
     palMax = palettes.map((p) => p.length - 1);
   }
@@ -1968,7 +1984,7 @@
     const cols = zb.cols, rows = zb.rows;
     const gridOx = Math.floor((w - cols * cellW) / 2);
     const gridOy = Math.floor((h - rows * cellH) / 2);
-    const cam = { rotM: curRotM, fov, cx, cy, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
+    const cam = { rotM: curRotM, fov, cx, cy, targetY: gardenMode ? gardenCenterY : CAM_TARGET_Y, gridOx, gridOy, cellW, cellH, camDist: effCamDist };
 
     // ---- Build Single Unified Z-Buffer (Smart LOD stride adjusts load, NEVER DPR!) ----
     beginZBufferFrame(zb);
@@ -2883,6 +2899,12 @@
 
   function rebuildGeometry() {
     flower = buildSceneGeometry(state.flower, state.arrangement, state.addon, getGeoOpts());
+    if (gardenMode && typeof computeFlowerBounds === "function") {
+      const gb = computeFlowerBounds(flower, flower.update(5.4));
+      gardenCenterY = Number.isFinite(gb.centerY) ? gb.centerY : CAM_TARGET_Y;
+    } else {
+      gardenCenterY = CAM_TARGET_Y;
+    }
   }
 
   // Personal Catalog (localStorage)
@@ -7768,9 +7790,18 @@
       mobFovMul = 0.78;
       deskFovMul = 0.86;
     } else if (gardenMode) {
-      targetCy = viewH * (mob ? 0.45 : 0.47);
-      mobFovMul = 0.88;
-      if (!paused && activeGarden) {
+      const gBotEl = document.getElementById("gardenBottomControls");
+      const dockH = (gBotEl && gBotEl.offsetHeight) ? gBotEl.offsetHeight : (mob ? 236 : 210);
+      const topH = mob ? 76 : 74;
+      const clearTop = topH;
+      const clearBottom = Math.max(clearTop + 170, viewH - dockH - 12);
+      targetCy = clamp((clearTop + clearBottom) * 0.50, viewH * 0.28, viewH * 0.44);
+      mobFovMul = 0.72;
+      deskFovMul = 0.84;
+      const gHl = (activeGarden && typeof computeGardenHealth === "function")
+        ? computeGardenHealth(activeGarden, activeGardenToday)
+        : { state: "healthy" };
+      if (!paused && activeGarden && gHl.state === "healthy") {
         const gStreak = Math.max(1, Number(activeGarden.streak_count) || 1);
         if (gStreak >= 14) {
           gardenEternalTimer += dt;
@@ -7786,6 +7817,8 @@
             spawnStardustRipple(curCx + (Math.random() - 0.5) * 160, curCy + (Math.random() - 0.5) * 110, false);
           }
         }
+      }
+      if (!paused && activeGarden) {
         for (let i = gardenPulseWaves.length - 1; i >= 0; i--) {
           gardenPulseWaves[i].age += dt;
           if (gardenPulseWaves[i].age >= 1.8) gardenPulseWaves.splice(i, 1);
@@ -7816,6 +7849,10 @@
     curFov += (targetFov - curFov) * Math.min(1, dt * 8);
     curCx = viewW * curCxFrac;
     curCy += (targetCy - curCy) * Math.min(1, dt * 8);
+    if (gardenMode) {
+      const auraRingEl = document.getElementById("gardenAuraRing");
+      if (auraRingEl) auraRingEl.style.top = `${Math.round(curCy)}px`;
+    }
 
     // Smoothly steer camera yaw toward focused group contributor bloom when spotlighting
     if (groupMode && activeGroupFocusIdx >= 0 && typeof targetGroupYaw === "number") {
@@ -8672,12 +8709,67 @@
 
   function getGardenStage(streakRaw) {
     const s = Math.max(1, Number(streakRaw) || 1);
-    if (s <= 2) return { stage: 1, name: "Seed of Promise", scalePct: 36, dnaScale: 0.36, dnaOpen: 0.12, stemHeightScale: 0.25, seedMound: true, goldSpark: false, eternal: false };
-    if (s <= 6) return { stage: 2, name: "First Sprout", scalePct: 62, dnaScale: 0.62, dnaOpen: 0.30, stemHeightScale: 0.55, seedMound: true, goldSpark: false, eternal: false };
-    if (s <= 13) return { stage: 3, name: "Luminous Bloom", scalePct: 88, dnaScale: 0.88, dnaOpen: 0.75, stemHeightScale: 0.85, seedMound: true, goldSpark: true, eternal: false };
-    if (s <= 20) return { stage: 4, name: "Starlight Sanctuary", scalePct: 100, dnaScale: 1.0, dnaOpen: 1.0, stemHeightScale: 1.0, seedMound: false, goldSpark: true, eternal: true };
-    if (s <= 29) return { stage: 5, name: "Twin Flame Halo", scalePct: 105, dnaScale: 1.05, dnaOpen: 1.0, stemHeightScale: 1.0, seedMound: false, goldSpark: true, eternal: true };
-    return { stage: 6, name: "Royal Eternal Crown", scalePct: 115, dnaScale: 1.15, dnaOpen: 1.0, stemHeightScale: 1.05, seedMound: false, goldSpark: true, eternal: true };
+    if (s <= 2) return { stage: 1, name: "Benih & Kecambah", scalePct: 22, dnaScale: 0.46, dnaOpen: 0.12, stemHeightScale: 0.36, seedMound: true, goldSpark: false, eternal: false };
+    if (s <= 6) return { stage: 2, name: "Tunas Remaja", scalePct: 52, dnaScale: 0.70, dnaOpen: 0.45, stemHeightScale: 0.64, seedMound: true, goldSpark: false, eternal: false };
+    if (s <= 13) return { stage: 3, name: "Mekar Indah", scalePct: 84, dnaScale: 0.90, dnaOpen: 0.82, stemHeightScale: 0.88, seedMound: false, goldSpark: true, eternal: false };
+    if (s <= 29) return { stage: 4, name: "Mekar Dewasa Abadi", scalePct: 100, dnaScale: 1.02, dnaOpen: 1.0, stemHeightScale: 1.0, seedMound: false, goldSpark: true, eternal: true };
+    return { stage: 6, name: "Mekar Dewasa Abadi", scalePct: 100, dnaScale: 1.08, dnaOpen: 1.0, stemHeightScale: 1.02, seedMound: false, goldSpark: true, eternal: true };
+  }
+
+  function computeGardenHealth(garden, todayStr) {
+    if (!garden) return { state: "healthy", wilt: 0, hoursSince: 0, pill: "🌿 Segar & Tumbuh", banner: "" };
+    const today = todayStr || activeGardenToday || getClientWibDateStr();
+    const meta = (garden.meta && typeof garden.meta === "object") ? garden.meta : {};
+    let hours = 0;
+
+    if (garden.last_watered_a === today || garden.last_watered_b === today) {
+      hours = 0;
+    } else {
+      const explicitIso = garden.last_watered_at || meta.lastWateredAt || "";
+      const explicitMs = explicitIso ? Date.parse(explicitIso) : NaN;
+      if (Number.isFinite(explicitMs)) {
+        hours = Math.max(0, (Date.now() - explicitMs) / 3600000);
+      } else {
+        const lastDate = [garden.last_watered_a, garden.last_watered_b]
+          .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")))
+          .sort()
+          .pop();
+        if (lastDate) {
+          const dayDiff = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${lastDate}T00:00:00Z`)) / 86400000);
+          hours = Math.max(0, dayDiff * 24);
+        } else {
+          const fallbackIso = garden.updated_at || garden.created_at || "";
+          const fbMs = fallbackIso ? Date.parse(fallbackIso) : NaN;
+          hours = Number.isFinite(fbMs) ? Math.max(0, (Date.now() - fbMs) / 3600000) : 0;
+        }
+      }
+    }
+
+    if (hours >= 72) {
+      return {
+        state: "dead",
+        wilt: 1.0,
+        hoursSince: hours,
+        pill: "💀 Tanaman Mati (3 Hari)",
+        banner: "💀 Tanaman Mati (3 Hari Tidak Dirawat)",
+      };
+    }
+    if (hours >= 24) {
+      return {
+        state: "wilted",
+        wilt: 0.78,
+        hoursSince: hours,
+        pill: "🥀 Layu · Perlu Disiram",
+        banner: "🥀 Tanaman mulai layu! Siram hari ini agar segar kembali.",
+      };
+    }
+    return {
+      state: "healthy",
+      wilt: 0,
+      hoursSince: hours,
+      pill: "🌿 Segar & Tumbuh",
+      banner: "",
+    };
   }
 
   function ensureGardenMeta(g) {
@@ -8739,96 +8831,78 @@
     if (audio.playWaxSealSfx) audio.playWaxSealSfx();
   }
 
-  function drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t, rm, fovVal, effDist) {
+  function drawGardenAtmosphereFX(tCtx, w, h, cx, cy, t) {
     const g = activeGarden;
     if (!g) return;
     const today = activeGardenToday || getClientWibDateStr();
     const streak = Math.max(1, Number(g.streak_count) || 1);
     const st = getGardenStage(streak);
+    const hl = computeGardenHealth(g, today);
     const doneA = g.last_watered_a === today;
     const doneB = g.last_watered_b === today;
     const minDim = Math.min(w, h);
-    const baseR = minDim * 0.26;
-
-    // Project dual-bloom anchors (Pasangan A left, Pasangan B right)
-    const projectPt = (pt, fbX, fbY) => {
-      if (pt && rm && fovVal && effDist) {
-        const sy = pt[1] - CAM_TARGET_Y;
-        const rx = rm[0] * pt[0] + rm[1] * sy + rm[2] * pt[2];
-        const ry = rm[3] * pt[0] + rm[4] * sy + rm[5] * pt[2];
-        const rz = rm[6] * pt[0] + rm[7] * sy + rm[8] * pt[2];
-        const zCam = effDist + rz;
-        if (zCam > 0.8) {
-          const sc = fovVal / zCam;
-          return { x: cx + rx * sc, y: cy - ry * sc };
-        }
-      }
-      return { x: fbX, y: fbY };
-    };
-    const anchors = flower && flower.dualAnchors;
-    const pA = projectPt(anchors ? anchors.a : null, cx - minDim * 0.19, cy - minDim * 0.02);
-    const pB = projectPt(anchors ? anchors.b : null, cx + minDim * 0.19, cy - minDim * 0.02);
+    const baseR = minDim * 0.25;
 
     tCtx.save();
     tCtx.globalCompositeOperation = "screen";
 
-    // Soulmate Bridge: glowing love-particle arc connecting Pasangan A and Pasangan B
-    const midX = (pA.x + pB.x) * 0.5;
-    const midY = Math.min(pA.y, pB.y) - minDim * (st.stage >= 3 ? 0.10 : 0.06);
-    const bridgeAlpha = (doneA && doneB) ? 0.68 : ((doneA || doneB) ? 0.44 : 0.28);
-    const bridgeGrad = tCtx.createLinearGradient(pA.x, pA.y, pB.x, pB.y);
-    bridgeGrad.addColorStop(0, `rgba(255, 132, 162, ${bridgeAlpha.toFixed(2)})`);
-    bridgeGrad.addColorStop(0.5, `rgba(255, 226, 168, ${Math.min(0.9, bridgeAlpha + 0.18).toFixed(2)})`);
-    bridgeGrad.addColorStop(1, `rgba(243, 201, 139, ${bridgeAlpha.toFixed(2)})`);
-    tCtx.strokeStyle = bridgeGrad;
-    tCtx.lineWidth = (doneA && doneB) ? 2.2 : 1.4;
-    tCtx.setLineDash([4, 6]);
-    tCtx.lineDashOffset = -t * 22;
-    tCtx.beginPath();
-    tCtx.moveTo(pA.x, pA.y);
-    tCtx.quadraticCurveTo(midX, midY, pB.x, pB.y);
-    tCtx.stroke();
-    tCtx.setLineDash([]);
-
-    const bridgeParticles = st.stage >= 6 ? 12 : (st.stage >= 3 ? 8 : 5);
-    for (let i = 0; i < bridgeParticles; i++) {
-      const u = ((t * 0.28 + i / bridgeParticles) % 1);
-      const dirU = i % 2 === 0 ? u : (1 - u);
-      const inv = 1 - dirU;
-      const bx = inv * inv * pA.x + 2 * inv * dirU * midX + dirU * dirU * pB.x;
-      const by = inv * inv * pA.y + 2 * inv * dirU * midY + dirU * dirU * pB.y;
-      tCtx.fillStyle = i % 2 === 0 ? "rgba(255, 226, 174, 0.85)" : "rgba(255, 148, 178, 0.78)";
-      tCtx.beginPath(); tCtx.arc(bx, by, 1.8 + Math.sin(u * Math.PI) * 1.6, 0, TAU); tCtx.fill();
+    if (hl.state === "dead") {
+      // Muted dry ash ring only — zero sparkles or happy aura
+      tCtx.strokeStyle = "rgba(130, 114, 106, 0.22)";
+      tCtx.lineWidth = 1.4;
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, baseR * 0.94, 0, TAU);
+      tCtx.stroke();
+      tCtx.restore();
+      return;
     }
 
-    // Subtle glowing twin-bloom aura halos behind A and B
-    [pA, pB].forEach((pt, idx) => {
-      const haloR = minDim * (st.stage >= 6 ? 0.14 : st.stage >= 3 ? 0.11 : 0.08);
-      const hg = tCtx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, haloR);
-      hg.addColorStop(0, idx === 0 ? "rgba(255, 118, 152, 0.24)" : "rgba(243, 201, 139, 0.24)");
-      hg.addColorStop(1, "rgba(0,0,0,0)");
-      tCtx.fillStyle = hg;
-      tCtx.beginPath(); tCtx.arc(pt.x, pt.y, haloR, 0, TAU); tCtx.fill();
-    });
+    if (hl.state === "wilted") {
+      // Dim amber warning halo — no bright fireflies or crowns
+      const wg = tCtx.createRadialGradient(cx, cy, 4, cx, cy, baseR * 1.12);
+      wg.addColorStop(0, "rgba(168, 114, 58, 0.16)");
+      wg.addColorStop(1, "rgba(0,0,0,0)");
+      tCtx.fillStyle = wg;
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, baseR * 1.12, 0, TAU);
+      tCtx.fill();
+      tCtx.strokeStyle = "rgba(214, 152, 78, 0.34)";
+      tCtx.lineWidth = 1.6;
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, baseR * (0.98 + 0.015 * Math.sin(t * 1.4)), 0, TAU);
+      tCtx.stroke();
+      tCtx.restore();
+      return;
+    }
 
-    // Dual-Aura Synchronization Ring (half-circle waiting vs full harmony)
+    // Healthy centered single-flower harmony halo
+    const hg = tCtx.createRadialGradient(cx, cy, 4, cx, cy, baseR * 1.24);
+    hg.addColorStop(0, "rgba(255, 224, 174, 0.18)");
+    hg.addColorStop(0.55, "rgba(255, 132, 168, 0.10)");
+    hg.addColorStop(1, "rgba(0,0,0,0)");
+    tCtx.fillStyle = hg;
+    tCtx.beginPath();
+    tCtx.arc(cx, cy, baseR * 1.24, 0, TAU);
+    tCtx.fill();
+
+    // Synchronization Ring (half-circle waiting vs full harmony)
     if (doneA || doneB) {
       const both = doneA && doneB;
-      const ringR = baseR * (1.06 + 0.03 * Math.sin(t * 2.0));
+      const ringR = baseR * (1.02 + 0.025 * Math.sin(t * 2.0));
       const startA = both ? 0 : (t * 0.45);
       const endA = both ? TAU : (startA + Math.PI);
       const grad = tCtx.createLinearGradient(cx - ringR, cy - ringR, cx + ringR, cy + ringR);
       grad.addColorStop(0, both ? "rgba(255, 224, 152, 0.72)" : "rgba(255, 168, 188, 0.46)");
       grad.addColorStop(1, both ? "rgba(255, 112, 148, 0.62)" : "rgba(243, 201, 139, 0.34)");
       tCtx.strokeStyle = grad;
-      tCtx.lineWidth = both ? 2.6 : 1.9;
+      tCtx.lineWidth = both ? 2.5 : 1.8;
       tCtx.beginPath();
-      tCtx.arc(cx, cy - minDim * 0.02, ringR, startA, endA);
+      tCtx.arc(cx, cy, ringR, startA, endA);
       tCtx.stroke();
     }
 
-    // Streak-scaled golden fireflies (Day 1: 8, Day 3+: 12, Day 7+: 18, Day 30+: 28)
-    const fireflyCount = st.stage >= 6 ? 28 : st.stage >= 3 ? 18 : st.stage >= 2 ? 12 : 8;
+    // Streak-scaled golden fireflies around the shared bloom
+    const fireflyCount = st.stage >= 6 ? 26 : st.stage >= 4 ? 18 : st.stage >= 3 ? 14 : st.stage >= 2 ? 9 : 6;
     for (let i = 0; i < fireflyCount; i++) {
       const fx = cx + Math.sin(t * (0.42 + (i % 5) * 0.06) + i * 1.7) * (baseR * (0.58 + (i % 4) * 0.2));
       const fy = cy + Math.cos(t * (0.52 + (i % 4) * 0.05) + i * 2.1) * (baseR * 0.56);
@@ -8837,32 +8911,11 @@
       tCtx.beginPath(); tCtx.arc(fx, fy, 1.5 + tw * 1.4, 0, TAU); tCtx.fill();
     }
 
-    // Stage 5+: Twin Flame Halo (two tilted counter-orbiting rings)
-    if (st.stage >= 5) {
-      for (let k = 0; k < 2; k++) {
-        tCtx.save();
-        tCtx.translate(cx, cy - minDim * 0.02);
-        tCtx.rotate((k === 0 ? 0.38 : -0.38) + Math.sin(t * 0.5 + k) * 0.06);
-        tCtx.strokeStyle = k === 0 ? "rgba(255, 216, 138, 0.55)" : "rgba(255, 118, 152, 0.52)";
-        tCtx.lineWidth = 1.6;
-        tCtx.beginPath();
-        tCtx.ellipse(0, 0, baseR * 1.12, baseR * 0.36, 0, 0, TAU);
-        tCtx.stroke();
-        const orbA = (k === 0 ? 1 : -1) * t * 1.3;
-        tCtx.fillStyle = k === 0 ? "#fff0c2" : "#ffc2d2";
-        tCtx.beginPath();
-        tCtx.arc(Math.cos(orbA) * baseR * 1.12, Math.sin(orbA) * baseR * 0.36, 3.4, 0, TAU);
-        tCtx.fill();
-        tCtx.restore();
-      }
-    }
-
-    // Stage 6 (30+): Royal Eternal Crown floating gently above twin garden
+    // Stage 6 (30+): Royal Eternal Crown gently floating above the shared bloom
     if (st.stage >= 6) {
-      const crownY = cy - baseR * 0.92 + Math.sin(t * 1.4) * 5;
-      const cw = minDim * 0.088;
-      const ch = minDim * 0.042;
-      tCtx.save();
+      const crownY = cy - baseR * 0.88 + Math.sin(t * 1.4) * 5;
+      const cw = minDim * 0.082;
+      const ch = minDim * 0.04;
       tCtx.strokeStyle = "rgba(255, 224, 152, 0.88)";
       tCtx.fillStyle = "rgba(243, 201, 139, 0.22)";
       tCtx.lineWidth = 2;
@@ -8877,7 +8930,6 @@
       tCtx.closePath();
       tCtx.fill();
       tCtx.stroke();
-      tCtx.restore();
     }
 
     // Love Pulse expanding pink-gold waves
@@ -8893,21 +8945,6 @@
       tCtx.strokeStyle = `rgba(243, 201, 139, ${(fade * 0.6).toFixed(2)})`;
       tCtx.lineWidth = Math.max(0.8, 2.2 * fade);
       tCtx.beginPath(); tCtx.arc(pw.x, pw.y, rad * 0.76, 0, TAU); tCtx.stroke();
-    }
-    tCtx.restore();
-
-    // Subtle partner name labels beneath each bloom
-    tCtx.save();
-    tCtx.font = `500 ${w <= 640 ? 10 : 11.5}px "Plus Jakarta Sans", sans-serif`;
-    tCtx.textAlign = "center";
-    const lblYOff = minDim * 0.14;
-    if (g.partner_a) {
-      tCtx.fillStyle = "rgba(255, 214, 224, 0.84)";
-      tCtx.fillText(String(g.partner_a).slice(0, 16), pA.x, Math.min(h - 140, pA.y + lblYOff));
-    }
-    if (g.partner_b) {
-      tCtx.fillStyle = "rgba(246, 223, 178, 0.86)";
-      tCtx.fillText(String(g.partner_b).slice(0, 16), pB.x, Math.min(h - 140, pB.y + lblYOff));
     }
     tCtx.restore();
   }
@@ -9258,6 +9295,7 @@
     const today = todayStr || activeGardenToday || getClientWibDateStr();
     const streak = Math.max(1, Number(garden.streak_count) || 1);
     const stage = getGardenStage(streak);
+    const hl = computeGardenHealth(garden, today);
     const nameA = clampText(garden.partner_a || "Pasangan A", 40);
     const nameB = clampText(garden.partner_b || "Pasangan B", 40);
     const doneA = garden.last_watered_a === today;
@@ -9266,6 +9304,18 @@
     if (gardenCoupleNames) gardenCoupleNames.textContent = `${nameA} & ${nameB}`;
     if (gardenStreakTitle) gardenStreakTitle.textContent = `Streak ${streak} Hari`;
     if (gardenStageBadge) gardenStageBadge.textContent = `${stage.name} · ${stage.scalePct}%`;
+
+    const healthPillEl = document.getElementById("gardenHealthPill");
+    if (healthPillEl) {
+      healthPillEl.textContent = hl.pill;
+      healthPillEl.classList.remove("is-healthy", "is-wilted", "is-dead");
+      healthPillEl.classList.add(`is-${hl.state}`);
+    }
+    const auraRingEl = document.getElementById("gardenAuraRing");
+    if (auraRingEl) {
+      auraRingEl.classList.remove("is-healthy", "is-wilted", "is-dead");
+      auraRingEl.classList.add(`is-${hl.state}`);
+    }
     if (gardenStatusA) {
       gardenStatusA.textContent = `${nameA} ${doneA ? "✓" : "⏳"}`;
       gardenStatusA.classList.toggle("is-done", doneA);
@@ -9288,18 +9338,29 @@
     if (gardenSyncBanner) {
       const pulse = meta.lastLovePulse;
       const pulseRecent = pulse && pulse.at && (Date.now() - Date.parse(pulse.at)) < 3600000;
-      gardenSyncBanner.classList.toggle("is-harmony", doneA && doneB);
-      if (pulseRecent) {
-        gardenSyncBanner.textContent = `${pulse.name || "Pasangan"} baru saja mengirim rindu · ${formatRelativeTimeId(pulse.at)}`;
+      gardenSyncBanner.classList.remove("is-harmony", "is-wilted", "is-dead");
+      if (hl.state === "dead") {
+        gardenSyncBanner.textContent = hl.banner;
+        gardenSyncBanner.classList.add("is-dead");
         gardenSyncBanner.classList.remove("hidden");
-      } else if (doneA && doneB) {
-        gardenSyncBanner.textContent = "Harmoni Cahaya Berdua aktif hari ini";
-        gardenSyncBanner.classList.remove("hidden");
-      } else if (doneA || doneB) {
-        gardenSyncBanner.textContent = "Menunggu pasanganmu menyiram hari ini...";
+      } else if (hl.state === "wilted") {
+        gardenSyncBanner.textContent = hl.banner;
+        gardenSyncBanner.classList.add("is-wilted");
         gardenSyncBanner.classList.remove("hidden");
       } else {
-        gardenSyncBanner.classList.add("hidden");
+        gardenSyncBanner.classList.toggle("is-harmony", doneA && doneB);
+        if (pulseRecent) {
+          gardenSyncBanner.textContent = `${pulse.name || "Pasangan"} baru saja mengirim rindu · ${formatRelativeTimeId(pulse.at)}`;
+          gardenSyncBanner.classList.remove("hidden");
+        } else if (doneA && doneB) {
+          gardenSyncBanner.textContent = "Harmoni Cahaya Berdua aktif hari ini";
+          gardenSyncBanner.classList.remove("hidden");
+        } else if (doneA || doneB) {
+          gardenSyncBanner.textContent = "Menunggu pasanganmu menyiram hari ini...";
+          gardenSyncBanner.classList.remove("hidden");
+        } else {
+          gardenSyncBanner.classList.add("hidden");
+        }
       }
     }
     if (btnGardenRoleA) {
@@ -9317,7 +9378,19 @@
     }
     if (btnGardenWater) {
       const myDone = activeGardenRole === "a" ? doneA : doneB;
-      btnGardenWater.textContent = myDone ? "💧 Perbarui" : "💧 Siram";
+      if (hl.state === "dead") {
+        btnGardenWater.textContent = "🌱 Tanam Benih Baru Bersama";
+        btnGardenWater.classList.add("is-replant");
+        btnGardenWater.dataset.deadReplant = "1";
+      } else if (hl.state === "wilted") {
+        btnGardenWater.textContent = "💧 Siram Sekarang";
+        btnGardenWater.classList.remove("is-replant");
+        btnGardenWater.dataset.deadReplant = "0";
+      } else {
+        btnGardenWater.textContent = myDone ? "💧 Perbarui" : "💧 Siram";
+        btnGardenWater.classList.remove("is-replant");
+        btnGardenWater.dataset.deadReplant = "0";
+      }
     }
     renderGardenDrawerContent(garden);
   }
@@ -9325,26 +9398,29 @@
   function applyGardenVisuals(garden) {
     const streak = Math.max(1, Number(garden.streak_count) || 1);
     const stage = getGardenStage(streak);
+    const hl = computeGardenHealth(garden, activeGardenToday);
     state.flower = validId(garden.flower_type, FLOWER_META, "peony_higanbana");
     state.word = clampText(garden.flower_words || "FOREVER", 24).toUpperCase() || "FOREVER";
     state.world = ["sky", "land", "underwater"].includes(garden.world_theme) ? garden.world_theme : "sky";
     state.color = validId(garden.tint, COLOR_META, "default");
     state.arrangement = "single";
-    state.dnaScale = stage.dnaScale;
-    state.dnaOpen = stage.dnaOpen;
-    state.effect = stage.goldSpark ? "petals" : "blood";
+    state.dnaScale = hl.state === "dead" ? Math.max(0.36, stage.dnaScale * 0.76) : stage.dnaScale;
+    state.dnaOpen = hl.state === "dead" ? Math.max(0.12, stage.dnaOpen * 0.65) : (hl.state === "wilted" ? Math.max(0.15, stage.dnaOpen * 0.86) : stage.dnaOpen);
+    state.effect = (hl.state === "healthy" && stage.goldSpark) ? "petals" : "none";
     state.theme = state.world === "land" ? "rose_gold_dawn" : state.world === "underwater" ? "aurora_night" : "blood_moon";
-    state.recipient = stage.stage >= 4 ? `${garden.partner_a} ✦ ${garden.partner_b}` : "";
+    state.recipient = (hl.state === "healthy" && stage.stage >= 4) ? `${garden.partner_a} ✦ ${garden.partner_b}` : "";
     if (audio.setAmbientWorld) audio.setAmbientWorld(state.world);
     rebuildGeometry();
     rebuildThemeAssets();
     resetEffects();
     simTime = Math.max(simTime, 4.6);
-    if (stage.stage >= 6 && typeof spawnFireworkBurst === "function") {
-      spawnFireworkBurst(curCx, curCy - viewH * 0.16);
-      setTimeout(() => { if (gardenMode) spawnFireworkBurst(curCx + 80, curCy - viewH * 0.12); }, 420);
-    } else if (stage.stage >= 4 && typeof spawnLanternBurst === "function") {
-      spawnLanternBurst(curCx, curCy, 5);
+    if (hl.state === "healthy") {
+      if (stage.stage >= 6 && typeof spawnFireworkBurst === "function") {
+        spawnFireworkBurst(curCx, curCy - viewH * 0.16);
+        setTimeout(() => { if (gardenMode) spawnFireworkBurst(curCx + 80, curCy - viewH * 0.12); }, 420);
+      } else if (stage.stage >= 4 && typeof spawnLanternBurst === "function") {
+        spawnLanternBurst(curCx, curCy, 5);
+      }
     }
   }
 
@@ -9499,7 +9575,6 @@
         secondaryFlower: cfg.secondaryFlower || "none",
         filler: cfg.filler || "none",
         dna: cfg.dna || { open: 1.0, scale: 1.0 },
-        dualGarden: cfg.dualGarden || null,
       });
       const palBuilt = buildPalettes(flId, clId, "blood_moon", arrId, "none", {
         wrapPaper,
@@ -9725,45 +9800,23 @@
         word: inputGardenWord ? inputGardenWord.value : "FOREVER",
         arrangementId: "single",
         dna: { open: 1.0, scale: 1.0 },
-        dualGarden: { stage: 4, stemHeightScale: 1.0, dnaScale: 0.96, dnaOpen: 0.94, seedMound: false },
       }),
       onOverlayDraw: (ctx, baseW, flObj, cam, tSec) => {
-        if (!flObj || !flObj.dualAnchors) return;
-        const proj = (pt) => {
-          const sx = pt[0] - cam.targetX;
-          const sy = pt[1] - cam.targetY;
-          const sz = pt[2] - cam.targetZ;
-          const rm = cam.rotM;
-          const rx = rm[0] * sx + rm[1] * sy + rm[2] * sz;
-          const ry = rm[3] * sx + rm[4] * sy + rm[5] * sz;
-          const rz = rm[6] * sx + rm[7] * sy + rm[8] * sz;
-          const zCam = cam.camDist + rz;
-          if (zCam <= 0.5) return null;
-          const sc = cam.fov / zCam;
-          return [cam.cx + rx * sc, cam.cy - ry * sc];
-        };
-        const pA = proj(flObj.dualAnchors.a);
-        const pB = proj(flObj.dualAnchors.b);
-        if (!pA || !pB) return;
-        const mx = (pA[0] + pB[0]) * 0.5;
-        const my = (pA[1] + pB[1]) * 0.5 - 32;
+        const ringR = baseW * 0.34;
         ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = "rgba(248, 210, 152, 0.28)";
+        ctx.strokeStyle = "rgba(243, 206, 145, 0.30)";
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(pA[0], pA[1]);
-        ctx.quadraticCurveTo(mx, my, pB[0], pB[1]);
+        ctx.arc(baseW * 0.5, baseW * 0.5, ringR, 0, TAU);
         ctx.stroke();
-        for (let i = 0; i < 8; i++) {
-          const u = ((tSec * 0.34) + i / 8) % 1;
-          const inv = 1 - u;
-          const bx = inv * inv * pA[0] + 2 * inv * u * mx + u * u * pB[0];
-          const by = inv * inv * pA[1] + 2 * inv * u * my + u * u * pB[1];
-          const r = 1.8 + Math.sin(tSec * 4 + i * 1.7) * 0.8;
-          ctx.fillStyle = i % 2 === 0 ? "rgba(255, 214, 158, 0.86)" : "rgba(255, 138, 174, 0.82)";
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < 6; i++) {
+          const a = tSec * 0.45 + (TAU * i) / 6;
+          const fx = baseW * 0.5 + Math.cos(a) * ringR;
+          const fy = baseW * 0.5 + Math.sin(a) * ringR;
+          ctx.fillStyle = "rgba(255, 224, 168, 0.68)";
           ctx.beginPath();
-          ctx.arc(bx, by, r, 0, TAU);
+          ctx.arc(fx, fy, 1.9, 0, TAU);
           ctx.fill();
         }
         ctx.restore();
@@ -10005,6 +10058,7 @@
         streak_count: 1,
         last_watered_a: today,
         last_watered_b: null,
+        last_watered_at: new Date().toISOString(),
         daily_note: dailyNote,
         shield_count: 1,
         anniversary_date: anniversary || null,
@@ -10016,6 +10070,7 @@
         memory_logs: dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: new Date().toISOString() }] : [],
         meta: {
           anniversary, capsule7, capsule30, shields: 1, shieldUsedAt: null,
+          lastWateredAt: new Date().toISOString(),
           lastLovePulse: null, music: { type: "default", source: "default", label: "Lana Del Rey" },
           photo: "", notes: dailyNote ? [{ by: "a", name: partnerA, text: dailyNote, at: new Date().toISOString() }] : [],
           lovePhilosophy: pendingGardenPhilosophy,
@@ -10048,6 +10103,13 @@
   if (btnGardenHome) btnGardenHome.addEventListener("click", enterLandingMode);
   if (btnGardenWater) btnGardenWater.addEventListener("click", () => {
     if (!activeGarden) return;
+    if (btnGardenWater.dataset.deadReplant === "1") {
+      if (inputGardenPartnerA) inputGardenPartnerA.value = activeGarden.partner_a || "";
+      if (inputGardenPartnerB) inputGardenPartnerB.value = activeGarden.partner_b || "";
+      setModalOpen(gardenDrawer, false);
+      openGardenCreateModal();
+      return;
+    }
     renderGardenHud(activeGarden, activeGardenToday);
     setModalOpen(gardenWaterModal, true);
     if (gardenNoteInput) setTimeout(() => { try { gardenNoteInput.focus(); } catch (_) {} }, 80);
@@ -10128,6 +10190,12 @@
       });
     }
 
+    const prevHealth = computeGardenHealth(activeGarden, today);
+    const waterIsoNow = new Date().toISOString();
+    const updatedMeta = ensureGardenMeta(updated);
+    updated.last_watered_at = waterIsoNow;
+    updatedMeta.lastWateredAt = waterIsoNow;
+
     const nowBoth = updated.last_watered_a === today && updated.last_watered_b === today;
     activeGarden = updated;
     activeGardenToday = today;
@@ -10137,7 +10205,11 @@
     if (gardenNoteInput) gardenNoteInput.value = "";
     setModalOpen(gardenWaterModal, false);
     const st = getGardenStage(activeGarden.streak_count);
-    if (nowBoth && !wasBoth) {
+    if (prevHealth.state === "wilted") {
+      if (typeof spawnStardustRipple === "function") spawnStardustRipple(curCx, curCy, true);
+      if (audio.playWaxSealSfx) audio.playWaxSealSfx();
+      showToast("🌿 Tanaman kembali segar & bercahaya!");
+    } else if (nowBoth && !wasBoth) {
       triggerCoupleHarmonyFX();
       showToast("Harmoni Cahaya Berdua tercapai! Lentera naik ke langit");
     } else {
